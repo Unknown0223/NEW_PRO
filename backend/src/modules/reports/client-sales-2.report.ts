@@ -14,6 +14,7 @@ import { mergeTerritoryFilterOptions } from "./territory-nodes";
 import type { ClientSales2Filters, ReportActor } from "./client-sales-2.types";
 import { buildClientScopeSql, buildOrderWhereSql, productFilterSql } from "./client-sales-2.where";
 import { enrichScopedReportActor } from "../access/access-agent-scope";
+import { clientIdentityOrderColumnsSql, mapClientSalesListIdentity } from "./client-sales-list-identity";
 import { lastOrdersCteSql, mapClientSalesListEnrichment, visitDaysAggCteSql } from "./client-sales-list-columns";
 
 export async function getClientSales2Report(tenantId: number, f: ClientSales2Filters, actor?: ReportActor) {
@@ -45,6 +46,8 @@ export async function getClientSales2Report(tenantId: number, f: ClientSales2Fil
       agent_code: string | null;
       territory: string | null;
       phone: string | null;
+      address: string | null;
+      firm_name: string | null;
       is_active: boolean | null;
       supervisor_name: string | null;
       visit_weekdays: unknown;
@@ -68,6 +71,7 @@ export async function getClientSales2Report(tenantId: number, f: ClientSales2Fil
         c.created_at AS client_created_at,
         c.category AS client_category,
         c.phone AS client_phone,
+        ${clientIdentityOrderColumnsSql()},
         c.is_active AS client_is_active,
         c.zone,
         c.region,
@@ -99,6 +103,8 @@ export async function getClientSales2Report(tenantId: number, f: ClientSales2Fil
         MAX(fo.client_created_at) AS created_at,
         MAX(fo.client_category) AS category,
         MAX(fo.client_phone) AS phone,
+        MAX(fo.client_address) AS address,
+        MAX(fo.client_firm_name) AS firm_name,
         BOOL_OR(fo.client_is_active) AS is_active,
         COALESCE(SUM(fo.amount), 0)::numeric(15,2) AS amount,
         COALESCE(SUM(fo.qty), 0)::numeric(15,3) AS qty,
@@ -315,6 +321,7 @@ export async function getClientSales2Report(tenantId: number, f: ClientSales2Fil
       agent_code: r.agent_code ?? "",
       territory: r.territory ?? "—",
       phone: r.phone ?? "",
+      ...mapClientSalesListIdentity(r),
       ...mapClientSalesListEnrichment(r)
     })),
     category_summary: categorySummary,
