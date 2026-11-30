@@ -73,7 +73,24 @@ type Props<T extends string | number> = {
    * Yopiq holatda oddiy select; bosilganda pastga expand.
    */
   inline?: boolean;
+  /**
+   * `hideOuterLabel` bilan: false — label doim absolute float (FlatReport «Все»);
+   * true — float faqat tanlovdan keyin (bo‘shda faqat `triggerPlaceholder || label`).
+   */
+  floatLabelWhenSelected?: boolean;
 };
+
+/** Trigger ustidagi absolute label — test va ikkala trigger rejimi uchun. */
+export function multiSelectShowFloatLabel(
+  hideOuterLabel: boolean,
+  label: string,
+  floatLabelWhenSelected: boolean,
+  selectedCount: number
+): boolean {
+  if (!hideOuterLabel || !label) return false;
+  if (floatLabelWhenSelected) return selectedCount > 0;
+  return true;
+}
 
 function HeaderSelectAllCheckbox({
   allSelected,
@@ -138,7 +155,8 @@ export function SearchableMultiSelectPanel<T extends string | number = number>({
   resetAllLabel = null,
   disabled = false,
   inline = false,
-  open: openProp
+  open: openProp,
+  floatLabelWhenSelected = false
 }: Props<T>) {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const open = openProp ?? uncontrolledOpen;
@@ -313,6 +331,12 @@ export function SearchableMultiSelectPanel<T extends string | number = number>({
             })();
 
   const searchActive = searchable && search.trim().length > 0;
+  const showFloatLabel = multiSelectShowFloatLabel(
+    hideOuterLabel,
+    label,
+    floatLabelWhenSelected,
+    selected.size
+  );
 
   const panelBody = (
     <>
@@ -470,7 +494,7 @@ export function SearchableMultiSelectPanel<T extends string | number = number>({
             if (!disabled) setOpenTracked((v) => !v);
           }}
         >
-          {hideOuterLabel && label ? (
+          {showFloatLabel ? (
             <span className="pointer-events-none absolute left-2 top-0 -translate-y-1/2 bg-inherit px-1 text-[11px] font-medium leading-none text-muted-foreground">
               {label}
             </span>
@@ -479,7 +503,7 @@ export function SearchableMultiSelectPanel<T extends string | number = number>({
             className={cn(
               "min-w-0 flex-1 truncate",
               selected.size === 0 ? "text-muted-foreground" : null,
-              hideOuterLabel && label ? "pt-1" : null
+              showFloatLabel ? "pt-1" : null
             )}
           >
             {selected.size === 0 ? triggerPlaceholder || label : triggerSummary}
@@ -548,7 +572,7 @@ export function SearchableMultiSelectPanel<T extends string | number = number>({
           if (!disabled) setOpenTracked((v) => !v);
         }}
       >
-        {hideOuterLabel && label ? (
+        {showFloatLabel ? (
           <span className="pointer-events-none absolute left-2 top-0 z-[1] -translate-y-1/2 bg-inherit px-1 text-[11px] font-medium leading-none text-muted-foreground">
             {label}
           </span>
@@ -557,7 +581,7 @@ export function SearchableMultiSelectPanel<T extends string | number = number>({
           className={cn(
             "min-w-0 flex-1 truncate",
             selected.size === 0 ? "text-muted-foreground" : null,
-            hideOuterLabel && label ? "pt-1" : null
+            showFloatLabel ? "pt-1" : null
           )}
         >
           {selected.size === 0 ? triggerPlaceholder || label : triggerSummary}
