@@ -7,11 +7,10 @@ export type ArticleCalcStep = {
   tone?: "muted" | "strong" | "success";
 };
 
-/** Дорожные / Ноллаш va boshqa maqolalar uchun kichik hisob qadamlari. */
+/** Дорожные / Ноллаш va boshqa maqolalar uchun kichik hisob qadamlari (formula matnisiz). */
 export function buildArticleCalcSteps(input: {
   itemId: number;
   amount: number;
-  formula: string | null | undefined;
   planDays?: number | null;
   workedDays?: number | null;
   itemParts?: Record<string, number> | null;
@@ -28,9 +27,6 @@ export function buildArticleCalcSteps(input: {
   if (full != null && plan != null && plan > 0 && worked != null) {
     steps.push({ key: "daily", label: "За 1 день", value: full / plan, tone: "muted" });
     steps.push({ key: "expr", label: "Расчёт", value: `${full} ÷ ${plan} × ${worked}`, tone: "muted" });
-  }
-  if (input.formula?.trim()) {
-    steps.push({ key: "formula", label: "Формула", value: input.formula.trim(), tone: "muted" });
   }
   steps.push({ key: "result", label: "Итого начислено", value: input.amount, tone: "success" });
   return steps;

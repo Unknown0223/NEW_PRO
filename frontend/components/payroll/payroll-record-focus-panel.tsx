@@ -14,7 +14,6 @@ import {
   type KpiDetailCard
 } from "@/lib/payroll/payroll-record-dialog.logic";
 import type { Explain } from "@/lib/payroll/payroll-scheme-types";
-import { ExplainView } from "@/components/payroll/schemes/scheme-preview";
 import { cn } from "@/lib/utils";
 
 type FocusLine = {
@@ -154,10 +153,11 @@ function ArticleCalcCard({
   itemParts?: Record<string, number> | null;
 }) {
   const reason = lineReasonText(line);
+  const showManualNote =
+    Boolean(reason) && (line.is_manual_override || line.source === "manual" || line.source === "config");
   const steps = buildArticleCalcSteps({
     itemId: line.item_id,
     amount: line.amount,
-    formula: line.formula_snapshot,
     planDays,
     workedDays,
     itemParts
@@ -171,23 +171,27 @@ function ArticleCalcCard({
             <Row
               key={s.key}
               label={s.label}
-              value={typeof s.value === "number" ? (s.key === "plan" || s.key === "worked" ? String(s.value) : `${fmt(s.value)}${s.key === "result" || s.key === "full" || s.key === "daily" ? " UZS" : ""}`) : s.value}
+              value={
+                typeof s.value === "number"
+                  ? s.key === "plan" || s.key === "worked"
+                    ? String(s.value)
+                    : `${fmt(s.value)}${s.key === "result" || s.key === "full" || s.key === "daily" ? " UZS" : ""}`
+                  : s.value
+              }
               valueClass={cn(
                 s.tone === "success" && "font-semibold text-emerald-500",
                 s.tone === "strong" && "font-semibold",
-                s.tone === "muted" && "text-[11px] text-muted-foreground",
-                s.key === "formula" && "break-all text-left font-mono text-[10.5px] leading-snug"
+                s.tone === "muted" && "text-[11px] text-muted-foreground"
               )}
             />
           ))}
         </div>
       </div>
-      {reason ? (
+      {showManualNote ? (
         <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-100">
           {reason}
         </p>
       ) : null}
-      {line.explain ? <ExplainView explain={line.explain} /> : null}
     </div>
   );
 }

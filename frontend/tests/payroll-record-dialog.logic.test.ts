@@ -216,12 +216,11 @@ describe("buildArticleCalcSteps", () => {
     const steps = buildArticleCalcSteps({
       itemId: 28264,
       amount: 925925.93,
-      formula: "[Оклад - Дорожные] / [Кол-во рабочих дней текущего месяца] * [Всего отработанных дней]",
       planDays: 27,
       workedDays: 25,
       itemParts: { "28264": 1000000 }
     });
-    expect(steps.map((s) => s.key)).toEqual(["full", "plan", "worked", "daily", "expr", "formula", "result"]);
+    expect(steps.map((s) => s.key)).toEqual(["full", "plan", "worked", "daily", "expr", "result"]);
     expect(steps.find((s) => s.key === "full")?.value).toBe(1000000);
     expect(steps.find((s) => s.key === "daily")?.value).toBeCloseTo(1000000 / 27, 5);
     expect(steps.find((s) => s.key === "result")?.value).toBe(925925.93);
@@ -231,7 +230,6 @@ describe("buildArticleCalcSteps", () => {
     const steps = buildArticleCalcSteps({
       itemId: 1,
       amount: 100,
-      formula: null,
       planDays: 0,
       workedDays: null,
       itemParts: {}
