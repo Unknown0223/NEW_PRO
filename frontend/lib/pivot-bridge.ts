@@ -233,6 +233,8 @@ export const RFM_PIVOT_DATASET_ID = "rfm";
 export const VISITS_PIVOT_DATASET_ID = "universal_visits";
 /** Визиты экспедиторов Virtual Pivot saqlanganlari. */
 export const EXPEDITOR_VISITS_PIVOT_DATASET_ID = "expeditor_visits";
+/** По инвентарю Virtual Pivot saqlanganlari. */
+export const INVENTORY_PIVOT_DATASET_ID = "inventory";
 
 /** Saqlangan otchyot — faqat pivot forma shabloni (filtr/davr saqlanmaydi). */
 function buildSavedPivotReportPayload(
