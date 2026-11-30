@@ -17,7 +17,7 @@ import { buildClientSalesMapHref } from "./client-sales-sdc/build-map-href";
 import { CLIENT_TABLE_HEADERS, ClientsTable, clientExportRow } from "./client-sales-sdc/clients-table";
 import { SdcFiltersBar } from "./client-sales-sdc/filters-bar";
 import { AGENT_HEADERS, AgentsTable, TERRITORY_HEADERS, TerritoryTable, type TerritoryRow } from "./client-sales-sdc/summary-tables";
-import { categoryCards, money, pct, type Filters, type Report, type SdcDraft } from "./client-sales-sdc/types";
+import { aggregateTerritoryRows, categoryCards, money, pct, pctFromOkb, type Filters, type Report, type SdcDraft } from "./client-sales-sdc/types";
 
 const EMPTY_SELECTION_HINT = "Сначала отметьте клиентов";
 
@@ -98,19 +98,9 @@ export function ClientSalesSdcWorkspace() {
     return [r.client_name, r.category, r.agent_name, r.supervisor_name, r.territory, String(r.client_id)].join(" ").toLowerCase().includes(q);
   });
   const territories = useMemo<TerritoryRow[]>(() => {
-    const map = new Map<string, { akb: number; qty: number; volume: number; amount: number }>();
-    for (const r of reportQ.data?.clients ?? []) {
-      const key = r.territory || "—";
-      const cur = map.get(key) ?? { akb: 0, qty: 0, volume: 0, amount: 0 };
-      cur.akb += 1;
-      cur.qty += Number.parseFloat(r.qty) || 0;
-      cur.volume += Number.parseFloat(r.volume) || 0;
-      cur.amount += Number.parseFloat(r.amount) || 0;
-      map.set(key, cur);
-    }
-    return [...map.entries()]
-      .map(([territory, v], i) => ({ n: i + 1, territory, okb: v.akb, ...v }))
-      .filter((r) => !q || tab !== "territory" || r.territory.toLowerCase().includes(q));
+    return aggregateTerritoryRows(reportQ.data?.clients ?? [])
+      .filter((r) => !q || tab !== "territory" || r.territory.toLowerCase().includes(q))
+      .map((r, i) => ({ n: i + 1, ...r }));
   }, [reportQ.data?.clients, q, tab]);
   const agents = (reportQ.data?.agents_summary ?? []).filter((r) => !q || tab !== "agents" || `${r.agent_name} ${r.agent_code}`.toLowerCase().includes(q));
 
@@ -158,7 +148,7 @@ export function ClientSalesSdcWorkspace() {
           "prodazha-po-territorii.xlsx",
           "Территории",
           TERRITORY_HEADERS,
-          territories.map((r) => [r.n, r.territory, r.akb, r.okb, pct(r.akb, r.okb), r.qty, r.volume, r.amount])
+          territories.map((r) => [r.n, r.territory, r.akb, r.okb ?? "—", pctFromOkb(r.akb, r.okb), r.qty, r.volume, r.amount])
         );
       } else {
         await downloadXlsxSheet(

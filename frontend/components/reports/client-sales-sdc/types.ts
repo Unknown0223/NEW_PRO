@@ -89,6 +89,42 @@ export function pct(akb: number, okb: number) {
   return `${Number.isFinite(n) ? n.toLocaleString("ru-RU", { maximumFractionDigits: 1 }) : "0"} %`;
 }
 
+/** Territory tab: no fake OKB from client page slice — show «—» when OKB not from API. */
+export function pctFromOkb(akb: number, okb: number | null | undefined): string {
+  if (okb == null) return "—";
+  return pct(akb, okb);
+}
+
+export type TerritoryAggRow = {
+  territory: string;
+  akb: number;
+  okb: number | null;
+  qty: number;
+  volume: number;
+  amount: number;
+};
+
+export function aggregateTerritoryRows(clients: ClientRow[]): TerritoryAggRow[] {
+  const map = new Map<string, { clientIds: Set<number>; qty: number; volume: number; amount: number }>();
+  for (const r of clients) {
+    const key = r.territory || "—";
+    const cur = map.get(key) ?? { clientIds: new Set<number>(), qty: 0, volume: 0, amount: 0 };
+    cur.clientIds.add(r.client_id);
+    cur.qty += Number.parseFloat(r.qty) || 0;
+    cur.volume += Number.parseFloat(r.volume) || 0;
+    cur.amount += Number.parseFloat(r.amount) || 0;
+    map.set(key, cur);
+  }
+  return [...map.entries()].map(([territory, v]) => ({
+    territory,
+    akb: v.clientIds.size,
+    okb: null,
+    qty: v.qty,
+    volume: v.volume,
+    amount: v.amount
+  }));
+}
+
 /** `YYYY-MM-DD` yoki ISO → `DD.MM.YYYY`; bo‘sh bo‘lsa «—». */
 export function fmtDate(v: string | null | undefined): string {
   if (!v) return "—";

@@ -1,9 +1,9 @@
 "use client";
 
-import { money, pct } from "./types";
+import { money, pctFromOkb } from "./types";
 import type { AgentRow } from "./types";
 
-export type TerritoryRow = { n: number; territory: string; akb: number; okb: number; qty: number; volume: number; amount: number };
+export type TerritoryRow = { n: number; territory: string; akb: number; okb: number | null; qty: number; volume: number; amount: number };
 
 export const TERRITORY_HEADERS = ["№", "Территория", "АКБ", "ОКБ", "% от ОКБ", "Кол-во", "Объем", "Сумма"];
 export const AGENT_HEADERS = ["Агент", "АКБ", "ОКБ", "% от ОКБ", "Кол-во", "Объем", "Сумма продаж"];
@@ -14,7 +14,7 @@ export function TerritoryTable({ rows }: { rows: TerritoryRow[] }) {
       <thead className="bg-slate-50"><tr>{TERRITORY_HEADERS.map((h) => <th key={h} className="px-2 py-2 font-medium">{h}</th>)}</tr></thead>
       <tbody>
         {rows.length === 0 ? <tr><td className="p-4 text-muted-foreground" colSpan={8}>Нет строк.</td></tr> : rows.map((r) => (
-          <tr key={r.territory} className="border-t"><td className="px-2 py-1.5">{r.n}</td><td className="px-2 py-1.5">{r.territory}</td><td className="px-2 py-1.5">{r.akb}</td><td className="px-2 py-1.5">{r.okb}</td><td className="px-2 py-1.5">{pct(r.akb, r.okb)}</td><td className="px-2 py-1.5">{money(r.qty)}</td><td className="px-2 py-1.5">{money(r.volume)}</td><td className="px-2 py-1.5">{money(r.amount)}</td></tr>
+          <tr key={r.territory} className="border-t"><td className="px-2 py-1.5">{r.n}</td><td className="px-2 py-1.5">{r.territory}</td><td className="px-2 py-1.5">{r.akb}</td><td className="px-2 py-1.5">{r.okb ?? "—"}</td><td className="px-2 py-1.5">{pctFromOkb(r.akb, r.okb)}</td><td className="px-2 py-1.5">{money(r.qty)}</td><td className="px-2 py-1.5">{money(r.volume)}</td><td className="px-2 py-1.5">{money(r.amount)}</td></tr>
         ))}
       </tbody>
     </table>
