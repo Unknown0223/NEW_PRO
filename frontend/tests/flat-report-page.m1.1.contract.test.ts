@@ -24,12 +24,10 @@ const wave3Adapters = [
 const wave4Adapters = [
   "app/(dashboard)/reports/expeditor-share/page.tsx",
   "app/(dashboard)/reports/expeditor-visits/page.tsx",
-  "app/(dashboard)/reports/universal-visits/page.tsx",
-  "app/(dashboard)/reports/universal-returns/page.tsx"
+  "app/(dashboard)/reports/universal-visits/page.tsx"
 ] as const;
 
 const wave5Adapters = [
-  "app/(dashboard)/reports/shelf-returns/page.tsx",
   "app/(dashboard)/reports/visits-2/page.tsx",
   "app/(dashboard)/reports/visit-totals/page.tsx",
   "app/(dashboard)/reports/client-sales-3/page.tsx"
@@ -176,6 +174,19 @@ describe("FlatReportPage wave-1 adapters + source-contract", () => {
     const src = readAdapter("app/(dashboard)/reports/discount-detail/page.tsx");
     expect(src).toMatch(/redirect\(/);
     expect(src).toMatch(/\/reports\/universal-discounts/);
+    expect(src).not.toMatch(/FlatReportPage/);
+  });
+
+  it("shelf-returns uses Virtual Pivot workspace (not FlatReportPage)", () => {
+    const src = readAdapter("app/(dashboard)/reports/shelf-returns/page.tsx");
+    expect(src).toMatch(/ShelfReturnsVirtualPivotWorkspace/);
+    expect(src).not.toMatch(/FlatReportPage/);
+  });
+
+  it("universal-returns redirects to shelf-returns VP", () => {
+    const src = readAdapter("app/(dashboard)/reports/universal-returns/page.tsx");
+    expect(src).toMatch(/redirect\(/);
+    expect(src).toMatch(/\/reports\/shelf-returns/);
     expect(src).not.toMatch(/FlatReportPage/);
   });
 

@@ -225,6 +225,8 @@ export const UNIVERSAL_DISCOUNTS_PIVOT_DATASET_ID = "universal_discounts";
 export const UNIVERSAL_SALES_PIVOT_DATASET_ID = "universal_sales";
 /** Детальный отчёт по продажам (Pivot) — alohida saqlanganlar. */
 export const SALES_DETAIL_PIVOT_DATASET_ID = "sales_detail";
+/** Возврат с полки Virtual Pivot saqlanganlari. */
+export const SHELF_RETURNS_PIVOT_DATASET_ID = "shelf_returns";
 
 /** Saqlangan otchyot — faqat pivot forma shabloni (filtr/davr saqlanmaydi). */
 function buildSavedPivotReportPayload(

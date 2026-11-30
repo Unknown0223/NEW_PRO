@@ -10,7 +10,6 @@ const closeoutSlugs = [
   "expeditor-visits",
   "rfm",
   "sales-compare",
-  "universal-returns",
   "universal-visits",
   "visit-totals",
   "visits-2",
