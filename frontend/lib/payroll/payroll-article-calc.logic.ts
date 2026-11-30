@@ -25,8 +25,7 @@ export function buildArticleCalcSteps(input: {
   if (plan != null) steps.push({ key: "plan", label: "Рабочих дней (план)", value: plan });
   if (worked != null) steps.push({ key: "worked", label: "Отработано", value: worked });
   if (full != null && plan != null && plan > 0 && worked != null) {
-    steps.push({ key: "daily", label: "За 1 день", value: full / plan, tone: "muted" });
-    steps.push({ key: "expr", label: "Расчёт", value: `${full} ÷ ${plan} × ${worked}`, tone: "muted" });
+    steps.push({ key: "daily", label: "За 1 день", value: full / plan });
   }
   steps.push({ key: "result", label: "Итого начислено", value: input.amount, tone: "success" });
   return steps;
