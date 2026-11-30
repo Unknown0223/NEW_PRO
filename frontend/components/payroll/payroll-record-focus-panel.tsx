@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { money } from "@/lib/payroll/payroll-api";
+import { buildArticleCalcSteps } from "@/lib/payroll/payroll-article-calc.logic";
 import {
   buildKpiDetailCards,
   isKpiFocusLine,
@@ -37,6 +38,9 @@ type Props = {
   tradeDirection?: string | null;
   /** To‘liq oklad (calc_snapshot.base.base_full). */
   baseSalary?: number | null;
+  planDays?: number | null;
+  workedDays?: number | null;
+  itemParts?: Record<string, number> | null;
   kpi:
     | {
         fact_total?: KpiBucket;
@@ -138,6 +142,56 @@ function hasFinitePositive(n: number): boolean {
   return Number.isFinite(n) && n > 0;
 }
 
+function ArticleCalcCard({
+  line,
+  planDays,
+  workedDays,
+  itemParts
+}: {
+  line: FocusLine;
+  planDays?: number | null;
+  workedDays?: number | null;
+  itemParts?: Record<string, number> | null;
+}) {
+  const reason = lineReasonText(line);
+  const steps = buildArticleCalcSteps({
+    itemId: line.item_id,
+    amount: line.amount,
+    formula: line.formula_snapshot,
+    planDays,
+    workedDays,
+    itemParts
+  });
+  return (
+    <div className="mx-auto w-full max-w-[360px] space-y-2">
+      <div className="rounded-lg border border-border/80 bg-muted/40 px-3 py-2.5 dark:bg-muted/30">
+        <p className="mb-2 text-[12.5px] font-semibold text-foreground">{line.item_name}</p>
+        <div className="space-y-1.5">
+          {steps.map((s) => (
+            <Row
+              key={s.key}
+              label={s.label}
+              value={typeof s.value === "number" ? (s.key === "plan" || s.key === "worked" ? String(s.value) : `${fmt(s.value)}${s.key === "result" || s.key === "full" || s.key === "daily" ? " UZS" : ""}`) : s.value}
+              valueClass={cn(
+                s.tone === "success" && "font-semibold text-emerald-500",
+                s.tone === "strong" && "font-semibold",
+                s.tone === "muted" && "text-[11px] text-muted-foreground",
+                s.key === "formula" && "break-all text-left font-mono text-[10.5px] leading-snug"
+              )}
+            />
+          ))}
+        </div>
+      </div>
+      {reason ? (
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-100">
+          {reason}
+        </p>
+      ) : null}
+      {line.explain ? <ExplainView explain={line.explain} /> : null}
+    </div>
+  );
+}
+
 export function PayrollRecordFocusPanel({
   line,
   kpiBoard,
@@ -146,6 +200,9 @@ export function PayrollRecordFocusPanel({
   kpiGroups,
   tradeDirection,
   baseSalary,
+  planDays,
+  workedDays,
+  itemParts,
   kpi,
   onShowAll
 }: Props) {
@@ -159,7 +216,6 @@ export function PayrollRecordFocusPanel({
     kpi,
     onlyItemId
   });
-  const reason = lineReasonText(line ?? undefined);
   const showKpiUi = kpiBoard || line == null || lineIsKpi;
   const showArticleDetail = line != null && !lineIsKpi;
   const showToggle = showKpiUi && cards.length > 0;
@@ -168,38 +224,36 @@ export function PayrollRecordFocusPanel({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <p className="text-[13px] font-semibold text-foreground">
-            {showArticleDetail
-              ? `Детали: ${line.item_name}`
-              : tradeDirection
-                ? `Направления торговли — ${tradeDirection}`
-                : "KPI по группам"}
-          </p>
-          {showKpiUi && cards.length > 1 && detailsOpen ? (
-            <p className="text-[11.5px] text-muted-foreground">Только тип метрики из плана</p>
-          ) : null}
+      {!showArticleDetail ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-[13px] font-semibold text-foreground">
+              {tradeDirection ? `Направления торговли — ${tradeDirection}` : "KPI по группам"}
+            </p>
+            {showKpiUi && cards.length > 1 && detailsOpen ? (
+              <p className="text-[11.5px] text-muted-foreground">Только тип метрики из плана</p>
+            ) : null}
+          </div>
+          <div className="flex items-center gap-3">
+            {lineIsKpi && !kpiBoard ? (
+              <button type="button" className="text-[12px] text-[var(--pr-brand-600)] hover:underline" onClick={onShowAll}>
+                Все KPI
+              </button>
+            ) : null}
+            {showToggle ? (
+              <button
+                type="button"
+                className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--pr-brand-600)] hover:underline"
+                onClick={() => setDetailsOpen((v) => !v)}
+                aria-expanded={detailsOpen}
+              >
+                {detailsOpen ? "Закрыть все" : "Открыть все"}
+                <ChevronDown className={cn("h-3.5 w-3.5 transition", detailsOpen && "rotate-180")} />
+              </button>
+            ) : null}
+          </div>
         </div>
-        <div className="flex items-center gap-3">
-          {lineIsKpi && !kpiBoard ? (
-            <button type="button" className="text-[12px] text-[var(--pr-brand-600)] hover:underline" onClick={onShowAll}>
-              Все KPI
-            </button>
-          ) : null}
-          {showToggle ? (
-            <button
-              type="button"
-              className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--pr-brand-600)] hover:underline"
-              onClick={() => setDetailsOpen((v) => !v)}
-              aria-expanded={detailsOpen}
-            >
-              {detailsOpen ? "Закрыть все" : "Открыть все"}
-              <ChevronDown className={cn("h-3.5 w-3.5 transition", detailsOpen && "rotate-180")} />
-            </button>
-          ) : null}
-        </div>
-      </div>
+      ) : null}
 
       {showKpiUi ? (
         cards.length ? (
@@ -220,32 +274,7 @@ export function PayrollRecordFocusPanel({
       ) : null}
 
       {showArticleDetail ? (
-        <div className="space-y-3 text-[13px]">
-          <div className="flex flex-wrap gap-4 rounded-lg border border-[var(--pr-border)] bg-card px-4 py-3">
-            <div>
-              <p className="text-[10.5px] uppercase tracking-wide text-muted-foreground">Статья</p>
-              <p className="font-semibold text-foreground">{line.item_name}</p>
-            </div>
-            <div>
-              <p className="text-[10.5px] uppercase tracking-wide text-muted-foreground">Сумма</p>
-              <p className="font-semibold tabular-nums text-foreground">{money(line.amount, 2)}</p>
-            </div>
-          </div>
-          {reason ? (
-            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12.5px] text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-100">
-              Причина: {reason}
-            </p>
-          ) : null}
-          {line.explain ? (
-            <ExplainView explain={line.explain} />
-          ) : line.formula_snapshot ? (
-            <pre className="max-h-36 overflow-auto whitespace-pre-wrap rounded-lg border border-[var(--pr-line)] bg-muted/40 p-2 font-mono text-[11.5px] text-muted-foreground">
-              {line.formula_snapshot}
-            </pre>
-          ) : (
-            <p className="text-[12px] text-muted-foreground">Формула не задана — сумма вводится вручную.</p>
-          )}
-        </div>
+        <ArticleCalcCard line={line} planDays={planDays} workedDays={workedDays} itemParts={itemParts} />
       ) : null}
     </div>
   );

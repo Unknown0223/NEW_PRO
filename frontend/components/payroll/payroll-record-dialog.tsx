@@ -72,7 +72,7 @@ type Detail = {
   bonus_links?: BonusLink[];
   kpi_groups?: Array<{ id: number; name: string }>;
   calc_snapshot: {
-    base?: { base_full?: number };
+    base?: { base_full?: number; item_parts?: Record<string, number> };
     base_explain?: Explain | null;
     attendance?: { plan_days?: number; worked?: number; vacation?: number; sick?: number; trip?: number; absent?: number; half?: number };
     kpi?: {
@@ -157,7 +157,7 @@ export function PayrollRecordDialog({ recordId, focusItemId = null, items, onClo
           "Загрузка…"
         )
       }
-      width="sm:max-w-[1080px]"
+      width={showArticlePanel ? "sm:max-w-[420px]" : "sm:max-w-[1080px]"}
     >
       {notice.element}
       {d ? (
@@ -169,7 +169,9 @@ export function PayrollRecordDialog({ recordId, focusItemId = null, items, onClo
                 {roleLabel(d.user.role)}
                 {d.user.code ? ` · ${d.user.code}` : ""}
               </button>
-              <span className="text-[12px] text-muted-foreground">Расчёт: {fmtDateTime(d.calculated_at)}</span>
+              {!showArticlePanel ? (
+                <span className="text-[12px] text-muted-foreground">Расчёт: {fmtDateTime(d.calculated_at)}</span>
+              ) : null}
               {d.calc_error ? <span className="text-rose-700">{d.calc_error}</span> : null}
               {d.rejected_reason ? <span className="text-amber-800">Причина отклонения: {d.rejected_reason}</span> : null}
             </div>
@@ -206,6 +208,9 @@ export function PayrollRecordDialog({ recordId, focusItemId = null, items, onClo
               kpiGroups={d.kpi_groups ?? []}
               tradeDirection={d.trade_direction}
               baseSalary={d.calc_snapshot.base?.base_full ?? d.base_salary}
+              planDays={a.plan_days}
+              workedDays={a.worked}
+              itemParts={d.calc_snapshot.base?.item_parts ?? null}
               kpi={d.calc_snapshot.kpi}
               onShowAll={() => setFocus("kpi")}
             />

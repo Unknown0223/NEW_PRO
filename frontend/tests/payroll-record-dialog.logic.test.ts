@@ -22,6 +22,7 @@ import {
   type ItemLike,
   type LineLike
 } from "@/lib/payroll/payroll-record-dialog.logic";
+import { buildArticleCalcSteps } from "@/lib/payroll/payroll-article-calc.logic";
 
 const manualItem: ItemLike = { id: 1, calc_type: "manual", system_key: null };
 const formulaItem: ItemLike = { id: 2, calc_type: "formula", system_key: null };
@@ -207,6 +208,35 @@ describe("kpiCardVisibility / visibleKpiCardMetrics", () => {
     expect(acbOnly.showPct).toBe(false);
     expect(acbOnly.showItem).toBe(true);
     expect(acbOnly.metrics.map((m) => m.key)).toEqual(["acb"]);
+  });
+});
+
+describe("buildArticleCalcSteps", () => {
+  it("Дорожные: to‘liq summa, kunlar, hisob, natija", () => {
+    const steps = buildArticleCalcSteps({
+      itemId: 28264,
+      amount: 925925.93,
+      formula: "[Оклад - Дорожные] / [Кол-во рабочих дней текущего месяца] * [Всего отработанных дней]",
+      planDays: 27,
+      workedDays: 25,
+      itemParts: { "28264": 1000000 }
+    });
+    expect(steps.map((s) => s.key)).toEqual(["full", "plan", "worked", "daily", "expr", "formula", "result"]);
+    expect(steps.find((s) => s.key === "full")?.value).toBe(1000000);
+    expect(steps.find((s) => s.key === "daily")?.value).toBeCloseTo(1000000 / 27, 5);
+    expect(steps.find((s) => s.key === "result")?.value).toBe(925925.93);
+  });
+
+  it("to‘liq summa yo‘q — faqat bor qiymatlar", () => {
+    const steps = buildArticleCalcSteps({
+      itemId: 1,
+      amount: 100,
+      formula: null,
+      planDays: 0,
+      workedDays: null,
+      itemParts: {}
+    });
+    expect(steps.map((s) => s.key)).toEqual(["result"]);
   });
 });
 
