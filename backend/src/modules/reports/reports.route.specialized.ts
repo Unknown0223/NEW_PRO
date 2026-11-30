@@ -68,6 +68,7 @@ import { registerStockReceiptsPivotReportRoutes } from "./reports.route.stock-re
 import { registerCashTransactionsPivotReportRoutes } from "./reports.route.cash-transactions";
 import { registerExpensesPivotReportRoutes } from "./reports.route.expenses-pivot";
 import { registerPlanAgentsPivotReportRoutes } from "./reports.route.plan-agents";
+import { registerEquipmentPivotReportRoutes } from "./reports.route.equipment-pivot";
 import { registerProductSalesReportRoutes } from "./reports.route.product-sales";
 import { registerSalesCompareReportRoutes } from "./reports.route.sales-compare";
 import { createReportRouteGuards, parseReportQueryOr400, reportQueryRaw } from "./reports.route.shared";
@@ -104,6 +105,7 @@ export async function registerReportsSpecializedRoutes(app: FastifyInstance, gua
   registerCashTransactionsPivotReportRoutes(app, guards);
   registerExpensesPivotReportRoutes(app, guards);
   registerPlanAgentsPivotReportRoutes(app, guards);
+  registerEquipmentPivotReportRoutes(app, guards);
   registerProductSalesReportRoutes(app, guards);
   registerSalesCompareReportRoutes(app, guards);
 

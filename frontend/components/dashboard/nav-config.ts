@@ -550,6 +550,11 @@ export const dashboardReportsNav: { sectionTitle: string; items: NavItem[] } = {
       showIfAnyPermission: [...NAV_PERM.dailyKpi]
     },
     {
+      href: "/reports/equipment-pivot",
+      label: "Список оборудования (Pivot)",
+      showIfAnyPermission: [...NAV_PERM.clientsEquipment]
+    },
+    {
       href: "/reports/photo",
       label: "Фотоотчёты",
       showIfAnyPermission: [...NAV_PERM.reportPhoto]
