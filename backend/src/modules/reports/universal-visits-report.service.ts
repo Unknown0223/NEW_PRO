@@ -10,3 +10,8 @@ export { parseVisitsReportQuery as parseUniversalVisitsReportQuery } from "./vis
 export { getVisitsReportFilterOptions as getUniversalVisitsReportFilterOptions } from "./visits-report.filters";
 export { getVisitsReport as getUniversalVisitsReport } from "./visits-report.report";
 export { exportVisitsReportXlsx as exportUniversalVisitsReportXlsx } from "./visits-report.export";
+export {
+  getUniversalVisitsReportDataset,
+  UNIVERSAL_VISITS_DATASET_CAP,
+  UNIVERSAL_VISITS_PIVOT_FIELDS
+} from "./universal-visits-report.dataset";

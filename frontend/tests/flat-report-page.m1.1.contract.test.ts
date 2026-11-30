@@ -10,7 +10,6 @@ const flatReportDir = join(frontendRoot, "components/reports/flat-report");
 const wave1Adapters = [
   "app/(dashboard)/reports/bonuses/page.tsx",
   "app/(dashboard)/reports/cumulative-bonus/page.tsx",
-  "app/(dashboard)/reports/visits/page.tsx",
   "app/(dashboard)/reports/outlet-class/page.tsx"
 ] as const;
 
@@ -106,9 +105,6 @@ describe("FlatReportPage wave-1 adapters + source-contract", () => {
     expect(cumulative).toMatch(/paramKey:\s*["']group_by["']/);
     expect(cumulative).toMatch(/clientTableSearch/);
 
-    const visits = readAdapter("app/(dashboard)/reports/visits/page.tsx");
-    expect(visits).toMatch(/clientTableSearch/);
-
     const outlet = readAdapter("app/(dashboard)/reports/outlet-class/page.tsx");
     expect(outlet).toMatch(/paramKey:\s*["']group_by["']/);
     expect(outlet).toMatch(/kind:\s*["']bands["']/);
@@ -192,6 +188,19 @@ describe("FlatReportPage wave-1 adapters + source-contract", () => {
   it("rfm uses Virtual Pivot workspace (not FlatReportPage)", () => {
     const src = readAdapter("app/(dashboard)/reports/rfm/page.tsx");
     expect(src).toMatch(/RfmVirtualPivotWorkspace/);
+    expect(src).not.toMatch(/FlatReportPage/);
+  });
+
+  it("universal-visits uses Virtual Pivot workspace (not FlatReportPage)", () => {
+    const src = readAdapter("app/(dashboard)/reports/universal-visits/page.tsx");
+    expect(src).toMatch(/UniversalVisitsVirtualPivotWorkspace/);
+    expect(src).not.toMatch(/FlatReportPage/);
+  });
+
+  it("visits redirects to universal-visits VP", () => {
+    const src = readAdapter("app/(dashboard)/reports/visits/page.tsx");
+    expect(src).toMatch(/redirect\(/);
+    expect(src).toMatch(/\/reports\/universal-visits/);
     expect(src).not.toMatch(/FlatReportPage/);
   });
 
