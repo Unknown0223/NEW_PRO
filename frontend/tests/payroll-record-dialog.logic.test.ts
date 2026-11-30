@@ -7,7 +7,9 @@ import {
   isFormulaDrivenLine,
   isGroupedKpiColumnName,
   isKpiBoardFocus,
+  isKpiFocusLine,
   isManualYellowCell,
+  shouldShowKpiCardsPanel,
   isSheetManualYellow,
   kpiCardVisibility,
   kpiGroupMetrics,
@@ -152,53 +154,78 @@ describe("lineReasonText", () => {
 });
 
 describe("kpiCardVisibility / visibleKpiCardMetrics", () => {
-  it("nol va bo‘sh metrikani yashiradi", () => {
+  it("faqat rejadagi tip — fakt shovqinini yashiradi", () => {
     expect(hasKpiMetricValue(0)).toBe(false);
     expect(hasKpiMetricValue(null)).toBe(false);
     expect(hasKpiMetricValue(900000)).toBe(true);
-    const metrics = visibleKpiCardMetrics({
-      plan: { cost: 1000000, acb: 0, count: 0 },
-      fact: { cost: 900000, acb: 2, count: 0 }
+    // Reja summa (cost): AKB fakt bor — lekin ko‘rinmasin
+    expect(
+      visibleKpiCardMetrics({
+        plan: { cost: 1000000, acb: 0, count: 0 },
+        fact: { cost: 900000, acb: 2, count: 1 }
+      }).map((m) => m.key)
+    ).toEqual([]);
+    // Reja AKB: faqat AKB
+    const acb = visibleKpiCardMetrics({
+      plan: { acb: 10 },
+      fact: { acb: 8, cost: 900000, count: 3 }
     });
-    expect(metrics.map((m) => m.key)).toEqual(["acb"]);
-    expect(metrics[0]).toEqual({ key: "acb", label: "АКБ", plan: null, fact: 2 });
+    expect(acb.map((m) => m.key)).toEqual(["acb"]);
+    expect(acb[0]).toEqual({ key: "acb", label: "АКБ", plan: 10, fact: 8 });
   });
 
-  it("oylik/plan/foiz faqat qiymat bo‘lsa", () => {
+  it("savdo summasi ≠ hisob; takroriy nom yashirin; cost reja", () => {
     const vis = kpiCardVisibility({
+      groupId: 1,
+      groupName: "KPI 2",
+      itemId: 10,
+      itemName: "KPI 2",
+      salary: 450000,
+      pct: 90,
+      plan: { cost: 1000000 },
+      fact: { cost: 900000, acb: 1, count: 1 }
+    });
+    expect(vis.showItem).toBe(false);
+    expect(vis.showSalesSum).toBe(true);
+    expect(vis.salesSum).toBe(900000);
+    expect(vis.showCalculated).toBe(true);
+    expect(vis.showPlanCost).toBe(true);
+    expect(vis.showPct).toBe(true);
+    expect(vis.metrics).toEqual([]);
+    const acbOnly = kpiCardVisibility({
       groupId: 1,
       groupName: "G1",
       itemId: 10,
       itemName: "KPI 1",
-      salary: 400000,
-      pct: 90,
-      plan: { cost: 1000000 },
-      fact: {}
+      salary: 100,
+      pct: 80,
+      plan: { acb: 5 },
+      fact: { acb: 4, cost: 999 }
     });
-    expect(vis.showSalary).toBe(true);
-    expect(vis.showPlanCost).toBe(true);
-    expect(vis.showFactCost).toBe(false);
-    expect(vis.showPct).toBe(true);
-    expect(
-      kpiCardVisibility({
-        groupId: 1,
-        groupName: "",
-        itemId: 10,
-        itemName: null,
-        salary: 0,
-        pct: null,
-        plan: {},
-        fact: {}
-      }).showSalary
-    ).toBe(false);
+    expect(acbOnly.showPlanCost).toBe(false);
+    expect(acbOnly.showSalesSum).toBe(false);
+    expect(acbOnly.showPct).toBe(false);
+    expect(acbOnly.showItem).toBe(true);
+    expect(acbOnly.metrics.map((m) => m.key)).toEqual(["acb"]);
   });
 });
 
-describe("isKpiBoardFocus", () => {
+describe("isKpiBoardFocus / shouldShowKpiCardsPanel", () => {
   it("faqat 'kpi' board", () => {
     expect(isKpiBoardFocus("kpi")).toBe(true);
     expect(isKpiBoardFocus(null)).toBe(false);
     expect(isKpiBoardFocus(12)).toBe(false);
+  });
+
+  it("Дорожные — KPI emas; KPI 1 — KPI", () => {
+    expect(isKpiFocusLine({ source: "formula", item_name: "Дорожные" })).toBe(false);
+    expect(isKpiFocusLine({ source: "kpi", item_name: "KPI 1" })).toBe(true);
+    expect(isKpiFocusLine({ source: "formula", item_name: "KPI 2" })).toBe(true);
+    expect(shouldShowKpiCardsPanel({ focus: 5, focusLine: { source: "formula", item_name: "Дорожные" } })).toBe(
+      false
+    );
+    expect(shouldShowKpiCardsPanel({ focus: null, focusLine: null })).toBe(true);
+    expect(shouldShowKpiCardsPanel({ focus: "kpi", focusLine: null })).toBe(true);
   });
 });
 

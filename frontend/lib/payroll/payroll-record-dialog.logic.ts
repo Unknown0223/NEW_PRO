@@ -33,6 +33,23 @@ export function isKpiBoardFocus(focus: PayrollRecordFocus): boolean {
   return focus === "kpi";
 }
 
+/** KPI 1–4 yoki source=kpi — KPI kartochka; Дорожные va boshqalar — maqola detali. */
+export function isKpiFocusLine(line: { source: string; item_name?: string | null } | null | undefined): boolean {
+  if (!line) return false;
+  if (line.source === "kpi") return true;
+  return isGroupedKpiColumnName(String(line.item_name ?? ""));
+}
+
+/** Qachon KPI kartochkalar paneli ko‘rsatiladi (Дорожные fokusida — yo‘q). */
+export function shouldShowKpiCardsPanel(args: {
+  focus: PayrollRecordFocus;
+  focusLine: { source: string; item_name?: string | null } | null;
+}): boolean {
+  if (args.focus === "kpi") return true;
+  if (args.focus == null) return true;
+  return isKpiFocusLine(args.focusLine);
+}
+
 /** Line is calculated by formula/KPI/scheme (not a free-hand amount). */
 export function isFormulaDrivenLine(line: LineLike | undefined): boolean {
   if (!line) return false;
@@ -266,6 +283,14 @@ export function hasKpiMetricValue(n: number | null | undefined): boolean {
   return n != null && Number.isFinite(n) && n !== 0;
 }
 
+export const KPI_BUCKET_KEYS: Array<keyof KpiBucket> = [
+  "cost",
+  "count",
+  "volume",
+  "acb",
+  "order_count"
+];
+
 export const KPI_CARD_METRIC_DEFS: Array<{ key: Exclude<keyof KpiBucket, "cost">; label: string }> = [
   { key: "count", label: "Количество" },
   { key: "volume", label: "Объем" },
@@ -280,16 +305,21 @@ export type VisibleKpiCardMetric = {
   fact: number | null;
 };
 
-/** Faqat reja yoki fakt qo‘yilgan metrikalar (АКБ, son va hokazo). */
+/** Rejada belgilangan metrika turlari (summa/akb/…) — fakt shovqini e’tiborsiz. */
+export function planKpiMetricKeys(plan: KpiBucket): Array<keyof KpiBucket> {
+  return KPI_BUCKET_KEYS.filter((key) => hasKpiMetricValue(plan[key]));
+}
+
+/** Faqat rejadagi tip: summa → cost; akb → acb; boshqalar ko‘rinmaydi. */
 export function visibleKpiCardMetrics(card: {
   plan: KpiBucket;
   fact: KpiBucket;
 }): VisibleKpiCardMetric[] {
   const out: VisibleKpiCardMetric[] = [];
   for (const def of KPI_CARD_METRIC_DEFS) {
-    const plan = hasKpiMetricValue(card.plan[def.key]) ? Number(card.plan[def.key]) : null;
+    if (!hasKpiMetricValue(card.plan[def.key])) continue;
+    const plan = Number(card.plan[def.key]);
     const fact = hasKpiMetricValue(card.fact[def.key]) ? Number(card.fact[def.key]) : null;
-    if (plan == null && fact == null) continue;
     out.push({ key: def.key, label: def.label, plan, fact });
   }
   return out;
@@ -297,24 +327,39 @@ export function visibleKpiCardMetrics(card: {
 
 export type KpiCardVisibility = {
   showGroup: boolean;
+  /** Maqola nomi — guruh bilan bir xil bo‘lsa yashirinadi. */
   showItem: boolean;
-  showSalary: boolean;
+  /** Savdo summasi (fact.cost), hisoblangan KPI emas. */
+  showSalesSum: boolean;
+  salesSum: number | null;
   showPlanCost: boolean;
-  showFactCost: boolean;
   showPct: boolean;
+  /** Pastki yashil «Расчётные KPI». */
+  showCalculated: boolean;
   metrics: VisibleKpiCardMetric[];
 };
 
+function namesRoughlyEqual(a: string | null | undefined, b: string | null | undefined): boolean {
+  const na = (a ?? "").trim().toLowerCase().replace(/[()]/g, "");
+  const nb = (b ?? "").trim().toLowerCase().replace(/[()]/g, "");
+  if (!na || !nb) return false;
+  return na === nb;
+}
+
 export function kpiCardVisibility(card: KpiDetailCard): KpiCardVisibility {
-  const showPlanCost = hasKpiMetricValue(card.plan.cost);
-  const showFactCost = hasKpiMetricValue(card.fact.cost);
+  const planKeys = planKpiMetricKeys(card.plan);
+  const costPlanned = planKeys.includes("cost");
+  const showGroup = Boolean(card.groupName?.trim());
+  const showPlanCost = costPlanned && hasKpiMetricValue(card.plan.cost);
+  const salesSum = costPlanned && hasKpiMetricValue(card.fact.cost) ? Number(card.fact.cost) : null;
   return {
-    showGroup: Boolean(card.groupName?.trim()),
-    showItem: Boolean(card.itemName?.trim()),
-    showSalary: hasKpiMetricValue(card.salary),
+    showGroup,
+    showItem: Boolean(card.itemName?.trim()) && !namesRoughlyEqual(card.itemName, card.groupName),
+    showSalesSum: salesSum != null,
+    salesSum,
     showPlanCost,
-    showFactCost,
-    showPct: card.pct != null && (showPlanCost || showFactCost),
+    showPct: costPlanned && card.pct != null && (showPlanCost || salesSum != null),
+    showCalculated: hasKpiMetricValue(card.salary),
     metrics: visibleKpiCardMetrics(card)
   };
 }

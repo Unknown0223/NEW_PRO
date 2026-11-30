@@ -10,7 +10,9 @@ import { ADVANCE_STATUS, fmtDateTime, money, payrollApi, payrollWarnText, RECORD
 import {
   canEditManualAmount,
   isKpiBoardFocus,
+  isKpiFocusLine,
   isManualYellowCell,
+  shouldShowKpiCardsPanel,
   type BonusLink,
   type PayrollRecordFocus
 } from "@/lib/payroll/payroll-record-dialog.logic";
@@ -139,7 +141,8 @@ export function PayrollRecordDialog({ recordId, focusItemId = null, items, onClo
   const focusLine = focusId != null ? d?.lines.find((l) => l.item_id === focusId && !l.corr_key) ?? null : null;
   const firstKpiItemId = d?.lines.find((l) => l.source === "kpi")?.item_id ?? null;
   const showFull = focus == null;
-  const showKpiPanel = showFull || kpiBoard || focusLine?.source === "kpi" || focusLine != null;
+  const showKpiPanel = shouldShowKpiCardsPanel({ focus, focusLine });
+  const showArticlePanel = focusLine != null && !isKpiFocusLine(focusLine);
 
   return (
     <PayrollModal
@@ -194,17 +197,17 @@ export function PayrollRecordDialog({ recordId, focusItemId = null, items, onClo
               ))
             : null}
 
-          {showKpiPanel ? (
+          {showKpiPanel || showArticlePanel ? (
             <PayrollRecordFocusPanel
               line={kpiBoard ? null : focusLine}
-              kpiBoard={kpiBoard || showFull}
+              kpiBoard={kpiBoard || (showFull && !showArticlePanel)}
               lines={d.lines}
               bonusLinks={d.bonus_links ?? []}
               kpiGroups={d.kpi_groups ?? []}
               tradeDirection={d.trade_direction}
+              baseSalary={d.calc_snapshot.base?.base_full ?? d.base_salary}
               kpi={d.calc_snapshot.kpi}
               onShowAll={() => setFocus("kpi")}
-              onSelectItem={(id) => setFocus(id)}
             />
           ) : null}
 
