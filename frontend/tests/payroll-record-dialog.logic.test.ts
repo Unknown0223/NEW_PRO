@@ -3,17 +3,20 @@ import {
   buildKpiDetailCards,
   canEditManualAmount,
   filterLinesForFocus,
+  hasKpiMetricValue,
   isFormulaDrivenLine,
   isGroupedKpiColumnName,
   isKpiBoardFocus,
   isManualYellowCell,
   isSheetManualYellow,
+  kpiCardVisibility,
   kpiGroupMetrics,
   lineReasonText,
   partitionAllowanceColumns,
   resolveKpiGroupIdForItem,
   sheetAllowanceSlots,
   sumLineAmounts,
+  visibleKpiCardMetrics,
   type ItemLike,
   type LineLike
 } from "@/lib/payroll/payroll-record-dialog.logic";
@@ -145,6 +148,49 @@ describe("lineReasonText", () => {
     expect(
       lineReasonText({ item_id: 1, source: "manual", formula_snapshot: null, is_manual_override: false })
     ).toBe("Без формулы — сумма задана вручную");
+  });
+});
+
+describe("kpiCardVisibility / visibleKpiCardMetrics", () => {
+  it("nol va bo‘sh metrikani yashiradi", () => {
+    expect(hasKpiMetricValue(0)).toBe(false);
+    expect(hasKpiMetricValue(null)).toBe(false);
+    expect(hasKpiMetricValue(900000)).toBe(true);
+    const metrics = visibleKpiCardMetrics({
+      plan: { cost: 1000000, acb: 0, count: 0 },
+      fact: { cost: 900000, acb: 2, count: 0 }
+    });
+    expect(metrics.map((m) => m.key)).toEqual(["acb"]);
+    expect(metrics[0]).toEqual({ key: "acb", label: "АКБ", plan: null, fact: 2 });
+  });
+
+  it("oylik/plan/foiz faqat qiymat bo‘lsa", () => {
+    const vis = kpiCardVisibility({
+      groupId: 1,
+      groupName: "G1",
+      itemId: 10,
+      itemName: "KPI 1",
+      salary: 400000,
+      pct: 90,
+      plan: { cost: 1000000 },
+      fact: {}
+    });
+    expect(vis.showSalary).toBe(true);
+    expect(vis.showPlanCost).toBe(true);
+    expect(vis.showFactCost).toBe(false);
+    expect(vis.showPct).toBe(true);
+    expect(
+      kpiCardVisibility({
+        groupId: 1,
+        groupName: "",
+        itemId: 10,
+        itemName: null,
+        salary: 0,
+        pct: null,
+        plan: {},
+        fact: {}
+      }).showSalary
+    ).toBe(false);
   });
 });
 

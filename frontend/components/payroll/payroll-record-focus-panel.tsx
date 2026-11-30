@@ -3,6 +3,7 @@
 import { money } from "@/lib/payroll/payroll-api";
 import {
   buildKpiDetailCards,
+  kpiCardVisibility,
   lineReasonText,
   type BonusLink,
   type KpiBucket,
@@ -26,7 +27,6 @@ type FocusLine = {
 
 type Props = {
   line: FocusLine | null;
-  /** true = faqat KPI kartochkalari (skrinshotdagi modal) */
   kpiBoard?: boolean;
   lines: FocusLine[];
   bonusLinks: BonusLink[];
@@ -46,16 +46,15 @@ type Props = {
   onSelectItem?: (itemId: number) => void;
 };
 
-const METRICS: Array<{ key: keyof KpiBucket; label: string }> = [
-  { key: "count", label: "Количество" },
-  { key: "volume", label: "Объем" },
-  { key: "acb", label: "АКБ" },
-  { key: "order_count", label: "Кол-во заказов" }
-];
-
-function fmt(n: number | undefined): string {
-  if (n == null || n === 0) return "—";
+function fmt(n: number): string {
   return money(n);
+}
+
+function metricText(plan: number | null, fact: number | null): string {
+  if (plan != null && fact != null) return `${fmt(plan)} / ${fmt(fact)}`;
+  if (plan != null) return fmt(plan);
+  if (fact != null) return fmt(fact);
+  return "—";
 }
 
 function Row({ label, value, valueClass }: { label: string; value: string; valueClass?: string }) {
@@ -67,8 +66,9 @@ function Row({ label, value, valueClass }: { label: string; value: string; value
   );
 }
 
-/** Bitta KPI guruhiga tegishli kartochka — faqat shu guruh plan/fact/oylik. */
+/** Bitta KPI — faqat qiymati bor maydonlar. */
 function KpiCard({ card, active, onClick }: { card: KpiDetailCard; active?: boolean; onClick?: () => void }) {
+  const v = kpiCardVisibility(card);
   return (
     <button
       type="button"
@@ -78,22 +78,26 @@ function KpiCard({ card, active, onClick }: { card: KpiDetailCard; active?: bool
         active ? "border-emerald-500/80 ring-1 ring-emerald-500/40" : "border-border/80 hover:border-emerald-500/50"
       )}
     >
-      <Row label="Группа" value={card.groupName} valueClass="font-semibold text-[11.5px] leading-snug" />
-      <Row label="KPI" value={card.itemName ? `(${card.itemName})` : "—"} valueClass="text-[11.5px] text-muted-foreground" />
-      <Row label="Сумма" value={`${money(card.salary)} UZS`} valueClass="font-bold text-[13px]" />
-      <Row label="План" value={fmt(card.plan.cost)} />
-      <Row label="Факт" value={fmt(card.fact.cost)} />
-      <Row
-        label="Выполнение"
-        value={card.pct != null ? `${money(card.pct, 1)}%` : "—"}
-        valueClass={cn("font-semibold", (card.pct ?? 0) >= 100 ? "text-emerald-500" : undefined)}
-      />
-      {METRICS.map((m) => (
-        <Row key={m.key} label={m.label} value={fmt(card.fact[m.key])} />
+      {v.showGroup ? <Row label="Группа" value={card.groupName} valueClass="font-semibold text-[11.5px] leading-snug" /> : null}
+      {v.showItem ? <Row label="KPI" value={`(${card.itemName})`} valueClass="text-[11.5px] text-muted-foreground" /> : null}
+      {v.showSalary ? <Row label="Сумма" value={`${fmt(card.salary)} UZS`} valueClass="font-bold text-[13px]" /> : null}
+      {v.showPlanCost ? <Row label="План" value={fmt(card.plan.cost!)} /> : null}
+      {v.showFactCost ? <Row label="Факт" value={fmt(card.fact.cost!)} /> : null}
+      {v.showPct && card.pct != null ? (
+        <Row
+          label="Выполнение"
+          value={`${money(card.pct, 1)}%`}
+          valueClass={cn("font-semibold", card.pct >= 100 ? "text-emerald-500" : undefined)}
+        />
+      ) : null}
+      {v.metrics.map((m) => (
+        <Row key={m.key} label={m.label} value={metricText(m.plan, m.fact)} />
       ))}
-      <div className="mt-1 border-t border-border/60 pt-1.5">
-        <Row label="Расчётные KPI" value={`${money(card.salary)} UZS`} valueClass="font-semibold text-emerald-500" />
-      </div>
+      {v.showSalary ? (
+        <div className="mt-1 border-t border-border/60 pt-1.5">
+          <Row label="Расчётные KPI" value={`${fmt(card.salary)} UZS`} valueClass="font-semibold text-emerald-500" />
+        </div>
+      ) : null}
     </button>
   );
 }
@@ -178,17 +182,6 @@ export function PayrollRecordFocusPanel({
           ) : (
             <p className="text-[12px] text-muted-foreground">Формула не задана — сумма вводится вручную.</p>
           )}
-        </div>
-      ) : null}
-
-      {line?.source === "kpi" && (line.explain || line.formula_snapshot) ? (
-        <div className="space-y-2">
-          {line.explain ? <ExplainView explain={line.explain} /> : null}
-          {!line.explain && line.formula_snapshot ? (
-            <pre className="max-h-28 overflow-auto whitespace-pre-wrap rounded-lg border border-[var(--pr-line)] bg-muted/40 p-2 font-mono text-[11px] text-muted-foreground">
-              {line.formula_snapshot}
-            </pre>
-          ) : null}
         </div>
       ) : null}
     </div>

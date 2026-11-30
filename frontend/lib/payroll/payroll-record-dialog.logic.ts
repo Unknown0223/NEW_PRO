@@ -261,6 +261,64 @@ export function buildKpiDetailCards(input: {
   return out;
 }
 
+/** Kartochkada 0/bo‘sh metrika yashiriladi. */
+export function hasKpiMetricValue(n: number | null | undefined): boolean {
+  return n != null && Number.isFinite(n) && n !== 0;
+}
+
+export const KPI_CARD_METRIC_DEFS: Array<{ key: Exclude<keyof KpiBucket, "cost">; label: string }> = [
+  { key: "count", label: "Количество" },
+  { key: "volume", label: "Объем" },
+  { key: "acb", label: "АКБ" },
+  { key: "order_count", label: "Кол-во заказов" }
+];
+
+export type VisibleKpiCardMetric = {
+  key: keyof KpiBucket;
+  label: string;
+  plan: number | null;
+  fact: number | null;
+};
+
+/** Faqat reja yoki fakt qo‘yilgan metrikalar (АКБ, son va hokazo). */
+export function visibleKpiCardMetrics(card: {
+  plan: KpiBucket;
+  fact: KpiBucket;
+}): VisibleKpiCardMetric[] {
+  const out: VisibleKpiCardMetric[] = [];
+  for (const def of KPI_CARD_METRIC_DEFS) {
+    const plan = hasKpiMetricValue(card.plan[def.key]) ? Number(card.plan[def.key]) : null;
+    const fact = hasKpiMetricValue(card.fact[def.key]) ? Number(card.fact[def.key]) : null;
+    if (plan == null && fact == null) continue;
+    out.push({ key: def.key, label: def.label, plan, fact });
+  }
+  return out;
+}
+
+export type KpiCardVisibility = {
+  showGroup: boolean;
+  showItem: boolean;
+  showSalary: boolean;
+  showPlanCost: boolean;
+  showFactCost: boolean;
+  showPct: boolean;
+  metrics: VisibleKpiCardMetric[];
+};
+
+export function kpiCardVisibility(card: KpiDetailCard): KpiCardVisibility {
+  const showPlanCost = hasKpiMetricValue(card.plan.cost);
+  const showFactCost = hasKpiMetricValue(card.fact.cost);
+  return {
+    showGroup: Boolean(card.groupName?.trim()),
+    showItem: Boolean(card.itemName?.trim()),
+    showSalary: hasKpiMetricValue(card.salary),
+    showPlanCost,
+    showFactCost,
+    showPct: card.pct != null && (showPlanCost || showFactCost),
+    metrics: visibleKpiCardMetrics(card)
+  };
+}
+
 export function lineReasonText(line: LineLike | undefined): string | null {
   if (!line) return null;
   const note = line.note?.trim();
