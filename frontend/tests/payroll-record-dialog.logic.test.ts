@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildKpiDetailCards,
   canEditManualAmount,
   filterLinesForFocus,
   isFormulaDrivenLine,
@@ -139,5 +140,47 @@ describe("lineReasonText", () => {
     expect(
       lineReasonText({ item_id: 1, source: "manual", formula_snapshot: null, is_manual_override: false })
     ).toBe("Без формулы — сумма задана вручную");
+  });
+});
+
+describe("buildKpiDetailCards", () => {
+  const links = [
+    { target_item_id: 10, kpi_group_id: 19 },
+    { target_item_id: 20, kpi_group_id: 20 }
+  ];
+  const groups = [
+    { id: 19, name: "[01]_A" },
+    { id: 20, name: "[02]_B" }
+  ];
+  const lines = [
+    { item_id: 10, item_name: "KPI 1", amount: 1114286 },
+    { item_id: 20, item_name: "KPI 2", amount: 205714 }
+  ];
+  const kpi = {
+    fact_by_group: { "19": { cost: 900000, count: 1 }, "20": { cost: 700000 } },
+    plan_by_group: { "19": { cost: 1000000, count: 0 }, "20": { cost: 1000000 } }
+  };
+
+  it("barcha guruh kartochkalari: plan, fact, foiz, oylik", () => {
+    const cards = buildKpiDetailCards({ links, groups, lines, kpi });
+    expect(cards).toHaveLength(2);
+    expect(cards[0]).toMatchObject({
+      groupName: "[01]_A",
+      salary: 1114286,
+      pct: 90,
+      plan: { cost: 1000000, count: 0 },
+      fact: { cost: 900000, count: 1 }
+    });
+  });
+
+  it("faqat bitta KPI item", () => {
+    const cards = buildKpiDetailCards({ links, groups, lines, kpi, onlyItemId: 20 });
+    expect(cards).toHaveLength(1);
+    expect(cards[0]?.groupId).toBe(20);
+    expect(cards[0]?.pct).toBe(70);
+  });
+
+  it("onlyItemId -1 — bo‘sh", () => {
+    expect(buildKpiDetailCards({ links, groups, lines, kpi, onlyItemId: -1 })).toEqual([]);
   });
 });

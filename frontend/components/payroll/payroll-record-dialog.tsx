@@ -172,7 +172,7 @@ export function PayrollRecordDialog({ recordId, focusItemId = null, items, onClo
           "Загрузка…"
         )
       }
-      width="sm:max-w-[920px]"
+      width="sm:max-w-[1080px]"
     >
       {notice.element}
       {d ? (
@@ -195,7 +195,7 @@ export function PayrollRecordDialog({ recordId, focusItemId = null, items, onClo
               <Stat
                 label="KPI факт / план"
                 value={`${money(k.fact_total?.cost ?? 0)} / ${money(k.plan_total?.cost ?? 0)}`}
-                onClick={firstKpiItemId != null ? () => setFocus(firstKpiItemId) : undefined}
+                onClick={firstKpiItemId != null ? () => setFocus(null) : undefined}
               />
               <Stat label="Возвраты" value={money(k.returned_sum ?? 0)} />
             </div>
@@ -208,13 +208,15 @@ export function PayrollRecordDialog({ recordId, focusItemId = null, items, onClo
               ))
             : null}
 
-          {focusLine ? (
+          {focusLine || focus == null ? (
             <PayrollRecordFocusPanel
               line={focusLine}
+              lines={d.lines}
               bonusLinks={d.bonus_links ?? []}
               kpiGroups={d.kpi_groups ?? []}
               kpi={d.calc_snapshot.kpi}
               onShowAll={() => setFocus(null)}
+              onSelectItem={(id) => setFocus(id)}
             />
           ) : null}
 

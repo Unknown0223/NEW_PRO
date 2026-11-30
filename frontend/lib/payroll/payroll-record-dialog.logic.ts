@@ -91,6 +91,65 @@ export function kpiGroupMetrics(
   return { fact, plan, pct };
 }
 
+export type KpiDetailCard = {
+  groupId: number;
+  groupName: string;
+  itemId: number;
+  itemName: string | null;
+  /** Hisoblangan oylik (ustama) shu KPI bo‘yicha */
+  salary: number;
+  pct: number | null;
+  plan: KpiBucket;
+  fact: KpiBucket;
+};
+
+const emptyBucket = (): KpiBucket => ({});
+
+/**
+ * Bonus link + snapshot dan KPI kartochkalar.
+ * `onlyItemId`: null = hammasi; son = faqat shu maqola; -1 = bo‘sh.
+ */
+export function buildKpiDetailCards(input: {
+  links: BonusLink[];
+  groups: Array<{ id: number; name: string }>;
+  lines: Array<{ item_id: number; item_name?: string; amount: number; corr_key?: string }>;
+  kpi:
+    | {
+        fact_by_group?: Record<string, KpiBucket> | null;
+        plan_by_group?: Record<string, KpiBucket> | null;
+      }
+    | null
+    | undefined;
+  onlyItemId?: number | null;
+}): KpiDetailCard[] {
+  if (input.onlyItemId === -1) return [];
+  const nameById = new Map(input.groups.map((g) => [g.id, g.name]));
+  const lineByItem = new Map(
+    input.lines.filter((l) => !l.corr_key).map((l) => [l.item_id, l] as const)
+  );
+  const seen = new Set<number>();
+  const out: KpiDetailCard[] = [];
+  for (const link of input.links) {
+    if (link.kpi_group_id <= 0) continue;
+    if (input.onlyItemId != null && link.target_item_id !== input.onlyItemId) continue;
+    if (seen.has(link.kpi_group_id)) continue;
+    seen.add(link.kpi_group_id);
+    const m = kpiGroupMetrics(input.kpi, link.kpi_group_id);
+    const line = lineByItem.get(link.target_item_id);
+    out.push({
+      groupId: link.kpi_group_id,
+      groupName: nameById.get(link.kpi_group_id) ?? `Группа ${link.kpi_group_id}`,
+      itemId: link.target_item_id,
+      itemName: line?.item_name ?? null,
+      salary: line?.amount ?? 0,
+      pct: m.pct,
+      plan: m.plan ?? emptyBucket(),
+      fact: m.fact ?? emptyBucket()
+    });
+  }
+  return out;
+}
+
 export function lineReasonText(line: LineLike | undefined): string | null {
   if (!line) return null;
   const note = line.note?.trim();
