@@ -5,6 +5,7 @@ import {
   filterLinesForFocus,
   isFormulaDrivenLine,
   isGroupedKpiColumnName,
+  isKpiBoardFocus,
   isManualYellowCell,
   isSheetManualYellow,
   kpiGroupMetrics,
@@ -144,6 +145,14 @@ describe("lineReasonText", () => {
     expect(
       lineReasonText({ item_id: 1, source: "manual", formula_snapshot: null, is_manual_override: false })
     ).toBe("Без формулы — сумма задана вручную");
+  });
+});
+
+describe("isKpiBoardFocus", () => {
+  it("faqat 'kpi' board", () => {
+    expect(isKpiBoardFocus("kpi")).toBe(true);
+    expect(isKpiBoardFocus(null)).toBe(false);
+    expect(isKpiBoardFocus(12)).toBe(false);
   });
 });
 

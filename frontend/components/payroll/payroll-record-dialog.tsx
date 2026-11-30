@@ -10,9 +10,11 @@ import { ADVANCE_STATUS, fmtDateTime, money, payrollApi, payrollWarnText, RECORD
 import {
   canEditManualAmount,
   filterLinesForFocus,
+  isKpiBoardFocus,
   isManualYellowCell,
   lineReasonText,
-  type BonusLink
+  type BonusLink,
+  type PayrollRecordFocus
 } from "@/lib/payroll/payroll-record-dialog.logic";
 import { cn } from "@/lib/utils";
 import { StatusBadge, parseAmount, useNotice } from "@/components/payroll/payroll-ui";
@@ -69,6 +71,7 @@ type Detail = {
   year: number;
   month: number;
   status: string;
+  trade_direction?: string | null;
   base_salary: number;
   gross: number;
   balance: number;
@@ -110,7 +113,7 @@ const SOURCE: Record<string, string> = {
 
 type Props = {
   recordId: number | null;
-  focusItemId?: number | null;
+  focusItemId?: PayrollRecordFocus;
   items: PayrollItem[];
   onClose: () => void;
 };
@@ -123,7 +126,7 @@ export function PayrollRecordDialog({ recordId, focusItemId = null, items, onClo
   const canEdit = perms.isAdmin || perms.has("staff.zarplaty.update");
   const notice = useNotice();
   const [edit, setEdit] = useState<Record<number, string>>({});
-  const [focus, setFocus] = useState<number | null>(focusItemId);
+  const [focus, setFocus] = useState<PayrollRecordFocus>(focusItemId);
 
   useEffect(() => {
     setFocus(focusItemId);
@@ -155,9 +158,13 @@ export function PayrollRecordDialog({ recordId, focusItemId = null, items, onClo
   );
   const a = d?.calc_snapshot.attendance ?? {};
   const k = d?.calc_snapshot.kpi ?? {};
-  const visibleLines = d ? filterLinesForFocus(d.lines, focus) : [];
-  const focusLine = focus != null ? d?.lines.find((l) => l.item_id === focus && !l.corr_key) : null;
+  const kpiBoard = isKpiBoardFocus(focus);
+  const focusId = typeof focus === "number" ? focus : null;
+  const visibleLines = d ? filterLinesForFocus(d.lines, focusId) : [];
+  const focusLine = focusId != null ? d?.lines.find((l) => l.item_id === focusId && !l.corr_key) ?? null : null;
   const firstKpiItemId = d?.lines.find((l) => l.source === "kpi")?.item_id ?? null;
+  const showFull = focus == null;
+  const showKpiPanel = showFull || kpiBoard || focusLine?.source === "kpi" || focusLine != null;
 
   return (
     <PayrollModal
@@ -166,7 +173,7 @@ export function PayrollRecordDialog({ recordId, focusItemId = null, items, onClo
       title={
         d ? (
           <button type="button" className="text-left hover:underline" onClick={() => setFocus(null)} title="Показать все данные">
-            {d.user.fio} — {String(d.month).padStart(2, "0")}.{d.year}
+            {kpiBoard ? `KPI — ${d.user.fio}` : d.user.fio} — {String(d.month).padStart(2, "0")}.{d.year}
           </button>
         ) : (
           "Загрузка…"
@@ -177,17 +184,19 @@ export function PayrollRecordDialog({ recordId, focusItemId = null, items, onClo
       {notice.element}
       {d ? (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-3 text-[13px]">
-            <StatusBadge map={RECORD_STATUS} status={d.status} />
-            <button type="button" className="text-foreground/80 hover:underline" onClick={() => setFocus(null)}>
-              {roleLabel(d.user.role)}
-              {d.user.code ? ` · ${d.user.code}` : ""}
-            </button>
-            <span className="text-[12px] text-muted-foreground">Расчёт: {fmtDateTime(d.calculated_at)}</span>
-            {d.calc_error ? <span className="text-rose-700">{d.calc_error}</span> : null}
-            {d.rejected_reason ? <span className="text-amber-800">Причина отклонения: {d.rejected_reason}</span> : null}
-          </div>
-          {focus == null ? (
+          {!kpiBoard ? (
+            <div className="flex flex-wrap items-center gap-3 text-[13px]">
+              <StatusBadge map={RECORD_STATUS} status={d.status} />
+              <button type="button" className="text-foreground/80 hover:underline" onClick={() => setFocus(null)}>
+                {roleLabel(d.user.role)}
+                {d.user.code ? ` · ${d.user.code}` : ""}
+              </button>
+              <span className="text-[12px] text-muted-foreground">Расчёт: {fmtDateTime(d.calculated_at)}</span>
+              {d.calc_error ? <span className="text-rose-700">{d.calc_error}</span> : null}
+              {d.rejected_reason ? <span className="text-amber-800">Причина отклонения: {d.rejected_reason}</span> : null}
+            </div>
+          ) : null}
+          {showFull ? (
             <div className="flex flex-wrap gap-3">
               <Stat label="Полный оклад" value={money(d.calc_snapshot.base?.base_full ?? 0)} onClick={() => setFocus(null)} />
               <Stat label="Отработано" value={`${a.worked ?? 0} из ${a.plan_days ?? 0} дн.`} onClick={() => setFocus(null)} />
@@ -195,12 +204,12 @@ export function PayrollRecordDialog({ recordId, focusItemId = null, items, onClo
               <Stat
                 label="KPI факт / план"
                 value={`${money(k.fact_total?.cost ?? 0)} / ${money(k.plan_total?.cost ?? 0)}`}
-                onClick={firstKpiItemId != null ? () => setFocus(null) : undefined}
+                onClick={firstKpiItemId != null ? () => setFocus("kpi") : undefined}
               />
               <Stat label="Возвраты" value={money(k.returned_sum ?? 0)} />
             </div>
           ) : null}
-          {focus == null
+          {showFull
             ? (d.calc_snapshot.warnings ?? []).map((w) => (
                 <PayrollModalNote key={w} tone="warn">
                   {payrollWarnText(w)}
@@ -208,174 +217,180 @@ export function PayrollRecordDialog({ recordId, focusItemId = null, items, onClo
               ))
             : null}
 
-          {focusLine || focus == null ? (
+          {showKpiPanel ? (
             <PayrollRecordFocusPanel
-              line={focusLine}
+              line={kpiBoard ? null : focusLine}
+              kpiBoard={kpiBoard || showFull}
               lines={d.lines}
               bonusLinks={d.bonus_links ?? []}
               kpiGroups={d.kpi_groups ?? []}
+              tradeDirection={d.trade_direction}
               kpi={d.calc_snapshot.kpi}
-              onShowAll={() => setFocus(null)}
+              onShowAll={() => setFocus("kpi")}
               onSelectItem={(id) => setFocus(id)}
             />
           ) : null}
 
-          <div className="overflow-hidden rounded-xl border border-[var(--pr-border)]">
-            <table className={PAYROLL_TABLE}>
-              <thead className={PAYROLL_THEAD}>
-                <tr>
-                  <th className={PAYROLL_TH}>Статья</th>
-                  <th className={PAYROLL_TH}>Источник</th>
-                  <th className={cn(PAYROLL_TH, "text-right")}>Сумма</th>
-                  <th className={cn(PAYROLL_TH, "w-14")} />
-                </tr>
-              </thead>
-              <tbody>
-                {focus == null ? (
-                  <tr className={PAYROLL_TR}>
-                    <td className={cn(CELL, "font-medium")}>
-                      Оклад за отработанное время
-                      <ExplainView explain={d.calc_snapshot?.base_explain} />
-                    </td>
-                    <td className={CELL}>Табель</td>
-                    <td className={cn(CELL, "text-right tabular-nums")}>{money(d.base_salary)}</td>
-                    <td />
-                  </tr>
-                ) : null}
-                {visibleLines.map((l) => {
-                  const reason = lineReasonText(l);
-                  const item = items.find((i) => i.id === l.item_id);
-                  const yellow = item ? isManualYellowCell({ item, line: l }) || l.is_manual_override : l.is_manual_override;
-                  return (
-                    <tr
-                      key={`${l.item_id}-${l.corr_key}`}
-                      className={cn(PAYROLL_TR, "cursor-pointer", focus === l.item_id && "bg-[var(--pr-row-hover)]", yellow && YELLOW)}
-                      onClick={() => setFocus(l.item_id)}
-                      title={reason ?? "Показать детали статьи"}
-                    >
-                      <td className={CELL}>
-                        <span className={l.item_type === "allowance" ? "text-emerald-700" : "text-rose-700"}>{l.item_name}</span>
-                        {l.corr_key ? <span className="ml-1 text-[12px] text-muted-foreground">за {l.corr_key}</span> : null}
-                        {reason ? <div className="mt-0.5 text-[11.5px] text-amber-800 dark:text-amber-200">{reason}</div> : null}
-                        {focus === l.item_id || focus == null ? (
-                          l.explain ? (
-                            <ExplainView explain={l.explain} />
-                          ) : l.formula_snapshot ? (
-                            <div className="max-w-md truncate font-mono text-[11px] text-muted-foreground" title={l.formula_snapshot}>
-                              {l.formula_snapshot}
-                            </div>
-                          ) : null
-                        ) : null}
-                      </td>
-                      <td className={cn(CELL, "text-[12px] text-muted-foreground")}>
-                        {l.is_manual_override ? "Вручную (вместо формулы)" : SOURCE[l.source] ?? l.source}
-                      </td>
-                      <td className={cn(CELL, "text-right tabular-nums")}>{money(l.amount, 2)}</td>
-                      <td className={cn(CELL, "text-right")} onClick={(e) => e.stopPropagation()}>
-                        {editable && (l.is_manual_override || l.source === "manual") ? (
-                          <PayrollIconAction tone="neutral" label="Вернуть расчёт" onClick={() => setLine.mutate({ item_id: l.item_id, amount: null })}>
-                            <RotateCcw />
-                          </PayrollIconAction>
-                        ) : null}
-                      </td>
+          {!kpiBoard && focusLine?.source !== "kpi" ? (
+            <>
+              <div className="overflow-hidden rounded-xl border border-[var(--pr-border)]">
+                <table className={PAYROLL_TABLE}>
+                  <thead className={PAYROLL_THEAD}>
+                    <tr>
+                      <th className={PAYROLL_TH}>Статья</th>
+                      <th className={PAYROLL_TH}>Источник</th>
+                      <th className={cn(PAYROLL_TH, "text-right")}>Сумма</th>
+                      <th className={cn(PAYROLL_TH, "w-14")} />
                     </tr>
-                  );
-                })}
-                {focus == null ? (
-                  <>
-                    <tr className="border-t border-[var(--pr-line)] bg-[var(--pr-head)] font-semibold">
-                      <td className={CELL}>Начислено</td>
-                      <td />
-                      <td className={cn(CELL, "text-right tabular-nums")}>{money(d.gross)}</td>
-                      <td />
-                    </tr>
-                    <tr className="border-t border-[var(--pr-line)]">
-                      <td className={CELL}>Итого выдано (аванс + выплаты)</td>
-                      <td />
-                      <td className={cn(CELL, "text-right tabular-nums")}>{money(d.paid_total)}</td>
-                      <td />
-                    </tr>
-                    <tr className="border-t border-[var(--pr-line)] font-semibold">
-                      <td className={CELL}>Остаток к выплате</td>
-                      <td />
-                      <td className={cn(CELL, "text-right tabular-nums", d.balance < 0 ? "text-rose-700" : "text-[var(--pr-brand-600)]")}>
-                        {money(d.balance)}
-                      </td>
-                      <td />
-                    </tr>
-                  </>
-                ) : null}
-              </tbody>
-            </table>
-          </div>
-
-          {focus == null && editable && editableManual.length ? (
-            <PayrollModalSection title="Ручные суммы (без формулы)">
-              <div className="grid gap-2 sm:grid-cols-2">
-                {editableManual.map((it) => {
-                  const cur = lineOf(it.id);
-                  const val = edit[it.id] ?? (cur ? String(cur.amount) : "");
-                  const yellow = isManualYellowCell({ item: it, line: cur });
-                  return (
-                    <div key={it.id} className="flex items-center gap-2">
-                      <span className="w-40 truncate text-[13px]" title={it.name}>
-                        {it.name}
-                      </span>
-                      <GroupedNumberInput
-                        value={val}
-                        maxFractionDigits={2}
-                        placeholder="0"
-                        onValueChange={(v) => setEdit((s) => ({ ...s, [it.id]: v }))}
-                        className={cn(PAYROLL_INPUT, yellow && YELLOW)}
-                      />
-                      <PayrollIconAction
-                        tone="success"
-                        label="Сохранить"
-                        disabled={edit[it.id] == null || setLine.isPending}
-                        onClick={() => setLine.mutate({ item_id: it.id, amount: val.trim() === "" ? null : parseAmount(val) })}
-                      >
-                        <Save />
-                      </PayrollIconAction>
-                    </div>
-                  );
-                })}
+                  </thead>
+                  <tbody>
+                    {showFull ? (
+                      <tr className={PAYROLL_TR}>
+                        <td className={cn(CELL, "font-medium")}>
+                          Оклад за отработанное время
+                          <ExplainView explain={d.calc_snapshot?.base_explain} />
+                        </td>
+                        <td className={CELL}>Табель</td>
+                        <td className={cn(CELL, "text-right tabular-nums")}>{money(d.base_salary)}</td>
+                        <td />
+                      </tr>
+                    ) : null}
+                    {visibleLines.map((l) => {
+                      const reason = lineReasonText(l);
+                      const item = items.find((i) => i.id === l.item_id);
+                      const yellow = item ? isManualYellowCell({ item, line: l }) || l.is_manual_override : l.is_manual_override;
+                      return (
+                        <tr
+                          key={`${l.item_id}-${l.corr_key}`}
+                          className={cn(PAYROLL_TR, "cursor-pointer", focusId === l.item_id && "bg-[var(--pr-row-hover)]", yellow && YELLOW)}
+                          onClick={() => setFocus(l.item_id)}
+                          title={reason ?? "Показать детали статьи"}
+                        >
+                          <td className={CELL}>
+                            <span className={l.item_type === "allowance" ? "text-emerald-700" : "text-rose-700"}>{l.item_name}</span>
+                            {l.corr_key ? <span className="ml-1 text-[12px] text-muted-foreground">за {l.corr_key}</span> : null}
+                            {reason ? <div className="mt-0.5 text-[11.5px] text-amber-800 dark:text-amber-200">{reason}</div> : null}
+                            {focusId === l.item_id || showFull ? (
+                              l.explain ? (
+                                <ExplainView explain={l.explain} />
+                              ) : l.formula_snapshot ? (
+                                <div className="max-w-md truncate font-mono text-[11px] text-muted-foreground" title={l.formula_snapshot}>
+                                  {l.formula_snapshot}
+                                </div>
+                              ) : null
+                            ) : null}
+                          </td>
+                          <td className={cn(CELL, "text-[12px] text-muted-foreground")}>
+                            {l.is_manual_override ? "Вручную (вместо формулы)" : SOURCE[l.source] ?? l.source}
+                          </td>
+                          <td className={cn(CELL, "text-right tabular-nums")}>{money(l.amount, 2)}</td>
+                          <td className={cn(CELL, "text-right")} onClick={(e) => e.stopPropagation()}>
+                            {editable && (l.is_manual_override || l.source === "manual") ? (
+                              <PayrollIconAction tone="neutral" label="Вернуть расчёт" onClick={() => setLine.mutate({ item_id: l.item_id, amount: null })}>
+                                <RotateCcw />
+                              </PayrollIconAction>
+                            ) : null}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    {showFull ? (
+                      <>
+                        <tr className="border-t border-[var(--pr-line)] bg-[var(--pr-head)] font-semibold">
+                          <td className={CELL}>Начислено</td>
+                          <td />
+                          <td className={cn(CELL, "text-right tabular-nums")}>{money(d.gross)}</td>
+                          <td />
+                        </tr>
+                        <tr className="border-t border-[var(--pr-line)]">
+                          <td className={CELL}>Итого выдано (аванс + выплаты)</td>
+                          <td />
+                          <td className={cn(CELL, "text-right tabular-nums")}>{money(d.paid_total)}</td>
+                          <td />
+                        </tr>
+                        <tr className="border-t border-[var(--pr-line)] font-semibold">
+                          <td className={CELL}>Остаток к выплате</td>
+                          <td />
+                          <td className={cn(CELL, "text-right tabular-nums", d.balance < 0 ? "text-rose-700" : "text-[var(--pr-brand-600)]")}>
+                            {money(d.balance)}
+                          </td>
+                          <td />
+                        </tr>
+                      </>
+                    ) : null}
+                  </tbody>
+                </table>
               </div>
-            </PayrollModalSection>
-          ) : null}
 
-          {focus == null && (d.advances.length || d.payouts.length) ? (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <PayrollModalSection title="Авансы">
-                {d.advances.map((x) => (
-                  <div key={x.id} className="flex items-center justify-between border-t border-[var(--pr-line)] py-1.5 text-[13px] first:border-t-0">
-                    <span className="text-muted-foreground">
-                      #{x.id} · {fmtDateTime(x.created_at)}
-                    </span>
-                    <span className="flex items-center gap-2 tabular-nums">
-                      {money(x.amount)} <StatusBadge map={ADVANCE_STATUS} status={x.status} />
-                    </span>
+              {showFull && editable && editableManual.length ? (
+                <PayrollModalSection title="Ручные суммы (без формулы)">
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {editableManual.map((it) => {
+                      const cur = lineOf(it.id);
+                      const val = edit[it.id] ?? (cur ? String(cur.amount) : "");
+                      const yellow = isManualYellowCell({ item: it, line: cur });
+                      return (
+                        <div key={it.id} className="flex items-center gap-2">
+                          <span className="w-40 truncate text-[13px]" title={it.name}>
+                            {it.name}
+                          </span>
+                          <GroupedNumberInput
+                            value={val}
+                            maxFractionDigits={2}
+                            placeholder="0"
+                            onValueChange={(v) => setEdit((s) => ({ ...s, [it.id]: v }))}
+                            className={cn(PAYROLL_INPUT, yellow && YELLOW)}
+                          />
+                          <PayrollIconAction
+                            tone="success"
+                            label="Сохранить"
+                            disabled={edit[it.id] == null || setLine.isPending}
+                            onClick={() => setLine.mutate({ item_id: it.id, amount: val.trim() === "" ? null : parseAmount(val) })}
+                          >
+                            <Save />
+                          </PayrollIconAction>
+                        </div>
+                      );
+                    })}
                   </div>
-                ))}
-              </PayrollModalSection>
-              <PayrollModalSection title="Выплаты кассы">
-                {d.payouts.map((x) => (
-                  <div
-                    key={x.id}
-                    className={cn(
-                      "flex justify-between border-t border-[var(--pr-line)] py-1.5 text-[13px] first:border-t-0",
-                      x.status === "reversed" && "line-through opacity-60"
-                    )}
-                  >
-                    <span className="text-muted-foreground">
-                      {x.kind === "advance" ? "Аванс" : "Зарплата"} · {fmtDateTime(x.paid_at)}
-                    </span>
-                    <span className="tabular-nums">
-                      {money(x.amount)} {x.currency}
-                    </span>
-                  </div>
-                ))}
-              </PayrollModalSection>
-            </div>
+                </PayrollModalSection>
+              ) : null}
+
+              {showFull && (d.advances.length || d.payouts.length) ? (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <PayrollModalSection title="Авансы">
+                    {d.advances.map((x) => (
+                      <div key={x.id} className="flex items-center justify-between border-t border-[var(--pr-line)] py-1.5 text-[13px] first:border-t-0">
+                        <span className="text-muted-foreground">
+                          #{x.id} · {fmtDateTime(x.created_at)}
+                        </span>
+                        <span className="flex items-center gap-2 tabular-nums">
+                          {money(x.amount)} <StatusBadge map={ADVANCE_STATUS} status={x.status} />
+                        </span>
+                      </div>
+                    ))}
+                  </PayrollModalSection>
+                  <PayrollModalSection title="Выплаты кассы">
+                    {d.payouts.map((x) => (
+                      <div
+                        key={x.id}
+                        className={cn(
+                          "flex justify-between border-t border-[var(--pr-line)] py-1.5 text-[13px] first:border-t-0",
+                          x.status === "reversed" && "line-through opacity-60"
+                        )}
+                      >
+                        <span className="text-muted-foreground">
+                          {x.kind === "advance" ? "Аванс" : "Зарплата"} · {fmtDateTime(x.paid_at)}
+                        </span>
+                        <span className="tabular-nums">
+                          {money(x.amount)} {x.currency}
+                        </span>
+                      </div>
+                    ))}
+                  </PayrollModalSection>
+                </div>
+              ) : null}
+            </>
           ) : null}
         </div>
       ) : null}

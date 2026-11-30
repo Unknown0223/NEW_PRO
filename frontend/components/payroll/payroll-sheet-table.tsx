@@ -108,7 +108,7 @@ type Props = {
   selected: Set<number>;
   onToggle: (id: number) => void;
   onToggleAll: (on: boolean) => void;
-  onOpen: (row: SheetRow, focusItemId?: number | null) => void;
+  onOpen: (row: SheetRow, focus?: import("@/lib/payroll/payroll-record-dialog.logic").PayrollRecordFocus) => void;
 };
 
 const TH = "whitespace-nowrap border-b border-border px-3 py-2 text-left text-[12px] font-semibold text-muted-foreground";

@@ -5,7 +5,8 @@ import { money } from "@/lib/payroll/payroll-api";
 import {
   isSheetManualYellow,
   sumLineAmounts,
-  type AllowanceSheetSlot
+  type AllowanceSheetSlot,
+  type PayrollRecordFocus
 } from "@/lib/payroll/payroll-record-dialog.logic";
 import { cn } from "@/lib/utils";
 import type { SheetColumn, SheetRow } from "@/components/payroll/payroll-sheet-table";
@@ -14,7 +15,7 @@ const TD = "whitespace-nowrap border-b border-border/50 px-3 py-2.5 text-[12.5px
 const NUM = "text-right tabular-nums";
 const DASH = <span className="text-muted-foreground/40">—</span>;
 
-type OnOpen = (row: SheetRow, focusItemId?: number | null) => void;
+type OnOpen = (row: SheetRow, focus?: PayrollRecordFocus) => void;
 
 export function SheetLineCell({ row, col, onOpen }: { row: SheetRow; col: SheetColumn; onOpen: OnOpen }) {
   const v = row.lines[String(col.id)];
@@ -45,7 +46,7 @@ export function SheetKpiTotalCell({ row, ids, onOpen }: { row: SheetRow; ids: nu
       title="KPI по группам — в модале отдельно"
       onClick={(e) => {
         e.stopPropagation();
-        onOpen(row, null);
+        onOpen(row, "kpi");
       }}
     >
       {v ? money(v) : DASH}

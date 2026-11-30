@@ -202,12 +202,20 @@ export async function getPayrollRecordDetail(tenantId: number, id: number) {
     })
   ]);
   const groupIds = [...new Set(bonusLinks.map((b) => b.kpi_group_id).filter((g) => g > 0))];
-  const kpiGroups = groupIds.length
-    ? await prisma.kpiGroup.findMany({
-        where: { tenant_id: tenantId, id: { in: groupIds } },
-        select: { id: true, name: true }
-      })
-    : [];
+  const [kpiGroups, direction] = await Promise.all([
+    groupIds.length
+      ? prisma.kpiGroup.findMany({
+          where: { tenant_id: tenantId, id: { in: groupIds } },
+          select: { id: true, name: true }
+        })
+      : Promise.resolve([] as Array<{ id: number; name: string }>),
+    r.trade_direction_id != null
+      ? prisma.tradeDirection.findFirst({
+          where: { tenant_id: tenantId, id: r.trade_direction_id },
+          select: { id: true, name: true }
+        })
+      : Promise.resolve(null)
+  ]);
   const itemById = new Map(items.map((i) => [i.id, i]));
   return {
     id: r.id,
@@ -215,6 +223,8 @@ export async function getPayrollRecordDetail(tenantId: number, id: number) {
     year: r.year,
     month: r.month,
     status: r.status,
+    trade_direction_id: r.trade_direction_id,
+    trade_direction: direction?.name ?? null,
     base_salary: n(r.base_salary),
     gross: n(r.gross),
     balance: n(r.balance),

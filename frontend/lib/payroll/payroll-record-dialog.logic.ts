@@ -26,6 +26,13 @@ export type KpiBucket = {
 
 export type BonusLink = { target_item_id: number; kpi_group_id: number };
 
+/** Sheet/dialog focus: item id, full agent, or KPI board (faqat kartochkalar). */
+export type PayrollRecordFocus = number | null | "kpi";
+
+export function isKpiBoardFocus(focus: PayrollRecordFocus): boolean {
+  return focus === "kpi";
+}
+
 /** Line is calculated by formula/KPI/scheme (not a free-hand amount). */
 export function isFormulaDrivenLine(line: LineLike | undefined): boolean {
   if (!line) return false;
