@@ -545,6 +545,11 @@ export const dashboardReportsNav: { sectionTitle: string; items: NavItem[] } = {
       showIfAnyPermission: [...NAV_PERM.cashExpenses]
     },
     {
+      href: "/reports/plan-agents",
+      label: "План по агентам (Pivot)",
+      showIfAnyPermission: [...NAV_PERM.dailyKpi]
+    },
+    {
       href: "/reports/photo",
       label: "Фотоотчёты",
       showIfAnyPermission: [...NAV_PERM.reportPhoto]

@@ -239,6 +239,7 @@ export const STOCK_BALANCES_PIVOT_DATASET_ID = "stock_balances";
 export const STOCK_RECEIPTS_PIVOT_DATASET_ID = "stock_receipts";
 export const CASH_TRANSACTIONS_PIVOT_DATASET_ID = "cash_transactions";
 export const EXPENSES_PIVOT_DATASET_ID = "expenses";
+export const PLAN_AGENTS_PIVOT_DATASET_ID = "plan_agents";
 
 /** Saqlangan otchyot — faqat pivot forma shabloni (filtr/davr saqlanmaydi). */
 function buildSavedPivotReportPayload(
