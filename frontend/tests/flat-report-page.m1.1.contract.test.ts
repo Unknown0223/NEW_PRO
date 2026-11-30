@@ -23,8 +23,7 @@ const wave3Adapters = [
 
 const wave4Adapters = [
   "app/(dashboard)/reports/expeditor-share/page.tsx",
-  "app/(dashboard)/reports/expeditor-visits/page.tsx",
-  "app/(dashboard)/reports/universal-visits/page.tsx"
+  "app/(dashboard)/reports/expeditor-visits/page.tsx"
 ] as const;
 
 const wave5Adapters = [
@@ -187,6 +186,12 @@ describe("FlatReportPage wave-1 adapters + source-contract", () => {
     const src = readAdapter("app/(dashboard)/reports/universal-returns/page.tsx");
     expect(src).toMatch(/redirect\(/);
     expect(src).toMatch(/\/reports\/shelf-returns/);
+    expect(src).not.toMatch(/FlatReportPage/);
+  });
+
+  it("rfm uses Virtual Pivot workspace (not FlatReportPage)", () => {
+    const src = readAdapter("app/(dashboard)/reports/rfm/page.tsx");
+    expect(src).toMatch(/RfmVirtualPivotWorkspace/);
     expect(src).not.toMatch(/FlatReportPage/);
   });
 

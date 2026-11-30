@@ -227,6 +227,8 @@ export const UNIVERSAL_SALES_PIVOT_DATASET_ID = "universal_sales";
 export const SALES_DETAIL_PIVOT_DATASET_ID = "sales_detail";
 /** Возврат с полки Virtual Pivot saqlanganlari. */
 export const SHELF_RETURNS_PIVOT_DATASET_ID = "shelf_returns";
+/** RFM Virtual Pivot saqlanganlari. */
+export const RFM_PIVOT_DATASET_ID = "rfm";
 
 /** Saqlangan otchyot — faqat pivot forma shabloni (filtr/davr saqlanmaydi). */
 function buildSavedPivotReportPayload(
