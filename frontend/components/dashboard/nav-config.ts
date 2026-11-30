@@ -555,6 +555,11 @@ export const dashboardReportsNav: { sectionTitle: string; items: NavItem[] } = {
       showIfAnyPermission: [...NAV_PERM.clientsEquipment]
     },
     {
+      href: "/reports/user-access",
+      label: "Доступ пользователей (Pivot)",
+      showIfAnyPermission: ["access.upravlenie.view"]
+    },
+    {
       href: "/reports/photo",
       label: "Фотоотчёты",
       showIfAnyPermission: [...NAV_PERM.reportPhoto]
