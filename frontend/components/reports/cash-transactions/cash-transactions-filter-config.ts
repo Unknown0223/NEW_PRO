@@ -1,11 +1,12 @@
 import type { FlatReportConfig, FlatReportFilterField } from "@/components/reports/flat-report/types";
 
 export const CASH_TRANSACTIONS_FILTER_FIELDS: FlatReportFilterField[] = [
-  { kind: "dateRange" },
+  { kind: "dateRange", fromKey: "date_from", toKey: "date_to" },
   {
     kind: "select",
     paramKey: "cash_desk_id",
     optionsFrom: "cash_desks",
+    defaultValue: "",
     placeholder: "Касса"
   }
 ];

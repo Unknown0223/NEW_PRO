@@ -80,7 +80,7 @@ export function buildEmptyDraft(
       continue;
     }
     if (field.kind === "select") {
-      draft[field.paramKey] = field.defaultValue;
+      draft[field.paramKey] = field.defaultValue ?? "";
       continue;
     }
     // bands
@@ -131,7 +131,7 @@ export function appendParams(p: URLSearchParams, state: DraftState) {
       if (v.length > 0) p.set(k, v.join(","));
       return;
     }
-    if (v === "" || v === "all") return;
+    if (v == null || v === "" || v === "all") return;
     p.set(k, String(v));
   });
 }

@@ -2,7 +2,13 @@ import type { FlatReportConfig, FlatReportFilterField } from "@/components/repor
 
 export const UNIVERSAL_BONUSES_FILTER_FIELDS: FlatReportFilterField[] = [
   { kind: "dateRange" },
-  { kind: "select", paramKey: "date_type", optionsFrom: "date_types", defaultValue: "created_at" },
+  {
+    kind: "select",
+    paramKey: "date_type",
+    optionsFrom: "date_types",
+    defaultValue: "created_at",
+    placeholder: "Дата по"
+  },
   { kind: "multiSelect", paramKey: "statuses", optionsFrom: "statuses", placeholder: "Статус" },
   { kind: "multiSelect", paramKey: "agent_ids", optionsFrom: "agents", placeholder: "Агент" },
   {

@@ -13,6 +13,7 @@ export const EQUIPMENT_PIVOT_FILTER_FIELDS: FlatReportFilterField[] = [
     kind: "select",
     paramKey: "agent_id",
     optionsFrom: "agents",
+    defaultValue: "",
     placeholder: "Агент"
   }
 ];

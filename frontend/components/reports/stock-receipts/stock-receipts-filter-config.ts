@@ -6,19 +6,22 @@ export const STOCK_RECEIPTS_FILTER_FIELDS: FlatReportFilterField[] = [
     kind: "select",
     paramKey: "warehouse_id",
     optionsFrom: "warehouses",
-    placeholder: "Склад",
+    defaultValue: "",
+    placeholder: "Склад"
   },
   {
     kind: "select",
     paramKey: "category_id",
     optionsFrom: "categories",
-    placeholder: "Категория",
+    defaultValue: "",
+    placeholder: "Категория"
   },
   {
     kind: "select",
     paramKey: "supplier_id",
     optionsFrom: "suppliers",
-    placeholder: "Поставщик",
+    defaultValue: "",
+    placeholder: "Поставщик"
   },
   { kind: "search", paramKey: "q", placeholder: "Поиск по товару" }
 ];

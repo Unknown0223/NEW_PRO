@@ -3,7 +3,7 @@ import { prisma } from "../../config/database";
 export async function getStockBalancesPivotFilterOptions(tenantId: number) {
   const [warehouses, categories] = await Promise.all([
     prisma.warehouse.findMany({
-      where: { tenant_id: tenantId, deleted_at: null },
+      where: { tenant_id: tenantId, is_active: true },
       select: { id: true, name: true },
       orderBy: { name: "asc" }
     }),

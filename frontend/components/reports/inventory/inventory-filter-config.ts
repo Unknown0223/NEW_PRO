@@ -2,8 +2,20 @@ import type { FlatReportConfig, FlatReportFilterField } from "@/components/repor
 
 export const INVENTORY_FILTER_FIELDS: FlatReportFilterField[] = [
   { kind: "dateRange" },
-  { kind: "select", paramKey: "date_type", optionsFrom: "date_types", defaultValue: "order_date" },
-  { kind: "select", paramKey: "client_active", optionsFrom: "client_active", defaultValue: "all" },
+  {
+    kind: "select",
+    paramKey: "date_type",
+    optionsFrom: "date_types",
+    defaultValue: "order_date",
+    placeholder: "Дата по"
+  },
+  {
+    kind: "select",
+    paramKey: "client_active",
+    optionsFrom: "client_active",
+    defaultValue: "all",
+    placeholder: "Активность"
+  },
   {
     kind: "multiSelect",
     paramKey: "inventory_types",

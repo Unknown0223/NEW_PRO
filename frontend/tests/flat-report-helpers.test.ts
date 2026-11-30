@@ -132,6 +132,34 @@ describe("appendParams multi filters", () => {
     expect(p.get("statuses")).toBe("new,delivered");
     expect(p.toString()).not.toMatch(/statuses=.*&statuses=/);
   });
+
+  it("skips null/undefined/empty/all so optional selects do not send warehouse_id=undefined", () => {
+    const p = new URLSearchParams();
+    appendParams(p, {
+      purpose: "sales",
+      warehouse_id: "",
+      category_id: undefined as unknown as string,
+      qty_mode: "all",
+      q: "молоко"
+    });
+    expect(p.get("purpose")).toBe("sales");
+    expect(p.get("q")).toBe("молоко");
+    expect(p.has("warehouse_id")).toBe(false);
+    expect(p.has("category_id")).toBe(false);
+    expect(p.has("qty_mode")).toBe(false);
+  });
+});
+
+describe("buildEmptyDraft select defaults", () => {
+  it("uses empty string when select has no defaultValue", () => {
+    const fields: FlatReportFilterField[] = [
+      { kind: "select", paramKey: "warehouse_id", optionsFrom: "warehouses", placeholder: "Склад" },
+      { kind: "select", paramKey: "purpose", optionsFrom: "purposes", defaultValue: "sales" }
+    ];
+    const draft = buildEmptyDraft(fields, "2026-11-01", "2026-11-20", 50);
+    expect(draft.warehouse_id).toBe("");
+    expect(draft.purpose).toBe("sales");
+  });
 });
 
 describe("mapMultiOptions", () => {

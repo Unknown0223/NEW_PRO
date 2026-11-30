@@ -2,7 +2,7 @@ import { prisma } from "../../config/database";
 
 export async function getCashTransactionsPivotFilterOptions(tenantId: number) {
   const desks = await prisma.cashDesk.findMany({
-    where: { tenant_id: tenantId, deleted_at: null },
+    where: { tenant_id: tenantId, is_active: true },
     select: { id: true, name: true },
     orderBy: [{ sort_order: "asc" }, { name: "asc" }]
   });

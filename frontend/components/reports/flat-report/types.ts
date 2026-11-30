@@ -39,7 +39,8 @@ export type FlatReportSelectField = {
   optionsFrom?: string;
   /** Hardcoded options when filter-options has no list (e.g. client_activity). */
   staticOptions?: Array<{ id: string; label: string }>;
-  defaultValue: string;
+  /** Bo‘sh = ixtiyoriy select («Все» option). */
+  defaultValue?: string;
   /** Ixcham gridda maydon nomi (Год / Месяц) — tanlangan qiymat ustida. */
   placeholder?: string;
 };

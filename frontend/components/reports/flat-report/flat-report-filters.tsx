@@ -44,6 +44,9 @@ function renderGridField(
       field.staticOptions ??
       mapSelectOptions(field.optionsFrom ? filterOptions?.[field.optionsFrom] : undefined);
     const name = field.placeholder?.trim() || undefined;
+    const current = String(draft[field.paramKey] ?? field.defaultValue ?? "");
+    const allowEmpty = field.defaultValue == null || field.defaultValue === "";
+    const hasEmptyOpt = options.some((o) => o.id === "");
     return (
       <div key={field.paramKey} className="relative min-w-0">
         {name ? (
@@ -58,9 +61,10 @@ function renderGridField(
             name && "pt-1"
           )}
           aria-label={name}
-          value={String(draft[field.paramKey] ?? field.defaultValue)}
+          value={current}
           onChange={(e) => setDraft((d) => ({ ...d, [field.paramKey]: e.target.value }))}
         >
+          {allowEmpty && !hasEmptyOpt ? <option value="">Все</option> : null}
           {options.map((o) => (
             <option key={o.id} value={o.id}>
               {o.label}
@@ -223,8 +227,9 @@ export function FlatReportFilters({
             {gridFields.map((field) => {
               const key =
                 "paramKey" in field ? String(field.paramKey ?? field.kind) : field.kind;
+              const wide = field.kind === "search";
               return (
-                <div key={key} className="w-[9.5rem] shrink-0">
+                <div key={key} className={cn("shrink-0", wide ? "w-[16rem] min-w-[12rem]" : "w-[9.5rem]")}>
                   {renderGridField(
                     field,
                     draft,

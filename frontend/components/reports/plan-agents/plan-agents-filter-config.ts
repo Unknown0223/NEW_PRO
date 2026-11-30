@@ -6,6 +6,7 @@ export const PLAN_AGENTS_PIVOT_FILTER_FIELDS: FlatReportFilterField[] = [
     kind: "select",
     paramKey: "direction_id",
     optionsFrom: "directions",
+    defaultValue: "",
     placeholder: "Направление"
   },
   {

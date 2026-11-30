@@ -6,7 +6,8 @@ export const SALES_DETAIL_FILTER_FIELDS: FlatReportFilterField[] = [
     kind: "select",
     paramKey: "date_type",
     optionsFrom: "date_types",
-    defaultValue: "order_date"
+    defaultValue: "order_date",
+    placeholder: "Дата по"
   },
   { kind: "multiSelect", paramKey: "statuses", optionsFrom: "statuses", placeholder: "Статус" },
   { kind: "multiSelect", paramKey: "agent_ids", optionsFrom: "agents", placeholder: "Агент" },

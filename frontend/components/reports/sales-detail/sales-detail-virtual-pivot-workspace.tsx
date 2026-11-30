@@ -20,6 +20,7 @@ import {
   persistPivotTableStyleId
 } from "@/lib/pivot-table-styles";
 import { cn } from "@/lib/utils";
+import { virtualPivotEmptyMessage } from "@/lib/virtual-pivot-empty-message";
 import { SALES_DETAIL_PIVOT_DATASET_ID } from "@/lib/pivot-bridge";
 import {
   applySalesDetailLayoutOptions,
@@ -296,13 +297,12 @@ export function SalesDetailVirtualPivotWorkspace() {
             />
           ) : (
             <p className="p-6 text-sm text-muted-foreground">
-              {datasetQ.isLoading
-                ? "Загрузка…"
-                : rawRows.length === 0
-                  ? "Нет данных за выбранный период. Проверьте даты и нажмите «Применить»."
-                  : isComputing
-                    ? "Расчёт сводной…"
-                    : "Нет строк — откройте «Поля» или «Опции» → Настройки разметки."}
+              {virtualPivotEmptyMessage({
+                isLoading: datasetQ.isLoading,
+                isError: datasetQ.isError,
+                rawRowsLength: rawRows.length,
+                isComputing
+              })}
             </p>
           )}
         </div>
