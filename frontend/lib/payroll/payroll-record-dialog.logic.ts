@@ -69,6 +69,52 @@ export function filterLinesForFocus<T extends { item_id: number }>(
   return lines.filter((l) => l.item_id === focusItemId);
 }
 
+/** Sheetda KPI 1–4 bitta «KPI» ustuniga yig‘iladi; «Общий KPI» alohida qoladi. */
+export function isGroupedKpiColumnName(name: string): boolean {
+  return /^KPI\s*\d+/i.test(name.trim());
+}
+
+export function partitionAllowanceColumns<T extends { name: string }>(cols: T[]): {
+  kpiCols: T[];
+  otherCols: T[];
+} {
+  const kpiCols: T[] = [];
+  const otherCols: T[] = [];
+  for (const c of cols) {
+    if (isGroupedKpiColumnName(c.name)) kpiCols.push(c);
+    else otherCols.push(c);
+  }
+  return { kpiCols, otherCols };
+}
+
+export type AllowanceSheetSlot<T extends { name: string }> =
+  | { type: "item"; col: T }
+  | { type: "kpi"; cols: T[] };
+
+/** Ustun tartibini saqlab, ketma-ket KPI 1–n ni bitta slotga yig‘adi. */
+export function sheetAllowanceSlots<T extends { name: string }>(cols: T[]): AllowanceSheetSlot<T>[] {
+  const slots: Array<{ type: "item"; col: T } | { type: "kpi"; cols: T[] }> = [];
+  let kpiBuf: T[] = [];
+  const flush = () => {
+    if (!kpiBuf.length) return;
+    slots.push({ type: "kpi", cols: kpiBuf });
+    kpiBuf = [];
+  };
+  for (const c of cols) {
+    if (isGroupedKpiColumnName(c.name)) kpiBuf.push(c);
+    else {
+      flush();
+      slots.push({ type: "item", col: c });
+    }
+  }
+  flush();
+  return slots;
+}
+
+export function sumLineAmounts(lines: Record<string, number>, ids: number[]): number {
+  return ids.reduce((s, id) => s + (lines[String(id)] ?? 0), 0);
+}
+
 export function resolveKpiGroupIdForItem(links: BonusLink[], itemId: number): number | null {
   const hit = links.find((l) => l.target_item_id === itemId && l.kpi_group_id > 0);
   return hit?.kpi_group_id ?? null;

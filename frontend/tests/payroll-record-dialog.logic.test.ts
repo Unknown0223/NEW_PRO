@@ -4,11 +4,15 @@ import {
   canEditManualAmount,
   filterLinesForFocus,
   isFormulaDrivenLine,
+  isGroupedKpiColumnName,
   isManualYellowCell,
   isSheetManualYellow,
   kpiGroupMetrics,
   lineReasonText,
+  partitionAllowanceColumns,
   resolveKpiGroupIdForItem,
+  sheetAllowanceSlots,
+  sumLineAmounts,
   type ItemLike,
   type LineLike
 } from "@/lib/payroll/payroll-record-dialog.logic";
@@ -140,6 +144,36 @@ describe("lineReasonText", () => {
     expect(
       lineReasonText({ item_id: 1, source: "manual", formula_snapshot: null, is_manual_override: false })
     ).toBe("Без формулы — сумма задана вручную");
+  });
+});
+
+describe("partitionAllowanceColumns / sumLineAmounts", () => {
+  it("KPI 1–4 ni guruhlaydi, Общий KPI ni qoldiradi", () => {
+    const { kpiCols, otherCols } = partitionAllowanceColumns([
+      { name: "Дорожные" },
+      { name: "KPI 1" },
+      { name: "KPI 2" },
+      { name: "Общий KPI" },
+      { name: "KPI 3" }
+    ]);
+    expect(kpiCols.map((c) => c.name)).toEqual(["KPI 1", "KPI 2", "KPI 3"]);
+    expect(otherCols.map((c) => c.name)).toEqual(["Дорожные", "Общий KPI"]);
+    expect(isGroupedKpiColumnName("KPI 4")).toBe(true);
+    expect(isGroupedKpiColumnName("Общий KPI")).toBe(false);
+  });
+
+  it("KPI summasini hisoblaydi", () => {
+    expect(sumLineAmounts({ "10": 100, "20": 50, "30": 7 }, [10, 20])).toBe(150);
+  });
+
+  it("sheet slotlari: KPI o‘rnida bitta, Общий KPI keyin", () => {
+    const slots = sheetAllowanceSlots([
+      { name: "Дорожные" },
+      { name: "KPI 1" },
+      { name: "KPI 2" },
+      { name: "Общий KPI" }
+    ]);
+    expect(slots.map((s) => (s.type === "item" ? s.col.name : "KPI"))).toEqual(["Дорожные", "KPI", "Общий KPI"]);
   });
 });
 

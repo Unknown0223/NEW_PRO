@@ -1,16 +1,15 @@
 "use client";
 
-import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, Loader2, PencilLine } from "lucide-react";
+import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, Loader2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { fmtDateTime, money, RECORD_STATUS, roleLabel } from "@/lib/payroll/payroll-api";
-import { isSheetManualYellow } from "@/lib/payroll/payroll-record-dialog.logic";
+import { sheetAllowanceSlots, sumLineAmounts } from "@/lib/payroll/payroll-record-dialog.logic";
+import { renderAllowDetailCells, SheetLineCell } from "@/components/payroll/payroll-sheet-line-cells";
 import { StatusBadge } from "@/components/payroll/payroll-ui";
 import { PayrollEmptyRow, type SortState } from "@/components/payroll/kit/payroll-kit-table";
 import { cn } from "@/lib/utils";
 
-export type SheetColumn = {
-  id: number; name: string; type: "allowance" | "deduction"; system_key: string | null; color: string | null; calc_type?: "formula" | "manual" | "system";
-};
+export type SheetColumn = { id: number; name: string; type: "allowance" | "deduction"; system_key: string | null; color: string | null; calc_type?: "formula" | "manual" | "system" };
 
 export type SheetRow = {
   id: number;
@@ -175,7 +174,9 @@ function ItogoTh({ label, k, open, onToggle, sort, onSort }: { label: string; k:
 export function PayrollSheetTable(p: Props) {
   const { columns, rows, allRows, hidden, expanded, sort, onSort, selected } = p;
   const show = (id: string) => !hidden.has(id);
-  const allowCols = columns.filter((c) => c.type === "allowance" && c.system_key !== "correction");
+  const allowAll = columns.filter((c) => c.type === "allowance" && c.system_key !== "correction");
+  const allowSlots = sheetAllowanceSlots(allowAll);
+  const allowVisibleCount = allowSlots.length;
   const dedCols = columns.filter((c) => c.type === "deduction" && c.system_key !== "advance");
   const hasCorr = allRows.some((r) => r.corrections.length);
   const openAllow = expanded.has("allowances");
@@ -185,26 +186,13 @@ export function PayrollSheetTable(p: Props) {
   const salaryIds = ["base", "currency"].filter(show);
   const dayIds = ["plan_days", "worked_days"].filter(show);
   const statusIds = ["status", "updated"].filter(show);
-  const allowSpan = show("allowances") ? 1 + (openAllow ? allowCols.length + (hasCorr ? 1 : 0) : 0) : 0;
+  const allowSpan = show("allowances") ? 1 + (openAllow ? allowVisibleCount + (hasCorr ? 1 : 0) : 0) : 0;
   const dedSpan = show("deductions") ? 1 + (openDed ? dedCols.length : 0) : 0;
   const paySpan = show("payments") ? 1 + (openPay ? 2 : 0) : 0;
   const colCount =
     2 + infoIds.length + salaryIds.length + dayIds.length + allowSpan + dedSpan + (show("gross") ? 1 : 0) + paySpan + (show("balance") ? 1 : 0) + statusIds.length;
   const allOn = rows.length > 0 && rows.every((r) => selected.has(r.id));
   const sp = { sort, onSort };
-
-  const lineCell = (r: SheetRow, c: SheetColumn) => {
-    const v = r.lines[String(c.id)];
-    const override = r.overrides.includes(c.id);
-    const yellow = isSheetManualYellow({ columnCalcType: c.calc_type, isOverride: override });
-    const reason = override ? "Изменено вручную" : c.calc_type === "manual" ? "Без формулы — вручную" : "Открыть детали статьи";
-    return (
-      <td key={c.id} className={cn(TD, NUM, yellow && "bg-amber-50 dark:bg-amber-950/30", "cursor-pointer hover:underline")} title={reason} onClick={(e) => { e.stopPropagation(); p.onOpen(r, c.id); }}>
-        {v ? money(v) : DASH}
-        {override ? <PencilLine className="ml-1 inline size-3 text-amber-600" /> : null}
-      </td>
-    );
-  };
 
   return (
     <div className="max-h-[68vh] overflow-auto">
@@ -239,8 +227,16 @@ export function PayrollSheetTable(p: Props) {
             {show("worked_days") ? <th className={cn(TH, "text-center", !show("plan_days") && "border-l")}><SortLabel label="Отработанные" k="worked_days" {...sp} /></th> : null}
             {show("allowances") ? (
               <>
-                <ItogoTh label={`Итого (${allowCols.length + (hasCorr ? 1 : 0)})`} k="allowances" open={openAllow} onToggle={() => p.onToggleGroup("allowances")} {...sp} />
-                {openAllow ? allowCols.map((c) => <th key={c.id} className={cn(TH, NUM, SUB_TH, "min-w-[130px]")}>{c.name}</th>) : null}
+                <ItogoTh label={`Итого (${allowVisibleCount + (hasCorr ? 1 : 0)})`} k="allowances" open={openAllow} onToggle={() => p.onToggleGroup("allowances")} {...sp} />
+                {openAllow
+                  ? allowSlots.map((s) =>
+                      s.type === "item" ? (
+                        <th key={s.col.id} className={cn(TH, NUM, SUB_TH, "min-w-[130px]")}>{s.col.name}</th>
+                      ) : (
+                        <th key="kpi-total" className={cn(TH, NUM, SUB_TH, "min-w-[130px]")}>KPI</th>
+                      )
+                    )
+                  : null}
                 {openAllow && hasCorr ? <th className={cn(TH, NUM, SUB_TH)}>Корректировка</th> : null}
               </>
             ) : null}
@@ -300,14 +296,14 @@ export function PayrollSheetTable(p: Props) {
                 {show("allowances") ? (
                   <>
                     <td className={cn(TD, NUM, "font-medium text-emerald-700 dark:text-emerald-400")}>{money(r.allowances_total)}</td>
-                    {openAllow ? allowCols.map((c) => lineCell(r, c)) : null}
+                    {openAllow ? renderAllowDetailCells(r, allowSlots, p.onOpen) : null}
                     {openAllow && hasCorr ? <td className={cn(TD, NUM, corr < 0 && "text-red-700")}>{corr ? money(corr) : DASH}</td> : null}
                   </>
                 ) : null}
                 {show("deductions") ? (
                   <>
                     <td className={cn(TD, NUM, "font-medium text-red-700 dark:text-red-400")}>{money(r.deductions_total)}</td>
-                    {openDed ? dedCols.map((c) => lineCell(r, c)) : null}
+                    {openDed ? dedCols.map((c) => <SheetLineCell key={c.id} row={r} col={c} onOpen={p.onOpen} />) : null}
                   </>
                 ) : null}
                 {show("gross") ? <td className={cn(TD, NUM, "font-semibold")}>{money(r.gross)}</td> : null}
@@ -363,7 +359,17 @@ export function PayrollSheetTable(p: Props) {
               {show("allowances") ? (
                 <>
                   <td className={cn(TD, NUM)}>{money(sumOf(allRows, (r) => r.allowances_total))}</td>
-                  {openAllow ? allowCols.map((c) => <td key={c.id} className={cn(TD, NUM)}>{money(sumLine(allRows, c.id))}</td>) : null}
+                  {openAllow
+                    ? allowSlots.map((s) =>
+                        s.type === "item" ? (
+                          <td key={s.col.id} className={cn(TD, NUM)}>{money(sumLine(allRows, s.col.id))}</td>
+                        ) : (
+                          <td key="kpi-total" className={cn(TD, NUM)}>
+                            {money(sumOf(allRows, (r) => sumLineAmounts(r.lines, s.cols.map((c) => c.id))))}
+                          </td>
+                        )
+                      )
+                    : null}
                   {openAllow && hasCorr ? <td className={cn(TD, NUM)}>{money(sumOf(allRows, corrOf))}</td> : null}
                 </>
               ) : null}
