@@ -219,6 +219,8 @@ export const REPORT_BUILDER_DATASET_ID = "orders_sales_lines";
 export const TASKS_PIVOT_DATASET_ID = "tasks_report";
 /** Универсальный бонус Virtual Pivot saqlanganlari. */
 export const UNIVERSAL_BONUSES_PIVOT_DATASET_ID = "universal_bonuses";
+/** Универсальный отчёт по продажам Virtual Pivot saqlanganlari. */
+export const UNIVERSAL_SALES_PIVOT_DATASET_ID = "universal_sales";
 
 /** Saqlangan otchyot — faqat pivot forma shabloni (filtr/davr saqlanmaydi). */
 function buildSavedPivotReportPayload(

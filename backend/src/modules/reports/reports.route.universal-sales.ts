@@ -7,6 +7,7 @@ import { ensureTenantContext } from "../../lib/tenant-context";
 import {
   exportUniversalSalesReportXlsx,
   getUniversalSalesReport,
+  getUniversalSalesReportDataset,
   getUniversalSalesReportFilterOptions
 } from "./universal-sales-report.service";
 import { createReportRouteGuards, parseReportQueryOr400, reportQueryRaw } from "./reports.route.shared";
@@ -16,6 +17,27 @@ export function registerUniversalSalesReportRoutes(
   guards: ReturnType<typeof createReportRouteGuards> = createReportRouteGuards()
 ) {
   const { reportViewPreHandler, reportExportPreHandler } = guards;
+
+  app.get(
+    "/api/:slug/reports/universal-sales/dataset",
+    { preHandler: reportViewPreHandler },
+    async (request, reply) => {
+      if (!ensureTenantContext(request, reply)) return;
+      const q = parseReportQueryOr400<UniversalSalesReportFilters>(
+        reply,
+        request,
+        universalSalesReportQuerySchema,
+        reportQueryRaw(request)
+      );
+      if (!q) return;
+      const u = getAccessUser(request);
+      const data = await getUniversalSalesReportDataset(request.tenant!.id, q, {
+        userId: actorUserIdOrNull(request),
+        role: u.role
+      });
+      return reply.send({ data });
+    }
+  );
 
   app.get(
     "/api/:slug/reports/universal-sales/filter-options",
