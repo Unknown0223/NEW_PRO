@@ -35,10 +35,19 @@ import { getUserFacingError } from "@/lib/error-utils";
 type Props = {
   config: PivotConfig;
   onLoadConfig: (next: PivotConfig) => void;
+  datasetId?: string;
+  savedQueryKey?: string;
+  savedDialogTitle?: string;
 };
 
 /** Отчёты / Сохр. как / Поделиться — Virtual Pivot продажи. */
-export function UniversalSalesPivotSavedChrome({ config, onLoadConfig }: Props) {
+export function UniversalSalesPivotSavedChrome({
+  config,
+  onLoadConfig,
+  datasetId = UNIVERSAL_SALES_PIVOT_DATASET_ID,
+  savedQueryKey = "us-pivot-saved",
+  savedDialogTitle = "Сохранённые отчёты (продажи)"
+}: Props) {
   const perms = usePermissions();
   const canSave = perms.has("reports.universalnyy_prodazhi.view");
   const canShare = perms.has("reports.universalnyy_prodazhi.view");
@@ -58,41 +67,41 @@ export function UniversalSalesPivotSavedChrome({ config, onLoadConfig }: Props) 
   const [error, setError] = useState<string | null>(null);
 
   const savedQ = useQuery({
-    queryKey: ["us-pivot-saved", tenantSlug],
+    queryKey: [savedQueryKey, tenantSlug],
     enabled: Boolean(tenantSlug) && (reportsOpen || saveOpen),
     staleTime: STALE.reference,
     queryFn: () => fetchReportBuilderSavedReports(tenantSlug!)
   });
 
   const salesSaved = useMemo(
-    () => (savedQ.data ?? []).filter((r) => r.dataset_id === UNIVERSAL_SALES_PIVOT_DATASET_ID),
-    [savedQ.data]
+    () => (savedQ.data ?? []).filter((r) => r.dataset_id === datasetId),
+    [datasetId, savedQ.data]
   );
 
   const dirty =
     activeId != null && baseline != null && JSON.stringify(config) !== baseline;
 
   const shareCandidatesQ = useQuery({
-    queryKey: ["us-pivot-share-candidates", tenantSlug],
+    queryKey: [`${savedQueryKey}-share-candidates`, tenantSlug],
     enabled: Boolean(tenantSlug) && shareOpen,
     staleTime: STALE.reference,
     queryFn: () => fetchReportBuilderShareCandidates(tenantSlug!)
   });
 
   const invalidate = useCallback(() => {
-    void qc.invalidateQueries({ queryKey: ["us-pivot-saved", tenantSlug] });
-  }, [qc, tenantSlug]);
+    void qc.invalidateQueries({ queryKey: [savedQueryKey, tenantSlug] });
+  }, [qc, savedQueryKey, tenantSlug]);
 
   const saveMut = useMutation({
     mutationFn: async (args: { name: string; overwriteId?: number }) => {
       if (!tenantSlug) throw new Error("NO_TENANT");
       if (args.overwriteId != null) {
         return updatePivotConfigReport(tenantSlug, args.overwriteId, args.name, config, {
-          datasetId: UNIVERSAL_SALES_PIVOT_DATASET_ID
+          datasetId
         });
       }
       return savePivotConfigReport(tenantSlug, args.name, config, {
-        datasetId: UNIVERSAL_SALES_PIVOT_DATASET_ID
+        datasetId
       });
     },
     onSuccess: (row) => {
@@ -174,7 +183,7 @@ export function UniversalSalesPivotSavedChrome({ config, onLoadConfig }: Props) 
       <Dialog open={reportsOpen} onOpenChange={setReportsOpen}>
         <DialogContent className="max-w-md gap-3">
           <DialogHeader>
-            <DialogTitle>Сохранённые отчёты (продажи)</DialogTitle>
+            <DialogTitle>{savedDialogTitle}</DialogTitle>
           </DialogHeader>
           {notice ? <p className="text-xs text-emerald-700">{notice}</p> : null}
           {error ? <p className="text-xs text-destructive">{error}</p> : null}

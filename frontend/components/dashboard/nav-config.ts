@@ -602,6 +602,11 @@ export const dashboardReportsNav: { sectionTitle: string; items: NavItem[] } = {
       showIfAnyPermission: [...NAV_PERM.reportUniversalSales]
     },
     {
+      href: "/reports/sales-detail",
+      label: "Детальный отчёт по продажам (Pivot)",
+      showIfAnyPermission: [...NAV_PERM.reportUniversalSales]
+    },
+    {
       href: "/reports/universal-discounts",
       label: "Универсальный отчет по скидкам",
       showIfAnyPermission: [...NAV_PERM.reportUniversalDiscounts]
