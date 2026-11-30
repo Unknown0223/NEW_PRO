@@ -17,7 +17,8 @@ import { AgentsTablePanel } from "./agents-table";
 import { ClientsTablePanel } from "./clients-table";
 import { Cs2CategoryCards } from "./category-cards";
 import { Cs2FiltersBar } from "./filters-bar";
-import { EMPTY_SELECTION_HINT, formatDate, reportParams, type ClientRefs, type ClientRow, type ClientSales2Report, type Cs2Draft, type Cs2Tab, type FilterOptions } from "./types";
+import { CS2_CLIENT_EXPORT_HEADER_LABELS, cs2ClientExportRow } from "./client-columns";
+import { EMPTY_SELECTION_HINT, reportParams, type ClientRefs, type ClientRow, type ClientSales2Report, type Cs2Draft, type Cs2Tab, type FilterOptions } from "./types";
 
 const TABS: Array<{ id: Cs2Tab; label: string }> = [
   { id: "clients", label: "По клиентам" },
@@ -197,8 +198,8 @@ export function ClientSales2Workspace() {
       await downloadXlsxSheet(
         "prodazhi-po-klientam-2-klienty.xlsx",
         "Клиенты",
-        ["ID клиента", "Название", "Дата создания", "Категория", "Сумма", "Кол-во", "Объем", "Агент", "Территория"],
-        report.clients.map((r) => [r.client_id, r.client_name, formatDate(r.created_at), r.category || "", Number.parseFloat(r.amount) || 0, Number.parseFloat(r.qty) || 0, Number.parseFloat(r.volume) || 0, r.agent_name, r.territory])
+        [...CS2_CLIENT_EXPORT_HEADER_LABELS],
+        report.clients.map((r) => cs2ClientExportRow(r))
       );
     } finally {
       setExportingClients(false);
