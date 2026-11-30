@@ -525,6 +525,26 @@ export const dashboardReportsNav: { sectionTitle: string; items: NavItem[] } = {
       showIfAnyPermission: [...NAV_PERM.reportInventory]
     },
     {
+      href: "/reports/stock-balances",
+      label: "Остатки товаров (Pivot)",
+      showIfAnyPermission: [...NAV_PERM.stockBalances]
+    },
+    {
+      href: "/reports/stock-receipts",
+      label: "Отчёт по приходам (Pivot)",
+      showIfAnyPermission: [...NAV_PERM.stockReceipts]
+    },
+    {
+      href: "/reports/cash-transactions",
+      label: "Операции кассы (Pivot)",
+      showIfAnyPermission: [...NAV_PERM.cashReports]
+    },
+    {
+      href: "/reports/expenses-pivot",
+      label: "Расходы (Pivot)",
+      showIfAnyPermission: [...NAV_PERM.cashExpenses]
+    },
+    {
       href: "/reports/photo",
       label: "Фотоотчёты",
       showIfAnyPermission: [...NAV_PERM.reportPhoto]

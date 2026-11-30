@@ -235,6 +235,10 @@ export const VISITS_PIVOT_DATASET_ID = "universal_visits";
 export const EXPEDITOR_VISITS_PIVOT_DATASET_ID = "expeditor_visits";
 /** По инвентарю Virtual Pivot saqlanganlari. */
 export const INVENTORY_PIVOT_DATASET_ID = "inventory";
+export const STOCK_BALANCES_PIVOT_DATASET_ID = "stock_balances";
+export const STOCK_RECEIPTS_PIVOT_DATASET_ID = "stock_receipts";
+export const CASH_TRANSACTIONS_PIVOT_DATASET_ID = "cash_transactions";
+export const EXPENSES_PIVOT_DATASET_ID = "expenses";
 
 /** Saqlangan otchyot — faqat pivot forma shabloni (filtr/davr saqlanmaydi). */
 function buildSavedPivotReportPayload(
