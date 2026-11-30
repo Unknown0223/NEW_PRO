@@ -72,6 +72,10 @@ export function Cs2FiltersBar({
     ? opts.price_type_options.map((x) => ({ id: x.id, title: x.label }))
     : asItems(opts?.price_types ?? []);
   const nameItems = (rows: Array<{ id: number; name: string }> | undefined) => (rows ?? []).map((x) => ({ id: String(x.id), title: x.name }));
+  const brandItems = nameItems(opts?.brands);
+  const tagItems = nameItems(opts?.client_tags);
+  const sumInputClass = "h-9 rounded-md border border-input bg-background px-2 text-sm";
+  const sumValue = (v: string) => v.replace(/[^\d.]/g, "");
 
   return (
     <div className="space-y-2 rounded border bg-card p-3">
@@ -125,6 +129,10 @@ export function Cs2FiltersBar({
         <Multi placeholder="Зона" searchPlaceholder="Поиск зоны" items={asItems((refs?.zones?.length ? refs.zones : opts?.territory_1) ?? [])} values={draft.territory_1_list} onChange={(v) => patch({ territory_1_list: v.slice(0, 1), territory_2_list: [], territory_3_list: [] })} />
         <Multi placeholder="Область" searchPlaceholder="Поиск области" items={asItems(territoryRegions(draft, opts, refs, refRegions))} values={draft.territory_2_list} onChange={(v) => patch({ territory_2_list: v.slice(0, 1), territory_3_list: [] })} />
         <Multi placeholder="Город" searchPlaceholder="Поиск города" items={asItems(territoryCities(draft, opts, refs, refCities))} values={draft.territory_3_list} onChange={(v) => patch({ territory_3_list: v.slice(0, 1) })} />
+        {brandItems.length > 0 ? <Multi placeholder="Бренд" searchPlaceholder="Поиск бренда" items={brandItems} values={draft.brand_ids} onChange={(brand_ids) => patch({ brand_ids })} /> : null}
+        {tagItems.length > 0 ? <Multi placeholder="Теги клиента" searchPlaceholder="Поиск тега" items={tagItems} values={draft.client_tag_ids} onChange={(client_tag_ids) => patch({ client_tag_ids })} /> : null}
+        <input type="text" inputMode="decimal" aria-label="Мин. сумма" placeholder="Мин. сумма" className={sumInputClass} value={draft.sum_from} onChange={(e) => patch({ sum_from: sumValue(e.target.value) })} />
+        <input type="text" inputMode="decimal" aria-label="Макс. сумма" placeholder="Макс. сумма" className={sumInputClass} value={draft.sum_to} onChange={(e) => patch({ sum_to: sumValue(e.target.value) })} />
         <FilterSelect emptyLabel="Активность клиента" value={draft.client_activity} onChange={(e) => patch({ client_activity: e.target.value })}>
           <option value="inactive">Только неактивный</option>
           <option value="active">Только активный</option>

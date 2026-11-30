@@ -1,5 +1,6 @@
 import { formatNumberGrouped } from "@/lib/format-numbers";
 import type { ColumnDefItem } from "@/components/data-table/table-column-settings-dialog";
+import type { CategorySummaryRow } from "../client-sales-sdc/types";
 
 export type Cs2Tab = "clients" | "agents";
 
@@ -66,6 +67,7 @@ export type ClientSales2Report = {
   clients: ClientRow[];
   agents_summary: AgentRow[];
   totals: { amount: string; quantity: string; volume: string };
+  category_summary?: CategorySummaryRow[];
   page: number;
   limit: number;
   total: number;
@@ -91,6 +93,10 @@ export type Cs2Draft = {
   territory_3_list: string[];
   client_activity: string;
   search: string;
+  sum_from: string;
+  sum_to: string;
+  brand_ids: string[];
+  client_tag_ids: string[];
   page: number;
   limit: number;
 };

@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { buildClientSalesMapHref } from "../client-sales-sdc/build-map-href";
 import { AgentsTablePanel } from "./agents-table";
 import { ClientsTablePanel } from "./clients-table";
+import { Cs2CategoryCards } from "./category-cards";
 import { Cs2FiltersBar } from "./filters-bar";
 import { EMPTY_SELECTION_HINT, formatDate, reportParams, type ClientRefs, type ClientRow, type ClientSales2Report, type Cs2Draft, type Cs2Tab, type FilterOptions } from "./types";
 
@@ -57,6 +58,10 @@ export function ClientSales2Workspace() {
     territory_3_list: [],
     client_activity: "active",
     search: "",
+    sum_from: "",
+    sum_to: "",
+    brand_ids: [],
+    client_tag_ids: [],
     page: 1,
     limit: 50
   });
@@ -123,6 +128,10 @@ export function ClientSales2Workspace() {
       territory_3_list: [],
       client_activity: "active",
       search: "",
+      sum_from: "",
+      sum_to: "",
+      brand_ids: [],
+      client_tag_ids: [],
       page: 1
     };
     setDraft(reset);
@@ -214,6 +223,7 @@ export function ClientSales2Workspace() {
     <div className="space-y-4">
       <h1 className="text-lg font-semibold">Продажи по клиентам 2</h1>
       <Cs2FiltersBar opts={filtersQ.data} refs={clientRefsQ.data} draft={draft} setDraft={setDraft} onApply={() => applyDraft(1)} onReset={resetFilters} />
+      <Cs2CategoryCards rows={report?.category_summary} />
 
       <div className="overflow-hidden rounded border bg-card">
         <div role="tablist" className="flex flex-wrap items-center gap-2 border-b bg-muted/40 px-2 py-1.5 text-sm">
