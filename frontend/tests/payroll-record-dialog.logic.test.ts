@@ -1,0 +1,143 @@
+import { describe, expect, it } from "vitest";
+import {
+  canEditManualAmount,
+  filterLinesForFocus,
+  isFormulaDrivenLine,
+  isManualYellowCell,
+  isSheetManualYellow,
+  kpiGroupMetrics,
+  lineReasonText,
+  resolveKpiGroupIdForItem,
+  type ItemLike,
+  type LineLike
+} from "@/lib/payroll/payroll-record-dialog.logic";
+
+const manualItem: ItemLike = { id: 1, calc_type: "manual", system_key: null };
+const formulaItem: ItemLike = { id: 2, calc_type: "formula", system_key: null };
+const systemItem: ItemLike = { id: 3, calc_type: "system", system_key: "base" };
+
+const formulaLine: LineLike = {
+  item_id: 2,
+  source: "kpi",
+  formula_snapshot: "ЕСЛИ([KPI] < 60; 0; 1)",
+  is_manual_override: false
+};
+
+const manualLine: LineLike = {
+  item_id: 1,
+  source: "manual",
+  formula_snapshot: null,
+  is_manual_override: false,
+  note: "Доплата за командировку"
+};
+
+const overrideLine: LineLike = {
+  item_id: 2,
+  source: "kpi",
+  formula_snapshot: "ЕСЛИ(...)",
+  is_manual_override: true
+};
+
+describe("isFormulaDrivenLine", () => {
+  it("formula_snapshot bilan formula hisoblanadi", () => {
+    expect(isFormulaDrivenLine(formulaLine)).toBe(true);
+  });
+
+  it("qo‘lda override formula emas", () => {
+    expect(isFormulaDrivenLine(overrideLine)).toBe(false);
+  });
+
+  it("source manual formulasiz", () => {
+    expect(isFormulaDrivenLine(manualLine)).toBe(false);
+  });
+});
+
+describe("canEditManualAmount", () => {
+  it("formulasiz manual item — tahrirlash mumkin", () => {
+    expect(canEditManualAmount({ editable: true, item: manualItem, line: manualLine })).toBe(true);
+    expect(canEditManualAmount({ editable: true, item: manualItem, line: undefined })).toBe(true);
+  });
+
+  it("formula/KPI qatori — tahrirlash taqiqlangan", () => {
+    expect(canEditManualAmount({ editable: true, item: formulaItem, line: formulaLine })).toBe(false);
+    expect(canEditManualAmount({ editable: true, item: manualItem, line: formulaLine })).toBe(false);
+  });
+
+  it("draft emas yoki system — taqiqlangan", () => {
+    expect(canEditManualAmount({ editable: false, item: manualItem, line: manualLine })).toBe(false);
+    expect(canEditManualAmount({ editable: true, item: systemItem, line: undefined })).toBe(false);
+  });
+});
+
+describe("isManualYellowCell", () => {
+  it("faqat formulasiz qo‘lda yacheka sariq", () => {
+    expect(isManualYellowCell({ item: manualItem, line: manualLine })).toBe(true);
+    expect(isManualYellowCell({ item: formulaItem, line: formulaLine })).toBe(false);
+  });
+});
+
+describe("isSheetManualYellow", () => {
+  it("override yoki manual ustun sariq", () => {
+    expect(isSheetManualYellow({ columnCalcType: "manual", isOverride: false })).toBe(true);
+    expect(isSheetManualYellow({ columnCalcType: "formula", isOverride: true })).toBe(true);
+    expect(isSheetManualYellow({ columnCalcType: "formula", isOverride: false })).toBe(false);
+  });
+});
+
+describe("filterLinesForFocus", () => {
+  const lines = [
+    { item_id: 10, amount: 1 },
+    { item_id: 20, amount: 2 },
+    { item_id: 10, amount: 3 }
+  ];
+
+  it("null focus — hammasi", () => {
+    expect(filterLinesForFocus(lines, null)).toEqual(lines);
+  });
+
+  it("KPI item focus — faqat shu item", () => {
+    expect(filterLinesForFocus(lines, 10)).toEqual([
+      { item_id: 10, amount: 1 },
+      { item_id: 10, amount: 3 }
+    ]);
+  });
+});
+
+describe("resolveKpiGroupIdForItem / kpiGroupMetrics", () => {
+  it("bonus link orqali guruh", () => {
+    expect(
+      resolveKpiGroupIdForItem(
+        [
+          { target_item_id: 28266, kpi_group_id: 19 },
+          { target_item_id: 28267, kpi_group_id: 20 }
+        ],
+        28266
+      )
+    ).toBe(19);
+    expect(resolveKpiGroupIdForItem([{ target_item_id: 1, kpi_group_id: 0 }], 1)).toBeNull();
+  });
+
+  it("guruh fact/plan foizi", () => {
+    const m = kpiGroupMetrics(
+      {
+        fact_by_group: { "19": { cost: 900000 } },
+        plan_by_group: { "19": { cost: 1000000 } }
+      },
+      19
+    );
+    expect(m.fact?.cost).toBe(900000);
+    expect(m.plan?.cost).toBe(1000000);
+    expect(m.pct).toBe(90);
+  });
+});
+
+describe("lineReasonText", () => {
+  it("note, override yoki manba sababi", () => {
+    expect(lineReasonText(manualLine)).toBe("Доплата за командировку");
+    expect(lineReasonText(overrideLine)).toBe("Изменено вручную (вместо формулы)");
+    expect(lineReasonText(formulaLine)).toBe("Начислено по KPI-формуле");
+    expect(
+      lineReasonText({ item_id: 1, source: "manual", formula_snapshot: null, is_manual_override: false })
+    ).toBe("Без формулы — сумма задана вручную");
+  });
+});

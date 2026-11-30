@@ -98,10 +98,10 @@ export function PayrollModalField({
 }
 
 /** Bordered box with a small caption, e.g. a group of checkboxes. */
-export function PayrollModalSection({ title, children, className }: { title?: string; children: ReactNode; className?: string }) {
+export function PayrollModalSection({ title, children, className }: { title?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <div className={cn("rounded-lg border border-[var(--pr-border)] p-3", className)}>
-      {title ? <p className="mb-2 text-[12px] font-medium text-muted-foreground">{title}</p> : null}
+      {title ? <div className="mb-2 text-[12px] font-medium text-muted-foreground">{title}</div> : null}
       {children}
     </div>
   );

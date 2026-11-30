@@ -3,11 +3,14 @@
 import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, Loader2, PencilLine } from "lucide-react";
 import type { ReactNode } from "react";
 import { fmtDateTime, money, RECORD_STATUS, roleLabel } from "@/lib/payroll/payroll-api";
+import { isSheetManualYellow } from "@/lib/payroll/payroll-record-dialog.logic";
 import { StatusBadge } from "@/components/payroll/payroll-ui";
 import { PayrollEmptyRow, type SortState } from "@/components/payroll/kit/payroll-kit-table";
 import { cn } from "@/lib/utils";
 
-export type SheetColumn = { id: number; name: string; type: "allowance" | "deduction"; system_key: string | null; color: string | null };
+export type SheetColumn = {
+  id: number; name: string; type: "allowance" | "deduction"; system_key: string | null; color: string | null; calc_type?: "formula" | "manual" | "system";
+};
 
 export type SheetRow = {
   id: number;
@@ -106,7 +109,7 @@ type Props = {
   selected: Set<number>;
   onToggle: (id: number) => void;
   onToggleAll: (on: boolean) => void;
-  onOpen: (row: SheetRow) => void;
+  onOpen: (row: SheetRow, focusItemId?: number | null) => void;
 };
 
 const TH = "whitespace-nowrap border-b border-border px-3 py-2 text-left text-[12px] font-semibold text-muted-foreground";
@@ -192,11 +195,13 @@ export function PayrollSheetTable(p: Props) {
 
   const lineCell = (r: SheetRow, c: SheetColumn) => {
     const v = r.lines[String(c.id)];
-    const manual = r.overrides.includes(c.id);
+    const override = r.overrides.includes(c.id);
+    const yellow = isSheetManualYellow({ columnCalcType: c.calc_type, isOverride: override });
+    const reason = override ? "Изменено вручную" : c.calc_type === "manual" ? "Без формулы — вручную" : "Открыть детали статьи";
     return (
-      <td key={c.id} className={cn(TD, NUM, manual && "bg-amber-50 dark:bg-amber-950/30")} title={manual ? "Изменено вручную" : undefined}>
+      <td key={c.id} className={cn(TD, NUM, yellow && "bg-amber-50 dark:bg-amber-950/30", "cursor-pointer hover:underline")} title={reason} onClick={(e) => { e.stopPropagation(); p.onOpen(r, c.id); }}>
         {v ? money(v) : DASH}
-        {manual ? <PencilLine className="ml-1 inline size-3 text-amber-600" /> : null}
+        {override ? <PencilLine className="ml-1 inline size-3 text-amber-600" /> : null}
       </td>
     );
   };
@@ -267,12 +272,19 @@ export function PayrollSheetTable(p: Props) {
               <tr
                 key={r.id}
                 className={cn("group cursor-pointer transition-colors hover:bg-[var(--pr-row-hover)]", on && "bg-[var(--pr-row-hover)]", !r.is_active && "opacity-70")}
-                onClick={() => p.onOpen(r)}
+                onClick={() => p.onOpen(r, null)}
               >
                 <td className={cn(TD, "sticky left-0 z-10 bg-card text-center group-hover:bg-muted")} onClick={(e) => e.stopPropagation()}>
                   <input type="checkbox" className="size-4 accent-primary" checked={on} onChange={() => p.onToggle(r.id)} aria-label={r.fio} />
                 </td>
-                <td className={cn(TD, "sticky left-10 z-10 max-w-[280px] truncate bg-card font-medium text-foreground group-hover:bg-muted")} title={r.fio}>
+                <td
+                  className={cn(TD, "sticky left-10 z-10 max-w-[280px] truncate bg-card font-medium text-foreground group-hover:bg-muted")}
+                  title="Все данные агента"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    p.onOpen(r, null);
+                  }}
+                >
                   {r.fio}
                   {r.is_active ? null : <span className="ml-1.5 text-[11px] font-normal text-muted-foreground">уволен</span>}
                 </td>

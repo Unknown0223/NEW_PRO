@@ -67,6 +67,7 @@ export function PayrollSheetWorkspace() {
   const [expanded, setExpanded] = useState<Set<SheetGroup>>(new Set(["allowances", "deductions"]));
   const [colsOpen, setColsOpen] = useState(false);
   const [openId, setOpenId] = useState<number | null>(null);
+  const [focusItemId, setFocusItemId] = useState<number | null>(null);
   const [transferOpen, setTransferOpen] = useState(false);
   const [formulaOpen, setFormulaOpen] = useState(false);
 
@@ -342,7 +343,10 @@ export function PayrollSheetWorkspace() {
           selected={sel.ids}
           onToggle={sel.toggle}
           onToggleAll={(on) => sel.setAll(paged.pageRows.map((r) => r.id), on)}
-          onOpen={(r) => setOpenId(r.id)}
+          onOpen={(r, itemId) => {
+            setOpenId(r.id);
+            setFocusItemId(itemId ?? null);
+          }}
         />
         <PayrollPagination page={paged.page} pageSize={prefs.pageSize} total={paged.total} onPage={paged.setPage} />
       </PayrollTableCard>
@@ -359,7 +363,16 @@ export function PayrollSheetWorkspace() {
         onReset={prefs.resetColumnLayout}
         saving={prefs.saving}
       />
-      <PayrollRecordDialog recordId={openId} items={itemsQ.data ?? []} onClose={() => { setOpenId(null); refresh(); }} />
+      <PayrollRecordDialog
+        recordId={openId}
+        focusItemId={focusItemId}
+        items={itemsQ.data ?? []}
+        onClose={() => {
+          setOpenId(null);
+          setFocusItemId(null);
+          refresh();
+        }}
+      />
       <PayrollTransferDialog
         open={transferOpen}
         onOpenChange={setTransferOpen}
