@@ -14,6 +14,7 @@ import { mergeTerritoryFilterOptions } from "./territory-nodes";
 import * as XLSX from "xlsx";
 import type { ReportActor } from "./client-sales-2.types";
 import { parseClientSales2Query } from "./client-sales-2.parse";
+import { CS2_CLIENT_EXPORT_HEADER_LABELS, cs2ClientExportRow } from "./client-sales-2-client-columns.pure";
 import { getClientSales2Report } from "./client-sales-2.report";
 
 export async function exportClientSales2Xlsx(
@@ -26,28 +27,8 @@ export async function exportClientSales2Xlsx(
   const report = await getClientSales2Report(tenantId, f, actor);
   const truncated = report.total > cap;
 
-  const clientsHeaders = [
-    "ID клиента",
-    "Название",
-    "Дата создания",
-    "Категория",
-    "Сумма",
-    "Кол-во",
-    "Объем",
-    "Агент",
-    "Территория"
-  ];
-  const clientsRows = report.clients.map((r) => [
-    r.client_id,
-    r.client_name,
-    new Date(r.created_at).toLocaleDateString("ru-RU"),
-    r.category,
-    Number.parseFloat(r.amount),
-    Number.parseFloat(r.qty),
-    Number.parseFloat(r.volume),
-    r.agent_code ? `${r.agent_name} (${r.agent_code})` : r.agent_name,
-    r.territory
-  ]);
+  const clientsHeaders = [...CS2_CLIENT_EXPORT_HEADER_LABELS];
+  const clientsRows = report.clients.map((r) => cs2ClientExportRow(r));
 
   const agentHeaders = ["Агент", "АКБ", "ОКБ", "% от АКБ", "Кол-во", "Объем", "Сумма"];
   const agentRows = report.agents_summary.map((r) => [

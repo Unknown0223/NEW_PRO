@@ -1,6 +1,10 @@
-import { formatNumberGrouped } from "@/lib/format-numbers";
 import type { ColumnDefItem } from "@/components/data-table/table-column-settings-dialog";
+import { formatNumberGrouped } from "@/lib/format-numbers";
 import type { CategorySummaryRow } from "../client-sales-sdc/types";
+import type { ClientColId } from "./client-columns";
+
+export type { ClientColId } from "./client-columns";
+export { CLIENT_COLUMNS, CS2_CLIENT_DEFAULT_HIDDEN_IDS, CS2_CLIENT_EXPORT_HEADER_LABELS, clientColumnLabel } from "./client-columns";
 
 export type Cs2Tab = "clients" | "agents";
 
@@ -101,20 +105,7 @@ export type Cs2Draft = {
   limit: number;
 };
 
-export type ClientColId = "client_id" | "client_name" | "created_at" | "category" | "amount" | "qty" | "volume" | "agent" | "territory";
 export type AgentColId = "agent" | "akb" | "okb" | "akb_percent" | "qty" | "volume" | "amount";
-
-export const CLIENT_COLUMNS: ColumnDefItem[] = [
-  { id: "client_id", label: "ID клиента" },
-  { id: "client_name", label: "Названия" },
-  { id: "created_at", label: "Дата создания" },
-  { id: "category", label: "Категория" },
-  { id: "amount", label: "Сумма" },
-  { id: "qty", label: "Кол-во" },
-  { id: "volume", label: "Объем" },
-  { id: "agent", label: "Агент" },
-  { id: "territory", label: "Территория" }
-];
 
 export const AGENT_COLUMNS: ColumnDefItem[] = [
   { id: "agent", label: "Агент" },
@@ -146,12 +137,15 @@ export function clientSortValue(r: ClientRow, col: ClientColId): string | number
   switch (col) {
     case "client_id": return r.client_id;
     case "client_name": return r.client_name;
+    case "firm_name": return r.firm_name ?? "";
+    case "phone": return r.phone;
+    case "address": return r.address ?? "";
     case "created_at": return new Date(r.created_at).getTime();
     case "category": return r.category;
     case "amount": return Number.parseFloat(r.amount);
     case "qty": return Number.parseFloat(r.qty);
     case "volume": return Number.parseFloat(r.volume);
-    case "agent": return `${r.agent_name} ${r.agent_code}`;
+    case "agent": return r.agent_name;
     default: return r.territory;
   }
 }

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { TableColumnSettingsDialog } from "@/components/data-table/table-column-settings-dialog";
-import { CLIENT_COLUMNS, clientSortValue, cmpValues, formatDate, money, type ClientColId, type ClientRow } from "./types";
+import { CLIENT_COLUMNS, CS2_CLIENT_DEFAULT_HIDDEN_IDS, clientColumnLabel, clientSortValue, cmpValues, formatDate, money, type ClientColId, type ClientRow } from "./types";
 
 const NUM_COLS = new Set<string>(["amount", "qty", "volume"]);
 
@@ -20,19 +20,30 @@ export function filterClients(rows: ClientRow[], search: string): ClientRow[] {
       r.client_name.toLowerCase().includes(q) ||
       r.category.toLowerCase().includes(q) ||
       r.agent_name.toLowerCase().includes(q) ||
-      r.territory.toLowerCase().includes(q)
+      r.territory.toLowerCase().includes(q) ||
+      r.phone.toLowerCase().includes(q) ||
+      (r.address ?? "").toLowerCase().includes(q) ||
+      (r.firm_name ?? "").toLowerCase().includes(q)
   );
+}
+
+function dashText(v: string | undefined): string {
+  const t = (v ?? "").trim();
+  return t === "" ? "—" : t;
 }
 
 function cellText(r: ClientRow, col: string): string {
   switch (col) {
     case "client_id": return String(r.client_id);
+    case "firm_name": return dashText(r.firm_name);
+    case "phone": return dashText(r.phone);
+    case "address": return dashText(r.address);
     case "created_at": return formatDate(r.created_at);
     case "category": return r.category || "—";
     case "amount": return money(r.amount);
     case "qty": return money(r.qty);
     case "volume": return money(r.volume);
-    case "agent": return r.agent_name;
+    case "agent": return r.agent_name || "—";
     default: return r.territory;
   }
 }
@@ -59,7 +70,7 @@ type Props = {
 export function ClientsTablePanel(p: Props) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [order, setOrder] = useState<string[]>(CLIENT_COLUMNS.map((c) => c.id));
-  const [hidden, setHidden] = useState<Set<string>>(new Set());
+  const [hidden, setHidden] = useState<Set<string>>(() => new Set(CS2_CLIENT_DEFAULT_HIDDEN_IDS));
   const [sortBy, setSortBy] = useState<ClientColId>("amount");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
 
@@ -125,7 +136,7 @@ export function ClientsTablePanel(p: Props) {
                       }
                     }}
                   >
-                    {CLIENT_COLUMNS.find((c) => c.id === colId)?.label ?? colId}
+                    {clientColumnLabel(colId)}
                     {sortBy === colId ? (sortDir === "asc" ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />) : <ArrowUpDown className="h-3 w-3 opacity-40" />}
                   </button>
                 </th>
@@ -174,7 +185,7 @@ export function ClientsTablePanel(p: Props) {
         }}
         onReset={() => {
           setOrder(CLIENT_COLUMNS.map((c) => c.id));
-          setHidden(new Set());
+          setHidden(new Set(CS2_CLIENT_DEFAULT_HIDDEN_IDS));
         }}
       />
     </>
