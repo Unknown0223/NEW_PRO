@@ -2,23 +2,30 @@
 
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { money } from "@/lib/payroll/payroll-api";
 import { buildArticleCalcSteps } from "@/lib/payroll/payroll-article-calc.logic";
+import { buildAllowanceBoardCards } from "@/lib/payroll/payroll-allowance-board.logic";
 import {
   buildKpiDetailCards,
   isKpiFocusLine,
-  kpiCardVisibility,
   lineReasonText,
   type BonusLink,
-  type KpiBucket,
-  type KpiDetailCard
+  type KpiBucket
 } from "@/lib/payroll/payroll-record-dialog.logic";
+import {
+  ArticleCardCollapsed,
+  ArticleCardExpanded,
+  FocusRow,
+  KpiCardCollapsed,
+  KpiCardExpanded
+} from "@/components/payroll/payroll-record-focus-cards";
 import type { Explain } from "@/lib/payroll/payroll-scheme-types";
+import { money } from "@/lib/payroll/payroll-api";
 import { cn } from "@/lib/utils";
 
 type FocusLine = {
   item_id: number;
   item_name: string;
+  item_type?: string;
   amount: number;
   source: string;
   formula_snapshot: string | null;
@@ -31,11 +38,11 @@ type FocusLine = {
 type Props = {
   line: FocusLine | null;
   kpiBoard?: boolean;
+  allowancesBoard?: boolean;
   lines: FocusLine[];
   bonusLinks: BonusLink[];
   kpiGroups: Array<{ id: number; name: string }>;
   tradeDirection?: string | null;
-  /** To‘liq oklad (calc_snapshot.base.base_full). */
   baseSalary?: number | null;
   planDays?: number | null;
   workedDays?: number | null;
@@ -52,94 +59,6 @@ type Props = {
     | undefined;
   onShowAll: () => void;
 };
-
-function fmt(n: number): string {
-  return money(n);
-}
-
-function metricText(plan: number | null, fact: number | null): string {
-  if (plan != null && fact != null) return `${fmt(plan)} / ${fmt(fact)}`;
-  if (plan != null) return fmt(plan);
-  if (fact != null) return fmt(fact);
-  return "—";
-}
-
-function Row({ label, value, valueClass }: { label: string; value: string; valueClass?: string }) {
-  return (
-    <div className="flex items-baseline justify-between gap-4 text-[12.5px] leading-5">
-      <span className="shrink-0 text-muted-foreground">{label}</span>
-      <span className={cn("min-w-0 break-words text-right tabular-nums text-foreground", valueClass)}>{value}</span>
-    </div>
-  );
-}
-
-/** Yig‘ilgan: guruh + hisoblangan KPI (SalesDoc «Открыть все» oldidan). */
-function KpiCardCollapsed({ card }: { card: KpiDetailCard }) {
-  return (
-    <div className="flex min-w-[260px] max-w-[340px] shrink-0 items-center justify-between gap-4 rounded-lg border border-border/80 bg-muted/40 px-3 py-2.5 dark:bg-muted/30">
-      <div className="min-w-0">
-        <p className="text-[10.5px] uppercase tracking-wide text-muted-foreground">Группа KPI</p>
-        <p className="truncate text-[12.5px] font-semibold leading-snug text-foreground" title={card.groupName}>
-          {card.groupName}
-        </p>
-      </div>
-      <div className="shrink-0 text-right">
-        <p className="text-[13px] font-semibold tabular-nums text-emerald-500">{fmt(card.salary)} UZS</p>
-        <p className="text-[10.5px] text-muted-foreground">Расчётные KPI</p>
-      </div>
-    </div>
-  );
-}
-
-/** Kengaytirilgan: bitta nom; Сумма = savdo; Расчётные KPI = hisob; + оклад. */
-function KpiCardExpanded({
-  card,
-  baseSalary
-}: {
-  card: KpiDetailCard;
-  baseSalary?: number | null;
-}) {
-  const v = kpiCardVisibility(card);
-  const showBase = baseSalary != null && hasFinitePositive(baseSalary);
-  return (
-    <div className="flex w-[220px] shrink-0 flex-col gap-1.5 rounded-lg border border-border/80 bg-muted/40 px-3 py-2.5 dark:bg-muted/30">
-      {v.showGroup ? (
-        <Row label="Группа" value={card.groupName} valueClass="font-semibold text-[11.5px] leading-snug" />
-      ) : null}
-      {v.showItem ? (
-        <Row label="KPI" value={String(card.itemName)} valueClass="text-[11.5px] text-muted-foreground" />
-      ) : null}
-      {showBase ? <Row label="Оклад" value={`${fmt(baseSalary!)} UZS`} /> : null}
-      {v.showSalesSum && v.salesSum != null ? (
-        <Row label="Сумма" value={`${fmt(v.salesSum)} UZS`} valueClass="font-bold text-[13px]" />
-      ) : null}
-      {v.showPlanCost ? <Row label="План" value={fmt(card.plan.cost!)} /> : null}
-      {v.showPct && card.pct != null ? (
-        <Row
-          label="Выполнение"
-          value={`${money(card.pct, 1)}%`}
-          valueClass={cn("font-semibold", card.pct >= 100 ? "text-emerald-500" : undefined)}
-        />
-      ) : null}
-      {v.metrics.map((m) => (
-        <Row key={m.key} label={m.label} value={metricText(m.plan, m.fact)} />
-      ))}
-      {v.showCalculated ? (
-        <div className="mt-1 border-t border-border/60 pt-1.5">
-          <Row
-            label="Расчётные KPI"
-            value={`${fmt(card.salary)} UZS`}
-            valueClass="font-semibold text-emerald-500"
-          />
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-function hasFinitePositive(n: number): boolean {
-  return Number.isFinite(n) && n > 0;
-}
 
 function ArticleCalcCard({
   line,
@@ -168,14 +87,14 @@ function ArticleCalcCard({
         <p className="mb-3 text-[14px] font-semibold tracking-tight text-foreground">{line.item_name}</p>
         <div className="space-y-2.5">
           {steps.map((s) => (
-            <Row
+            <FocusRow
               key={s.key}
               label={s.label}
               value={
                 typeof s.value === "number"
                   ? s.key === "plan" || s.key === "worked"
                     ? String(s.value)
-                    : `${fmt(s.value)}${s.key === "result" || s.key === "full" || s.key === "daily" ? " UZS" : ""}`
+                    : `${money(s.value)}${s.key === "result" || s.key === "full" || s.key === "daily" ? " UZS" : ""}`
                   : s.value
               }
               valueClass={cn(
@@ -198,6 +117,7 @@ function ArticleCalcCard({
 export function PayrollRecordFocusPanel({
   line,
   kpiBoard,
+  allowancesBoard,
   lines,
   bonusLinks,
   kpiGroups,
@@ -209,9 +129,9 @@ export function PayrollRecordFocusPanel({
   kpi,
   onShowAll
 }: Props) {
-  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(!allowancesBoard);
   const lineIsKpi = isKpiFocusLine(line);
-  const onlyItemId = line == null || kpiBoard ? null : lineIsKpi ? line.item_id : -1;
+  const onlyItemId = line == null || kpiBoard || allowancesBoard ? null : lineIsKpi ? line.item_id : -1;
   const cards = buildKpiDetailCards({
     links: bonusLinks,
     groups: kpiGroups,
@@ -219,11 +139,16 @@ export function PayrollRecordFocusPanel({
     kpi,
     onlyItemId
   });
-  const showKpiUi = kpiBoard || line == null || lineIsKpi;
-  const showArticleDetail = line != null && !lineIsKpi;
-  const showToggle = showKpiUi && cards.length > 0;
+  const allowanceCards = allowancesBoard
+    ? buildAllowanceBoardCards({ lines, links: bonusLinks, groups: kpiGroups, kpi })
+    : [];
+  const showKpiUi = !allowancesBoard && (kpiBoard || line == null || lineIsKpi);
+  const showArticleDetail = !allowancesBoard && line != null && !lineIsKpi;
+  const showToggle = allowancesBoard
+    ? allowanceCards.length > 0
+    : showKpiUi && cards.length > 0;
 
-  if (!cards.length && !line && !kpiBoard) return null;
+  if (!cards.length && !line && !kpiBoard && !allowancesBoard) return null;
 
   return (
     <div className="space-y-3">
@@ -231,14 +156,20 @@ export function PayrollRecordFocusPanel({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="text-[13px] font-semibold text-foreground">
-              {tradeDirection ? `Направления торговли — ${tradeDirection}` : "KPI по группам"}
+              {allowancesBoard
+                ? "Надбавки"
+                : tradeDirection
+                  ? `Направления торговли — ${tradeDirection}`
+                  : "KPI по группам"}
             </p>
-            {showKpiUi && cards.length > 1 && detailsOpen ? (
-              <p className="text-[11.5px] text-muted-foreground">Только тип метрики из плана</p>
+            {allowancesBoard ? (
+              <p className="text-[11.5px] text-muted-foreground">Все статьи надбавок · KPI — детально</p>
+            ) : showKpiUi && cards.length > 1 && detailsOpen ? (
+              <p className="text-[11.5px] text-muted-foreground">Детали по группам KPI</p>
             ) : null}
           </div>
           <div className="flex items-center gap-3">
-            {lineIsKpi && !kpiBoard ? (
+            {lineIsKpi && !kpiBoard && !allowancesBoard ? (
               <button type="button" className="text-[12px] text-[var(--pr-brand-600)] hover:underline" onClick={onShowAll}>
                 Все KPI
               </button>
@@ -256,6 +187,36 @@ export function PayrollRecordFocusPanel({
             ) : null}
           </div>
         </div>
+      ) : null}
+
+      {allowancesBoard ? (
+        allowanceCards.length ? (
+          <div className="min-w-0 -mx-1 flex gap-3 overflow-x-auto px-1 pb-2">
+            {allowanceCards.map((c) =>
+              c.kind === "article" ? (
+                detailsOpen ? (
+                  <ArticleCardExpanded
+                    key={`a-${c.itemId}`}
+                    card={c}
+                    planDays={planDays}
+                    workedDays={workedDays}
+                    itemParts={itemParts}
+                  />
+                ) : (
+                  <ArticleCardCollapsed key={`a-${c.itemId}`} card={c} />
+                )
+              ) : detailsOpen ? (
+                <KpiCardExpanded key={`k-${c.card.groupId}`} card={c.card} baseSalary={baseSalary} />
+              ) : (
+                <KpiCardCollapsed key={`k-${c.card.groupId}`} card={c.card} />
+              )
+            )}
+          </div>
+        ) : (
+          <p className="rounded-lg border border-dashed border-border px-3 py-6 text-center text-[13px] text-muted-foreground">
+            Нет надбавок для этой записи.
+          </p>
+        )
       ) : null}
 
       {showKpiUi ? (

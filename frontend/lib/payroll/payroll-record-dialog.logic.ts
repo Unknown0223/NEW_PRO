@@ -26,8 +26,8 @@ export type KpiBucket = {
 
 export type BonusLink = { target_item_id: number; kpi_group_id: number };
 
-/** Sheet/dialog focus: item id, full agent, or KPI board (faqat kartochkalar). */
-export type PayrollRecordFocus = number | null | "kpi";
+/** Sheet/dialog focus: item id, full agent, KPI board, yoki barcha надбавки. */
+export type PayrollRecordFocus = number | null | "kpi" | "allowances";
 
 export function isKpiBoardFocus(focus: PayrollRecordFocus): boolean {
   return focus === "kpi";
@@ -40,11 +40,12 @@ export function isKpiFocusLine(line: { source: string; item_name?: string | null
   return isGroupedKpiColumnName(String(line.item_name ?? ""));
 }
 
-/** Qachon KPI kartochkalar paneli ko‘rsatiladi (Дорожные fokusida — yo‘q). */
+/** Qachon KPI kartochkalar paneli ko‘rsatiladi (Дорожные / Итого надбавки — yo‘q). */
 export function shouldShowKpiCardsPanel(args: {
   focus: PayrollRecordFocus;
   focusLine: { source: string; item_name?: string | null } | null;
 }): boolean {
+  if (args.focus === "allowances") return false;
   if (args.focus === "kpi") return true;
   if (args.focus == null) return true;
   return isKpiFocusLine(args.focusLine);
@@ -333,8 +334,10 @@ export type KpiCardVisibility = {
   showSalesSum: boolean;
   salesSum: number | null;
   showPlanCost: boolean;
+  /** 0 ham ko‘rsatiladi (tasdiqlanmagan reja). */
+  planCost: number | null;
   showPct: boolean;
-  /** Pastki yashil «Расчётные KPI». */
+  /** Pastki yashil «Расчётные KPI» (0 bo‘lsa ham kengaytirilganda). */
   showCalculated: boolean;
   metrics: VisibleKpiCardMetric[];
 };
@@ -348,18 +351,20 @@ function namesRoughlyEqual(a: string | null | undefined, b: string | null | unde
 
 export function kpiCardVisibility(card: KpiDetailCard): KpiCardVisibility {
   const planKeys = planKpiMetricKeys(card.plan);
-  const costPlanned = planKeys.includes("cost");
+  const factCost = hasKpiMetricValue(card.fact.cost) ? Number(card.fact.cost) : null;
+  const planHasCost = hasKpiMetricValue(card.plan.cost);
+  /** Reja tipi cost, yoki reja bo‘sh lekin savdo bor (tasdiqlanmagan plan). */
+  const costMode = planKeys.includes("cost") || (planKeys.length === 0 && factCost != null);
   const showGroup = Boolean(card.groupName?.trim());
-  const showPlanCost = costPlanned && hasKpiMetricValue(card.plan.cost);
-  const salesSum = costPlanned && hasKpiMetricValue(card.fact.cost) ? Number(card.fact.cost) : null;
   return {
     showGroup,
     showItem: Boolean(card.itemName?.trim()) && !namesRoughlyEqual(card.itemName, card.groupName),
-    showSalesSum: salesSum != null,
-    salesSum,
-    showPlanCost,
-    showPct: costPlanned && card.pct != null && (showPlanCost || salesSum != null),
-    showCalculated: hasKpiMetricValue(card.salary),
+    showSalesSum: costMode && factCost != null,
+    salesSum: costMode ? factCost : null,
+    showPlanCost: costMode,
+    planCost: costMode ? Number(card.plan.cost ?? 0) : null,
+    showPct: costMode && planHasCost && card.pct != null,
+    showCalculated: true,
     metrics: visibleKpiCardMetrics(card)
   };
 }

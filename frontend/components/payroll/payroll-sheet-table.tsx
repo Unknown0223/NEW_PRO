@@ -4,7 +4,11 @@ import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, 
 import type { ReactNode } from "react";
 import { fmtDateTime, money, RECORD_STATUS, roleLabel } from "@/lib/payroll/payroll-api";
 import { sheetAllowanceSlots, sumLineAmounts } from "@/lib/payroll/payroll-record-dialog.logic";
-import { renderAllowDetailCells, SheetLineCell } from "@/components/payroll/payroll-sheet-line-cells";
+import {
+  renderAllowDetailCells,
+  SheetAllowancesTotalCell,
+  SheetLineCell
+} from "@/components/payroll/payroll-sheet-line-cells";
 import { StatusBadge } from "@/components/payroll/payroll-ui";
 import { PayrollEmptyRow, type SortState } from "@/components/payroll/kit/payroll-kit-table";
 import { cn } from "@/lib/utils";
@@ -68,30 +72,20 @@ export const SHEET_COLUMNS = [
 ] as const;
 
 export function sheetSortValue(r: SheetRow, k: SheetSortKey): string | number {
-  switch (k) {
-    case "fio":
-      return r.fio;
-    case "code":
-      return r.code ?? "";
-    case "branch":
-      return r.branch ?? "";
-    case "base":
-      return r.base_salary;
-    case "plan_days":
-      return r.plan_days;
-    case "worked_days":
-      return r.worked_days;
-    case "allowances":
-      return r.allowances_total;
-    case "deductions":
-      return r.deductions_total;
-    case "gross":
-      return r.gross;
-    case "payments":
-      return r.paid_total;
-    case "balance":
-      return r.balance;
-  }
+  const map: Record<SheetSortKey, string | number> = {
+    fio: r.fio,
+    code: r.code ?? "",
+    branch: r.branch ?? "",
+    base: r.base_salary,
+    plan_days: r.plan_days,
+    worked_days: r.worked_days,
+    allowances: r.allowances_total,
+    deductions: r.deductions_total,
+    gross: r.gross,
+    payments: r.paid_total,
+    balance: r.balance
+  };
+  return map[k];
 }
 
 type Props = {
@@ -295,7 +289,7 @@ export function PayrollSheetTable(p: Props) {
                 {show("worked_days") ? <td className={cn(TD, "text-center tabular-nums")}>{r.worked_days}</td> : null}
                 {show("allowances") ? (
                   <>
-                    <td className={cn(TD, NUM, "font-medium text-emerald-700 dark:text-emerald-400")}>{money(r.allowances_total)}</td>
+                    <SheetAllowancesTotalCell row={r} onOpen={p.onOpen} />
                     {openAllow ? renderAllowDetailCells(r, allowSlots, p.onOpen) : null}
                     {openAllow && hasCorr ? <td className={cn(TD, NUM, corr < 0 && "text-red-700")}>{corr ? money(corr) : DASH}</td> : null}
                   </>

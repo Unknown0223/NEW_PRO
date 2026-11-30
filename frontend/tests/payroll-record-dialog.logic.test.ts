@@ -23,6 +23,10 @@ import {
   type LineLike
 } from "@/lib/payroll/payroll-record-dialog.logic";
 import { buildArticleCalcSteps } from "@/lib/payroll/payroll-article-calc.logic";
+import {
+  buildAllowanceBoardCards,
+  isAllowancesBoardFocus
+} from "@/lib/payroll/payroll-allowance-board.logic";
 
 const manualItem: ItemLike = { id: 1, calc_type: "manual", system_key: null };
 const formulaItem: ItemLike = { id: 2, calc_type: "formula", system_key: null };
@@ -209,6 +213,26 @@ describe("kpiCardVisibility / visibleKpiCardMetrics", () => {
     expect(acbOnly.showItem).toBe(true);
     expect(acbOnly.metrics.map((m) => m.key)).toEqual(["acb"]);
   });
+
+  it("tasdiqlanmagan reja: fakt summasi + plan 0 + hisob ko‘rinadi", () => {
+    const vis = kpiCardVisibility({
+      groupId: 1,
+      groupName: "LIVIAL_B",
+      itemId: 10,
+      itemName: "KPI 1",
+      salary: 0,
+      pct: null,
+      plan: {},
+      fact: { cost: 1830650, acb: 2 }
+    });
+    expect(vis.showSalesSum).toBe(true);
+    expect(vis.salesSum).toBe(1830650);
+    expect(vis.showPlanCost).toBe(true);
+    expect(vis.planCost).toBe(0);
+    expect(vis.showPct).toBe(false);
+    expect(vis.showCalculated).toBe(true);
+    expect(vis.metrics).toEqual([]);
+  });
 });
 
 describe("buildArticleCalcSteps", () => {
@@ -243,6 +267,8 @@ describe("isKpiBoardFocus / shouldShowKpiCardsPanel", () => {
     expect(isKpiBoardFocus("kpi")).toBe(true);
     expect(isKpiBoardFocus(null)).toBe(false);
     expect(isKpiBoardFocus(12)).toBe(false);
+    expect(isAllowancesBoardFocus("allowances")).toBe(true);
+    expect(isAllowancesBoardFocus("kpi")).toBe(false);
   });
 
   it("Дорожные — KPI emas; KPI 1 — KPI", () => {
@@ -254,6 +280,38 @@ describe("isKpiBoardFocus / shouldShowKpiCardsPanel", () => {
     );
     expect(shouldShowKpiCardsPanel({ focus: null, focusLine: null })).toBe(true);
     expect(shouldShowKpiCardsPanel({ focus: "kpi", focusLine: null })).toBe(true);
+    expect(shouldShowKpiCardsPanel({ focus: "allowances", focusLine: null })).toBe(false);
+  });
+});
+
+describe("buildAllowanceBoardCards", () => {
+  it("Дорожные + Nollash + KPI guruhlari", () => {
+    const cards = buildAllowanceBoardCards({
+      lines: [
+        { item_id: 1, item_name: "Дорожные", item_type: "allowance", amount: 40000, source: "formula" },
+        { item_id: 10, item_name: "KPI 1", item_type: "allowance", amount: 100, source: "kpi" },
+        { item_id: 11, item_name: "KPI 2", item_type: "allowance", amount: 200, source: "kpi" },
+        { item_id: 2, item_name: "Nollash", item_type: "allowance", amount: 0, source: "manual" },
+        { item_id: 99, item_name: "Штраф", item_type: "deduction", amount: 5, source: "manual" }
+      ],
+      links: [
+        { target_item_id: 10, kpi_group_id: 19 },
+        { target_item_id: 11, kpi_group_id: 20 }
+      ],
+      groups: [
+        { id: 19, name: "A" },
+        { id: 20, name: "B" }
+      ],
+      kpi: {
+        plan_by_group: { "19": { cost: 1 }, "20": { cost: 2 } },
+        fact_by_group: { "19": { cost: 1 }, "20": { cost: 2 } }
+      }
+    });
+    expect(cards.filter((c) => c.kind === "article").map((c) => (c.kind === "article" ? c.name : ""))).toEqual([
+      "Дорожные",
+      "Nollash"
+    ]);
+    expect(cards.filter((c) => c.kind === "kpi")).toHaveLength(2);
   });
 });
 

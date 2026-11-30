@@ -37,6 +37,21 @@ export function SheetLineCell({ row, col, onOpen }: { row: SheetRow; col: SheetC
   );
 }
 
+export function SheetAllowancesTotalCell({ row, onOpen }: { row: SheetRow; onOpen: OnOpen }) {
+  return (
+    <td
+      className={cn(TD, NUM, "cursor-pointer font-medium text-emerald-700 hover:underline dark:text-emerald-400")}
+      title="Все надбавки — карточки"
+      onClick={(e) => {
+        e.stopPropagation();
+        onOpen(row, "allowances");
+      }}
+    >
+      {money(row.allowances_total)}
+    </td>
+  );
+}
+
 export function SheetKpiTotalCell({ row, ids, onOpen }: { row: SheetRow; ids: number[]; onOpen: OnOpen }) {
   const v = sumLineAmounts(row.lines, ids);
   const override = ids.some((id) => row.overrides.includes(id));
