@@ -1,18 +1,9 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
 import { enrichScopedReportActor } from "../access/access-agent-scope";
-import { VISIT_WEEKDAY_RU_ABBREV } from "../clients/clients.visit-weekdays";
 import type { ClientSales2Filters, ReportActor } from "./client-sales-2.types";
 import { buildClientScopeSql, buildOrderWhereSql, productFilterSql } from "./client-sales-2.where";
-
-function formatWeekdays(raw: unknown): string {
-  const arr = Array.isArray(raw) ? raw : [];
-  const days = arr
-    .map((x) => Number(x))
-    .filter((n) => Number.isFinite(n) && n >= 1 && n <= 7)
-    .sort((a, b) => a - b);
-  return days.map((d) => VISIT_WEEKDAY_RU_ABBREV[d] ?? String(d)).join(",");
-}
+import { formatWeekdays } from "./client-sales-list-columns";
 
 export async function getClientSales3Report(tenantId: number, f: ClientSales2Filters, actor?: ReportActor) {
   const scopedActor = actor ? await enrichScopedReportActor(tenantId, actor) : undefined;
