@@ -32,7 +32,7 @@ import {
   PlanAgentsPivotToolbar,
   type PlanAgentsPivotToolbarMenu
 } from "./plan-agents-pivot-toolbar";
-import { usePlanAgentsPivot } from "./use-plan-agents";
+import { usePlanAgentsPivot } from "./use-plan-agents-pivot";
 
 export function PlanAgentsPivotVirtualPivotWorkspace() {
   const [fieldsOpen, setFieldsOpen] = useState(false);
