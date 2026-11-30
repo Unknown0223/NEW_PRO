@@ -8,8 +8,6 @@ import { describe, expect, it } from "vitest";
 const frontendRoot = join(__dirname, "..");
 const flatReportDir = join(frontendRoot, "components/reports/flat-report");
 const wave1Adapters = [
-  "app/(dashboard)/reports/discount-detail/page.tsx",
-  "app/(dashboard)/reports/universal-discounts/page.tsx",
   "app/(dashboard)/reports/bonuses/page.tsx",
   "app/(dashboard)/reports/cumulative-bonus/page.tsx",
   "app/(dashboard)/reports/visits/page.tsx",
@@ -165,6 +163,19 @@ describe("FlatReportPage wave-1 adapters + source-contract", () => {
   it("universal-bonuses uses Virtual Pivot workspace (not FlatReportPage)", () => {
     const src = readAdapter("app/(dashboard)/reports/universal-bonuses/page.tsx");
     expect(src).toMatch(/UniversalBonusesVirtualPivotWorkspace/);
+    expect(src).not.toMatch(/FlatReportPage/);
+  });
+
+  it("universal-discounts uses Virtual Pivot workspace (not FlatReportPage)", () => {
+    const src = readAdapter("app/(dashboard)/reports/universal-discounts/page.tsx");
+    expect(src).toMatch(/UniversalDiscountsVirtualPivotWorkspace/);
+    expect(src).not.toMatch(/FlatReportPage/);
+  });
+
+  it("discount-detail redirects to universal-discounts VP", () => {
+    const src = readAdapter("app/(dashboard)/reports/discount-detail/page.tsx");
+    expect(src).toMatch(/redirect\(/);
+    expect(src).toMatch(/\/reports\/universal-discounts/);
     expect(src).not.toMatch(/FlatReportPage/);
   });
 
