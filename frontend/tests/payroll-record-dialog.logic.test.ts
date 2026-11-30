@@ -226,4 +226,20 @@ describe("buildKpiDetailCards", () => {
   it("onlyItemId -1 — bo‘sh", () => {
     expect(buildKpiDetailCards({ links, groups, lines, kpi, onlyItemId: -1 })).toEqual([]);
   });
+
+  it("link yo‘q — KPI qatorlari + snapshot dan fallback", () => {
+    const cards = buildKpiDetailCards({
+      links: [],
+      groups,
+      lines: [
+        { item_id: 10, item_name: "KPI 1", amount: 1114286, source: "kpi" },
+        { item_id: 20, item_name: "KPI 2", amount: 205714, source: "kpi" }
+      ],
+      kpi
+    });
+    expect(cards.length).toBeGreaterThanOrEqual(2);
+    expect(cards[0]?.salary).toBe(1114286);
+    expect(cards[0]?.pct).toBe(90);
+    expect(cards[1]?.pct).toBe(70);
+  });
 });

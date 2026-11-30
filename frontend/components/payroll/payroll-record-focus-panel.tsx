@@ -119,7 +119,7 @@ export function PayrollRecordFocusPanel({
   });
   const reason = lineReasonText(line ?? undefined);
 
-  if (!cards.length && !line) return null;
+  if (!cards.length && !line && !kpiBoard) return null;
 
   return (
     <div className="space-y-3">
@@ -156,7 +156,11 @@ export function PayrollRecordFocusPanel({
             />
           ))}
         </div>
-      ) : null}
+      ) : (
+        <p className="rounded-lg border border-dashed border-border px-3 py-6 text-center text-[13px] text-muted-foreground">
+          Нет данных KPI по группам для этой записи. Пересчитайте зарплату или проверьте назначения бонусов.
+        </p>
+      )}
 
       {line && line.source !== "kpi" ? (
         <div className="space-y-2 text-[13px]">

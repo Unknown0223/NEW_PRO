@@ -158,16 +158,50 @@ export type KpiDetailCard = {
 
 const emptyBucket = (): KpiBucket => ({});
 
+type CardLine = {
+  item_id: number;
+  item_name?: string;
+  amount: number;
+  corr_key?: string | null;
+  source?: string;
+};
+
+function isKpiLine(l: CardLine): boolean {
+  if (l.corr_key) return false;
+  if (l.source === "kpi") return true;
+  return isGroupedKpiColumnName(String(l.item_name ?? ""));
+}
+
+function snapshotGroupIds(kpi: {
+  fact_by_group?: Record<string, KpiBucket> | null;
+  plan_by_group?: Record<string, KpiBucket> | null;
+} | null | undefined): number[] {
+  if (!kpi) return [];
+  const ids = new Set<number>();
+  for (const key of Object.keys(kpi.plan_by_group ?? {})) {
+    const id = Number(key);
+    if (id > 0 && (kpi.plan_by_group?.[key]?.cost ?? 0) > 0) ids.add(id);
+  }
+  for (const key of Object.keys(kpi.fact_by_group ?? {})) {
+    const id = Number(key);
+    if (id > 0 && (kpi.fact_by_group?.[key]?.cost ?? 0) > 0) ids.add(id);
+  }
+  return [...ids].sort((a, b) => a - b);
+}
+
 /**
  * Bonus link + snapshot dan KPI kartochkalar.
  * `onlyItemId`: null = hammasi; son = faqat shu maqola; -1 = bo‘sh.
+ * Link bo‘lmasa — KPI qatorlari + fact/plan_by_group bilan fallback.
  */
 export function buildKpiDetailCards(input: {
   links: BonusLink[];
   groups: Array<{ id: number; name: string }>;
-  lines: Array<{ item_id: number; item_name?: string; amount: number; corr_key?: string }>;
+  lines: CardLine[];
   kpi:
     | {
+        fact_total?: KpiBucket;
+        plan_total?: KpiBucket;
         fact_by_group?: Record<string, KpiBucket> | null;
         plan_by_group?: Record<string, KpiBucket> | null;
       }
@@ -177,9 +211,7 @@ export function buildKpiDetailCards(input: {
 }): KpiDetailCard[] {
   if (input.onlyItemId === -1) return [];
   const nameById = new Map(input.groups.map((g) => [g.id, g.name]));
-  const lineByItem = new Map(
-    input.lines.filter((l) => !l.corr_key).map((l) => [l.item_id, l] as const)
-  );
+  const lineByItem = new Map(input.lines.filter((l) => !l.corr_key).map((l) => [l.item_id, l] as const));
   const seen = new Set<number>();
   const out: KpiDetailCard[] = [];
   for (const link of input.links) {
@@ -193,6 +225,32 @@ export function buildKpiDetailCards(input: {
       groupId: link.kpi_group_id,
       groupName: nameById.get(link.kpi_group_id) ?? `Группа ${link.kpi_group_id}`,
       itemId: link.target_item_id,
+      itemName: line?.item_name ?? null,
+      salary: line?.amount ?? 0,
+      pct: m.pct,
+      plan: m.plan ?? emptyBucket(),
+      fact: m.fact ?? emptyBucket()
+    });
+  }
+  if (out.length) return out;
+
+  const kpiLines = input.lines
+    .filter(isKpiLine)
+    .filter((l) => (input.onlyItemId != null ? l.item_id === input.onlyItemId : true))
+    .sort((a, b) => a.item_id - b.item_id);
+  const groupIds = snapshotGroupIds(input.kpi);
+  if (!kpiLines.length && !groupIds.length) return out;
+  const n = kpiLines.length || groupIds.length;
+  for (let i = 0; i < n; i++) {
+    const line = kpiLines[i];
+    const groupId = groupIds[i] ?? (line ? -line.item_id : -(i + 1));
+    if (seen.has(groupId)) continue;
+    seen.add(groupId);
+    const m = groupId > 0 ? kpiGroupMetrics(input.kpi, groupId) : { fact: null, plan: null, pct: null };
+    out.push({
+      groupId,
+      groupName: (groupId > 0 ? nameById.get(groupId) : null) ?? line?.item_name ?? `KPI ${i + 1}`,
+      itemId: line?.item_id ?? groupId,
       itemName: line?.item_name ?? null,
       salary: line?.amount ?? 0,
       pct: m.pct,
