@@ -1,7 +1,7 @@
 import type { FlatReportConfig, FlatReportFilterField } from "@/components/reports/flat-report/types";
 
 export const STOCK_RECEIPTS_FILTER_FIELDS: FlatReportFilterField[] = [
-  { kind: "dateRange" },
+  { kind: "dateRange", fromKey: "date_from", toKey: "date_to" },
   {
     kind: "select",
     paramKey: "warehouse_id",
