@@ -379,9 +379,11 @@ export const dashboardPayrollNav: {
       items: [
         { href: "/settings/payroll/adjustments", label: "1. Надбавки и вычеты", showIfAnyPermission: [...NAV_PERM.staffPayroll] },
         { href: "/users/salary/formulas", label: "2. Формулы", showIfAnyPermission: [...NAV_PERM.staffPayroll] },
-        { href: "/users/bonus-and-salary-settings", label: "Настройки бонусов и зарплат", showIfAnyPermission: [...NAV_PERM.staffPayroll] },
+        { href: "/users/bonus-and-salary-settings", label: "2б. Настройки бонусов и зарплат", showIfAnyPermission: [...NAV_PERM.staffPayroll] },
+        { href: "/users/salary/schemes", label: "2в. Схемы расчёта", showIfAnyPermission: [...NAV_PERM.staffPayroll] },
         { href: "/users/salary/role-salaries", label: "3. Базовые оклады", showIfAnyPermission: [...NAV_PERM.staffPayroll] },
         { href: "/users/salary", label: "4. Зарплата", showIfAnyPermission: [...NAV_PERM.staffPayroll] },
+        { href: "/settings/payroll", label: "4б. Параметры модуля", showIfAnyPermission: [...NAV_PERM.staffPayroll] },
         { href: "/users/advances", label: "5. Аванс", showIfAnyPermission: [...NAV_PERM.staffAdvances] },
         { href: "/finance/advances/approval", label: "6. Утверждение авансов", showIfAnyPermission: [...NAV_PERM.financeAdvances] },
         { href: "/finance/cashier-queue", label: "7. Выдача аванса и зарплаты", showIfAnyPermission: [...NAV_PERM.cashPayrollQueue] },

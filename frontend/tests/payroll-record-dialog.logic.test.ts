@@ -220,7 +220,7 @@ describe("buildArticleCalcSteps", () => {
       workedDays: 25,
       itemParts: { "28264": 1000000 }
     });
-    expect(steps.map((s) => s.key)).toEqual(["full", "plan", "worked", "daily", "expr", "result"]);
+    expect(steps.map((s) => s.key)).toEqual(["full", "plan", "worked", "daily", "result"]);
     expect(steps.find((s) => s.key === "full")?.value).toBe(1000000);
     expect(steps.find((s) => s.key === "daily")?.value).toBeCloseTo(1000000 / 27, 5);
     expect(steps.find((s) => s.key === "result")?.value).toBe(925925.93);

@@ -66,9 +66,9 @@ function metricText(plan: number | null, fact: number | null): string {
 
 function Row({ label, value, valueClass }: { label: string; value: string; valueClass?: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 text-[12px] leading-5">
+    <div className="flex items-baseline justify-between gap-4 text-[12.5px] leading-5">
       <span className="shrink-0 text-muted-foreground">{label}</span>
-      <span className={cn("min-w-0 text-right tabular-nums text-foreground", valueClass)}>{value}</span>
+      <span className={cn("min-w-0 break-words text-right tabular-nums text-foreground", valueClass)}>{value}</span>
     </div>
   );
 }
@@ -163,10 +163,10 @@ function ArticleCalcCard({
     itemParts
   });
   return (
-    <div className="mx-auto w-full max-w-[360px] space-y-2">
-      <div className="rounded-lg border border-border/80 bg-muted/40 px-3 py-2.5 dark:bg-muted/30">
-        <p className="mb-2 text-[12.5px] font-semibold text-foreground">{line.item_name}</p>
-        <div className="space-y-1.5">
+    <div className="w-full space-y-2">
+      <div className="rounded-xl border border-border/80 bg-muted/40 px-4 py-3.5 dark:bg-muted/30">
+        <p className="mb-3 text-[14px] font-semibold tracking-tight text-foreground">{line.item_name}</p>
+        <div className="space-y-2.5">
           {steps.map((s) => (
             <Row
               key={s.key}
@@ -179,9 +179,8 @@ function ArticleCalcCard({
                   : s.value
               }
               valueClass={cn(
-                s.tone === "success" && "font-semibold text-emerald-500",
-                s.tone === "strong" && "font-semibold",
-                s.tone === "muted" && "text-[11px] text-muted-foreground"
+                s.tone === "success" && "text-[13.5px] font-semibold text-emerald-500",
+                s.tone === "strong" && "font-semibold"
               )}
             />
           ))}
@@ -261,7 +260,7 @@ export function PayrollRecordFocusPanel({
 
       {showKpiUi ? (
         cards.length ? (
-          <div className="flex gap-3 overflow-x-auto pb-1">
+          <div className="min-w-0 -mx-1 flex gap-3 overflow-x-auto px-1 pb-2">
             {cards.map((c) =>
               detailsOpen ? (
                 <KpiCardExpanded key={c.groupId} card={c} baseSalary={baseSalary} />

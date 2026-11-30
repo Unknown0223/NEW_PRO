@@ -157,21 +157,19 @@ export function PayrollRecordDialog({ recordId, focusItemId = null, items, onClo
           "Загрузка…"
         )
       }
-      width={showArticlePanel ? "sm:max-w-[420px]" : "sm:max-w-[1080px]"}
+      width={showArticlePanel ? "sm:max-w-[380px]" : "sm:max-w-[1200px]"}
     >
       {notice.element}
       {d ? (
-        <div className="space-y-4">
-          {!kpiBoard ? (
+        <div className={cn("space-y-4", showArticlePanel && "space-y-3")}>
+          {!kpiBoard && !showArticlePanel ? (
             <div className="flex flex-wrap items-center gap-3 text-[13px]">
               <StatusBadge map={RECORD_STATUS} status={d.status} />
               <button type="button" className="text-foreground/80 hover:underline" onClick={() => setFocus(null)}>
                 {roleLabel(d.user.role)}
                 {d.user.code ? ` · ${d.user.code}` : ""}
               </button>
-              {!showArticlePanel ? (
-                <span className="text-[12px] text-muted-foreground">Расчёт: {fmtDateTime(d.calculated_at)}</span>
-              ) : null}
+              <span className="text-[12px] text-muted-foreground">Расчёт: {fmtDateTime(d.calculated_at)}</span>
               {d.calc_error ? <span className="text-rose-700">{d.calc_error}</span> : null}
               {d.rejected_reason ? <span className="text-amber-800">Причина отклонения: {d.rejected_reason}</span> : null}
             </div>
