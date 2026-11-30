@@ -18,7 +18,11 @@ function parseDateEnd(v?: string): Date | null {
   return d;
 }
 
-function buildWhere(tenantId: number, f: DiscountDetailReportFilters, actor?: ReportActor): Prisma.Sql {
+export function buildDiscountDetailReportWhere(
+  tenantId: number,
+  f: DiscountDetailReportFilters,
+  actor?: ReportActor
+): Prisma.Sql {
   const parts: Prisma.Sql[] = [
     Prisma.sql`o.tenant_id = ${tenantId}`,
     Prisma.sql`o.discount_sum > 0`,
@@ -53,7 +57,7 @@ function buildWhere(tenantId: number, f: DiscountDetailReportFilters, actor?: Re
 
 export async function getDiscountDetailReport(tenantId: number, f: DiscountDetailReportFilters, actor?: ReportActor) {
   const scopedActor = actor ? await enrichScopedReportActor(tenantId, actor) : undefined;
-  const whereSql = buildWhere(tenantId, f, scopedActor);
+  const whereSql = buildDiscountDetailReportWhere(tenantId, f, scopedActor);
   const offset = (f.page - 1) * f.limit;
 
   type Raw = {

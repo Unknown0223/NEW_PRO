@@ -6,13 +6,10 @@ const reportsRoot = join(__dirname, "../app/(dashboard)/reports");
 const closeoutSlugs = [
   "balance-control",
   "cumulative-bonus",
-  "discount-detail",
   "expeditor-share",
   "expeditor-visits",
   "rfm",
   "sales-compare",
-  "universal-discounts",
-  "universal-returns",
   "universal-visits",
   "visit-totals",
   "visits-2",

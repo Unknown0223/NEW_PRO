@@ -219,8 +219,29 @@ export const REPORT_BUILDER_DATASET_ID = "orders_sales_lines";
 export const TASKS_PIVOT_DATASET_ID = "tasks_report";
 /** Универсальный бонус Virtual Pivot saqlanganlari. */
 export const UNIVERSAL_BONUSES_PIVOT_DATASET_ID = "universal_bonuses";
+/** Универсальный отчет по скидкам Virtual Pivot saqlanganlari. */
+export const UNIVERSAL_DISCOUNTS_PIVOT_DATASET_ID = "universal_discounts";
 /** Универсальный отчёт по продажам Virtual Pivot saqlanganlari. */
 export const UNIVERSAL_SALES_PIVOT_DATASET_ID = "universal_sales";
+/** Детальный отчёт по продажам (Pivot) — alohida saqlanganlar. */
+export const SALES_DETAIL_PIVOT_DATASET_ID = "sales_detail";
+/** Возврат с полки Virtual Pivot saqlanganlari. */
+export const SHELF_RETURNS_PIVOT_DATASET_ID = "shelf_returns";
+/** RFM Virtual Pivot saqlanganlari. */
+export const RFM_PIVOT_DATASET_ID = "rfm";
+/** Посещения по агентам Virtual Pivot saqlanganlari. */
+export const VISITS_PIVOT_DATASET_ID = "universal_visits";
+/** Визиты экспедиторов Virtual Pivot saqlanganlari. */
+export const EXPEDITOR_VISITS_PIVOT_DATASET_ID = "expeditor_visits";
+/** По инвентарю Virtual Pivot saqlanganlari. */
+export const INVENTORY_PIVOT_DATASET_ID = "inventory";
+export const STOCK_BALANCES_PIVOT_DATASET_ID = "stock_balances";
+export const STOCK_RECEIPTS_PIVOT_DATASET_ID = "stock_receipts";
+export const CASH_TRANSACTIONS_PIVOT_DATASET_ID = "cash_transactions";
+export const EXPENSES_PIVOT_DATASET_ID = "expenses";
+export const PLAN_AGENTS_PIVOT_DATASET_ID = "plan_agents";
+export const EQUIPMENT_PIVOT_DATASET_ID = "equipment";
+export const USER_ACCESS_PIVOT_DATASET_ID = "user_access";
 
 /** Saqlangan otchyot — faqat pivot forma shabloni (filtr/davr saqlanmaydi). */
 function buildSavedPivotReportPayload(

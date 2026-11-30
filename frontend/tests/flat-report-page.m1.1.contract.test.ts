@@ -8,30 +8,22 @@ import { describe, expect, it } from "vitest";
 const frontendRoot = join(__dirname, "..");
 const flatReportDir = join(frontendRoot, "components/reports/flat-report");
 const wave1Adapters = [
-  "app/(dashboard)/reports/discount-detail/page.tsx",
-  "app/(dashboard)/reports/universal-discounts/page.tsx",
   "app/(dashboard)/reports/bonuses/page.tsx",
   "app/(dashboard)/reports/cumulative-bonus/page.tsx",
-  "app/(dashboard)/reports/visits/page.tsx",
   "app/(dashboard)/reports/outlet-class/page.tsx"
 ] as const;
 
 const wave3Adapters = [
   "app/(dashboard)/reports/sku-3/page.tsx",
   "app/(dashboard)/reports/order-qty/page.tsx",
-  "app/(dashboard)/reports/inventory/page.tsx",
   "app/(dashboard)/reports/sales-compare/page.tsx"
 ] as const;
 
 const wave4Adapters = [
-  "app/(dashboard)/reports/expeditor-share/page.tsx",
-  "app/(dashboard)/reports/expeditor-visits/page.tsx",
-  "app/(dashboard)/reports/universal-visits/page.tsx",
-  "app/(dashboard)/reports/universal-returns/page.tsx"
+  "app/(dashboard)/reports/expeditor-share/page.tsx"
 ] as const;
 
 const wave5Adapters = [
-  "app/(dashboard)/reports/shelf-returns/page.tsx",
   "app/(dashboard)/reports/visits-2/page.tsx",
   "app/(dashboard)/reports/visit-totals/page.tsx",
   "app/(dashboard)/reports/client-sales-3/page.tsx"
@@ -111,9 +103,6 @@ describe("FlatReportPage wave-1 adapters + source-contract", () => {
     expect(cumulative).toMatch(/paramKey:\s*["']group_by["']/);
     expect(cumulative).toMatch(/clientTableSearch/);
 
-    const visits = readAdapter("app/(dashboard)/reports/visits/page.tsx");
-    expect(visits).toMatch(/clientTableSearch/);
-
     const outlet = readAdapter("app/(dashboard)/reports/outlet-class/page.tsx");
     expect(outlet).toMatch(/paramKey:\s*["']group_by["']/);
     expect(outlet).toMatch(/kind:\s*["']bands["']/);
@@ -165,6 +154,63 @@ describe("FlatReportPage wave-1 adapters + source-contract", () => {
   it("universal-bonuses uses Virtual Pivot workspace (not FlatReportPage)", () => {
     const src = readAdapter("app/(dashboard)/reports/universal-bonuses/page.tsx");
     expect(src).toMatch(/UniversalBonusesVirtualPivotWorkspace/);
+    expect(src).not.toMatch(/FlatReportPage/);
+  });
+
+  it("universal-discounts uses Virtual Pivot workspace (not FlatReportPage)", () => {
+    const src = readAdapter("app/(dashboard)/reports/universal-discounts/page.tsx");
+    expect(src).toMatch(/UniversalDiscountsVirtualPivotWorkspace/);
+    expect(src).not.toMatch(/FlatReportPage/);
+  });
+
+  it("discount-detail redirects to universal-discounts VP", () => {
+    const src = readAdapter("app/(dashboard)/reports/discount-detail/page.tsx");
+    expect(src).toMatch(/redirect\(/);
+    expect(src).toMatch(/\/reports\/universal-discounts/);
+    expect(src).not.toMatch(/FlatReportPage/);
+  });
+
+  it("shelf-returns uses Virtual Pivot workspace (not FlatReportPage)", () => {
+    const src = readAdapter("app/(dashboard)/reports/shelf-returns/page.tsx");
+    expect(src).toMatch(/ShelfReturnsVirtualPivotWorkspace/);
+    expect(src).not.toMatch(/FlatReportPage/);
+  });
+
+  it("universal-returns redirects to shelf-returns VP", () => {
+    const src = readAdapter("app/(dashboard)/reports/universal-returns/page.tsx");
+    expect(src).toMatch(/redirect\(/);
+    expect(src).toMatch(/\/reports\/shelf-returns/);
+    expect(src).not.toMatch(/FlatReportPage/);
+  });
+
+  it("rfm uses Virtual Pivot workspace (not FlatReportPage)", () => {
+    const src = readAdapter("app/(dashboard)/reports/rfm/page.tsx");
+    expect(src).toMatch(/RfmVirtualPivotWorkspace/);
+    expect(src).not.toMatch(/FlatReportPage/);
+  });
+
+  it("universal-visits uses Virtual Pivot workspace (not FlatReportPage)", () => {
+    const src = readAdapter("app/(dashboard)/reports/universal-visits/page.tsx");
+    expect(src).toMatch(/UniversalVisitsVirtualPivotWorkspace/);
+    expect(src).not.toMatch(/FlatReportPage/);
+  });
+
+  it("visits redirects to universal-visits VP", () => {
+    const src = readAdapter("app/(dashboard)/reports/visits/page.tsx");
+    expect(src).toMatch(/redirect\(/);
+    expect(src).toMatch(/\/reports\/universal-visits/);
+    expect(src).not.toMatch(/FlatReportPage/);
+  });
+
+  it("expeditor-visits uses Virtual Pivot workspace (not FlatReportPage)", () => {
+    const src = readAdapter("app/(dashboard)/reports/expeditor-visits/page.tsx");
+    expect(src).toMatch(/ExpeditorVisitsVirtualPivotWorkspace/);
+    expect(src).not.toMatch(/FlatReportPage/);
+  });
+
+  it("inventory uses Virtual Pivot workspace (not FlatReportPage)", () => {
+    const src = readAdapter("app/(dashboard)/reports/inventory/page.tsx");
+    expect(src).toMatch(/InventoryVirtualPivotWorkspace/);
     expect(src).not.toMatch(/FlatReportPage/);
   });
 

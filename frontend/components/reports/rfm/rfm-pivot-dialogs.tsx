@@ -1,0 +1,1 @@
+export { UniversalDiscountsPivotDialogs as RfmPivotDialogs } from "../universal-discounts/universal-discounts-pivot-dialogs";

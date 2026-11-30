@@ -7,6 +7,7 @@ import { ensureTenantContext } from "../../lib/tenant-context";
 import {
   exportUniversalDiscountsReportXlsx,
   getUniversalDiscountsReport,
+  getUniversalDiscountsReportDataset,
   getUniversalDiscountsReportFilterOptions
 } from "./universal-discounts-report.service";
 import { createReportRouteGuards, parseReportQueryOr400, reportQueryRaw } from "./reports.route.shared";
@@ -16,6 +17,28 @@ export function registerUniversalDiscountsReportRoutes(
   guards: ReturnType<typeof createReportRouteGuards> = createReportRouteGuards()
 ) {
   const { reportViewPreHandler, reportExportPreHandler } = guards;
+
+  app.get(
+    "/api/:slug/reports/universal-discounts/dataset",
+    { preHandler: reportViewPreHandler },
+    async (request, reply) => {
+      if (!ensureTenantContext(request, reply)) return;
+      const q = parseReportQueryOr400<UniversalDiscountsReportFilters>(
+        reply,
+        request,
+        universalDiscountsReportQuerySchema,
+        reportQueryRaw(request)
+      );
+      if (!q) return;
+      const u = getAccessUser(request);
+      const data = await getUniversalDiscountsReportDataset(
+        request.tenant!.id,
+        { ...q, page: 1, limit: 5000 },
+        { userId: actorUserIdOrNull(request), role: u.role }
+      );
+      return reply.send({ data });
+    }
+  );
 
   app.get(
     "/api/:slug/reports/universal-discounts/filter-options",
