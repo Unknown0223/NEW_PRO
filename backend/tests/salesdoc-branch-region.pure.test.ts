@@ -14,7 +14,7 @@ describe("salesDocCanonicalClientRegion", () => {
   });
 });
 
-describe("lalakuExpandRegionFilterTokens Qoqon synonyms", () => {
+describe("lalakuExpandRegionFilterTokens filial synonyms", () => {
   it("expands QOQON SHAXAR with QOQON / Коканд / Qoqon", () => {
     const tokens = lalakuExpandRegionFilterTokens("QOQON SHAXAR");
     expect(tokens).toEqual(
@@ -25,5 +25,14 @@ describe("lalakuExpandRegionFilterTokens Qoqon synonyms", () => {
   it("expands Коканд back to QOQON SHAXAR", () => {
     const tokens = lalakuExpandRegionFilterTokens("Коканд");
     expect(tokens).toEqual(expect.arrayContaining(["Коканд", "QOQON SHAXAR", "QOQON"]));
+  });
+
+  it("expands Andijon / Namangan viloyat aliases", () => {
+    expect(lalakuExpandRegionFilterTokens("ANDIJON VILOYATI")).toEqual(
+      expect.arrayContaining(["ANDIJON VILOYATI", "Андижан", "Andijon"])
+    );
+    expect(lalakuExpandRegionFilterTokens("Наманган")).toEqual(
+      expect.arrayContaining(["Наманган", "NAMANGAN VILOYATI", "Namangan"])
+    );
   });
 });

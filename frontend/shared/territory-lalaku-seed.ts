@@ -95,17 +95,20 @@ export function defaultRegionTerritoryCode(regionDisplayName: string): string | 
  * Viloyat filtri `*_VIL` kodi yoki standart nom bilan kelganda `clients.region` dagi
  * kod / to‘liq nom / apostrof variantlari bilan moslash uchun barcha ehtimoliy qiymatlar.
  */
-/** Qoqon filial: daraxt `QOQON`, UI/import `QOQON SHAXAR`, SalesDoc `Коканд`. */
-const QOQON_REGION_ALIASES = ["QOQON", "QOQON SHAXAR", "Коканд", "Qoqon", "Kokand", "Қўқон"] as const;
+/** Filial = oblast filtri (SalesArena). SalesDoc boshqa nom yozishi mumkin. */
+const REGION_ALIAS_GROUPS: ReadonlyArray<readonly string[]> = [
+  ["QOQON", "QOQON SHAXAR", "Коканд", "Qoqon", "Kokand", "Қўқон"],
+  ["ANDIJON VILOYATI", "ANDIJON_VIL", "Андижан", "Andijon", "ANDIJON"],
+  ["NAMANGAN VILOYATI", "NAMANGAN_VIL", "Наманган", "Namangan", "NAMANGAN"]
+];
 
-function isQoqonRegionToken(rawNorm: string, upper: string): boolean {
-  if (upper === "QOQON" || upper === "QOQON_VIL") return true;
-  if (rawNorm === normKeyTerritoryMatch("QOQON SHAXAR")) return true;
-  if (rawNorm === normKeyTerritoryMatch("Коканд")) return true;
-  if (rawNorm === normKeyTerritoryMatch("Kokand")) return true;
-  if (rawNorm === normKeyTerritoryMatch("Qoqon")) return true;
-  if (rawNorm === normKeyTerritoryMatch("Қўқон")) return true;
-  return false;
+function regionAliasGroupFor(rawNorm: string, upper: string): readonly string[] | null {
+  for (const group of REGION_ALIAS_GROUPS) {
+    for (const a of group) {
+      if (upper === a.toUpperCase() || rawNorm === normKeyTerritoryMatch(a)) return group;
+    }
+  }
+  return null;
 }
 
 export function lalakuExpandRegionFilterTokens(token: string): string[] {
@@ -130,8 +133,9 @@ export function lalakuExpandRegionFilterTokens(token: string): string[] {
     }
   }
 
-  if (isQoqonRegionToken(rawNorm, upper)) {
-    for (const a of QOQON_REGION_ALIASES) out.add(a);
+  const aliasGroup = regionAliasGroupFor(rawNorm, upper);
+  if (aliasGroup) {
+    for (const a of aliasGroup) out.add(a);
   }
 
   return Array.from(out).filter((s) => s.length > 0);
