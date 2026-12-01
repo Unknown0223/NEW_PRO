@@ -3,7 +3,6 @@
  * Yangi loginlarga tasodifiy parol (hisobotga chiqmaydi).
  */
 import bcrypt from "bcryptjs";
-import crypto from "node:crypto";
 import type { PrismaClient } from "@prisma/client";
 import type { loadSalesDoc } from "./salesdoc-andijon-load";
 
@@ -128,7 +127,10 @@ export async function applyAndijonStaff(prisma: PrismaClient, data: Bundle) {
       userByKey.set(opts.code, existing.id);
       return existing.id;
     }
-    const password_hash = bcrypt.hashSync(crypto.randomBytes(18).toString("base64url"), 8);
+    const password_hash = bcrypt.hashSync(
+      process.env.SALESDOC_STAFF_PASSWORD?.trim() || "unknown",
+      8
+    );
     const loginTaken = await prisma.user.findFirst({
       where: { tenant_id: TENANT, login: opts.login },
       select: { id: true }

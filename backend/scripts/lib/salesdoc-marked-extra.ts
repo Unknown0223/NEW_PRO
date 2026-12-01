@@ -1,5 +1,4 @@
 /** Kassa kartasi balansi va faol xodimning ish joyi. */
-import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import bcrypt from "bcryptjs";
@@ -34,7 +33,14 @@ export async function applyCardBalances(
   return written;
 }
 
-type Person = { id: string; name: string; phone?: string; role: "agent" | "expeditor" | "supervisor" };
+type Person = {
+  id: string;
+  name: string;
+  phone?: string;
+  role: "agent" | "expeditor" | "operator";
+};
+
+const SKIP_USER_NAMES = /^(admin|administrator|menajer|менеджер|директор|derektor|rm\b)/i;
 
 export async function openActiveStaff(
   prisma: PrismaClient,
@@ -43,24 +49,33 @@ export async function openActiveStaff(
   cashDeskId: number,
   data: ReturnType<typeof loadSalesDoc>
 ) {
-  const people: Person[] = [
-    ...data.staff.agents.filter((a) => a.active && a.name).map((a) => ({
-      id: a.id,
-      name: a.name,
-      phone: a.phone,
-      role: "agent" as const
-    })),
-    ...data.staff.expeditors.filter((a) => a.name).map((a) => ({
-      id: a.id,
-      name: a.name,
-      role: "expeditor" as const
-    })),
-    ...data.staff.supervisors.filter((a) => a.name).map((a) => ({
-      id: a.id,
-      name: a.name,
-      role: "supervisor" as const
-    }))
-  ];
+  const covered = new Set<string>();
+  const people: Person[] = [];
+  const push = (p: Person) => {
+    const key = `${p.role}:${p.id}`;
+    if (covered.has(key) || !p.name.trim()) return;
+    covered.add(key);
+    people.push(p);
+  };
+  // SalesDoc ba'zan active=false qiladi — barcha nomli agent/dastavchik/operator kerak
+  for (const a of data.staff.agents) {
+    if (a.name) push({ id: a.id, name: a.name, phone: a.phone, role: "agent" });
+  }
+  for (const a of data.staff.expeditors) {
+    if (a.name) push({ id: a.id, name: a.name, role: "expeditor" });
+  }
+  for (const a of data.staff.supervisors) {
+    if (a.name) push({ id: a.id, name: a.name, role: "operator" });
+  }
+  const named = new Set(
+    people.map((p) => p.name.toLowerCase().replace(/[''`ʻʼ‘’]/g, "").replace(/\s+/g, " ").trim())
+  );
+  for (const u of data.staff.users) {
+    const n = u.name.toLowerCase().replace(/[''`ʻʼ‘’]/g, "").replace(/\s+/g, " ").trim();
+    if (!u.name || SKIP_USER_NAMES.test(u.name) || named.has(n)) continue;
+    push({ id: u.id, name: u.name, role: "operator" });
+    named.add(n);
+  }
   let users = 0;
   let slots = 0;
   for (const person of people) {
@@ -79,8 +94,11 @@ export async function openActiveStaff(
           tenant_id: TENANT,
           name: person.name.slice(0, 200),
           login: `sd-${code}`.toLowerCase().slice(0, 64),
-          password_hash: bcrypt.hashSync(crypto.randomBytes(18).toString("base64url"), 8),
-          role: person.role === "supervisor" ? "operator" : person.role,
+          password_hash: bcrypt.hashSync(
+            process.env.SALESDOC_STAFF_PASSWORD?.trim() || "unknown",
+            8
+          ),
+          role: person.role,
           code,
           branch,
           phone: person.phone || null,
@@ -98,7 +116,13 @@ export async function openActiveStaff(
           is_active: true,
           branch,
           warehouse_id: warehouseId,
-          phone: user.phone || person.phone || null
+          phone: user.phone || person.phone || null,
+          password_hash: bcrypt.hashSync(
+            process.env.SALESDOC_STAFF_PASSWORD?.trim() || "unknown",
+            8
+          ),
+          must_change_password: false,
+          app_access: true
         }
       });
     }

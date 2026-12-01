@@ -2,7 +2,7 @@
  * Bitta SalesDoc diler papkasini lokal tenant aksit ga yozadi.
  * Mavjud buyurtma (ombor + raqam) qayta yozilmaydi.
  * Yangi diler raqami f6-d0_... ko‘rinishida, boshqa filialniki bilan aralashmaydi.
- * Xodim faqat --staff bilan (Andijon, Namangan, Qoqon).
+ * Xodim faqat --staff bilan (Andijon, Namangan, Qoqon, Fargona).
  * npx tsx scripts/import-salesdoc-marked.ts <papka> <filial> <dilerId> [--staff]
  */
 import type { Prisma } from "@prisma/client";
@@ -13,7 +13,7 @@ import { applyCardBalances, openActiveStaff } from "./lib/salesdoc-marked-extra"
 import { salesDocInstant, salesDocMonthEnd } from "./lib/salesdoc-andijon-time";
 
 const TENANT = 1;
-const STAFF_DEALERS = new Set(["1", "2", "5"]);
+const STAFF_DEALERS = new Set(["1", "2", "5", "6"]);
 
 function documentDay(o: { dateDeliver: string; dateLoad: string; date: string }): string {
   for (const raw of [o.dateDeliver, o.dateLoad, o.date]) {
@@ -35,7 +35,9 @@ async function main() {
   const dealerId = process.argv[4];
   const withStaff = process.argv.includes("--staff");
   if (!root || !branch || !dealerId) throw new Error("papka, filial, dilerId kerak");
-  if (withStaff && !STAFF_DEALERS.has(dealerId)) throw new Error("xodim faqat Andijon, Namangan, Qoqon");
+  if (withStaff && !STAFF_DEALERS.has(dealerId)) {
+    throw new Error("xodim faqat Andijon, Namangan, Qoqon, Fargona");
+  }
   if (!STAFF_DEALERS.has(dealerId)) process.env.SALESDOC_ORDER_PREFIX = `f${dealerId}-`;
   else delete process.env.SALESDOC_ORDER_PREFIX;
 
@@ -43,10 +45,27 @@ async function main() {
   if (tenant?.slug !== "aksit" && tenant?.slug !== "test1") throw new Error("tenant 1 aksit emas");
 
   const data = loadSalesDoc(root, branch);
-  let wh = await prisma.warehouse.findFirst({ where: { tenant_id: TENANT, code: warehouseCode(dealerId) } });
+  const whCode = warehouseCode(dealerId);
+  let wh = await prisma.warehouse.findFirst({ where: { tenant_id: TENANT, code: whCode } });
+  if (!wh) {
+    const branchKey = branch.toLowerCase().replace(/[''`ʻʼ‘’]/g, "");
+    const candidates = await prisma.warehouse.findMany({
+      where: { tenant_id: TENANT },
+      select: { id: true, code: true, name: true }
+    });
+    const hit = candidates.find(
+      (w) => (w.name || "").toLowerCase().replace(/[''`ʻʼ‘’]/g, "") === branchKey
+    );
+    if (hit) {
+      wh = await prisma.warehouse.update({
+        where: { id: hit.id },
+        data: { code: hit.code || whCode, name: branch }
+      });
+    }
+  }
   if (!wh) {
     wh = await prisma.warehouse.create({
-      data: { tenant_id: TENANT, code: warehouseCode(dealerId), name: branch, type: "store" }
+      data: { tenant_id: TENANT, code: whCode, name: branch, type: "store" }
     });
   }
   let desk = await prisma.cashDesk.findFirst({
@@ -59,9 +78,10 @@ async function main() {
   }
 
   const codes = [...new Set(data.clients.map((c) => c.id.slice(0, 32)).filter(Boolean))];
+  // client_code tenant bo‘ylab unique — ombor filtri bilan o‘tkazib yuborilmasin
   const haveClients = await prisma.client.findMany({
-    where: { tenant_id: TENANT, warehouse_id: wh.id, client_code: { in: codes } },
-    select: { id: true, client_code: true }
+    where: { tenant_id: TENANT, client_code: { in: codes } },
+    select: { id: true, client_code: true, warehouse_id: true }
   });
   const clientId = new Map<string, number>();
   for (const c of haveClients) if (c.client_code && !clientId.has(c.client_code)) clientId.set(c.client_code, c.id);
@@ -86,14 +106,22 @@ async function main() {
     });
   }
   for (let i = 0; i < fresh.length; i += 400) {
-    await prisma.client.createMany({ data: fresh.slice(i, i + 400) });
+    await prisma.client.createMany({ data: fresh.slice(i, i + 400), skipDuplicates: true });
   }
   const clientRows = await prisma.client.findMany({
-    where: { tenant_id: TENANT, warehouse_id: wh.id, client_code: { in: codes } },
-    select: { id: true, client_code: true }
+    where: { tenant_id: TENANT, client_code: { in: codes } },
+    select: { id: true, client_code: true, warehouse_id: true }
   });
   clientId.clear();
   for (const c of clientRows) if (c.client_code && !clientId.has(c.client_code)) clientId.set(c.client_code, c.id);
+  // Omborsiz (oldingi import) Fargona mijozlarini shu filialga bog‘lash; boshqa filialnikiga tegilmaydi
+  const rehome = clientRows.filter((c) => c.warehouse_id == null).map((c) => c.id);
+  for (let i = 0; i < rehome.length; i += 400) {
+    await prisma.client.updateMany({
+      where: { id: { in: rehome.slice(i, i + 400) } },
+      data: { warehouse_id: wh.id, cash_desk_id: desk.id }
+    });
+  }
 
   const products = await prisma.product.findMany({
     where: { tenant_id: TENANT, sell_code: { not: null } },
