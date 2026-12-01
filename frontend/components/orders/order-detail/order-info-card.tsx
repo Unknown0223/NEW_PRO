@@ -4,8 +4,13 @@ import { OrderPromoAlertIcon } from "@/components/orders/discount-alert-icon";
 import type { OrderDetailRow } from "@/components/orders/order-detail-view";
 import { bonusAlertLabel } from "@/lib/bonus-alert";
 import { discountAlertLabel } from "@/lib/discount-alert";
+import {
+  orderDetailAgentName,
+  orderDetailBonusModeLabel,
+  orderDetailDiscountModeLabel,
+  orderDetailPriceTypeName
+} from "@/lib/order-detail-display-labels";
 import { orderHasPromoAlert, orderPromoAlertTitle } from "@/lib/order-alert";
-import { formatNumberGrouped } from "@/lib/format-numbers";
 import { Button } from "@/components/ui/button";
 import {
   Calendar,
@@ -23,15 +28,6 @@ import {
 } from "lucide-react";
 import { formatOrderDetailDateOnly, formatOrderDetailDateTime } from "./format-datetime";
 import { InfoRow, InfoValueBox, OrderDetailCard } from "./info-row";
-
-function formatAgentLabel(data: OrderDetailRow): string {
-  const code = data.agent_code?.trim();
-  const name = data.agent_name?.trim();
-  if (code && name) return `${code} [${name}]`;
-  if (code) return code;
-  if (name) return name;
-  return data.agent_display?.trim() || "—";
-}
 
 export function OrderInfoCard({
   data,
@@ -67,12 +63,18 @@ export function OrderInfoCard({
   const showCommentSave =
     canOperate && data.status !== "cancelled" && commentDirty && draftTrimmed.length > 0;
 
+  const priceTypeName = orderDetailPriceTypeName(data);
+  const discountMode = orderDetailDiscountModeLabel(data);
+  const bonusMode = orderDetailBonusModeLabel(data);
+  const agentName = orderDetailAgentName(data);
+  const createdLabel = [data.created_by, data.created_by_role].filter((x) => x?.trim()).join(" · ");
+
   return (
     <OrderDetailCard title="Информация о заявке">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-4">
         <InfoRow icon={User} label="Агент">
           <InfoValueBox align="start">
-            <span className="font-medium">{formatAgentLabel(data)}</span>
+            <span className="font-medium">{agentName}</span>
           </InfoValueBox>
         </InfoRow>
 
@@ -105,9 +107,7 @@ export function OrderInfoCard({
           <InfoValueBox>
             {data.returned_at
               ? formatOrderDetailDateTime(data.returned_at)
-              : data.delivered_at
-                ? formatOrderDetailDateTime(data.delivered_at)
-                : "—"}
+              : "—"}
           </InfoValueBox>
         </InfoRow>
 
@@ -138,34 +138,19 @@ export function OrderInfoCard({
 
         <InfoRow icon={Tag} label="Тип цены">
           <InfoValueBox>
-            {data.payment_method_label?.trim() || data.price_type?.trim() || "—"}
+            <span className="font-medium">{priceTypeName}</span>
+          </InfoValueBox>
+        </InfoRow>
+
+        <InfoRow icon={User} label="Создано">
+          <InfoValueBox align="start">
+            <span className="font-medium">{createdLabel || "—"}</span>
           </InfoValueBox>
         </InfoRow>
 
         <InfoRow icon={Percent} label="Скидка">
           <InfoValueBox>
-            <span className="inline-flex items-center gap-1.5">
-              {Number(data.discount_sum ?? 0) > 0 ? (
-                <span className="font-medium tabular-nums">
-                  {formatNumberGrouped(Number(data.discount_sum), { maxFractionDigits: 2 })}
-                  {Number(data.total_sum) > 0 ? (
-                    <span className="ml-1 text-xs font-normal text-muted-foreground">
-                      (
-                      {Math.round(
-                        (Number(data.discount_sum) /
-                          (Number(data.total_sum) + Number(data.discount_sum))) *
-                          100
-                      )}
-                      %)
-                    </span>
-                  ) : null}
-                </span>
-              ) : data.discount_alert ? (
-                <span className="text-amber-700 dark:text-amber-300">Не применена</span>
-              ) : (
-                <span className="text-muted-foreground">Без скидки</span>
-              )}
-            </span>
+            <span className="font-medium">{discountMode}</span>
             {data.discount_alert ? (
               <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
                 {discountAlertLabel(data.discount_alert)}
@@ -186,7 +171,7 @@ export function OrderInfoCard({
               <ExternalLink className="size-4 shrink-0 text-teal-500" aria-hidden />
             </a>
           ) : (
-            <InfoValueBox>—</InfoValueBox>
+            <InfoValueBox>0, 0</InfoValueBox>
           )}
           {gpsText ? (
             <Button
@@ -204,16 +189,7 @@ export function OrderInfoCard({
 
         <InfoRow icon={Gift} label="Бонус">
           <InfoValueBox>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="tabular-nums font-medium">
-                {formatNumberGrouped(Number(data.bonus_sum ?? 0), { maxFractionDigits: 2 })}
-              </span>
-              {Number(data.bonus_qty ?? 0) > 0 ? (
-                <span className="text-muted-foreground text-xs">
-                  ({formatNumberGrouped(Number(data.bonus_qty), { maxFractionDigits: 0 })} шт.)
-                </span>
-              ) : null}
-            </span>
+            <span className="font-medium">{bonusMode}</span>
             {data.bonus_alert ? (
               <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
                 {bonusAlertLabel(data.bonus_alert)}
@@ -225,14 +201,6 @@ export function OrderInfoCard({
         {requestTypeLabel ? (
           <InfoRow icon={Tag} label="Тип заявки">
             <InfoValueBox align="start">{requestTypeLabel}</InfoValueBox>
-          </InfoRow>
-        ) : null}
-
-        {data.created_by?.trim() || data.created_by_role?.trim() ? (
-          <InfoRow icon={User} label="Создал">
-            <InfoValueBox align="start">
-              {[data.created_by, data.created_by_role].filter((x) => x?.trim()).join(" · ")}
-            </InfoValueBox>
           </InfoRow>
         ) : null}
 

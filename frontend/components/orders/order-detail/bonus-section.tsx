@@ -49,7 +49,7 @@ export function OrderBonusSection({
               : "bg-card text-foreground hover:bg-muted/50"
           )}
         >
-          Итог по заказом
+          Итог по заказам
         </button>
         <button
           type="button"

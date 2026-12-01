@@ -175,8 +175,9 @@ function buildFullVersion(
       ? formatOrderHistoryDateTime(data.returned_at)
       : "",
     comment: data.comment?.trim() || "",
+    // Yaratish ustuni: faqat «Кто создал»; «Кто изменил» keyingi o‘zgarish ustunlarida
     createdBy: formatCreatedBy(data),
-    updatedBy: formatCreatedBy(data),
+    updatedBy: "",
     status: statusLabel(statusCode),
     statusKey: mapStatusKey(statusCode)
   };
@@ -550,9 +551,14 @@ export function orderHistoryAuditMeta(
     if (candidates[0]!.user) latestUser = candidates[0]!.user;
   }
 
+  const createdBy = first?.createdBy || formatCreatedBy(data) || "—";
+  // Faqat haqiqiy o‘zgartirish bo‘lsa «Кто изменил»; yaratuvchini qayta yozmaymiz
+  const hasEdits = versions.length > 1 || changeLogs.length > 0 || statusLogs.length > 0;
+  const updatedBy = hasEdits ? latestUser || "—" : "—";
+
   return {
-    createdBy: first?.createdBy || formatCreatedBy(data) || "—",
-    updatedBy: latestUser || formatCreatedBy(data) || "—",
+    createdBy,
+    updatedBy,
     lastChange: formatOrderHistoryDateTime(latestAt) || last?.date || "—"
   };
 }

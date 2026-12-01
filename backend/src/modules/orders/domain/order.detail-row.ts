@@ -1,6 +1,9 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../../config/database";
-import { orderListPriceTypeLabel } from "../../tenant-settings/finance-refs";
+import {
+  orderListPriceTypeLabel,
+  resolvePriceTypeKeyToLabel
+} from "../../tenant-settings/finance-refs";
 import {
   loadPaymentMethodEntriesForResolve,
   loadPriceTypeEntriesForResolve
@@ -298,7 +301,12 @@ export async function enrichOrderDetailRow(
     discount_sum: effectiveDiscountSum.toString(),
     discount_debt_note: discountDebtNote,
     payment_method_label,
-    price_type: o.price_type?.trim() || payment_method_label,
+    // Tip narx — katalog nomi (kod emas); bo‘sh bo‘lsa to‘lov usuli yorlig‘i
+    price_type:
+      resolvePriceTypeKeyToLabel(o.price_type?.trim() || null, ptEntries) ||
+      payment_method_label ||
+      o.price_type?.trim() ||
+      null,
     bonus_gift_selections,
     bonus_gift_swap_options: swap,
     shipped_at: x?.shipped_at ?? base.shipped_at,

@@ -688,17 +688,19 @@ export function OrderDetailView({
       ) : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <div className="space-y-6 lg:col-span-2">
-            <OrderInfoCard
-              data={data}
-              requestTypeLabel={requestTypeLabel}
-              canOperate={canOperate}
-              commentDraft={commentDraft}
-              onCommentChange={setCommentDraft}
-              onCommentSave={() => metaMut.mutate({ comment: commentDraft.trim() || null })}
-              commentSaving={metaMut.isPending}
-              commentSaveError={commentSaveError}
-            />
-            <ClientInfoCard data={data} />
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+              <OrderInfoCard
+                data={data}
+                requestTypeLabel={requestTypeLabel}
+                canOperate={canOperate}
+                commentDraft={commentDraft}
+                onCommentChange={setCommentDraft}
+                onCommentSave={() => metaMut.mutate({ comment: commentDraft.trim() || null })}
+                commentSaving={metaMut.isPending}
+                commentSaveError={commentSaveError}
+              />
+              <ClientInfoCard data={data} />
+            </div>
             <OrderProductsTable
               data={data}
               canEditOrderLines={canEditOrderLines}
