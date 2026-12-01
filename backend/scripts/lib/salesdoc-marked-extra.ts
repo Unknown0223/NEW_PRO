@@ -82,6 +82,7 @@ export async function applyCardBalances(
     clients?: Array<{ id?: string; balance?: number }>;
   };
   let written = 0;
+  const activateIds: number[] = [];
   for (const row of parsed.clients ?? []) {
     const code = String(row.id ?? "").slice(0, 32);
     const id = clientId.get(code);
@@ -92,7 +93,15 @@ export async function applyCardBalances(
       create: { tenant_id: TENANT, client_id: id, balance },
       update: { balance }
     });
+    // SD kartada qarz/pul bor mijoz SA da «неактивный» qilib yashirinmasin
+    if (balance !== 0) activateIds.push(id);
     written += 1;
+  }
+  for (let i = 0; i < activateIds.length; i += 400) {
+    await prisma.client.updateMany({
+      where: { id: { in: activateIds.slice(i, i + 400) } },
+      data: { is_active: true }
+    });
   }
   return written;
 }
