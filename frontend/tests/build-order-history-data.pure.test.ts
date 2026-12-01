@@ -29,6 +29,7 @@ function baseOrder(over: Partial<OrderDetailRow> = {}): OrderDetailRow {
         from_status: "new",
         to_status: "confirmed",
         user_login: "editor1",
+        user_name: "Editor One",
         created_at: "2026-12-01T05:01:00.000Z",
         superseded_at: null
       }
@@ -45,11 +46,11 @@ describe("buildOrderVersions create vs edit", () => {
     expect(versions[0]?.updatedBy).toBe("");
   });
 
-  it("status o‘zgarish ustuni: faqat Кто изменил", () => {
+  it("status o‘zgarish ustuni: faqat Кто изменил — Ism (login)", () => {
     const versions = buildOrderVersions(baseOrder());
     expect(versions.length).toBeGreaterThanOrEqual(2);
     expect(versions[1]?.createdBy).toBe("");
-    expect(versions[1]?.updatedBy).toBe("editor1");
+    expect(versions[1]?.updatedBy).toBe("Editor One (editor1)");
   });
 
   it("audit meta: изменил — oxirgi o‘zgartiruvchi, yaratuvchi emas", () => {
@@ -57,6 +58,6 @@ describe("buildOrderVersions create vs edit", () => {
     const versions = buildOrderVersions(data);
     const meta = orderHistoryAuditMeta(versions, data);
     expect(meta.createdBy).toContain("Creator User");
-    expect(meta.updatedBy).toBe("editor1");
+    expect(meta.updatedBy).toBe("Editor One (editor1)");
   });
 });

@@ -131,6 +131,7 @@ export type OrderStatusLogRow = {
   from_status: string;
   to_status: string;
   user_login: string | null;
+  user_name?: string | null;
   created_at: string;
 };
 
@@ -139,6 +140,7 @@ export type OrderChangeLogRow = {
   action: string;
   payload: unknown;
   user_login: string | null;
+  user_name?: string | null;
   created_at: string;
 };
 

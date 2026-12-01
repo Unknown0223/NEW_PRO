@@ -43,6 +43,7 @@ export function toDetailRow(o: OrderDetailLoaded, viewerRole?: string): OrderDet
     creationChannel: o.creation_channel,
     agentName: o.agent?.name,
     agentLogin: o.agent?.login,
+    firstLogName: firstLogWithUser?.user?.name,
     firstLogLogin: firstLogWithUser?.user?.login,
     firstLogAtMs: firstLogWithUser?.created_at?.getTime() ?? null,
     orderCreatedAtMs: o.created_at.getTime()
@@ -128,6 +129,7 @@ export function toDetailRow(o: OrderDetailLoaded, viewerRole?: string): OrderDet
       from_status: l.from_status,
       to_status: l.to_status,
       user_login: l.user?.login ?? null,
+      user_name: l.user?.name?.trim() || null,
       created_at: l.created_at.toISOString()
     })),
     change_logs: [...o.change_logs].reverse().map((l) => ({
@@ -135,6 +137,7 @@ export function toDetailRow(o: OrderDetailLoaded, viewerRole?: string): OrderDet
       action: l.action,
       payload: l.payload,
       user_login: l.user?.login ?? null,
+      user_name: l.user?.name?.trim() || null,
       created_at: l.created_at.toISOString()
     })),
     client_gps_text: cl.gps_text?.trim() || null,

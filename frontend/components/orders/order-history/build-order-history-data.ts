@@ -1,6 +1,7 @@
 import type { OrderChangeLogRow, OrderDetailRow, OrderItemRow } from "@/components/orders/order-detail-view";
 import { formatNumberGrouped } from "@/lib/format-numbers";
 import { ORDER_STATUS_LABELS } from "@/lib/order-status";
+import { formatUserNameLogin } from "@/lib/format-user-name-login";
 import {
   formatOrderHistoryDateShort,
   formatOrderHistoryDateTime
@@ -112,6 +113,13 @@ function formatCreatedBy(data: OrderDetailRow): string {
   return formatAgentMultiline(data);
 }
 
+function formatLogActor(log: {
+  user_name?: string | null;
+  user_login: string | null;
+}): string {
+  return formatUserNameLogin(log.user_name, log.user_login);
+}
+
 function formatSum(value: string | null | undefined): string {
   if (value == null || value === "") return "";
   return `${formatNumberGrouped(value, { maxFractionDigits: 0 })} сум`;
@@ -184,14 +192,19 @@ function buildFullVersion(
 }
 
 function buildPartialFromLog(
-  log: { to_status: string; user_login: string | null; created_at: string },
+  log: {
+    to_status: string;
+    user_login: string | null;
+    user_name?: string | null;
+    created_at: string;
+  },
   data: OrderDetailRow
 ): OrderHistoryVersion {
   const v = emptyVersionFields();
   v.date = formatOrderHistoryDateTime(log.created_at);
   v.status = statusLabel(log.to_status);
   v.statusKey = mapStatusKey(log.to_status);
-  v.updatedBy = log.user_login?.trim() || "";
+  v.updatedBy = formatLogActor(log);
 
   const to = log.to_status.toLowerCase();
   if (to === "delivering") {
@@ -218,7 +231,7 @@ function buildPartialFromChangeLog(
 ): OrderHistoryVersion {
   const v = emptyVersionFields();
   v.date = formatOrderHistoryDateTime(log.created_at);
-  v.updatedBy = log.user_login?.trim() || "";
+  v.updatedBy = formatLogActor(log);
   v.status = statusLabel(data.status);
   v.statusKey = mapStatusKey(data.status);
 
@@ -453,7 +466,7 @@ export function buildBonusHistorySection(data: OrderDetailRow): OrderHistoryBonu
       product: delta.product,
       quantity: delta.quantity,
       action: delta.action,
-      user: log.user_login?.trim() || defaultUser
+      user: formatLogActor(log) || defaultUser
     });
   }
 
@@ -534,13 +547,13 @@ export function orderHistoryAuditMeta(
   if (latestChange) {
     candidates.push({
       at: latestChange.created_at,
-      user: latestChange.user_login?.trim() || ""
+      user: formatLogActor(latestChange)
     });
   }
   if (latestStatus) {
     candidates.push({
       at: latestStatus.created_at,
-      user: latestStatus.user_login?.trim() || ""
+      user: formatLogActor(latestStatus)
     });
   }
   if (data.delivered_at) candidates.push({ at: data.delivered_at, user: latestUser });

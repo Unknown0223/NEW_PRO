@@ -194,6 +194,7 @@ export type OrderStatusLogRow = {
   from_status: string;
   to_status: string;
   user_login: string | null;
+  user_name: string | null;
   created_at: string;
 };
 
@@ -202,6 +203,7 @@ export type OrderChangeLogRow = {
   action: string;
   payload: unknown;
   user_login: string | null;
+  user_name: string | null;
   created_at: string;
 };
 
@@ -320,12 +322,12 @@ export const orderDetailInclude: Prisma.OrderInclude = {
   status_logs: {
     orderBy: { created_at: "desc" },
     take: 100,
-    include: { user: { select: { login: true } } }
+    include: { user: { select: { login: true, name: true } } }
   },
   change_logs: {
     orderBy: { created_at: "desc" },
     take: 100,
-    include: { user: { select: { login: true } } }
+    include: { user: { select: { login: true, name: true } } }
   }
 };
 
@@ -414,14 +416,14 @@ export type OrderDetailLoaded = {
     from_status: string;
     to_status: string;
     created_at: Date;
-    user: { login: string } | null;
+    user: { login: string; name: string | null } | null;
   }>;
   change_logs: Array<{
     id: number;
     action: string;
     payload: Prisma.JsonValue;
     created_at: Date;
-    user: { login: string } | null;
+    user: { login: string; name: string | null } | null;
   }>;
 };
 
