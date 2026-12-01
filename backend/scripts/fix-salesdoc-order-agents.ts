@@ -1,11 +1,14 @@
 /**
- * Sale-lines dagi agent/ekspeditorni lokal zakaz va to‘lovlarga yozadi.
+ * Sale-lines dagi agent/ekspeditorni filial bo‘yicha qayta yozadi + bitta ish joyi.
  * npx tsx scripts/fix-salesdoc-order-agents.ts
  */
 import { prisma } from "../src/config/database";
 import {
   buildSalesDocAgentExpeditorMaps,
-  majoritySalesDocStaffIds
+  buildSalesDocAgentSpans,
+  isSequentialAgentSpans,
+  majoritySalesDocStaffIds,
+  pickWorkplaceAgentId
 } from "../src/modules/payments/salesdoc-staff-user-maps.pure";
 import { salesDocMarkedOrderPrefix, sdOrderNumber } from "./lib/salesdoc-andijon-dates";
 import { loadSalesDoc } from "./lib/salesdoc-andijon-load";
@@ -21,25 +24,26 @@ const DEALERS = [
 async function main() {
   const users = await prisma.user.findMany({
     where: { tenant_id: TENANT },
-    select: { id: true, code: true, role: true }
+    select: { id: true, code: true, role: true, branch: true }
   });
-  const maps = buildSalesDocAgentExpeditorMaps(users);
   let agentsFilled = 0;
   let expsFilled = 0;
   let payAgents = 0;
+  let workplaces = 0;
 
   for (const dealer of DEALERS) {
     const prefix = salesDocMarkedOrderPrefix(dealer.dealerId);
     if (prefix) process.env.SALESDOC_ORDER_PREFIX = prefix;
     else delete process.env.SALESDOC_ORDER_PREFIX;
 
+    const maps = buildSalesDocAgentExpeditorMaps(users, dealer.branch);
     const data = loadSalesDoc(`${ROOT}/${dealer.dir}`, dealer.branch);
     const byNumber = new Map<string, { agent: number; exp: number }>();
-    const grouped = new Map<string, Array<{ agentId?: string; expId?: string }>>();
+    const grouped = new Map<string, Array<{ agentId?: string; expId?: string; date?: string }>>();
     for (const line of data.lines) {
       if (!line.orderId) continue;
       const list = grouped.get(line.orderId) ?? [];
-      list.push({ agentId: line.agentId, expId: line.expId });
+      list.push({ agentId: line.agentId, expId: line.expId, date: line.date });
       grouped.set(line.orderId, list);
     }
     let missed = 0;
@@ -61,34 +65,33 @@ async function main() {
       continue;
     }
 
+    // Filial ichidagi barcha zakazlarni qayta yozamiz (oldingi cross-branch xato tuzatiladi)
     const docs = await prisma.order.findMany({
-      where: {
-        tenant_id: TENANT,
-        warehouse_id: wh.id,
-        OR: [{ agent_id: null }, { expeditor_user_id: null }]
-      },
-      select: { id: true, number: true, agent_id: true, expeditor_user_id: true }
+      where: { tenant_id: TENANT, warehouse_id: wh.id },
+      select: { id: true, number: true, client_id: true, created_at: true }
     });
     const ids: number[] = [];
     const agentIds: number[] = [];
     const expIds: number[] = [];
+    const timelineByClient = new Map<number, Array<{ agentId: number | null; day: string }>>();
     for (const doc of docs) {
       const hit = byNumber.get(doc.number);
       if (!hit) continue;
-      const agent = doc.agent_id == null ? hit.agent : 0;
-      const exp = doc.expeditor_user_id == null ? hit.exp : 0;
-      if (!agent && !exp) continue;
       ids.push(doc.id);
-      agentIds.push(agent);
-      expIds.push(exp);
-      if (agent) agentsFilled += 1;
-      if (exp) expsFilled += 1;
+      agentIds.push(hit.agent);
+      expIds.push(hit.exp);
+      if (hit.agent) agentsFilled += 1;
+      if (hit.exp) expsFilled += 1;
+      const day = doc.created_at.toISOString().slice(0, 10);
+      const list = timelineByClient.get(doc.client_id) ?? [];
+      list.push({ agentId: hit.agent || null, day });
+      timelineByClient.set(doc.client_id, list);
     }
     for (let i = 0; i < ids.length; i += 2000) {
       await prisma.$executeRaw`
         UPDATE orders AS o
-        SET agent_id = CASE WHEN v.agent <> 0 THEN v.agent ELSE o.agent_id END,
-            expeditor_user_id = CASE WHEN v.exp <> 0 THEN v.exp ELSE o.expeditor_user_id END
+        SET agent_id = CASE WHEN v.agent <> 0 THEN v.agent ELSE NULL END,
+            expeditor_user_id = CASE WHEN v.exp <> 0 THEN v.exp ELSE NULL END
         FROM unnest(${ids.slice(i, i + 2000)}::int[], ${agentIds.slice(i, i + 2000)}::int[], ${expIds.slice(i, i + 2000)}::int[]) AS v(id, agent, exp)
         WHERE o.id = v.id AND o.tenant_id = ${TENANT}
       `;
@@ -120,11 +123,92 @@ async function main() {
             AND p.cash_desk_id = ${desk.id}
             AND p.number = v.num
             AND p.deleted_at IS NULL
-            AND p.ledger_agent_id IS NULL
             AND v.agent <> 0
         `;
         payAgents += Number(res);
       }
+    }
+
+    // Ketma-ket agent → bitta ish joyi (oxirgi); parallel → har agentga slot
+    let sequentialClients = 0;
+    let parallelClients = 0;
+    for (const [clientId, rows] of timelineByClient) {
+      const spans = buildSalesDocAgentSpans(rows);
+      if (!spans.length) continue;
+      const sequential = isSequentialAgentSpans(spans) || spans.length === 1;
+      const agentIds = sequential
+        ? ([pickWorkplaceAgentId(spans)].filter(Boolean) as number[])
+        : spans.map((s) => s.agentId);
+      if (!agentIds.length) continue;
+      if (sequential) sequentialClients += 1;
+      else parallelClients += 1;
+
+      await prisma.client.update({
+        where: { id: clientId },
+        data: { agent_id: agentIds[0] ?? null }
+      });
+      await prisma.clientAgentAssignment.deleteMany({
+        where: { tenant_id: TENANT, client_id: clientId }
+      });
+      let slot = 1;
+      for (const uid of agentIds) {
+        const slotLink = await prisma.slotUserLink.findFirst({
+          where: { tenant_id: TENANT, user_id: uid, ended_at: null },
+          select: { slot_id: true }
+        });
+        await prisma.clientAgentAssignment.create({
+          data: {
+            tenant_id: TENANT,
+            client_id: clientId,
+            slot,
+            agent_id: uid,
+            work_slot_id: slotLink?.slot_id ?? null,
+            auto_assign_status: "assigned",
+            lock_type: "none"
+          }
+        });
+        slot += 1;
+        workplaces += 1;
+      }
+    }
+
+    // SalesDoc kartasidagi joriy agent (PM*) — faqat asosiy slot/client.agent_id
+    let fromCard = 0;
+    for (const c of data.clients) {
+      const code = (c.agentCode ?? "").trim();
+      if (!code) continue;
+      const staffHit = data.staff.agents.find((a) => (a.code ?? "").trim() === code);
+      const sdId = (staffHit?.id ?? "").toLowerCase();
+      const uid = sdId ? maps.agentBySdId.get(sdId) : undefined;
+      if (!uid) continue;
+      const clientRow = await prisma.client.findFirst({
+        where: { tenant_id: TENANT, client_code: c.id.slice(0, 32) },
+        select: { id: true }
+      });
+      if (!clientRow) continue;
+      const slotLink = await prisma.slotUserLink.findFirst({
+        where: { tenant_id: TENANT, user_id: uid, ended_at: null },
+        select: { slot_id: true }
+      });
+      await prisma.client.update({ where: { id: clientRow.id }, data: { agent_id: uid } });
+      await prisma.clientAgentAssignment.upsert({
+        where: { client_id_slot: { client_id: clientRow.id, slot: 1 } },
+        create: {
+          tenant_id: TENANT,
+          client_id: clientRow.id,
+          slot: 1,
+          agent_id: uid,
+          work_slot_id: slotLink?.slot_id ?? null,
+          auto_assign_status: "assigned",
+          lock_type: "none"
+        },
+        update: {
+          agent_id: uid,
+          work_slot_id: slotLink?.slot_id ?? null,
+          auto_assign_status: "assigned"
+        }
+      });
+      fromCard += 1;
     }
 
     console.log(
@@ -134,12 +218,15 @@ async function main() {
         orderWrites: ids.length,
         missedAgent: missed,
         mapAgents: maps.agentBySdId.size,
-        mapExps: maps.expeditorBySdId.size
+        mapExps: maps.expeditorBySdId.size,
+        sequentialClients,
+        parallelClients,
+        fromCard
       })
     );
   }
 
-  console.log(JSON.stringify({ agentsFilled, expsFilled, payAgents }));
+  console.log(JSON.stringify({ agentsFilled, expsFilled, payAgents, workplaces }));
   await prisma.$disconnect();
 }
 

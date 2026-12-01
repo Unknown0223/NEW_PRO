@@ -177,9 +177,9 @@ async function main() {
   }
   const dbUsersForStaff = await prisma.user.findMany({
     where: { tenant_id: TENANT },
-    select: { id: true, code: true, role: true }
+    select: { id: true, code: true, role: true, branch: true }
   });
-  const staffMaps = buildSalesDocAgentExpeditorMaps(dbUsersForStaff);
+  const staffMaps = buildSalesDocAgentExpeditorMaps(dbUsersForStaff, branch);
   const orderRows: Prisma.OrderCreateManyInput[] = [];
   for (const [sdId, o] of orders) {
     const number = sdOrderNumber(sdId);
