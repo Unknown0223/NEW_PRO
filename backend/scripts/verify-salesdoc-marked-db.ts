@@ -9,10 +9,11 @@ import { salesDocMarkedOrderPrefix, sdOrderNumber } from "./lib/salesdoc-andijon
 const TENANT = 1;
 const prisma = new PrismaClient();
 
+const PULL = process.env.SALESDOC_PULL_ROOT?.trim() || "E:/salesdoc-pull";
 const BRANCHES = [
-  { root: "E:/salesdoc-pull/andijon", branch: "Andijon", dealerId: "1", whCode: "001" },
-  { root: "E:/salesdoc-pull/namangan", branch: "Namangan", dealerId: "2", whCode: "f2-WH" },
-  { root: "E:/salesdoc-pull/qoqon", branch: "Qoqon", dealerId: "5", whCode: "f5-WH" }
+  { root: `${PULL}/andijon`, branch: "Andijon", dealerId: "1", whCode: "001" },
+  { root: `${PULL}/namangan`, branch: "Namangan", dealerId: "2", whCode: "f2-WH" },
+  { root: `${PULL}/qoqon`, branch: "Qoqon", dealerId: "5", whCode: "f5-WH" }
 ] as const;
 
 async function verifyOne(b: (typeof BRANCHES)[number]) {
