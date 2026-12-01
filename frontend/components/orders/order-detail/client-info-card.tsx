@@ -32,6 +32,7 @@ export function ClientInfoCard({ data }: { data: OrderDetailRow }) {
   return (
     <OrderDetailCard
       title="Информация о клиенте"
+      className="min-w-0"
       action={
         <Link
           href={clientHref}

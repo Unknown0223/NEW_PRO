@@ -41,7 +41,7 @@ export function CopyableText({
   return (
     <button
       type="button"
-      title="Нажмите, чтобы скопировать"
+      title={`${value} — нажмите, чтобы скопировать`}
       onClick={() => {
         void copyTextToClipboard(value).then((ok) => {
           if (!ok) return;
@@ -50,7 +50,7 @@ export function CopyableText({
         });
       }}
       className={cn(
-        "group inline-flex max-w-full items-center gap-1.5 rounded-md px-1.5 py-0.5 text-left text-sm font-medium transition-colors",
+        "group inline-flex max-w-full items-center gap-1 rounded-md px-1 py-0.5 text-left text-sm font-medium transition-colors",
         "hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/40 dark:hover:bg-teal-950/40",
         mono && "font-mono",
         accent === "teal" && "text-teal-700 dark:text-teal-300",
@@ -58,7 +58,7 @@ export function CopyableText({
         className
       )}
     >
-      <span className="min-w-0 truncate">{children ?? value}</span>
+      <span className="min-w-0 break-words text-right [overflow-wrap:anywhere]">{children ?? value}</span>
       {copied ? (
         <Check className="size-3.5 shrink-0 text-teal-600" aria-hidden />
       ) : (

@@ -320,8 +320,8 @@ export function uniqueSortedPriceTypeKeys(keys: string[]): string[] {
 }
 
 /**
- * DB kaliti (`product_prices.price_type`, kod yoki nom) → katalogdagi ko‘rinadigan nom.
- * Topilmasa kalit o‘zi qaytadi — jadval/filtr «xom» kod ko‘rsatmasin.
+ * DB kaliti (`product_prices.price_type`, id / kod / nom) → katalogdagi ko‘rinadigan nom.
+ * Topilmasa null — chaqiruvchi `payment_method_label` yoki xom kalitga tushadi.
  */
 export function resolvePriceTypeKeyToLabel(
   rawKey: string | null | undefined,
@@ -329,17 +329,8 @@ export function resolvePriceTypeKeyToLabel(
 ): string | null {
   const key = (rawKey ?? "").trim();
   if (!key) return null;
-  const lower = key.toLowerCase();
-  const active = entries.filter((e) => e.active !== false);
-  for (const pool of [active, entries]) {
-    const byKey = pool.find((e) => priceTypeKey(e).trim().toLowerCase() === lower);
-    if (byKey) return byKey.name.trim();
-    const byCode = pool.find((e) => (e.code ?? "").trim().toLowerCase() === lower);
-    if (byCode) return byCode.name.trim();
-    const byName = pool.find((e) => e.name.trim().toLowerCase() === lower);
-    if (byName) return byName.name.trim();
-  }
-  return key;
+  const hit = findPriceTypeEntry(key, entries);
+  return hit ? hit.name.trim() : null;
 }
 
 function addNonEmptyAlias(set: Set<string>, s: string | null | undefined) {
@@ -431,7 +422,7 @@ function paymentMethodRefFromPriceType(
   return pt.slice(0, 64);
 }
 
-/** Jadval «Тип цены»: to‘lov usuli nomi, bo‘lmasa tip sena nomi. */
+/** Jadval «Тип цены»: tip sena nomi, bo‘lmasa to‘lov usuli nomi. */
 export function orderListPriceTypeLabel(
   refRaw: string | null | undefined,
   pmEntries: PaymentMethodEntryDto[],
@@ -439,9 +430,13 @@ export function orderListPriceTypeLabel(
 ): string | null {
   const ref = (refRaw ?? "").trim();
   if (!ref) return null;
+  const viaPt = resolvePriceTypeKeyToLabel(ref, ptEntries);
+  if (viaPt) return viaPt;
   const viaPm = resolvePaymentMethodRefToLabel(ref, pmEntries);
   if (viaPm != null && viaPm !== ref) return viaPm;
-  return resolvePriceTypeKeyToLabel(ref, ptEntries);
+  // Raqamli id katalogda yo‘q bo‘lsa — xom kodni ko‘rsatmaslik
+  if (/^\d+$/.test(ref)) return null;
+  return viaPm;
 }
 
 /**

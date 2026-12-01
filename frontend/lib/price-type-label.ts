@@ -4,6 +4,7 @@
  */
 
 export type PriceTypeEntryLike = {
+  id?: string | null;
   name?: string | null;
   code?: string | null;
   active?: boolean;
@@ -30,7 +31,8 @@ export function buildPriceTypeLabelMap(
     const name = (e?.name ?? "").trim();
     if (!name) continue;
     const code = (e?.code ?? "").trim();
-    for (const k of [code, name]) {
+    const id = (e?.id ?? "").trim();
+    for (const k of [id, code, name]) {
       if (!k) continue;
       const lk = k.toLowerCase();
       if (!map.has(lk)) map.set(lk, name);

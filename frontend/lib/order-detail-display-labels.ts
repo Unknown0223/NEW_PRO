@@ -24,16 +24,21 @@ function parseDec(s: string | null | undefined): number {
   return Number.isFinite(n) ? n : 0;
 }
 
-/** «Тип цены» — katalogdagi nom (kod emas). */
+/** «Тип цены» — katalogdagi nom (id/kod/raqam emas). */
 export function orderDetailPriceTypeName(
   data: OrderDetailLabelSource,
   priceTypeEntries?: PriceTypeEntryLike[] | null
 ): string {
   const map = buildPriceTypeLabelMap(priceTypeEntries);
-  const fromPrice = priceTypeDisplayLabel(data.price_type, map).trim();
-  if (fromPrice) return fromPrice;
+  const raw = (data.price_type ?? "").trim();
+  const fromPrice = priceTypeDisplayLabel(raw, map).trim();
   const fromPm = (data.payment_method_label ?? "").trim();
-  return fromPm || "—";
+  // Katalog/static nom topildi
+  if (fromPrice && fromPrice !== raw) return fromPrice;
+  if (fromPm) return fromPm;
+  // Allaqachon odam o‘qiydigan nom (raqam emas)
+  if (fromPrice && !/^\d+$/.test(fromPrice)) return fromPrice;
+  return "—";
 }
 
 /**

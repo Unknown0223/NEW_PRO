@@ -20,9 +20,8 @@ import { OrderBonusSection } from "./order-detail/bonus-section";
 import { ClientInfoCard } from "./order-detail/client-info-card";
 import { OrderInfoCard } from "./order-detail/order-info-card";
 import { OrderDetailSkeleton } from "./order-detail/order-detail-skeleton";
-import { OrderSummaryTiles } from "./order-detail/order-summary-tiles";
+import { OrderSummaryPanel } from "./order-detail/order-summary-panel";
 import { OrderProductsTable } from "./order-detail/products-table";
-import { OrderDetailStatusSection } from "./order-detail/status-section";
 import { OrderApprovalPanel } from "./order-detail/order-approval-panel";
 import { OrderPrintView } from "./order-print-view";
 
@@ -327,7 +326,15 @@ export function OrderDetailView({
     staleTime: STALE.profile,
     queryFn: async () => {
       const { data: body } = await api.get<{
-        references: { request_type_entries?: unknown };
+        references: {
+          request_type_entries?: unknown;
+          price_type_entries?: Array<{
+            id?: string | null;
+            name?: string | null;
+            code?: string | null;
+            active?: boolean;
+          }>;
+        };
       }>(`/api/${tenantSlug}/settings/profile`);
       return body;
     }
@@ -688,12 +695,13 @@ export function OrderDetailView({
           </CardContent>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-          <div className="space-y-4 lg:col-span-2">
-            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:gap-4">
+          <div className="min-w-0 space-y-3 lg:col-span-8 xl:col-span-9">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:gap-4">
               <OrderInfoCard
                 data={data}
                 requestTypeLabel={requestTypeLabel}
+                priceTypeEntries={profileRefsQ.data?.references?.price_type_entries}
                 canOperate={canOperate}
                 commentDraft={commentDraft}
                 onCommentChange={setCommentDraft}
@@ -725,26 +733,24 @@ export function OrderDetailView({
               itemAggregates={itemAggregates}
             />
           </div>
-          <div className="space-y-4">
-            <OrderDetailStatusSection
+          <div className="min-w-0 space-y-3 lg:col-span-4 xl:col-span-3">
+            <OrderSummaryPanel
               data={data}
               tenantSlug={tenantSlug}
               effectiveRole={role}
               statusPending={statusMut.isPending}
               statusError={statusError ?? undefined}
               onStatusChange={(id, status) => statusMut.mutate({ status })}
+              volumeM3={itemAggregates.vol}
+              weightKg={itemAggregates.wgt}
+              quantity={data.qty}
+              totalSum={data.total_sum}
             />
             <OrderApprovalPanel
               tenantSlug={tenantSlug}
               orderId={orderId}
               orderStatus={data.status}
               approvalStatus={data.approval_status}
-            />
-            <OrderSummaryTiles
-              volumeM3={itemAggregates.vol}
-              weightKg={itemAggregates.wgt}
-              quantity={data.qty}
-              totalSum={data.total_sum}
             />
             <OrderBonusSection
               data={data}

@@ -25,14 +25,13 @@ import {
 } from "./order.creation-channel";
 
 export function toDetailRow(o: OrderDetailLoaded, viewerRole?: string): OrderDetailRow {
-  const agentDisplay = o.agent ? `${o.agent.login} (${o.agent.name})` : null;
+  const agentDisplay = o.agent?.name?.trim() || o.agent?.login?.trim() || null;
   const exp = o.expeditor_user;
   const expeditorDisplay = exp
     ? exp.name?.trim() || exp.login?.trim() || null
     : null;
   const agentTradeDir =
     o.agent?.trade_direction_row?.name?.trim() ||
-    o.agent?.trade_direction_row?.code?.trim() ||
     o.agent?.trade_direction?.trim() ||
     null;
   const cl = o.client;

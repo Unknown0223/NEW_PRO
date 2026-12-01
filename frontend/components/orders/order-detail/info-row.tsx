@@ -16,7 +16,7 @@ export function InfoValueBox({
   return (
     <div
       className={cn(
-        "min-w-0 flex-1 truncate rounded-md bg-muted/40 px-2 py-1 text-sm",
+        "min-w-0 flex-1 rounded-md bg-muted/30 px-2 py-1 text-sm break-words",
         align === "end" && "text-right",
         className
       )}
@@ -42,14 +42,16 @@ export function InfoRow({
   return (
     <div
       className={cn(
-        "flex min-h-8 items-center gap-2",
+        "grid min-h-8 grid-cols-[1rem_minmax(4.5rem,38%)_minmax(0,1fr)] items-center gap-x-2 gap-y-0.5",
         span2 && "md:col-span-2",
         className
       )}
     >
       <Icon className="size-4 shrink-0 text-teal-600 dark:text-teal-400" aria-hidden />
-      <span className="w-[7.25rem] shrink-0 text-xs text-muted-foreground sm:w-32">{label}</span>
-      <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5">{children}</div>
+      <span className="truncate text-xs text-muted-foreground" title={label}>
+        {label}
+      </span>
+      <div className="flex min-w-0 items-center justify-end gap-1.5">{children}</div>
     </div>
   );
 }

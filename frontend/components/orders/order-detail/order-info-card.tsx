@@ -13,6 +13,7 @@ import {
   orderDetailPriceTypeName
 } from "@/lib/order-detail-display-labels";
 import { orderHasPromoAlert, orderPromoAlertTitle } from "@/lib/order-alert";
+import type { PriceTypeEntryLike } from "@/lib/price-type-label";
 import {
   Banknote,
   Calendar,
@@ -40,6 +41,7 @@ function shortDt(iso: string | null | undefined): string {
 export function OrderInfoCard({
   data,
   requestTypeLabel,
+  priceTypeEntries,
   canOperate,
   commentDraft,
   onCommentChange,
@@ -49,6 +51,7 @@ export function OrderInfoCard({
 }: {
   data: OrderDetailRow;
   requestTypeLabel?: string | null;
+  priceTypeEntries?: PriceTypeEntryLike[] | null;
   canOperate: boolean;
   commentDraft: string;
   onCommentChange: (v: string) => void;
@@ -71,19 +74,19 @@ export function OrderInfoCard({
   const showCommentSave =
     canOperate && data.status !== "cancelled" && commentDirty && draftTrimmed.length > 0;
 
-  const priceTypeName = orderDetailPriceTypeName(data);
+  const priceTypeName = orderDetailPriceTypeName(data, priceTypeEntries);
   const discountMode = orderDetailDiscountModeLabel(data);
   const bonusMode = orderDetailBonusModeLabel(data);
   const agentName = orderDetailAgentName(data);
   const expeditor = (data.expeditor_display ?? data.expeditors ?? "").trim() || "—";
   const warehouse = (data.warehouse_name ?? "").trim() || "—";
-  const createdLabel = [data.created_by, data.created_by_role].filter((x) => x?.trim()).join(" · ");
+  const createdLabel = (data.created_by ?? "").trim();
   const tradeDir = data.agent_trade_direction?.trim() || "—";
   const canEditComment = canOperate && data.status !== "cancelled";
 
   return (
-    <OrderDetailCard title="Информация о заявке">
-      <div className="grid grid-cols-1 gap-x-6 gap-y-1.5 md:grid-cols-2">
+    <OrderDetailCard title="Информация о заявке" className="min-w-0">
+      <div className="grid grid-cols-1 gap-x-4 gap-y-1.5 sm:grid-cols-2 xl:gap-x-6">
         <div className="space-y-1.5">
           <InfoRow icon={User} label="Агент">
             <CopyableText text={agentName === "—" ? null : agentName} />

@@ -7,13 +7,22 @@ import {
 } from "@/lib/order-detail-display-labels";
 
 describe("orderDetailDisplayLabels", () => {
-  it("tip narx — katalog nomi, kod emas", () => {
+  it("tip narx — katalog nomi, kod/id emas", () => {
     expect(
       orderDetailPriceTypeName(
         { price_type: "retail" },
         [{ code: "retail", name: "Bonus narx", active: true }]
       )
     ).toBe("Bonus narx");
+    expect(
+      orderDetailPriceTypeName(
+        { price_type: "1", payment_method_label: "NAQD PUL" },
+        [{ id: "1", code: "NAQD", name: "NAQD PUL", active: true }]
+      )
+    ).toBe("NAQD PUL");
+    expect(
+      orderDetailPriceTypeName({ price_type: "1", payment_method_label: "Наличные" }, [])
+    ).toBe("Наличные");
   });
 
   it("skidka — Авто / Без скидки", () => {
