@@ -1,7 +1,7 @@
 /**
  * Bitta SalesDoc diler papkasini lokal tenant aksit ga yozadi.
  * Mavjud buyurtma (ombor + raqam) qayta yozilmaydi.
- * Yangi diler raqami f6-d0_... ko‘rinishida, boshqa filialniki bilan aralashmaydi.
+ * Andijon (1) raqamsiz; Namangan/Qoqon/Fargona va boshqalar f{id}-d0_... — Andijon bilan aralashmaydi.
  * Xodim faqat --staff bilan (Andijon, Namangan, Qoqon, Fargona).
  * npx tsx scripts/import-salesdoc-marked.ts <papka> <filial> <dilerId> [--staff]
  */
@@ -9,6 +9,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "../src/config/database";
 import { applyClientDebtFile } from "./lib/salesdoc-client-debt";
 import { loadSalesDoc, sdOrderNumber, sdPriceTypeName } from "./lib/salesdoc-andijon-load";
+import { salesDocMarkedOrderPrefix } from "./lib/salesdoc-andijon-dates";
 import { applyCardBalances, openActiveStaff } from "./lib/salesdoc-marked-extra";
 import { salesDocInstant, salesDocMonthEnd } from "./lib/salesdoc-andijon-time";
 import { resolveSalesDocPaymentCreatorFields } from "../src/modules/payments/salesdoc-payment-creator.pure";
@@ -43,7 +44,8 @@ async function main() {
   if (withStaff && !STAFF_DEALERS.has(dealerId)) {
     throw new Error("xodim faqat Andijon, Namangan, Qoqon, Fargona");
   }
-  if (!STAFF_DEALERS.has(dealerId)) process.env.SALESDOC_ORDER_PREFIX = `f${dealerId}-`;
+  const orderPrefix = salesDocMarkedOrderPrefix(dealerId);
+  if (orderPrefix) process.env.SALESDOC_ORDER_PREFIX = orderPrefix;
   else delete process.env.SALESDOC_ORDER_PREFIX;
 
   const tenant = await prisma.tenant.findUnique({ where: { id: TENANT }, select: { slug: true } });

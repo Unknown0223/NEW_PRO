@@ -50,3 +50,9 @@ export function sdOrderNumber(id: string): string {
   const bare = id.replace(/^f\d+-/, "");
   return `${prefix}${bare}`.slice(0, 64);
 }
+
+/** Marked import: faqat Andijon (1) prefikssiz; 2/5/6 va boshqalar Andijon `d0_` bilan to‘qnashmasin. */
+export function salesDocMarkedOrderPrefix(dealerId: string): string {
+  if (dealerId === "1") return "";
+  return `f${dealerId}-`;
+}
