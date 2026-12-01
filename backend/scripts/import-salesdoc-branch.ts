@@ -14,6 +14,7 @@ import { applyClientDebtFile } from "./lib/salesdoc-client-debt";
 import { applySalesDocPriceCatalog } from "./lib/salesdoc-price-catalog";
 import { fillMissingMonthEndDue, salesDocInstant, salesDocMonthEnd } from "./lib/salesdoc-andijon-docs";
 import { salesDocOrderPaymentFieldsFromPriceType } from "../src/modules/payments/salesdoc-price-type-aliases.pure";
+import { salesDocCanonicalClientRegion } from "../src/modules/payments/salesdoc-branch-region.pure";
 
 const TENANT = 1;
 
@@ -108,7 +109,7 @@ async function main() {
       phone: "",
       agentCode: "",
       agentName: "",
-      region: branch,
+      region: salesDocCanonicalClientRegion(null, branch),
       territory: "",
       address: "",
       landmark: "",
@@ -134,13 +135,14 @@ async function main() {
       })
     ).map((c) => c.client_code)
   );
+  const clientRegion = salesDocCanonicalClientRegion(null, branch);
   const clientInserts: Prisma.ClientCreateManyInput[] = data.clients.filter((c) => !existingCodes.has(c.id.slice(0, 32))).map((c) => ({
     tenant_id: TENANT,
     client_code: c.id.slice(0, 32),
     name: c.name.slice(0, 300),
     legal_name: c.firm || null,
     phone: c.phone || null,
-    region: c.region || branch,
+    region: clientRegion,
     district: c.territory || null,
     address: c.address || null,
     is_active: c.active,

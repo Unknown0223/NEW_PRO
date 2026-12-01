@@ -28,6 +28,7 @@ import {
   majoritySalesDocStaffIds
 } from "../src/modules/payments/salesdoc-staff-user-maps.pure";
 import { buildMarkedOrderAggregates, isMarkedFullReturn } from "./lib/salesdoc-marked-order-agg";
+import { salesDocCanonicalClientRegion } from "../src/modules/payments/salesdoc-branch-region.pure";
 
 const TENANT = 1;
 const STAFF_DEALERS = new Set(["1", "2", "5", "6"]);
@@ -114,7 +115,7 @@ async function main() {
       name: c.name.slice(0, 300),
       legal_name: c.firm || null,
       phone: c.phone || null,
-      region: c.region || branch,
+      region: salesDocCanonicalClientRegion(dealerId, branch),
       district: c.territory || null,
       address: c.address || null,
       is_active: c.active,

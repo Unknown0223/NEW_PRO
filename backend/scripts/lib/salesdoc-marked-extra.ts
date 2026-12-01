@@ -4,6 +4,7 @@ import path from "node:path";
 import bcrypt from "bcryptjs";
 import type { PrismaClient } from "@prisma/client";
 import type { loadSalesDoc } from "./salesdoc-andijon-load";
+import { salesDocCanonicalClientRegion } from "../../src/modules/payments/salesdoc-branch-region.pure";
 
 const TENANT = 1;
 
@@ -45,7 +46,7 @@ export async function ensureClientsFromCardBalances(
             : {}),
           warehouse_id: warehouseId,
           cash_desk_id: cashDeskId,
-          region: branch,
+          region: salesDocCanonicalClientRegion(null, branch),
           is_active: true
         }
       });
@@ -58,7 +59,7 @@ export async function ensureClientsFromCardBalances(
         tenant_id: TENANT,
         client_code: code,
         name,
-        region: branch,
+        region: salesDocCanonicalClientRegion(null, branch),
         is_active: true,
         warehouse_id: warehouseId,
         cash_desk_id: cashDeskId

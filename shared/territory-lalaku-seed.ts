@@ -95,6 +95,19 @@ export function defaultRegionTerritoryCode(regionDisplayName: string): string | 
  * Viloyat filtri `*_VIL` kodi yoki standart nom bilan kelganda `clients.region` dagi
  * kod / to‘liq nom / apostrof variantlari bilan moslash uchun barcha ehtimoliy qiymatlar.
  */
+/** Qoqon filial: daraxt `QOQON`, UI/import `QOQON SHAXAR`, SalesDoc `Коканд`. */
+const QOQON_REGION_ALIASES = ["QOQON", "QOQON SHAXAR", "Коканд", "Qoqon", "Kokand", "Қўқон"] as const;
+
+function isQoqonRegionToken(rawNorm: string, upper: string): boolean {
+  if (upper === "QOQON" || upper === "QOQON_VIL") return true;
+  if (rawNorm === normKeyTerritoryMatch("QOQON SHAXAR")) return true;
+  if (rawNorm === normKeyTerritoryMatch("Коканд")) return true;
+  if (rawNorm === normKeyTerritoryMatch("Kokand")) return true;
+  if (rawNorm === normKeyTerritoryMatch("Qoqon")) return true;
+  if (rawNorm === normKeyTerritoryMatch("Қўқон")) return true;
+  return false;
+}
+
 export function lalakuExpandRegionFilterTokens(token: string): string[] {
   const raw = token.trim();
   if (!raw) return [];
@@ -115,6 +128,10 @@ export function lalakuExpandRegionFilterTokens(token: string): string[] {
         out.add("FARG`ONA VILOYATI");
       }
     }
+  }
+
+  if (isQoqonRegionToken(rawNorm, upper)) {
+    for (const a of QOQON_REGION_ALIASES) out.add(a);
   }
 
   return Array.from(out).filter((s) => s.length > 0);
