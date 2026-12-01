@@ -10,6 +10,7 @@ import { prisma } from "../src/config/database";
 import { applyClientDebtFile } from "./lib/salesdoc-client-debt";
 import { loadSalesDoc, sdOrderNumber, sdPriceTypeName } from "./lib/salesdoc-andijon-load";
 import { salesDocMarkedOrderPrefix } from "./lib/salesdoc-andijon-dates";
+import { salesDocOrderPaymentFieldsFromPriceType } from "../src/modules/payments/salesdoc-price-type-aliases.pure";
 import { applySalesDocPriceCatalog } from "./lib/salesdoc-price-catalog";
 import {
   applyCardBalances,
@@ -208,6 +209,12 @@ async function main() {
     const expeditorUserId = staffIds.expSdId
       ? staffMaps.expeditorBySdId.get(staffIds.expSdId) ?? null
       : null;
+    const resolvedName = o.priceTypeId ? sdPriceTypeName(o.priceTypeId) : null;
+    const payFields = salesDocOrderPaymentFieldsFromPriceType({
+      priceTypeId: o.priceTypeId,
+      resolvedPriceTypeName: resolvedName,
+      fallbackComment: o.comment || (isReturn ? "Возврат с полки" : null)
+    });
     orderRows.push({
       tenant_id: TENANT,
       number,
@@ -216,11 +223,12 @@ async function main() {
       order_type: isReturn ? "return" : "order",
       status: "delivered",
       total_sum: Math.round(o.sum * 100) / 100,
-      comment: o.comment || (isReturn ? "Возврат с полки" : null),
+      comment: payFields.comment,
       created_at: salesDocInstant(day),
       consignment_due_date: salesDocMonthEnd(day),
-      payment_method_ref: "pm-naxt",
-      price_type: o.priceTypeId ? sdPriceTypeName(o.priceTypeId) : null,
+      is_consignment: payFields.isConsignment,
+      payment_method_ref: payFields.paymentMethodRef,
+      price_type: payFields.priceType,
       agent_id: agentId,
       expeditor_user_id: expeditorUserId
     });
@@ -329,7 +337,8 @@ async function main() {
         number: { in: returnNumbers.slice(i, i + 2000) },
         order_type: "order"
       },
-      data: { order_type: "return", comment: "Возврат с полки" }
+      // Tip override (Qarzdorlik 2025) commentini o‘chirmaymiz — faqat tur.
+      data: { order_type: "return" }
     });
     returnsTyped += res.count;
   }

@@ -13,6 +13,7 @@ import { LIVE_CUTOFF, loadSalesDoc, sdLedgerDate, sdOrderNumber, sdPriceTypeName
 import { applyClientDebtFile } from "./lib/salesdoc-client-debt";
 import { applySalesDocPriceCatalog } from "./lib/salesdoc-price-catalog";
 import { fillMissingMonthEndDue, salesDocInstant, salesDocMonthEnd } from "./lib/salesdoc-andijon-docs";
+import { salesDocOrderPaymentFieldsFromPriceType } from "../src/modules/payments/salesdoc-price-type-aliases.pure";
 
 const TENANT = 1;
 
@@ -212,6 +213,12 @@ async function main() {
   for (const [sdId, o] of orders) {
     const cid = clientId.get(o.clientId.slice(0, 32));
     if (!cid || o.sum === 0) continue;
+    const resolvedName = o.priceTypeId ? sdPriceTypeName(o.priceTypeId) : null;
+    const payFields = salesDocOrderPaymentFieldsFromPriceType({
+      priceTypeId: o.priceTypeId,
+      resolvedPriceTypeName: resolvedName,
+      fallbackComment: o.comment || null
+    });
     orderRows.push({
       tenant_id: TENANT,
       number: sdOrderNumber(sdId),
@@ -221,11 +228,12 @@ async function main() {
       order_type: "order",
       status: "delivered",
       total_sum: Math.round(o.sum * 100) / 100,
-      comment: o.comment || null,
+      comment: payFields.comment,
       created_at: salesDocInstant(sdLedgerDate(o.date, o.dateLoad, o.dateDeliver)),
       consignment_due_date: salesDocMonthEnd(sdLedgerDate(o.date, o.dateLoad, o.dateDeliver)),
-      payment_method_ref: "pm-naxt",
-      price_type: o.priceTypeId ? sdPriceTypeName(o.priceTypeId) : null
+      is_consignment: payFields.isConsignment,
+      payment_method_ref: payFields.paymentMethodRef,
+      price_type: payFields.priceType
     });
   }
   let ordersInserted = 0;
