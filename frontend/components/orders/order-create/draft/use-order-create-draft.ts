@@ -23,6 +23,7 @@ import {
 import type { OrderCreateProps } from "../types";
 import { matchPaymentMethodSelectId, paymentMethodIdForPriceType, resolvePriceTypeFromOrder } from "../view/polki-shelf-return/polki-apply-order-defaults";
 import { countPositiveQtyEntries, resolveLockedOrderAgentId } from "../order-edit-header";
+import { preferAssignedAgentId } from "./prefer-assigned-agent";
 import type { PolkiPriceTypeEntryRef } from "../view/polki-shelf-return/polki-price-type-options";
 import { salePriceTypeOptionsFromProfile } from "../view/polki-shelf-return/polki-price-type-options";
 import { useOldPrices } from "../hooks/use-old-prices";
@@ -774,23 +775,27 @@ export function useOrderCreateDraft({
   useEffect(() => {
     if (createCtxQ.isPlaceholderData) return;
     if (isEditMode) return;
-    if (agentUsers.length !== 1) return;
     /** Tanlangan agent bor-yo‘qligida majburiylama — placeholder/stale ro‘yxat boshqa agentni yo‘qotmasin. */
     if (agentId.trim()) return;
-    const onlyAgentId = agentUsers[0].id;
+    const preferred = preferAssignedAgentId(
+      agentUsers.map((u) => u.id),
+      selectedClientRow
+    );
+    if (preferred == null) return;
     debugOrderCreate("agent.autoset.by-client", {
       client_id: selectedClientRow?.id ?? null,
-      agent_id_from_client: onlyAgentId,
-      previous_agent_id: null
+      agent_id_from_client: preferred,
+      previous_agent_id: null,
+      available_agents_total: agentUsers.length
     });
-    setAgentId(String(onlyAgentId));
+    setAgentId(String(preferred));
     setSelectionNotice("Агент выбран автоматически по карточке клиента.");
   }, [
     createCtxQ.isPlaceholderData,
     agentUsers,
     agentId,
     debugOrderCreate,
-    selectedClientRow?.id,
+    selectedClientRow,
     isEditMode
   ]);
 

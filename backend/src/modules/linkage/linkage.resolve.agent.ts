@@ -8,6 +8,7 @@ import {
 import { collectCashDeskIdsForUsers } from "./linkage.cash-desk-ids";
 import { collectWarehouseIdsForUsers } from "./linkage.warehouse-ids";
 import { resolveIdsPreferBindings } from "./workplace-bindings";
+import { mergeAgentClientIds } from "./linkage.agent-clients";
 
 export async function resolveByAgent(
   tenantId: number,
@@ -25,6 +26,7 @@ export async function resolveByAgent(
     agentRow,
     clientsByPrimary,
     clientsBySlots,
+    clientsByOrders,
     extraWh,
     whByOrders,
     cashDeskIds,
@@ -45,6 +47,12 @@ export async function resolveByAgent(
         select: { id: true }
       }),
       prisma.clientAgentAssignment.findMany({
+        where: { tenant_id: tenantId, agent_id: selectedAgentId },
+        distinct: ["client_id"],
+        select: { client_id: true }
+      }),
+      /** resolveByClient tarix agentlarini qo‘shadi — simmetrik qaytish: agent→mijoz ham tarixdan. */
+      prisma.order.findMany({
         where: { tenant_id: tenantId, agent_id: selectedAgentId },
         distinct: ["client_id"],
         select: { client_id: true }
@@ -77,8 +85,11 @@ export async function resolveByAgent(
       })
     ]);
 
-  const client_ids = new Set<number>(clientsByPrimary.map((r) => r.id));
-  for (const r of clientsBySlots) client_ids.add(r.client_id);
+  const client_ids = mergeAgentClientIds({
+    primaryClientIds: clientsByPrimary.map((r) => r.id),
+    assignmentClientIds: clientsBySlots.map((r) => r.client_id),
+    orderHistoryClientIds: clientsByOrders.map((r) => r.client_id)
+  });
   // Joy bog‘lamasi bo‘lsa — tarixdagi omborlar allow-listni kengaytirmasin.
   const warehouse_ids = new Set<number>(
     resolveIdsPreferBindings(
