@@ -155,6 +155,20 @@ describe("buildPaymentHistoryVersions", () => {
     expect(versions[1]!.createdBy).toBe("");
   });
 
+  it("Кто создал never equals agent when operator created", () => {
+    const versions = buildPaymentHistoryVersions(
+      basePayload({
+        created_by_name: "Kassir Nodira",
+        agent_name: "Agent Aziza",
+        workflow_status: "pending_confirmation",
+        confirmed_at: null
+      }),
+      (c) => c ?? "—"
+    );
+    expect(versions[0]!.createdBy).toBe("Kassir Nodira");
+    expect(versions[0]!.createdBy).not.toBe(versions[0]!.agent);
+  });
+
   it("pending-only payment: single full column", () => {
     const versions = buildPaymentHistoryVersions(
       basePayload({

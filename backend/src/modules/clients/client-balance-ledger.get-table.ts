@@ -146,8 +146,7 @@ export async function fetchClientBalanceLedgerTable(
                 AND ocl.created_at <= o.created_at + interval '5 minutes'
               ORDER BY ocl.created_at ASC NULLS LAST, ocl.id ASC
               LIMIT 1
-            ),
-            COALESCE(NULLIF(TRIM(ag.name), ''), NULLIF(TRIM(ag.login), ''))
+            )
           ) AS created_by_login,
           'order'::text AS entry_kind,
           NULL::text AS order_payment_method_ref
@@ -181,7 +180,10 @@ export async function fetchClientBalanceLedgerTable(
           pex.name AS expeditor_name,
           cd.name AS cash_desk_name,
           NULLIF(BTRIM(p.note, E' \t\n\r'), '') AS note,
-          COALESCE(NULLIF(TRIM(p.source_created_by), ''), NULLIF(TRIM(u.name), ''), u.login)::text AS created_by_login,
+          CASE
+            WHEN p.created_by_user_id IS NOT NULL THEN COALESCE(NULLIF(TRIM(u.name), ''), NULLIF(TRIM(u.login), ''))
+            ELSE NULLIF(TRIM(p.source_created_by), '')
+          END::text AS created_by_login,
           p.entry_kind,
           NULLIF(TRIM(ord.payment_method_ref), '')::text AS order_payment_method_ref
         FROM client_payments p

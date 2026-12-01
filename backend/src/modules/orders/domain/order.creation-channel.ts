@@ -50,8 +50,8 @@ function formatNameLogin(name?: string | null, login?: string | null): string | 
 }
 
 /**
- * «Кто создал»: manba ismi → mobil agent → yaratish paytidagi jurnal → agent.
- * Keyinroq meta/status tahriri yaratuvchi hisoblanmaydi.
+ * «Кто создал»: manba ismi → mobil agent → yaratish paytidagi jurnal.
+ * Webda agent fallback yo‘q — operator yaratgan bo‘lsa agent chiqmasin.
  */
 export function resolveOrderCreatedByDisplay(opts: {
   sourceCreatedBy?: string | null;
@@ -86,5 +86,6 @@ export function resolveOrderCreatedByDisplay(opts: {
     if (fromLog) return fromLog;
   }
 
-  return agentLabel;
+  // Web / noma'lum: agent «Агент» qatorida — yaratuvchi o‘rniga qo‘yilmaydi
+  return null;
 }
