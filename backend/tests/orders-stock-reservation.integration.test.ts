@@ -147,4 +147,79 @@ describe.skipIf(!dbReady)("orders use StockReservation", () => {
       "INSUFFICIENT_STOCK"
     );
   });
+
+  it("confirmed → new: unconsume — qty/reserved qaytadi; qayta confirm ishlaydi", async () => {
+    const { tenantId, warehouseId, productId, clientId, agentId } = await fixture();
+
+    const order = await createOrder(
+      tenantId,
+      {
+        client_id: clientId,
+        warehouse_id: warehouseId,
+        agent_id: agentId,
+        apply_bonus: false,
+        apply_discount: false,
+        items: [{ product_id: productId, qty: 4 }]
+      },
+      { role: "admin" }
+    );
+
+    await updateOrderStatus(tenantId, order.id, "confirmed", null, "admin");
+    const afterConfirm = await prisma.stock.findUnique({
+      where: {
+        tenant_id_warehouse_id_product_id: {
+          tenant_id: tenantId,
+          warehouse_id: warehouseId,
+          product_id: productId
+        }
+      }
+    });
+    expect(afterConfirm?.reserved_qty.toString()).toBe("0");
+
+    const reverted = await updateOrderStatus(tenantId, order.id, "new", null, "admin");
+    expect(reverted.status).toBe("new");
+    const afterRevert = await prisma.stock.findUnique({
+      where: {
+        tenant_id_warehouse_id_product_id: {
+          tenant_id: tenantId,
+          warehouse_id: warehouseId,
+          product_id: productId
+        }
+      }
+    });
+    expect(afterRevert?.reserved_qty.toString()).toBe("4");
+    expect(afterRevert?.qty.toString()).toBe(afterConfirm?.qty.add(4).toString());
+
+    const reconfirmed = await updateOrderStatus(tenantId, order.id, "confirmed", null, "admin");
+    expect(reconfirmed.status).toBe("confirmed");
+  });
+
+  it("createOrder — ombor 0 bo‘lsa INSUFFICIENT_STOCK", async () => {
+    const { tenantId, warehouseId, productId, clientId, agentId } = await fixture();
+    await prisma.stock.update({
+      where: {
+        tenant_id_warehouse_id_product_id: {
+          tenant_id: tenantId,
+          warehouse_id: warehouseId,
+          product_id: productId
+        }
+      },
+      data: { qty: new Prisma.Decimal(0), reserved_qty: new Prisma.Decimal(0) }
+    });
+
+    await expect(
+      createOrder(
+        tenantId,
+        {
+          client_id: clientId,
+          warehouse_id: warehouseId,
+          agent_id: agentId,
+          apply_bonus: false,
+          apply_discount: false,
+          items: [{ product_id: productId, qty: 1 }]
+        },
+        { role: "admin" }
+      )
+    ).rejects.toThrow("INSUFFICIENT_STOCK");
+  });
 });

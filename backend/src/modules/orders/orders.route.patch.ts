@@ -32,6 +32,7 @@ import { parseSelectedMastersFromQuery, resolveConstraintScope } from "../linkag
 import { previewMobileOrderBonus } from "../mobile/mobile-order-bonus-preview.service";
 import { getExchangeSourceAvailability } from "./exchange-source-limits.service";
 import { getOrderCreateCatalogBundle, getOrderCreateContextBundle } from "./order-create-context.service";
+import { sendOrderInsufficientStock } from "./order-insufficient-stock.http";
 import {
   bulkUpdateOrderExpeditor,
   bulkUpdateOrderStatus,
@@ -288,21 +289,7 @@ export async function registerOrderPatchRoutes(app: FastifyInstance) {
         if (msg === "STRATEGY_SELECTION_TOO_MANY") {
           return sendApiError(reply, request, 400, "StrategySelectionTooMany");
         }
-        if (msg === "INSUFFICIENT_STOCK") {
-          const ex = e as Error & { product_id?: number; available?: string; requested?: string };
-          return sendApiError(
-            reply,
-            request,
-            400,
-            "InsufficientStock",
-            "На складе не хватает товара.",
-            {
-              product_id: ex.product_id,
-              available: ex.available,
-              requested: ex.requested
-            }
-          );
-        }
+        if (msg === "INSUFFICIENT_STOCK") return sendOrderInsufficientStock(reply, request, e);
         if (msg === "ORDER_TOTAL_BELOW_ALLOCATED") {
           const ex = e as Error & { allocated?: string; order_total?: string };
           return sendApiError(reply, request, 400, "OrderTotalBelowAllocated", undefined, {
