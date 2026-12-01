@@ -10,7 +10,12 @@ import { prisma } from "../src/config/database";
 import { applyClientDebtFile } from "./lib/salesdoc-client-debt";
 import { loadSalesDoc, sdOrderNumber, sdPriceTypeName } from "./lib/salesdoc-andijon-load";
 import { salesDocMarkedOrderPrefix } from "./lib/salesdoc-andijon-dates";
-import { applyCardBalances, openActiveStaff } from "./lib/salesdoc-marked-extra";
+import { applySalesDocPriceCatalog } from "./lib/salesdoc-price-catalog";
+import {
+  applyCardBalances,
+  ensureClientsFromCardBalances,
+  openActiveStaff
+} from "./lib/salesdoc-marked-extra";
 import { salesDocInstant, salesDocMonthEnd } from "./lib/salesdoc-andijon-time";
 import { resolveSalesDocPaymentCreatorFields } from "../src/modules/payments/salesdoc-payment-creator.pure";
 import {
@@ -134,6 +139,16 @@ async function main() {
       data: { warehouse_id: wh.id, cash_desk_id: desk.id }
     });
   }
+
+  // Kassa kartasi orphanlari (Filial Klent) — zakaz/to‘lovdan oldin
+  const balanceOnlyClients = await ensureClientsFromCardBalances(
+    prisma,
+    root,
+    clientId,
+    wh.id,
+    desk.id,
+    branch
+  );
 
   // Agent/exp zakazga yozilishi uchun xodim avval ochiladi
   const staff = withStaff ? await openActiveStaff(prisma, branch, wh.id, desk.id, data) : { users: 0, slots: 0 };
@@ -321,6 +336,7 @@ async function main() {
 
   const debts = await applyClientDebtFile(prisma, root, wh.id);
   const cardBalances = await applyCardBalances(prisma, root, clientId);
+  const priceTypes = await applySalesDocPriceCatalog(prisma, data.priceTypes);
 
   console.log(
     JSON.stringify(
@@ -329,12 +345,14 @@ async function main() {
         dealerId,
         warehouse: wh.name,
         clients: fresh.length,
+        balanceOnlyClients,
         orders: ordersInserted,
         lines,
         payments,
         returnsTyped,
         debts,
         cardBalances,
+        priceTypes,
         staff
       },
       null,

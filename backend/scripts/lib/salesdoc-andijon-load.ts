@@ -4,10 +4,11 @@
  */
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { rememberPriceTypes } from "./salesdoc-andijon-dates";
+import { rememberPriceTypeIds, rememberPriceTypes } from "./salesdoc-andijon-dates";
 
 export {
   LIVE_CUTOFF,
+  rememberPriceTypeIds,
   rememberPriceTypes,
   sdLedgerDate,
   sdOrderNumber,
@@ -234,6 +235,7 @@ export function loadSalesDoc(root: string, dealerName = "Andijon") {
       });
     }
   }
+  priceTypes.push(...rememberPriceTypeIds(lines.map((l) => l.priceTypeId), "sale"));
 
   const cash: SdCash[] = [];
   const operators = new Map<string, Map<string, number>>();

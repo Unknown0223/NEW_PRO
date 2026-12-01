@@ -7,6 +7,69 @@ import type { loadSalesDoc } from "./salesdoc-andijon-load";
 
 const TENANT = 1;
 
+/** Kassa kartasidagi, clients.json da yo‘q kodlar (masalan Filial Klent / y2_2300). */
+export const SALESDOC_BALANCE_ONLY_NAMES: Readonly<Record<string, string>> = {
+  y2_2300: "Filial Klent"
+};
+
+export async function ensureClientsFromCardBalances(
+  prisma: PrismaClient,
+  root: string,
+  clientId: Map<string, number>,
+  warehouseId: number,
+  cashDeskId: number,
+  branch: string
+): Promise<number> {
+  const file = path.join(root, "06-pul", "client-balances.json");
+  if (!fs.existsSync(file)) return 0;
+  const parsed = JSON.parse(fs.readFileSync(file, "utf8")) as {
+    clients?: Array<{ id?: string; balance?: number }>;
+  };
+  let created = 0;
+  for (const row of parsed.clients ?? []) {
+    const code = String(row.id ?? "").slice(0, 32);
+    if (!code || clientId.has(code)) continue;
+    if (!Number.isFinite(row.balance)) continue;
+    // Nol kartalar / boshqa ombordagi kod — faqat nomlangan orphan (Filial Klent)
+    if (Number(row.balance) === 0 && !SALESDOC_BALANCE_ONLY_NAMES[code]) continue;
+    const existing = await prisma.client.findFirst({
+      where: { tenant_id: TENANT, client_code: { equals: code, mode: "insensitive" } },
+      select: { id: true }
+    });
+    if (existing) {
+      await prisma.client.update({
+        where: { id: existing.id },
+        data: {
+          ...(SALESDOC_BALANCE_ONLY_NAMES[code]
+            ? { name: SALESDOC_BALANCE_ONLY_NAMES[code] }
+            : {}),
+          warehouse_id: warehouseId,
+          cash_desk_id: cashDeskId,
+          region: branch,
+          is_active: true
+        }
+      });
+      clientId.set(code, existing.id);
+      continue;
+    }
+    const name = (SALESDOC_BALANCE_ONLY_NAMES[code] ?? code).slice(0, 300);
+    const client = await prisma.client.create({
+      data: {
+        tenant_id: TENANT,
+        client_code: code,
+        name,
+        region: branch,
+        is_active: true,
+        warehouse_id: warehouseId,
+        cash_desk_id: cashDeskId
+      }
+    });
+    clientId.set(code, client.id);
+    created += 1;
+  }
+  return created;
+}
+
 export async function applyCardBalances(
   prisma: PrismaClient,
   root: string,

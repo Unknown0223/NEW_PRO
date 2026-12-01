@@ -1,5 +1,10 @@
 /** SalesDoc sana, hujjat raqami va narx turi nomlari. */
 
+import {
+  resolveSalesDocPriceTypeName,
+  SALESDOC_PRICE_TYPE_ALIASES
+} from "../../src/modules/payments/salesdoc-price-type-aliases.pure";
+
 /** Lokal nusxada hamma oy kiradi. Kesish faqat bo‘sh qolsa. */
 export const LIVE_CUTOFF = "2099-01-01";
 
@@ -23,9 +28,28 @@ export function rememberPriceTypes(
   return out;
 }
 
+/** buyPrices da yo‘q tip/sena (masalan d0_2) — alias yoki id. */
+export function rememberPriceTypeIds(ids: Iterable<string>, kind: "sale" | "purchase" = "sale"): SdPriceType[] {
+  const out: SdPriceType[] = [];
+  for (const raw of ids) {
+    const id = String(raw ?? "").trim();
+    if (!id || sdPriceTypeNames.has(id)) continue;
+    const name = resolveSalesDocPriceTypeName(id, sdPriceTypeNames);
+    sdPriceTypeNames.set(id, name);
+    out.push({ id, name, kind });
+  }
+  // Aliaslar ham katalogga kirsin (hatto lineda bo‘lmasa)
+  for (const [id, name] of Object.entries(SALESDOC_PRICE_TYPE_ALIASES)) {
+    if (sdPriceTypeNames.has(id)) continue;
+    sdPriceTypeNames.set(id, name);
+    out.push({ id, name, kind });
+  }
+  return out;
+}
+
 export function sdPriceTypeName(id: string): string {
   const key = id.trim();
-  return sdPriceTypeNames.get(key) || key;
+  return resolveSalesDocPriceTypeName(key, sdPriceTypeNames);
 }
 
 function realDay(raw: string): string {
