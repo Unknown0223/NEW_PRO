@@ -688,9 +688,9 @@ export function OrderDetailView({
           </CardContent>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <div className="space-y-6 lg:col-span-2">
-            <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <div className="space-y-4 lg:col-span-2">
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
               <OrderInfoCard
                 data={data}
                 requestTypeLabel={requestTypeLabel}
