@@ -63,7 +63,11 @@ export function DealersDailyTable({ tenantSlug, date, enabled = true }: Props) {
     enabled: Boolean(tenantSlug) && enabled,
     staleTime: STALE.report,
     refetchOnWindowFocus: false,
-    retry: 1,
+    retry: (count, err) => {
+      const status = (err as { response?: { status?: number } })?.response?.status;
+      if (status === 403 || status === 404) return false;
+      return count < 1;
+    },
     queryFn: async () => {
       const { data } = await api.get(
         `/api/${tenantSlug}/dashboard/dealers-daily?date=${encodeURIComponent(date)}`
@@ -71,6 +75,12 @@ export function DealersDailyTable({ tenantSlug, date, enabled = true }: Props) {
       return data as DealersDailySnapshot;
     }
   });
+
+  const denied =
+    q.isError &&
+    [403, 404].includes(
+      Number((q.error as { response?: { status?: number } })?.response?.status ?? 0)
+    );
 
   const rows = q.data?.rows ?? [];
   const totals = q.data?.totals;
@@ -135,6 +145,8 @@ export function DealersDailyTable({ tenantSlug, date, enabled = true }: Props) {
     () => !q.isFetching && !q.isError && rows.length === 0,
     [q.isError, q.isFetching, rows.length]
   );
+
+  if (denied) return null;
 
   return (
     <SupervisorProPanel className={`dealers-daily${q.isFetching ? " dealers-daily-loading" : ""}`}>

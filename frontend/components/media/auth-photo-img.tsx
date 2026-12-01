@@ -3,9 +3,11 @@
 /**
  * Bearer JWT bilan /api/.../content rasmlarini yuklash.
  * Oddiy <img src="/api/..."> Authorization yubormaydi.
+ * Token hali yo‘q bo‘lsa so‘rov yuborilmaydi (aks holda 401 → «Фото недоступно»).
  */
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { useAuthStore } from "@/lib/auth-store";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -41,17 +43,19 @@ export function AuthPhotoImg({
   fallbackSrc,
   onClick
 }: Props) {
+  const accessToken = useAuthStore((s) => s.accessToken);
   const requestSrc = src ? withThumb(src, thumb) : "";
-  const [url, setUrl] = useState<string | null>(() =>
-    requestSrc && isPublicOrBlobUrl(requestSrc) ? requestSrc : null
-  );
+  const publicSrc = Boolean(requestSrc && isPublicOrBlobUrl(requestSrc));
+  const [url, setUrl] = useState<string | null>(() => (publicSrc ? requestSrc : null));
   const [failed, setFailed] = useState(() => !requestSrc);
 
   useEffect(() => {
     let cancelled = false;
     let objectUrl: string | null = null;
     if (!requestSrc) return;
-    if (isPublicOrBlobUrl(requestSrc)) return;
+    if (publicSrc) return;
+    // JWT yo‘q — 401 yubormaslik (keyin token kelganda effect qayta ishlaydi)
+    if (!accessToken) return;
     void (async () => {
       try {
         const res = await api.get<Blob>(requestSrc, {
@@ -69,7 +73,10 @@ export function AuthPhotoImg({
           return;
         }
         objectUrl = URL.createObjectURL(blob);
-        if (!cancelled) setUrl(objectUrl);
+        if (!cancelled) {
+          setFailed(false);
+          setUrl(objectUrl);
+        }
       } catch {
         if (!cancelled) setFailed(true);
       }
@@ -78,7 +85,7 @@ export function AuthPhotoImg({
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [requestSrc]);
+  }, [requestSrc, publicSrc, accessToken]);
 
   if (!url) {
     if (failed && fallbackSrc) {
