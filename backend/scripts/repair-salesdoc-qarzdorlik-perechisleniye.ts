@@ -23,18 +23,9 @@ async function main() {
   });
   if (!warehouses.length) throw new Error("omborlar topilmadi");
 
+  // Faqat alias tip/senalar — boshqa tip to‘lov bog‘lanishiga tegmaymiz.
   const catalogTypes: SdPriceType[] = Object.entries(SALESDOC_PRICE_TYPE_ALIASES).map(
     ([id, name]) => ({ id, name, kind: "sale" as const })
-  );
-  // Kontinent «Консигнация» ham katalogda bo‘lsin (naxt qoladi — override yo‘q).
-  catalogTypes.push(
-    { id: "d0_19", name: "Консигнация", kind: "sale" },
-    { id: "d0_20", name: "Консигнация_B", kind: "sale" },
-    { id: "d0_1", name: "Naxt_B", kind: "sale" },
-    { id: "d0_17", name: "NAXT", kind: "sale" },
-    { id: "d0_3", name: "Terminal", kind: "sale" },
-    { id: "d0_15", name: "Eski qarz", kind: "sale" },
-    { id: "d0_5", name: "ruchnoy", kind: "sale" }
   );
   const priceTypes = await applySalesDocPriceCatalog(prisma, catalogTypes);
 

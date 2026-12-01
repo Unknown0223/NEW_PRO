@@ -27,6 +27,7 @@ function codeOf(id: string): string {
   return id.trim().toUpperCase().replace(/[^A-Z0-9_]/g, "").slice(0, 20);
 }
 
+/** Faqat yo‘q bo‘lsa qo‘shadi — mavjud to‘lov usulini qayta yozmaydi. */
 function ensurePaymentMethod(
   methods: RefBag[],
   id: string,
@@ -34,8 +35,8 @@ function ensurePaymentMethod(
   code: string,
   opts: { sync_with_1c: boolean; sort_order: number; comment?: string | null }
 ) {
-  const at = methods.findIndex((m) => m.id === id);
-  const row = {
+  if (methods.some((m) => m.id === id)) return;
+  methods.push({
     id,
     name,
     code,
@@ -45,12 +46,7 @@ function ensurePaymentMethod(
     color: null,
     active: true,
     sync_with_1c: opts.sync_with_1c
-  };
-  if (at >= 0) {
-    methods[at] = { ...methods[at], ...row, id: methods[at].id ?? id };
-  } else {
-    methods.push(row);
-  }
+  });
 }
 
 export async function applySalesDocPriceCatalog(prisma: PrismaClient, priceTypes: SdPriceType[]) {
@@ -83,11 +79,40 @@ export async function applySalesDocPriceCatalog(prisma: PrismaClient, priceTypes
   let updated = 0;
   let created = 0;
   priceTypes.forEach((pt, index) => {
-    const override = resolveSalesDocPriceTypePaymentOverride(pt.id) ??
+    const override =
+      resolveSalesDocPriceTypePaymentOverride(pt.id) ??
       resolveSalesDocPriceTypePaymentOverride(pt.name);
     const code = codeOf(pt.id);
-    const row = {
-      id: `pt-${pt.id}`,
+    const id = `pt-${pt.id}`;
+    const at = entries.findIndex((e) => String(e.code ?? "").toUpperCase() === code || e.id === id);
+    if (at >= 0) {
+      const prev = entries[at];
+      if (override) {
+        entries[at] = {
+          ...prev,
+          id: prev.id ?? id,
+          name: override.priceTypeName,
+          code,
+          payment_method_id: override.paymentMethodId,
+          comment: override.comment,
+          active: true
+        };
+      } else {
+        // Boshqa tip/sena: nomni yangilash mumkin, to‘lov bog‘lanishini buzmaymiz.
+        entries[at] = {
+          ...prev,
+          id: prev.id ?? id,
+          name: pt.name || prev.name,
+          code: prev.code ?? code,
+          kind: prev.kind ?? pt.kind,
+          active: prev.active !== false
+        };
+      }
+      updated += 1;
+      return;
+    }
+    entries.push({
+      id,
       name: override?.priceTypeName ?? pt.name,
       code,
       payment_method_id: override?.paymentMethodId ?? PAYMENT_ID,
@@ -97,15 +122,8 @@ export async function applySalesDocPriceCatalog(prisma: PrismaClient, priceTypes
       active: true,
       manual: false,
       attached_clients_only: false
-    };
-    const at = entries.findIndex((e) => String(e.code ?? "").toUpperCase() === code || e.id === row.id);
-    if (at >= 0) {
-      entries[at] = { ...entries[at], ...row, id: entries[at].id ?? row.id };
-      updated += 1;
-    } else {
-      entries.push(row);
-      created += 1;
-    }
+    });
+    created += 1;
   });
   references.payment_method_entries = methods;
   references.currency_entries = currencies;
