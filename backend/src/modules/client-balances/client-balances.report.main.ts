@@ -53,16 +53,19 @@ export async function listClientBalancesReportMain(
   });
   const ids = allClientsLedger.map((c) => c.id);
   perf("clients-all.ids-loaded", { ids: ids.length });
-  const ledgerMergedByClient =
+  const balanceMode = q.view === "clients" ? "stored_card" : "ledger_merged";
+  const balanceByClient =
     ids.length > 0
-      ? await loadClientBalanceView(tenantId, ids, "ledger_merged", { asOfEnd })
+      ? await loadClientBalanceView(tenantId, ids, balanceMode, { asOfEnd })
       : new Map<number, Prisma.Decimal>();
+  const ledgerMergedByClient = balanceByClient;
   perf("clients-all.summary-sources-loaded", {
-    ledgerMerged: ledgerMergedByClient.size
+    mode: balanceMode,
+    balances: balanceByClient.size
   });
   let sumMergedTotal = new Prisma.Decimal(0);
   for (const id of ids) {
-    sumMergedTotal = sumMergedTotal.add(ledgerMergedByClient.get(id) ?? new Prisma.Decimal(0));
+    sumMergedTotal = sumMergedTotal.add(balanceByClient.get(id) ?? new Prisma.Decimal(0));
   }
   const totalBalanceStr = sumMergedTotal.toString();
 
@@ -398,16 +401,8 @@ export async function listClientBalancesReportMain(
     };
   }
 
-  const cardNetByClient =
-    q.view === "clients" && ids.length > 0
-      ? await loadClientBalanceView(tenantId, ids, "card_net", { asOfEnd })
-      : null;
-  let clientsSummaryBalance = totalBalanceStr;
-  if (cardNetByClient) {
-    let sum = new Prisma.Decimal(0);
-    for (const id of ids) sum = sum.add(cardNetByClient.get(id) ?? new Prisma.Decimal(0));
-    clientsSummaryBalance = sum.toString();
-  }
+  /** «По клиентам» Общий = mijoz kartasi (`client_balances` + unpaid delivery), SD card bilan bir xil. */
+  const clientsSummaryBalance = totalBalanceStr;
 
   const sortBy = q.sort_by?.trim() ?? "";
   const sortDir = readSortDir(q);
@@ -423,12 +418,8 @@ export async function listClientBalancesReportMain(
     }
     return "";
   };
-  const balanceForClientsView = (id: number): Prisma.Decimal => {
-    if (cardNetByClient) {
-      return cardNetByClient.get(id) ?? new Prisma.Decimal(0);
-    }
-    return ledgerMergedByClient.get(id) ?? new Prisma.Decimal(0);
-  };
+  const balanceForClientsView = (id: number): Prisma.Decimal =>
+    ledgerMergedByClient.get(id) ?? new Prisma.Decimal(0);
 
   if (q.view === "clients" && (sortBy === "balance" || sortBy.startsWith("pay:"))) {
     if (sortBy === "balance") {

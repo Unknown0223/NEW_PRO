@@ -15,8 +15,10 @@ import {
   clientWhereForZoneFilter,
   loadClientTerritoryFilterBundle
 } from "../clients/clients.territory-filter";
+import { prisma } from "../../config/database";
 import { loadBranchLabelSources } from "../tenant-settings/tenant-settings.refs";
 import { expandBranchFilterKeys } from "../tenant-settings/branch-display.pure";
+import { warehouseIdsForBranchFilterKeys } from "../tenant-settings/branch-warehouse-filter.pure";
 
 /** Balanslar ro‘yxati: `search` — tashqi kod, aniq id yoki matn. */
 export function buildClientBalanceSearchOrClause(searchRaw: string): Prisma.ClientWhereInput[] {
@@ -178,8 +180,18 @@ export async function buildClientWhere(
   const singleBranch = q.agent_branch?.trim();
   const selectedBranches = brs.length > 0 ? brs : singleBranch ? [singleBranch] : [];
   if (selectedBranches.length > 0) {
-    const keys = expandBranchFilterKeys(selectedBranches, await loadBranchLabelSources(tenantId));
-    andParts.push({ agent: { branch: { in: keys } } });
+    const branchSources = await loadBranchLabelSources(tenantId);
+    const keys = expandBranchFilterKeys(selectedBranches, branchSources);
+    const warehouses = await prisma.warehouse.findMany({
+      where: { tenant_id: tenantId },
+      select: { id: true, name: true, code: true }
+    });
+    const warehouseIds = warehouseIdsForBranchFilterKeys(keys, warehouses, branchSources);
+    const branchOr: Prisma.ClientWhereInput[] = [{ agent: { branch: { in: keys } } }];
+    if (warehouseIds.length > 0) {
+      branchOr.push({ warehouse_id: { in: warehouseIds } });
+    }
+    andParts.push({ OR: branchOr });
   }
 
   if (q.consignment_due_from?.trim() || q.consignment_due_to?.trim()) {
