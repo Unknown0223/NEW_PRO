@@ -11,6 +11,11 @@ import { applyClientDebtFile } from "./lib/salesdoc-client-debt";
 import { loadSalesDoc, sdOrderNumber, sdPriceTypeName } from "./lib/salesdoc-andijon-load";
 import { applyCardBalances, openActiveStaff } from "./lib/salesdoc-marked-extra";
 import { salesDocInstant, salesDocMonthEnd } from "./lib/salesdoc-andijon-time";
+import { resolveSalesDocPaymentCreatorFields } from "../src/modules/payments/salesdoc-payment-creator.pure";
+import {
+  buildSalesDocNameBySdId,
+  buildSalesDocUserIdBySdId
+} from "./lib/salesdoc-marked-pay-maps";
 
 const TENANT = 1;
 const STAFF_DEALERS = new Set(["1", "2", "5", "6"]);
@@ -301,12 +306,24 @@ async function main() {
     });
     for (const row of rows) if (row.number) usedPay.add(row.number);
   }
+  const nameBySdId = buildSalesDocNameBySdId(data.staff);
+  const dbUsers = await prisma.user.findMany({
+    where: { tenant_id: TENANT },
+    select: { id: true, code: true }
+  });
+  const userIdBySdId = buildSalesDocUserIdBySdId(dbUsers, branch);
   const pays: Prisma.PaymentCreateManyInput[] = [];
   for (const c of data.cash) {
     const number = sdOrderNumber(c.id);
     const cid = clientId.get(c.clientId.slice(0, 32));
     if (!cid || c.sum <= 0 || usedPay.has(number)) continue;
     usedPay.add(number);
+    const creator = resolveSalesDocPaymentCreatorFields({
+      createBySdId: c.userId,
+      agentSdId: c.agentId,
+      nameBySdId,
+      userIdBySdId
+    });
     pays.push({
       tenant_id: TENANT,
       number,
@@ -317,7 +334,10 @@ async function main() {
       order_id: c.orderId && c.orderId !== "0" ? orderPk.get(sdOrderNumber(c.orderId)) ?? null : null,
       paid_at: salesDocInstant(c.date),
       workflow_status: "confirmed",
-      entry_kind: "payment"
+      entry_kind: "payment",
+      source_created_by: creator.source_created_by,
+      created_by_user_id: creator.created_by_user_id,
+      ledger_agent_id: creator.ledger_agent_id
     });
   }
   let payments = 0;
