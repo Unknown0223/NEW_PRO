@@ -150,6 +150,10 @@ export async function createPayment(
     }
   }
 
+  if (ledgerAgentId == null || ledgerAgentId < 1) {
+    throw new Error("LEDGER_AGENT_REQUIRED");
+  }
+
   const { assertFieldStaffBranchScopeForActor } = await import("../work-slots/work-slots.branch-scope");
   await assertFieldStaffBranchScopeForActor(tenantId, actorUserId, [
     client.agent_id,

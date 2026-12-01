@@ -31,7 +31,7 @@ export async function getPaymentDetail(
     where: { id: paymentId, tenant_id: tenantId },
     include: {
       ...paymentListInclude(tenantId),
-      created_by: { select: { name: true } }
+      created_by: { select: { name: true, login: true } }
     }
   });
   if (!p) return null;
@@ -45,14 +45,15 @@ export async function getPaymentDetail(
   const unallocated = rawUnalloc.lt(0) ? new Prisma.Decimal(0) : rawUnalloc;
 
   const base = (await withClientCardBalance(tenantId, [mapPaymentToListRow(p, tenantId)]))[0]!;
+  const sourceCreated = (p as { source_created_by?: string | null }).source_created_by?.trim() || "";
+  const creatorUser = p.created_by as { name?: string | null; login?: string | null } | null | undefined;
+  const creatorFromUser =
+    creatorUser?.name?.trim() || creatorUser?.login?.trim() || null;
   return {
     payment: {
       ...base,
       created_by_user_id: p.created_by_user_id,
-      created_by_name:
-        (p as { source_created_by?: string | null }).source_created_by?.trim() ||
-        p.created_by?.name ||
-        null,
+      created_by_name: sourceCreated || creatorFromUser,
       deleted_by_name: p.deleted_by?.name ?? null
     },
     allocations,

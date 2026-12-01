@@ -341,10 +341,9 @@ export function AddPaymentForm({
         clientPickerLocked && Number.isFinite(laParsedLocked) && laParsedLocked > 0
           ? laParsedLocked
           : undefined;
-      // Tanlangan ochiq zakaz(lar) yoki agent filtri — ledger ni mijozning joriy agentiga yopishtirmaymiz.
-      const ledger_agent_id =
-        filterAgentId ??
-        (selectedOrderIds.length > 0 ? undefined : ledgerFromCard);
+      // Agent majburiy: filtr yoki vedoma kartasidagi agent.
+      const ledger_agent_id = filterAgentId ?? ledgerFromCard;
+      if (ledger_agent_id == null) throw new Error("NO_AGENT");
 
       const payloads: Array<{
         client_id: number;
@@ -387,7 +386,7 @@ export function AddPaymentForm({
           allocation_mode: allocationMode,
           client_uuid: newClientUuid(),
           ...(selectedOrderIds.length > 0 ? { allocation_order_ids: selectedOrderIds } : {}),
-          ...(ledger_agent_id != null ? { ledger_agent_id } : {}),
+          ledger_agent_id,
           ...(filterAgentId != null ? { allocation_agent_id: filterAgentId } : {})
         });
       }
@@ -407,6 +406,10 @@ export function AddPaymentForm({
     onError: (e: unknown) => {
       if (e instanceof Error && e.message === "NO_CLIENT") {
         setFormErr("Выберите клиента.");
+        return;
+      }
+      if (e instanceof Error && e.message === "NO_AGENT") {
+        setFormErr("Выберите агента.");
         return;
       }
       if (e instanceof Error && e.message === "NO_LINES") {
@@ -445,6 +448,10 @@ export function AddPaymentForm({
         }
         if (code === "BadLedgerAgent") {
           setFormErr("Указан несуществующий или неактивный агент.");
+          return;
+        }
+        if (code === "LedgerAgentRequired") {
+          setFormErr(data?.message?.trim() || "Выберите агента.");
           return;
         }
         const flat = getZodFlattenFromApiErrorBody(e.response?.data);
@@ -498,26 +505,25 @@ export function AddPaymentForm({
             </div>
             <div className="space-y-2">
               <Label htmlFor="add-pay-ledger-agent" className="text-sm font-medium">
-                Агент (ведомость)
+                Агент <span className="text-destructive">*</span>
               </Label>
               <FilterSelect
                 id="add-pay-ledger-agent"
                 className="flex h-10 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm"
-                emptyLabel="Как у клиента в карточке"
+                emptyLabel="Выберите агента"
                 value={ledgerAgentUserId}
-                onChange={(e) => setLedgerAgentUserId(e.target.value)}
+                onChange={(e) => {
+                  setLedgerAgentUserId(e.target.value);
+                  setFormErr(null);
+                }}
                 disabled={submitMut.isPending}
               >
                 {(agentsQ.data ?? []).map((a) => (
                   <option key={a.id} value={String(a.id)}>
                     {a.fio}
-
                   </option>
                 ))}
               </FilterSelect>
-              <p className="text-xs text-muted-foreground">
-                Если не выбрано — в таблице подставится агент из карточки клиента (или из заказа).
-              </p>
             </div>
           </>
         ) : (
@@ -529,8 +535,14 @@ export function AddPaymentForm({
               emptyLabel="Выберите клиента"
               value={clientId}
               onChange={(e) => {
-                setClientId(e.target.value);
+                const next = e.target.value;
+                setClientId(next);
                 setFormErr(null);
+                const cid = Number.parseInt(next, 10);
+                const row = (clientsQ.data ?? []).find((c) => c.id === cid);
+                if (row?.agent_id != null && row.agent_id > 0 && !agentFilterId.trim()) {
+                  setAgentFilterId(String(row.agent_id));
+                }
               }}
               disabled={submitMut.isPending || clientsQ.isLoading}
             >
@@ -547,13 +559,15 @@ export function AddPaymentForm({
         <div className={cn("grid grid-cols-1 gap-4", !clientPickerLocked && "md:grid-cols-2")}>
           {!clientPickerLocked ? (
             <div className="space-y-2">
-              <Label className="leading-snug">Агент (фильтр списка клиентов)</Label>
+              <Label className="leading-snug">
+                Агент <span className="text-destructive">*</span>
+              </Label>
               <p className="text-xs text-muted-foreground">
-                Сужает список клиентов. Уже выбранный клиент не сбрасывается, если он относится к этому агенту.
+                Обязательно. Сужает список клиентов и фиксируется в оплате (ведомость).
               </p>
               <FilterSelect
                 className="flex h-10 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm"
-                emptyLabel="Все агенты"
+                emptyLabel="Выберите агента"
                 value={agentFilterId}
                 onChange={(e) => {
                   const nextAgent = e.target.value;
@@ -574,7 +588,6 @@ export function AddPaymentForm({
                 {(agentsQ.data ?? []).map((a) => (
                   <option key={a.id} value={String(a.id)}>
                     {a.fio}
-
                   </option>
                 ))}
               </FilterSelect>

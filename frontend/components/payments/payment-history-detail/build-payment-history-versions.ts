@@ -84,8 +84,9 @@ function transferLabel(p: PaymentDetailRow): string {
   return src ? `${ch} (${src})` : ch;
 }
 
+/** Faqat operator/yaratuvchi — agent «Агент» qatorida, bu yerga tushmaydi */
 function creatorDisplayName(p: PaymentDetailRow): string {
-  return p.created_by_name?.trim() || p.agent_name?.trim() || "";
+  return p.created_by_name?.trim() || "";
 }
 
 function confirmerName(p: PaymentDetailRow): string {
@@ -135,8 +136,7 @@ const PARTIAL_ALWAYS_KEEP = new Set<keyof PaymentHistoryVersion>([
   "status",
   "statusKey",
   "updatedBy",
-  "confirmation",
-  "createdBy"
+  "confirmation"
 ]);
 
 function blankUnchangedFields(versions: PaymentHistoryVersion[]): PaymentHistoryVersion[] {

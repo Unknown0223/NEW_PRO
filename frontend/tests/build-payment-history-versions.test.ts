@@ -126,7 +126,7 @@ describe("buildPaymentHistoryVersions", () => {
     expect(reject?.updatedBy).toBe("Kassir Bob");
   });
 
-  it("createdBy falls back to agent when created_by_name empty", () => {
+  it("createdBy is operator only — never agent fallback", () => {
     const versions = buildPaymentHistoryVersions(
       basePayload({
         created_by_name: null,
@@ -136,7 +136,23 @@ describe("buildPaymentHistoryVersions", () => {
       }),
       (c) => c ?? "—"
     );
-    expect(versions[0]!.createdBy).toBe("Sagriddinova Aziza");
+    expect(versions[0]!.createdBy).toBe("");
+    expect(versions[0]!.agent).toBe("Sagriddinova Aziza");
+  });
+
+  it("operator creator stays in Кто создал; agent stays in Агент", () => {
+    const versions = buildPaymentHistoryVersions(
+      basePayload({
+        created_by_name: "Operator Dilshod",
+        agent_name: "Agent Aziza",
+        workflow_status: "confirmed"
+      }),
+      (c) => c ?? "—"
+    );
+    expect(versions[0]!.createdBy).toBe("Operator Dilshod");
+    expect(versions[0]!.agent).toBe("Agent Aziza");
+    expect(versions[1]!.updatedBy).toBe("Operator Dilshod");
+    expect(versions[1]!.createdBy).toBe("");
   });
 
   it("pending-only payment: single full column", () => {
