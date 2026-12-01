@@ -128,7 +128,9 @@ export function HistoryTimeline({
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <User className="size-3" aria-hidden />
-                  {item.actor_login ?? (item.actor_user_id ? `#${item.actor_user_id}` : "Система")}
+                  {item.actor_name?.trim() ||
+                    item.actor_login ||
+                    (item.actor_user_id ? `#${item.actor_user_id}` : "Система")}
                 </span>
               </div>
               <DetailBlock detail={item.detail} action={actionCode} />
