@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/api/expeditor_share_api.dart';
 import '../../../core/auth/session.dart';
+import '../../../core/navigation/pop_or_go_home.dart';
 import '../../../core/ui/agent_ui_extended.dart';
 import '../shared/tezyuk_expeditor_chrome.dart';
 import '../shell/expeditor_drawer.dart';
@@ -114,6 +115,7 @@ class _ExpeditorShareListPageState
       backgroundColor: expeditorPageBackground(),
       drawer: const ExpeditorDrawer(),
       appBar: AppBar(
+        leading: appBarBackLeading(context),
         title: Text(expeditorLabel('Передачи', 'Ulashish')),
         bottom: TabBar(
           controller: _tabs,

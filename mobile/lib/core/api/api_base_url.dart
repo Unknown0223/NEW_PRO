@@ -10,6 +10,9 @@ void configureApiHostForAndroidEmulator(bool isEmulator) {
   _androidEmulatorHost = isEmulator ? '10.0.2.2' : null;
 }
 
+/// AVD / emulyator — GPS `isMocked` bo‘lishi normal (geo fix).
+bool isAndroidEmulatorConfigured() => _androidEmulatorHost != null;
+
 String resolveApiBaseUrl() {
   var url = dotenv.env['API_BASE_URL']?.trim();
   // Release: lokal fallback taqiqlangan — production API

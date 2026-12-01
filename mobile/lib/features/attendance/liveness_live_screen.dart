@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -6,6 +6,8 @@ import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 
+import '../../core/api/api_base_url.dart';
+import '../../core/navigation/pop_or_go_home.dart';
 import '../../core/theme/app_colors.dart';
 import 'liveness_camera_pick.dart';
 import 'liveness_challenge.dart';
@@ -82,11 +84,16 @@ class _LivenessLiveScreenState extends State<LivenessLiveScreen>
   bool _capturing = false;
   int _faces = 0;
   String? _error;
+  DateTime? _noFaceSince;
+  DateTime? _openedAt;
+  bool _showEmulatorCapture = false;
+  bool _emulatorAutoFired = false;
 
   @override
   void initState() {
     super.initState();
     _challenge = _buildChallenge();
+    _openedAt = DateTime.now();
     _start();
   }
 
@@ -252,12 +259,46 @@ class _LivenessLiveScreenState extends State<LivenessLiveScreen>
         trackingId: face?.trackingId,
       );
       setState(() => _faces = faces.length);
+      _maybeRevealEmulatorEscape(faces.isEmpty);
       if (_challenge.phase == LivenessPhase.done) await _captureSelfie();
     } catch (_) {
       // frame drop
     } finally {
       _processing = false;
     }
+  }
+
+  /// AVD: VirtualScene yuz bermasa yoki static yuz burilolmasa — tugma + auto-selfi.
+  void _maybeRevealEmulatorEscape(bool noFace) {
+    if (!isAndroidEmulatorConfigured() || _capturing || _emulatorAutoFired) return;
+    if (noFace) {
+      _noFaceSince ??= DateTime.now();
+    } else {
+      _noFaceSince = null;
+    }
+    final now = DateTime.now();
+    final noFaceLong =
+        _noFaceSince != null && now.difference(_noFaceSince!) > const Duration(seconds: 5);
+    final openedLong =
+        _openedAt != null && now.difference(_openedAt!) > const Duration(seconds: 12);
+    final failed = _challenge.phase == LivenessPhase.failed;
+    if (!_showEmulatorCapture && (noFaceLong || openedLong || failed)) {
+      setState(() => _showEmulatorCapture = true);
+    }
+    // Yuz yo‘q — 8s dan keyin avtomatik selfi (log spamda qotib qolmasin).
+    if (noFaceLong &&
+        _noFaceSince != null &&
+        now.difference(_noFaceSince!) > const Duration(seconds: 8)) {
+      _emulatorAutoFired = true;
+      unawaited(_emulatorManualSelfie());
+    }
+  }
+
+  /// AVD: ML Kit VirtualScene/webcam ni ko‘rmasa — selfi + to‘liq liveness qadamlari.
+  Future<void> _emulatorManualSelfie() async {
+    if (!isAndroidEmulatorConfigured() || _capturing) return;
+    _challenge.forceCompleteForEmulator();
+    await _captureSelfie();
   }
 
   Future<void> _captureSelfie() async {
@@ -352,6 +393,7 @@ class _LivenessLiveScreenState extends State<LivenessLiveScreen>
     return Scaffold(
       backgroundColor: const Color(0xFF101218),
       appBar: AppBar(
+        leading: appBarBackLeading(context),
         backgroundColor: Colors.transparent,
         foregroundColor: Colors.white,
         elevation: 0,
@@ -399,6 +441,27 @@ class _LivenessLiveScreenState extends State<LivenessLiveScreen>
                             label: const Text(
                               'Начать снова',
                               style: TextStyle(fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                        ),
+                      ],
+                      if (_showEmulatorCapture && !passed) ...[
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 48,
+                          child: OutlinedButton.icon(
+                            onPressed: _capturing ? null : _emulatorManualSelfie,
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.white,
+                              side: const BorderSide(color: Colors.white54),
+                            ),
+                            icon: const Icon(Icons.photo_camera_front_rounded),
+                            label: Text(
+                              failed
+                                  ? 'AVD: селфи без поворотов'
+                                  : 'AVD: снять селфи (камера есть)',
+                              style: const TextStyle(fontWeight: FontWeight.w700),
                             ),
                           ),
                         ),

@@ -1,12 +1,12 @@
 /**
- * Andijon / Namangan / Farg'ona filial xodimlariga bir xil parol.
+ * Andijon / Namangan / Qoqon filial xodimlariga bir xil parol.
  * npx tsx scripts/set-branch-staff-password.ts [parol]
  * Default parol: unknown (yoki SALESDOC_STAFF_PASSWORD).
  */
 import bcrypt from "bcryptjs";
 import { prisma } from "../src/config/database";
 
-const BRANCHES = ["Andijon", "Namangan", "Farg'ona", "Fargona", "Fergana"];
+const BRANCHES = ["Andijon", "Namangan", "Qoqon", "Qo'qon", "Kokand"];
 
 async function main() {
   const password =
@@ -20,7 +20,8 @@ async function main() {
         { branch: { in: BRANCHES } },
         { branch: { contains: "Andijon", mode: "insensitive" } },
         { branch: { contains: "Namangan", mode: "insensitive" } },
-        { branch: { contains: "Farg", mode: "insensitive" } }
+        { branch: { contains: "Qoq", mode: "insensitive" } },
+        { branch: { contains: "Kokand", mode: "insensitive" } }
       ]
     },
     select: { id: true, login: true, name: true, role: true, branch: true }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/navigation/pop_or_go_home.dart';
 import '../../../core/theme/app_typography.dart';
 import '../expeditor_providers.dart';
 import '../shell/expeditor_drawer.dart';
@@ -31,7 +32,10 @@ class ExpeditorOrderPicker extends ConsumerWidget {
     final orders = ref.watch(deliveriesProvider(null));
 
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(
+        leading: appBarBackLeading(context),
+        title: Text(title),
+      ),
       drawer: const ExpeditorDrawer(),
       body: orders.when(
         data: (list) {

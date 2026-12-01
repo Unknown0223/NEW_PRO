@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/config/app_product.dart';
+import '../../../core/navigation/pop_or_go_home.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/tezyuk_colors.dart';
 import '../../../core/ui/agent_ui.dart';
@@ -77,6 +78,7 @@ class _ExpeditorDeliveryQueuePageState
           tezyuk ? TezyukColors.background : AppColors.background,
       drawer: const ExpeditorDrawer(),
       appBar: AppBar(
+        leading: appBarBackLeading(context),
         backgroundColor: tezyuk ? TezyukColors.background : null,
         surfaceTintColor: tezyuk ? Colors.transparent : null,
         title: Text(

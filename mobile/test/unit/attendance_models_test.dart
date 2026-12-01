@@ -3,14 +3,14 @@ import 'package:salesdoc_mobile/features/attendance/attendance_models.dart';
 
 void main() {
   group('attendanceVisibleTabs', () {
-    test('faqat bitta asosiy punch + Заявки', () {
+    test('faqat bitta asosiy punch — Заявки yo‘q (mark-only)', () {
       expect(
         attendanceVisibleTabs(
           photoEnabled: true,
           videoEnabled: false,
           kioskAllowed: false,
         ),
-        [AttendanceMethodTab.photo, AttendanceMethodTab.requests],
+        [AttendanceMethodTab.photo],
       );
       // photo > video > kiosk — bir vaqtda uchtasi emas
       expect(
@@ -19,54 +19,32 @@ void main() {
           videoEnabled: true,
           kioskAllowed: true,
         ),
-        [AttendanceMethodTab.photo, AttendanceMethodTab.requests],
-      );
-      expect(
-        attendanceVisibleTabs(
-          photoEnabled: false,
-          videoEnabled: true,
-          kioskAllowed: true,
-        ),
-        [AttendanceMethodTab.video, AttendanceMethodTab.requests],
-      );
-    });
-
-    test('gateMode: bitta asosiy punch, Заявки yo‘q', () {
-      expect(
-        attendanceVisibleTabs(
-          photoEnabled: true,
-          videoEnabled: true,
-          kioskAllowed: true,
-          gateMode: true,
-        ),
         [AttendanceMethodTab.photo],
       );
       expect(
         attendanceVisibleTabs(
           photoEnabled: false,
           videoEnabled: true,
-          kioskAllowed: false,
-          gateMode: true,
+          kioskAllowed: true,
         ),
         [AttendanceMethodTab.video],
       );
+      expect(
+        attendanceVisibleTabs(
+          photoEnabled: false,
+          videoEnabled: false,
+          kioskAllowed: true,
+        ),
+        [AttendanceMethodTab.kiosk],
+      );
     });
 
-    test('hech narsa yoqilmasa — faqat Заявки / gate bo‘sh', () {
+    test('hech narsa yoqilmasa — bo‘sh (blocked)', () {
       expect(
         attendanceVisibleTabs(
           photoEnabled: false,
           videoEnabled: false,
           kioskAllowed: false,
-        ),
-        [AttendanceMethodTab.requests],
-      );
-      expect(
-        attendanceVisibleTabs(
-          photoEnabled: false,
-          videoEnabled: false,
-          kioskAllowed: false,
-          gateMode: true,
         ),
         isEmpty,
       );
@@ -74,7 +52,7 @@ void main() {
   });
 
   group('MobileAttendanceState.fromJson allowed_methods', () {
-    test('allowed_methods foto-only', () {
+    test('allowed_methods foto-only — mark-only tab', () {
       final st = MobileAttendanceState.fromJson({
         'allowed_methods': ['photo', 'terminal'],
         'shift': {'name': 'Смена', 'start_time': '09:00', 'end_time': '18:00'},
@@ -85,7 +63,7 @@ void main() {
       expect(st.photoEnabled, isTrue);
       expect(st.videoEnabled, isFalse);
       expect(st.kioskAllowed, isFalse);
-      expect(st.visibleTabs(), [AttendanceMethodTab.photo, AttendanceMethodTab.requests]);
+      expect(st.visibleTabs(), [AttendanceMethodTab.photo]);
     });
   });
 }

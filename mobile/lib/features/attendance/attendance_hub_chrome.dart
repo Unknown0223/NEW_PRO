@@ -1,9 +1,11 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../../core/config/app_product.dart';
+import '../../core/navigation/pop_or_go_home.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/tezyuk_colors.dart';
 import '../expeditor/shared/tezyuk_expeditor_chrome.dart';
+import 'punch_face_result.dart';
 
 /// Stitch `tabel_va_otmetka` / design_system — attendance hub chrome.
 Color attendanceBrandPrimary() =>
@@ -50,7 +52,8 @@ class StitchAttendanceAppBar extends StatelessWidget
 
   @override
   Size get preferredSize {
-    final base = subtitle != null ? 64.0 : 56.0;
+    // TezYuk Bosh AppBar bilan bir xil: subtitle ham 56.
+    const base = 56.0;
     final extra = bottom?.preferredSize.height ?? 0;
     return Size.fromHeight(base + extra);
   }
@@ -63,13 +66,13 @@ class StitchAttendanceAppBar extends StatelessWidget
       backgroundColor: attendancePageBg(),
       foregroundColor: attendanceOnSurface(),
       automaticallyImplyLeading: false,
-      titleSpacing: 16,
-      toolbarHeight: subtitle != null ? 64 : 56,
+      titleSpacing: 12,
+      toolbarHeight: 56,
       title: Row(
         children: [
           if (showBack) ...[
-            _BackChip(onTap: () => Navigator.of(context).maybePop()),
-            const SizedBox(width: 12),
+            _BackChip(onTap: () => popOrGoHome(context)),
+            const SizedBox(width: 10),
           ],
           Expanded(
             child: Column(
@@ -81,11 +84,11 @@ class StitchAttendanceAppBar extends StatelessWidget
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: -0.1,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.15,
                     color: attendanceOnSurface(),
-                    height: 1.25,
+                    height: 1.15,
                   ),
                 ),
                 if (subtitle != null)
@@ -96,9 +99,9 @@ class StitchAttendanceAppBar extends StatelessWidget
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w500,
-                      letterSpacing: 0.3,
+                      letterSpacing: 0.2,
                       color: attendanceOnSurfaceVariant(),
-                      height: 1.3,
+                      height: 1.15,
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
@@ -106,7 +109,7 @@ class StitchAttendanceAppBar extends StatelessWidget
             ),
           ),
           if (badgeLabel != null) ...[
-            const SizedBox(width: 8),
+            const SizedBox(width: 6),
             _StatusBadge(label: badgeLabel!),
           ],
         ],
@@ -128,19 +131,19 @@ class _BackChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: attendanceCardBg(),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(10),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
         child: Container(
-          width: 44,
-          height: 44,
+          width: 36,
+          height: 36,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(10),
             border: Border.all(color: attendanceOutline()),
           ),
-          child: Icon(Icons.arrow_back, size: 22, color: attendanceOnSurface()),
+          child: Icon(Icons.arrow_back, size: 18, color: attendanceOnSurface()),
         ),
       ),
     );
@@ -163,7 +166,7 @@ class _StatusBadge extends StatelessWidget {
     final dot =
         isTezyukProduct ? TezyukColors.success : AppColors.success;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: ok,
         borderRadius: BorderRadius.circular(999),
@@ -172,15 +175,15 @@ class _StatusBadge extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 6,
-            height: 6,
+            width: 5,
+            height: 5,
             decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 5),
           Text(
             label,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 10,
               fontWeight: FontWeight.w600,
               color: ink,
             ),
@@ -218,6 +221,7 @@ class AttendanceShiftHero extends StatelessWidget {
     required this.nextIsIn,
     required this.inTimeLabel,
     required this.outTimeLabel,
+    this.shiftComplete = false,
   });
 
   final String shiftName;
@@ -227,59 +231,66 @@ class AttendanceShiftHero extends StatelessWidget {
   final bool nextIsIn;
   final String inTimeLabel;
   final String outTimeLabel;
+  final bool shiftComplete;
 
   @override
   Widget build(BuildContext context) {
-    final nextLabel = nextIsIn
-        ? expeditorLabel('ПРИХОД', 'KELISH')
-        : expeditorLabel('УХОД', 'KETISH');
+    final nextLine = shiftComplete
+        ? expeditorLabel('Смена закрыта', 'Smena yopilgan')
+        : expeditorLabel(
+            'Следующее: ${nextIsIn ? 'ПРИХОД' : 'УХОД'}',
+            'Keyingi: ${nextIsIn ? 'KELISH' : 'KETISH'}',
+          );
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
         color: attendanceBrandPrimary(),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: attendanceBrandPrimary().withValues(alpha: 0.22),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+            color: attendanceBrandPrimary().withValues(alpha: 0.18),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            expeditorLabel('Смена', 'Smena'),
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: Colors.white.withValues(alpha: 0.8),
-            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Expanded(
+                child: Text(
+                  shiftName.isNotEmpty ? shiftName : '$shiftStart–$shiftEnd',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.2,
+                    color: Colors.white,
+                    height: 1.15,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                '$shiftStart–$shiftEnd',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white.withValues(alpha: 0.85),
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 4),
-          Text(
-            shiftName.isNotEmpty ? shiftName : '$shiftStart–$shiftEnd',
-            style: const TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.25,
-              color: Colors.white,
-              height: 1.2,
-            ),
-          ),
-          Text(
-            '$shiftStart – $shiftEnd',
-            style: TextStyle(
-              fontSize: 13,
-              color: Colors.white.withValues(alpha: 0.85),
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-          const SizedBox(height: 14),
-          Container(height: 1, color: Colors.white.withValues(alpha: 0.2)),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
+          Container(height: 1, color: Colors.white.withValues(alpha: 0.18)),
+          const SizedBox(height: 8),
           Row(
             children: [
               Expanded(
@@ -302,14 +313,11 @@ class AttendanceShiftHero extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 6),
           Text(
-            expeditorLabel(
-              'Следующее: $nextLabel',
-              'Keyingi: $nextLabel',
-            ),
+            nextLine,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 11,
               fontWeight: FontWeight.w600,
               color: Colors.white.withValues(alpha: 0.9),
             ),
@@ -333,19 +341,21 @@ class _HeroStat extends StatelessWidget {
         Text(
           value,
           style: const TextStyle(
-            fontSize: 14,
+            fontSize: 13,
             fontWeight: FontWeight.w700,
             color: Colors.white,
+            height: 1.1,
             fontFeatures: [FontFeature.tabularFigures()],
           ),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: 1),
         Text(
           label,
           style: TextStyle(
-            fontSize: 11,
+            fontSize: 10,
             fontWeight: FontWeight.w500,
             color: Colors.white.withValues(alpha: 0.8),
+            height: 1.1,
           ),
         ),
       ],
@@ -372,10 +382,10 @@ class AttendanceSectionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
       decoration: BoxDecoration(
         color: attendanceCardBg(),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: attendanceOutline()),
       ),
       child: Column(
@@ -392,8 +402,9 @@ class AttendanceSectionCard extends StatelessWidget {
                       Text(
                         title!,
                         style: TextStyle(
-                          fontSize: 16,
+                          fontSize: 14,
                           fontWeight: FontWeight.w600,
+                          height: 1.2,
                           color: attendanceOnSurface(),
                         ),
                       ),
@@ -401,7 +412,8 @@ class AttendanceSectionCard extends StatelessWidget {
                         Text(
                           subtitle!,
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 11,
+                            height: 1.25,
                             color: attendanceOnSurfaceVariant(),
                           ),
                         ),
@@ -411,7 +423,7 @@ class AttendanceSectionCard extends StatelessWidget {
                 if (badge != null)
                   Container(
                     padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
                       color: isTezyukProduct
                           ? TezyukColors.primaryContainer
@@ -421,7 +433,7 @@ class AttendanceSectionCard extends StatelessWidget {
                     child: Text(
                       badge!,
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 10,
                         fontWeight: FontWeight.w600,
                         color: isTezyukProduct
                             ? TezyukColors.onBackground
@@ -431,7 +443,7 @@ class AttendanceSectionCard extends StatelessWidget {
                   ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
           ],
           child,
         ],
@@ -468,15 +480,15 @@ class AttendancePunchDirectionCard extends StatelessWidget {
       opacity: enabled || selected ? 1 : 0.55,
       child: Material(
         color: bg,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           onTap: enabled ? onTap : null,
           child: Container(
-            constraints: const BoxConstraints(minHeight: 120),
-            padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 12),
+            constraints: const BoxConstraints(minHeight: 88),
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(12),
               border: selected
                   ? null
                   : Border.all(color: color.withValues(alpha: 0.35)),
@@ -484,44 +496,40 @@ class AttendancePunchDirectionCard extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, size: 32, color: fg),
-                const SizedBox(height: 8),
+                Icon(icon, size: 22, color: fg),
+                const SizedBox(height: 6),
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 17,
+                    fontSize: 14,
                     fontWeight: FontWeight.w800,
-                    letterSpacing: 0.4,
+                    letterSpacing: 0.3,
+                    height: 1.1,
                     color: fg,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 3),
                 Text(
                   subtitle,
                   textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 11,
+                    height: 1.2,
                     color: selected
                         ? Colors.white.withValues(alpha: 0.78)
                         : color.withValues(alpha: 0.85),
                   ),
                 ),
                 if (selected) ...[
-                  const SizedBox(height: 8),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      expeditorLabel('Сейчас', 'Hozir'),
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white.withValues(alpha: 0.95),
-                      ),
+                  const SizedBox(height: 5),
+                  Text(
+                    expeditorLabel('Сейчас', 'Hozir'),
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white.withValues(alpha: 0.92),
                     ),
                   ),
                 ],
@@ -583,21 +591,21 @@ ButtonStyle attendancePrimaryButtonStyle() {
   return FilledButton.styleFrom(
     backgroundColor: attendanceBrandPrimary(),
     foregroundColor: Colors.white,
-    minimumSize: const Size.fromHeight(48),
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-    textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+    minimumSize: const Size.fromHeight(44),
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+    textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
   );
 }
 
 ButtonStyle attendanceSecondaryButtonStyle() {
   return OutlinedButton.styleFrom(
     foregroundColor: attendanceBrandPrimary(),
-    minimumSize: const Size.fromHeight(48),
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    minimumSize: const Size.fromHeight(44),
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
     side: BorderSide(color: attendanceBrandPrimary()),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-    textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+    textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
   );
 }
 
@@ -622,36 +630,134 @@ InputDecoration attendanceFieldDecoration({required String label}) {
   );
 }
 
-/// First IN / OUT clock label from today's punches (HH:mm or —).
+String? _punchClockHm(Map<String, dynamic> p) {
+  final raw = (p['occurred_at'] ??
+          p['punched_at'] ??
+          p['created_at'] ??
+          p['local_time'] ??
+          p['time'] ??
+          '')
+      .toString();
+  final parsed = DateTime.tryParse(raw);
+  if (parsed != null) {
+    final local = parsed.toLocal();
+    final h = local.hour.toString().padLeft(2, '0');
+    final m = local.minute.toString().padLeft(2, '0');
+    return '$h:$m';
+  }
+  if (raw.length >= 5 && raw.contains(':')) {
+    final slice = raw.length >= 16 ? raw.substring(11, 16) : raw.substring(0, 5);
+    if (RegExp(r'^\d{2}:\d{2}$').hasMatch(slice)) return slice;
+  }
+  return null;
+}
+
+bool _punchMatchesDirection(Map<String, dynamic> p, String want) {
+  final dir = (p['direction'] ?? p['dir'] ?? '').toString().toUpperCase();
+  final role = (p['role_in_day'] ?? '').toString().toLowerCase();
+  return dir == want ||
+      (want == 'IN' && role == 'in') ||
+      (want == 'OUT' &&
+          (role == 'out' || role == 'estimated_out' || dir == 'OUT'));
+}
+
+/// First IN / last OUT clock label from today's punches (HH:mm or —).
 String attendancePunchClockLabel(
   List<Map<String, dynamic>> punches, {
   required String direction,
 }) {
   final want = direction.toUpperCase();
+  final preferLast = want == 'OUT';
+  String? found;
   for (final p in punches) {
-    final dir = (p['direction'] ?? p['dir'] ?? '').toString().toUpperCase();
-    final role = (p['role_in_day'] ?? '').toString().toLowerCase();
-    final match = dir == want ||
-        (want == 'IN' && role == 'in') ||
-        (want == 'OUT' && role == 'out');
-    if (!match) continue;
-    final raw = (p['punched_at'] ??
-            p['created_at'] ??
-            p['local_time'] ??
-            p['time'] ??
-            '')
-        .toString();
-    final parsed = DateTime.tryParse(raw);
-    if (parsed != null) {
-      final local = parsed.toLocal();
-      final h = local.hour.toString().padLeft(2, '0');
-      final m = local.minute.toString().padLeft(2, '0');
-      return '$h:$m';
-    }
-    if (raw.length >= 5 && raw.contains(':')) {
-      final slice = raw.length >= 16 ? raw.substring(11, 16) : raw.substring(0, 5);
-      if (RegExp(r'^\d{2}:\d{2}$').hasMatch(slice)) return slice;
-    }
+    if (!_punchMatchesDirection(p, want)) continue;
+    final hm = _punchClockHm(p);
+    if (hm == null) continue;
+    found = hm;
+    if (!preferLast) return found;
   }
-  return '—';
+  return found ?? '—';
+}
+
+/// Bugungi otmetkalar — vaqt + Приход/Уход (chronological).
+class AttendanceTodayPunchesList extends StatelessWidget {
+  const AttendanceTodayPunchesList({super.key, required this.punches});
+
+  final List<Map<String, dynamic>> punches;
+
+  @override
+  Widget build(BuildContext context) {
+    if (punches.isEmpty) return const SizedBox.shrink();
+    return AttendanceSectionCard(
+      title: expeditorLabel('Отметки сегодня', 'Bugungi belgilar'),
+      child: Column(
+        children: [
+          for (var i = 0; i < punches.length; i++) ...[
+            if (i > 0)
+              Divider(height: 12, color: attendanceOutline().withValues(alpha: 0.6)),
+            _TodayPunchRow(punch: punches[i], index: i + 1),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _TodayPunchRow extends StatelessWidget {
+  const _TodayPunchRow({required this.punch, required this.index});
+
+  final Map<String, dynamic> punch;
+  final int index;
+
+  @override
+  Widget build(BuildContext context) {
+    final dir = attendancePunchListDirection(punch);
+    final isIn = dir == 'IN';
+    final hm = _punchClockHm(punch) ?? '—';
+    final label = isIn
+        ? expeditorLabel('Приход', 'Kelish')
+        : expeditorLabel('Уход', 'Ketish');
+    final color = isIn ? attendanceBrandPrimary() : const Color(0xFFB45309);
+    return Row(
+      children: [
+        Container(
+          width: 28,
+          height: 28,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            '$index',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: attendanceOnSurface(),
+            ),
+          ),
+        ),
+        Text(
+          hm,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: attendanceOnSurface(),
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+      ],
+    );
+  }
 }

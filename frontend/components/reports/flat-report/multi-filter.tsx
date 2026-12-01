@@ -20,6 +20,7 @@ export function MultiFilter(props: {
       label={props.placeholder}
       hideOuterLabel
       hidePopoverHeader
+      floatLabelWhenSelected={false}
       triggerPlaceholder="Все"
       items={props.items}
       selected={new Set(props.selectedValues)}

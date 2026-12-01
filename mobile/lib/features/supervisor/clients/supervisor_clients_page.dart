@@ -44,6 +44,7 @@ class _SupervisorClientsPageState extends ConsumerState<SupervisorClientsPage> {
       appBar: supervisorAppBar(
         context,
         title: 'База клиентов',
+        showMenu: false,
         actions: [
           IconButton(
             icon: const Icon(Icons.notifications_outlined),

@@ -15,7 +15,6 @@ import { currentYm, payrollApi, RECORD_STATUS, roleLabel, ymLabel, ymQuery, ymTo
 import { downloadXlsx } from "@/lib/payroll/payroll-xlsx";
 import { cn } from "@/lib/utils";
 import { useNotice, useSelection } from "@/components/payroll/payroll-ui";
-import { PayrollHealthBanner } from "@/components/payroll/payroll-health-banner";
 import {
   PAYROLL_FILTER_TRIGGER,
   PayrollFilterCard,
@@ -208,7 +207,6 @@ export function PayrollSheetWorkspace() {
   return (
     <PageShell className="payroll-template space-y-3">
       <PayrollRelatedBar current="salary" />
-      <PayrollHealthBanner ym={ym} />
       <PayrollFilterCard
         title="Зарплата"
         actions={
@@ -374,7 +372,6 @@ export function PayrollSheetWorkspace() {
       <PayrollRecordDialog
         recordId={openId}
         focusItemId={focusItemId}
-        items={itemsQ.data ?? []}
         onClose={() => {
           setOpenId(null);
           setFocusItemId(null);

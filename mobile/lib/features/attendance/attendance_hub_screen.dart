@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -74,31 +74,6 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
     _spokenCodeCtrl.dispose();
     _reasonCtrl.dispose();
     super.dispose();
-  }
-
-  Tab _tabFor(AttendanceMethodTab kind) {
-    switch (kind) {
-      case AttendanceMethodTab.photo:
-        return Tab(
-          icon: const Icon(Icons.camera_front, size: 20),
-          text: expeditorLabel('Фото + Face ID', 'Foto + Face ID'),
-        );
-      case AttendanceMethodTab.video:
-        return Tab(
-          icon: const Icon(Icons.videocam, size: 20),
-          text: expeditorLabel('Видео + 3-код', 'Video + 3-kod'),
-        );
-      case AttendanceMethodTab.kiosk:
-        return Tab(
-          icon: const Icon(Icons.groups, size: 20),
-          text: expeditorLabel('Киоск бригады', 'Brigada kioski'),
-        );
-      case AttendanceMethodTab.requests:
-        return Tab(
-          icon: const Icon(Icons.event_note, size: 20),
-          text: expeditorLabel('Заявки', 'Arizalar'),
-        );
-    }
   }
 
   PreferredSizeWidget _hubAppBar({
@@ -409,9 +384,9 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
       await _showGateAcceptedAndEnter();
       return;
     }
-    final expected = st.todayPunches.isEmpty || !attendanceHasValidIn(st.todayPunches)
-        ? 'IN'
-        : 'OUT';
+    final expected = (st.nextDirection == 'IN' || st.nextDirection == 'OUT')
+        ? st.nextDirection!
+        : attendanceNextPunchDirection(st.todayPunches);
     if (direction != expected) {
       if (!mounted) return;
       if (widget.gateMode && direction == 'IN' && expected == 'OUT') {
@@ -429,21 +404,18 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
       );
       return;
     }
-    // Jonli challenge 3–4 qadam; server `liveness_directions` pool hajmi.
-    if (_completedLiveness.isEmpty || _frontPhotoB64 == null) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Пройдите проверку живости (камера)')),
-      );
-      return;
-    }
+    // Hub punch-only: liveness / dual ПРИХОД·УХОД bosilganda ochiladi (checklist yo‘q).
     if (!await _ensureFace(st)) return;
     if (!mounted) return;
+    if (_completedLiveness.isEmpty || _frontPhotoB64 == null) {
+      await _runLiveness(st);
+      if (!mounted) return;
+      if (_completedLiveness.isEmpty || _frontPhotoB64 == null) return;
+    }
     if (st.requireDualCamera && _backPhotoB64 == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Сделайте снимок рабочего места (задняя камера)')),
-      );
-      return;
+      await _runDualCapture();
+      if (!mounted) return;
+      if (_backPhotoB64 == null) return;
     }
     setState(() {
       _submitting = true;
@@ -801,47 +773,36 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
             body: _buildModeBlocked(st),
           ));
         }
-        return _wrapGate(DefaultTabController(
-          key: ValueKey(tabs.map((e) => e.name).join(',')),
-          length: tabs.length,
-          child: Scaffold(
-            backgroundColor: attendancePageBg(),
-            appBar: _hubAppBar(
-              showBack: showBack,
-              shiftSubtitle: shiftSub,
-              badge: _statusBadgeFor(st),
-              bottom: tabs.length > 1
-                  ? attendanceStitchTabBar(tabs: tabs.map(_tabFor).toList())
-                  : null,
-            ),
-            body: Column(
-              children: [
-                if (_statusBanner != null)
-                  Container(
-                    width: double.infinity,
-                    color: AppColors.primarySoft,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 10,
-                    ),
-                    child: Text(
-                      _statusBanner!,
-                      style: TextStyle(
-                        color: attendanceBrandPrimaryContainer(),
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13,
-                      ),
+        // Mark-only: bitta punch usuli, tab chrome (Фото+/Заявки) yo‘q.
+        return _wrapGate(Scaffold(
+          backgroundColor: attendancePageBg(),
+          appBar: _hubAppBar(
+            showBack: showBack,
+            shiftSubtitle: shiftSub,
+            badge: _statusBadgeFor(st),
+          ),
+          body: Column(
+            children: [
+              if (_statusBanner != null)
+                Container(
+                  width: double.infinity,
+                  color: AppColors.primarySoft,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 7,
+                  ),
+                  child: Text(
+                    _statusBanner!,
+                    style: TextStyle(
+                      color: attendanceBrandPrimaryContainer(),
+                      fontWeight: FontWeight.w600,
+                      fontSize: 12,
+                      height: 1.25,
                     ),
                   ),
-                Expanded(
-                  child: tabs.length == 1
-                      ? _viewFor(tabs.first, st)
-                      : TabBarView(
-                          children: tabs.map((t) => _viewFor(t, st)).toList(),
-                        ),
                 ),
-              ],
-            ),
+              Expanded(child: _viewFor(tabs.first, st)),
+            ],
           ),
         ));
       },
@@ -916,17 +877,32 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
   }
 
   Widget _buildPhotoTab(MobileAttendanceState st) {
-    final dirs = _livenessSequence.isEmpty
-        ? LivenessHelper.buildSequence(st.livenessDirections)
-        : _livenessSequence;
-    final nextIsIn = st.todayPunches.isEmpty;
-    final livenessDone = _completedLiveness.length >= st.livenessDirections;
-    final dualDone = _backPhotoB64 != null && _frontPhotoB64 != null;
+    final inTime =
+        attendancePunchClockLabel(st.todayPunches, direction: 'IN');
+    final outTime =
+        attendancePunchClockLabel(st.todayPunches, direction: 'OUT');
+    final hasIn = attendanceHasValidIn(st.todayPunches);
+    final outDone = outTime != '—';
+    final next = (st.nextDirection == 'IN' || st.nextDirection == 'OUT')
+        ? st.nextDirection!
+        : attendanceNextPunchDirection(st.todayPunches);
+    final nextIsIn = next == 'IN';
+    final nextIsOut = next == 'OUT';
+    final blocked = attendancePunchBlocksFurther(st.todayPunches);
     final inColor = attendanceBrandPrimary();
     const outColor = Color(0xFFB45309);
+    final inSubtitle = hasIn && inTime != '—'
+        ? expeditorLabel('Отмечено · $inTime', 'Belgilangan · $inTime')
+        : expeditorLabel('Начало смены', 'Smena boshi');
+    final outSubtitle = outDone
+        ? expeditorLabel(
+            nextIsOut ? 'Ещё отметка · $outTime' : 'Отмечено · $outTime',
+            nextIsOut ? 'Yana belgi · $outTime' : 'Belgilangan · $outTime',
+          )
+        : expeditorLabel('Конец смены', 'Smena oxiri');
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 20),
       children: [
         AttendanceShiftHero(
           shiftName: st.shiftName,
@@ -934,137 +910,67 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
           shiftEnd: st.shiftEnd,
           marksToday: st.todayPunches.length,
           nextIsIn: nextIsIn,
-          inTimeLabel:
-              attendancePunchClockLabel(st.todayPunches, direction: 'IN'),
-          outTimeLabel:
-              attendancePunchClockLabel(st.todayPunches, direction: 'OUT'),
+          inTimeLabel: inTime,
+          outTimeLabel: outTime,
+          // Bir juft IN+OUT «smena yopiq» emas — keyingi otmetka mumkin.
+          shiftComplete: blocked,
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 10),
         AttendanceSectionCard(
           title: expeditorLabel('Дневная отметка', 'Kunlik otmetka'),
           subtitle: expeditorLabel(
-            'Face ID + GPS проверка',
-            'Face ID + GPS tekshiruvi',
+            'Face ID + GPS',
+            'Face ID + GPS',
           ),
-          badge: 'Face ID',
           child: Row(
             children: [
               Expanded(
                 child: AttendancePunchDirectionCard(
                   title: expeditorLabel('ПРИХОД', 'KELISH'),
-                  subtitle: expeditorLabel('Начало смены', 'Smena boshi'),
+                  subtitle: inSubtitle,
                   color: inColor,
                   icon: Icons.login_rounded,
                   selected: nextIsIn,
-                  enabled: nextIsIn && !_submitting,
+                  enabled: nextIsIn && !blocked && !_submitting,
                   onTap: () => _submitPhotoPunch(st, direction: 'IN'),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 8),
               Expanded(
                 child: AttendancePunchDirectionCard(
                   title: expeditorLabel('УХОД', 'KETISH'),
-                  subtitle: expeditorLabel('Конец смены', 'Smena oxiri'),
+                  subtitle: outSubtitle,
                   color: outColor,
                   icon: Icons.logout_rounded,
-                  selected: !nextIsIn,
-                  enabled: !nextIsIn && !_submitting,
+                  selected: nextIsOut,
+                  enabled: nextIsOut && !blocked && !_submitting,
                   onTap: () => _submitPhotoPunch(st, direction: 'OUT'),
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 16),
-        AttendanceSectionCard(
-          title: expeditorLabel(
-            '1. Проверка живости (${st.livenessDirections} поворота + селфи)',
-            '1. Liveness (${st.livenessDirections} burilish + selfi)',
-          ),
-          badge: livenessDone ? 'OK' : null,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: dirs
-                    .map(
-                      (d) => AttendanceLivenessChip(
-                        label: LivenessHelper.labelsRu[d] ?? d,
-                        done: _completedLiveness.contains(d),
-                      ),
-                    )
-                    .toList(),
-              ),
-              const SizedBox(height: 12),
-              FilledButton.icon(
-                onPressed: () => _runLiveness(st),
-                style: attendancePrimaryButtonStyle(),
-                icon: const Icon(Icons.face_retouching_natural, size: 20),
-                label: Text(
-                  livenessDone
-                      ? expeditorLabel(
-                          'Liveness OK — повторить',
-                          'Liveness OK — qayta',
-                        )
-                      : expeditorLabel(
-                          'Начать liveness (${_completedLiveness.length}/${st.livenessDirections})',
-                          'Liveness boshlash (${_completedLiveness.length}/${st.livenessDirections})',
-                        ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        AttendanceSectionCard(
-          title: expeditorLabel(
-            '2. Двойная съёмка (задняя + фронт)',
-            '2. Ikki kamera (orqa + front)',
-          ),
-          badge: dualDone ? 'OK' : null,
-          child: OutlinedButton.icon(
-            onPressed: _runDualCapture,
-            style: attendanceSecondaryButtonStyle(),
-            icon: const Icon(Icons.cameraswitch, size: 20),
-            label: Text(
-              dualDone
-                  ? expeditorLabel('Двойная съёмка: OK', 'Ikki surat: OK')
-                  : expeditorLabel(
-                      'Снять объект + селфи',
-                      'Ob\'ekt + selfi olish',
-                    ),
+        if (st.todayPunches.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text(
+            nextIsOut
+                ? expeditorLabel(
+                    'Можно отметить ещё раз — последняя будет уходом.',
+                    'Yana belgilash mumkin — oxirgisi uxod bo‘ladi.',
+                  )
+                : expeditorLabel(
+                    'Сначала отметьте приход.',
+                    'Avval kelishni belgilang.',
+                  ),
+            style: TextStyle(
+              color: attendanceOnSurfaceVariant(),
+              fontSize: 11,
+              height: 1.3,
             ),
           ),
-        ),
-        const SizedBox(height: 16),
-        TextField(
-          controller: _commentCtrl,
-          decoration: attendanceFieldDecoration(
-            label: expeditorLabel(
-              'Комментарий (обязателен вне гео-зоны)',
-              'Izoh (geo-zonadan tashqarida majburiy)',
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Text(
-          nextIsIn
-              ? expeditorLabel(
-                  'Сначала пройдите шаги выше, затем нажмите зелёную кнопку ПРИХОД.',
-                  'Avval yuqoridagi qadamlarni bajaring, keyin yashil KELISH tugmasini bosing.',
-                )
-              : expeditorLabel(
-                  'Сначала пройдите шаги выше, затем нажмите оранжевую кнопку УХОД.',
-                  'Avval yuqoridagi qadamlarni bajaring, keyin apelsin KETISH tugmasini bosing.',
-                ),
-          style: TextStyle(
-            color: attendanceOnSurfaceVariant(),
-            fontSize: 12,
-            height: 1.35,
-          ),
-        ),
+          const SizedBox(height: 12),
+          AttendanceTodayPunchesList(punches: st.todayPunches),
+        ],
       ],
     );
   }

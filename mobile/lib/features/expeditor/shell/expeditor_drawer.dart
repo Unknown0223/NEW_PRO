@@ -157,7 +157,7 @@ class _ExpeditorDrawerState extends ConsumerState<ExpeditorDrawer> {
                               'Изменение оплаты',
                               'To\'lovlar',
                             ),
-                            onTap: () => go('/payments'),
+                            onTap: () => go('/payments', push: true),
                           ),
                         AgentMenuTile(
                           icon: Icons.assignment_return_outlined,
@@ -170,20 +170,23 @@ class _ExpeditorDrawerState extends ConsumerState<ExpeditorDrawer> {
                                   'Возврат / догрузка',
                                   'Qaytarish / qo\'shimcha yuk',
                                 ),
-                          onTap: () => go(policy.allowReturnFromShelf
-                              ? '/exp-return-by-order'
-                              : '/returns',),
+                          onTap: () => go(
+                            policy.allowReturnFromShelf
+                                ? '/exp-return-by-order'
+                                : '/returns',
+                            push: true,
+                          ),
                         ),
                         AgentMenuTile(
                           icon: Icons.fact_check_outlined,
                           label: expeditorLabel('Мои возвраты', 'Mening qaytarishlarim'),
-                          onTap: () => go('/my-returns'),
+                          onTap: () => go('/my-returns', push: true),
                         ),
                         if (isTezyukProduct)
                           AgentMenuTile(
                             icon: Icons.local_shipping_outlined,
                             label: 'Yetkazish navbati',
-                            onTap: () => go('/exp-queue'),
+                            onTap: () => go('/exp-queue', push: true),
                           ),
                         AgentMenuTile(
                           icon: Icons.inventory_2_outlined,
@@ -196,7 +199,7 @@ class _ExpeditorDrawerState extends ConsumerState<ExpeditorDrawer> {
                             'Незавершённые заказы',
                             'Tugallanmagan buyurtmalar',
                           ),
-                          onTap: () => go('/exp-unfinished'),
+                          onTap: () => go('/exp-unfinished', push: true),
                         ),
                         AgentMenuTile(
                           icon: Icons.fingerprint,
@@ -222,13 +225,15 @@ class _ExpeditorDrawerState extends ConsumerState<ExpeditorDrawer> {
                               label: share.label,
                               badge: share.badge,
                               showDivider: false,
-                              onTap: share.enabled ? () => go('/exp-share') : null,
+                              onTap: share.enabled
+                                  ? () => go('/exp-share', push: true)
+                                  : null,
                             );
                           },),
                         AgentMenuTile(
                           icon: Icons.settings_outlined,
                           label: expeditorLabel('Настройки', 'Sozlamalar'),
-                          onTap: () => go('/exp-settings'),
+                          onTap: () => go('/exp-settings', push: true),
                         ),
                       ],
                     ),

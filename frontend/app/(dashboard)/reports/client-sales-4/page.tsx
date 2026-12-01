@@ -368,20 +368,26 @@ export default function ReportClientSales4Page() {
       <div className="space-y-2 rounded border bg-card p-3">
         <div className="grid gap-2 md:grid-cols-3 xl:grid-cols-4">
           <MultiFilter placeholder="Статус" items={statusItems} selectedValues={draft.statuses} onChange={(v) => setDraft((d) => ({ ...d, statuses: v }))} searchPlaceholder="Поиск статуса" />
-          <MultiFilter placeholder="Тип" items={orderTypeItems} selectedValues={draft.order_types} onChange={(v) => setDraft((d) => ({ ...d, order_types: v }))} searchPlaceholder="Поиск типа" />
+          <MultiFilter placeholder="Тип заказа" items={orderTypeItems} selectedValues={draft.order_types} onChange={(v) => setDraft((d) => ({ ...d, order_types: v }))} searchPlaceholder="Поиск типа" />
           <MultiFilter placeholder="Агент" items={agentItems} selectedValues={draft.agent_ids} onChange={(v) => setDraft((d) => ({ ...d, agent_ids: v }))} searchPlaceholder="Поиск агента" />
           <MultiFilter placeholder="Категория продукта" items={categoryItems} selectedValues={draft.category_ids} onChange={(v) => setDraft((d) => ({ ...d, category_ids: v }))} searchPlaceholder="Поиск категории" />
-          <MultiFilter placeholder="Категория клиента" items={clientCategoryItems} selectedValues={draft.client_categories} onChange={(v) => setDraft((d) => ({ ...d, client_categories: v }))} searchPlaceholder="Поиск" />
-          <MultiFilter placeholder="Направление торговли" items={tradeDirItems} selectedValues={draft.trade_direction_ids} onChange={(v) => setDraft((d) => ({ ...d, trade_direction_ids: v }))} searchPlaceholder="Поиск" />
+          <MultiFilter placeholder="Категория клиента" items={clientCategoryItems} selectedValues={draft.client_categories} onChange={(v) => setDraft((d) => ({ ...d, client_categories: v }))} searchPlaceholder="Поиск категории клиента" />
+          <MultiFilter placeholder="Направление торговли" items={tradeDirItems} selectedValues={draft.trade_direction_ids} onChange={(v) => setDraft((d) => ({ ...d, trade_direction_ids: v }))} searchPlaceholder="Поиск направления" />
           <MultiFilter placeholder="Бренд" items={brandItems} selectedValues={draft.brand_ids} onChange={(v) => setDraft((d) => ({ ...d, brand_ids: v }))} searchPlaceholder="Поиск бренда" />
-          <FilterSelect emptyLabel="Консигнация" value={draft.consignment} onChange={(e) => setDraft((d) => ({ ...d, consignment: e.target.value as "all" | "yes" | "no" }))}>
-            <option value="all">Все</option>
+          <FilterSelect
+            emptyLabel="Консигнация"
+            value={draft.consignment === "all" ? "" : draft.consignment}
+            onChange={(e) => {
+              const v = e.target.value;
+              setDraft((d) => ({ ...d, consignment: v === "" ? "all" : (v as "yes" | "no") }));
+            }}
+          >
             <option value="yes">Да</option>
             <option value="no">Нет</option>
           </FilterSelect>
-          <MultiFilter placeholder="Территория 1" items={territory1Items} selectedValues={draft.territory_1_list} onChange={(v) => setDraft((d) => ({ ...d, territory_1_list: v.slice(0, 1), territory_2_list: [], territory_3_list: [] }))} searchPlaceholder="Поиск зоны" />
-          <MultiFilter placeholder="Территория 2" items={territory2Items} selectedValues={draft.territory_2_list} onChange={(v) => setDraft((d) => ({ ...d, territory_2_list: v.slice(0, 1), territory_3_list: [] }))} searchPlaceholder="Поиск области" />
-          <MultiFilter placeholder="Территория 3" items={territory3Items} selectedValues={draft.territory_3_list} onChange={(v) => setDraft((d) => ({ ...d, territory_3_list: v.slice(0, 1) }))} searchPlaceholder="Поиск города" />
+          <MultiFilter placeholder="Зона" items={territory1Items} selectedValues={draft.territory_1_list} onChange={(v) => setDraft((d) => ({ ...d, territory_1_list: v.slice(0, 1), territory_2_list: [], territory_3_list: [] }))} searchPlaceholder="Поиск зоны" />
+          <MultiFilter placeholder="Область" items={territory2Items} selectedValues={draft.territory_2_list} onChange={(v) => setDraft((d) => ({ ...d, territory_2_list: v.slice(0, 1), territory_3_list: [] }))} searchPlaceholder="Поиск области" />
+          <MultiFilter placeholder="Город" items={territory3Items} selectedValues={draft.territory_3_list} onChange={(v) => setDraft((d) => ({ ...d, territory_3_list: v.slice(0, 1) }))} searchPlaceholder="Поиск города" />
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-2">
           <div className="flex flex-wrap items-center justify-end gap-2">
@@ -621,6 +627,7 @@ function MultiFilter({
       label={placeholder}
       hideOuterLabel
       hidePopoverHeader
+      floatLabelWhenSelected
       triggerPlaceholder={placeholder}
       items={items}
       selected={new Set(selectedValues)}

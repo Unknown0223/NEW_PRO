@@ -13,6 +13,7 @@ import '../../../core/auth/session.dart';
 import '../../../core/camera/photo_service.dart'
     show PhotoCaptureException, photoServiceProvider;
 import '../../../core/config/app_product.dart';
+import '../../../core/navigation/pop_or_go_home.dart';
 import '../../../core/theme/tezyuk_colors.dart';
 import '../shared/tezyuk_expeditor_chrome.dart';
 
@@ -108,6 +109,7 @@ class _ExpeditorShareHandoffPageState
     return Scaffold(
       backgroundColor: expeditorPageBackground(),
       appBar: AppBar(
+        leading: appBarBackLeading(context),
         title: Text(expeditorLabel('Передача груза', 'Yuk topshirish')),
       ),
       body: ListView(

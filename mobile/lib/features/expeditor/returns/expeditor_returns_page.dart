@@ -6,6 +6,7 @@ import '../../../core/api/expeditor_api.dart';
 import '../../../core/auth/biometric_transaction_confirm.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/config/app_product.dart';
+import '../../../core/navigation/pop_or_go_home.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/tezyuk_colors.dart';
@@ -165,6 +166,7 @@ class _ExpeditorReturnsPageState extends ConsumerState<ExpeditorReturnsPage> {
         backgroundColor: expeditorPageBackground(),
         drawer: const ExpeditorDrawer(),
         appBar: AppBar(
+          leading: appBarBackLeading(context),
           title: Text(expeditorLabel('Возвраты', 'Qaytarishlar')),
         ),
         body: const Center(child: Text('Qaytarish admin panelda o\'chirilgan')),
@@ -186,6 +188,7 @@ class _ExpeditorReturnsPageState extends ConsumerState<ExpeditorReturnsPage> {
       backgroundColor: expeditorPageBackground(),
       drawer: const ExpeditorDrawer(),
       appBar: AppBar(
+        leading: appBarBackLeading(context),
         title: Text(
           expeditorLabel('Возврат #$orderId', 'Qaytarish #$orderId'),
         ),

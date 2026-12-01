@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/config/app_product.dart';
 import '../../../core/config/mobile_config.dart';
+import '../../../core/navigation/pop_or_go_home.dart';
 import '../../../core/prefs/agent_local_prefs.dart';
 import '../../../core/prefs/agent_local_prefs_provider.dart';
 import '../../../core/theme/app_colors.dart';
@@ -31,6 +32,7 @@ class ExpeditorSettingsPage extends ConsumerWidget {
       backgroundColor: expeditorPageBackground(),
       drawer: const ExpeditorDrawer(),
       appBar: AppBar(
+        leading: appBarBackLeading(context),
         title: Text(
           expeditorLabel('Настройки', 'Profil va sozlamalar'),
         ),

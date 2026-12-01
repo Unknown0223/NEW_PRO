@@ -1,4 +1,4 @@
-/// Punch javobidan Face ID natijasi (unit-test).
+﻿/// Punch javobidan Face ID natijasi (unit-test).
 class PunchFaceResult {
   const PunchFaceResult({
     required this.matched,
@@ -30,6 +30,22 @@ bool attendanceHasValidIn(List<Map<String, dynamic>> punches) {
     if (dir == 'IN' || role == 'in') return true;
   }
   return false;
+}
+
+/// Backend multi-punch: birinchi valid = IN, keyingilar = OUT (cheksiz).
+String attendanceNextPunchDirection(List<Map<String, dynamic>> punches) {
+  return attendanceHasValidIn(punches) ? 'OUT' : 'IN';
+}
+
+/// Bir juft IN+OUT smenani «yopmaydi» — keyingi otmetka mumkin.
+bool attendancePunchBlocksFurther(List<Map<String, dynamic>> _) => false;
+
+/// Ro‘yxat yorlig‘i: in → IN, qolganlari → OUT.
+String attendancePunchListDirection(Map<String, dynamic> punch) {
+  final dir = (punch['direction'] ?? punch['dir'] ?? '').toString().toUpperCase();
+  final role = (punch['role_in_day'] ?? '').toString().toLowerCase();
+  if (dir == 'IN' || role == 'in') return 'IN';
+  return 'OUT';
 }
 
 /// Sof: server punch / anti_fraud → odam o‘qiydigan natija.

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/api/expeditor_share_api.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/config/app_product.dart';
+import '../../../core/navigation/pop_or_go_home.dart';
 import '../../../core/theme/tezyuk_colors.dart';
 import '../shared/tezyuk_expeditor_chrome.dart';
 import 'share_models.dart';
@@ -102,6 +103,7 @@ class _ExpeditorShareDetailPageState
     return Scaffold(
       backgroundColor: expeditorPageBackground(),
       appBar: AppBar(
+        leading: appBarBackLeading(context),
         title: Text(
           expeditorLabel(
             'Передача #${widget.requestId}',

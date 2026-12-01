@@ -6,6 +6,7 @@ import '../../core/api/cover_api.dart';
 import '../../core/api/supervisor_api.dart';
 import '../../core/auth/session.dart';
 import '../../core/face/face_verification_flow.dart';
+import '../../core/navigation/pop_or_go_home.dart';
 import 'cover_models.dart';
 
 /// Agent/SVR cover ro‘yxati + so‘rov (SalesDoc MVP).
@@ -179,6 +180,7 @@ class _CoverHomePageState extends ConsumerState<CoverHomePage> {
     final me = ref.watch(sessionProvider).user;
     return Scaffold(
       appBar: AppBar(
+        leading: appBarBackLeading(context),
         title: const Text('O‘rinbosar (cover)'),
         actions: [
           IconButton(

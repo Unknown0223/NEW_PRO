@@ -38,11 +38,28 @@ describe("multiSelectShowFloatLabel", () => {
 });
 
 describe("SearchableMultiSelectPanel floatLabelWhenSelected", () => {
-  it("default (portal): empty keeps always-float + triggerPlaceholder", () => {
+  it("default (portal): empty floats only after selection (no double label)", () => {
     const { container } = render(
       <SearchableMultiSelectPanel
         label="Филиал"
         hideOuterLabel
+        triggerPlaceholder="Филиал"
+        items={items}
+        selected={new Set<number>()}
+        onSelectedChange={() => {}}
+      />
+    );
+    const trigger = triggerButton(container);
+    expect(absoluteFloatLabels(trigger).length).toBe(0);
+    expect(within(trigger).getAllByText("Филиал").length).toBe(1);
+  });
+
+  it("opt-out: empty keeps always-float + triggerPlaceholder", () => {
+    const { container } = render(
+      <SearchableMultiSelectPanel
+        label="Филиал"
+        hideOuterLabel
+        floatLabelWhenSelected={false}
         triggerPlaceholder="Все"
         items={items}
         selected={new Set<number>()}

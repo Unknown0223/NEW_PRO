@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/cover_api.dart';
 import '../../core/auth/session.dart';
 import '../../core/face/face_verification_flow.dart';
+import '../../core/navigation/pop_or_go_home.dart';
 import 'cover_models.dart';
 
 /// Bitta cover kartochkasi (qabul / tugatish).
@@ -99,7 +100,10 @@ class _CoverDetailPageState extends ConsumerState<CoverDetailPage> {
     final me = ref.watch(sessionProvider).user;
     final st = _row?['status']?.toString() ?? '';
     return Scaffold(
-      appBar: AppBar(title: Text('Cover #${widget.coverId}')),
+      appBar: AppBar(
+        leading: appBarBackLeading(context),
+        title: Text('Cover #${widget.coverId}'),
+      ),
       body: _busy && _row == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(

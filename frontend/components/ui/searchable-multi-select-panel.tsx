@@ -74,8 +74,9 @@ type Props<T extends string | number> = {
    */
   inline?: boolean;
   /**
-   * `hideOuterLabel` bilan: false — label doim absolute float (FlatReport «Все»);
-   * true — float faqat tanlovdan keyin (bo‘shda faqat `triggerPlaceholder || label`).
+   * `hideOuterLabel` bilan: true (default) — float faqat tanlovdan keyin
+   * (bo‘shda faqat `triggerPlaceholder || label`, ikki marta nom chiqmaydi);
+   * false — label doim absolute float (FlatReport / «Все …» uslubi).
    */
   floatLabelWhenSelected?: boolean;
 };
@@ -156,7 +157,7 @@ export function SearchableMultiSelectPanel<T extends string | number = number>({
   disabled = false,
   inline = false,
   open: openProp,
-  floatLabelWhenSelected = false
+  floatLabelWhenSelected = true
 }: Props<T>) {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const open = openProp ?? uncontrolledOpen;

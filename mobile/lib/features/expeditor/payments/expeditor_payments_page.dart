@@ -7,6 +7,7 @@ import '../../../core/auth/biometric_transaction_confirm.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/config/app_product.dart';
 import '../../../core/face/face_verification_flow.dart';
+import '../../../core/navigation/pop_or_go_home.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/tezyuk_colors.dart';
@@ -116,7 +117,10 @@ class _ExpeditorPaymentsPageState extends ConsumerState<ExpeditorPaymentsPage> {
       return Scaffold(
         backgroundColor: expeditorPageBackground(),
         drawer: const ExpeditorDrawer(),
-        appBar: AppBar(title: const Text('To\'lovlar')),
+        appBar: AppBar(
+          leading: appBarBackLeading(context),
+          title: const Text('To\'lovlar'),
+        ),
         body: Center(child: Text(policy.blockPaymentMessage())),
       );
     }
@@ -139,7 +143,10 @@ class _ExpeditorPaymentsPageState extends ConsumerState<ExpeditorPaymentsPage> {
     return Scaffold(
       backgroundColor: expeditorPageBackground(),
       drawer: const ExpeditorDrawer(),
-      appBar: AppBar(title: Text('To\'lov #$orderId')),
+      appBar: AppBar(
+        leading: appBarBackLeading(context),
+        title: Text('To\'lov #$orderId'),
+      ),
       body: ctxAsync.when(
         data: (ctx) {
           final methods = (ctx['payment_methods'] as List?)?.cast<Map>() ?? [];

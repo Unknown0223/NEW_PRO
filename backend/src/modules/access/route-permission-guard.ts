@@ -432,6 +432,15 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
     "clients.foto.view"
   ),
   r(READ, /\/dashboard\/supervisor/, "dashboard.supervayzer.view", "dashboard.supervayzer"),
+  r(
+    READ,
+    /\/dashboard\/dealers-daily/,
+    "dashboard.view",
+    "dashboard.supervayzer.view",
+    "dashboard.supervayzer",
+    "dashboard.prodazhi.view",
+    "dashboard.plan_fakt.view"
+  ),
   r(READ, /\/dashboard(\/|$)/, "dashboard.prodazhi.view"),
 
   // ─────────── Отчёты ───────────

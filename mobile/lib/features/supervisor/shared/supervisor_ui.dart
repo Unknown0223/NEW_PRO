@@ -5,6 +5,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/prefs/app_prefs.dart';
+import '../../../core/navigation/pop_or_go_home.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/api/field_api.dart';
@@ -73,13 +74,7 @@ PreferredSizeWidget supervisorAppBar(
           )
         : IconButton(
             icon: const Icon(Icons.arrow_back_rounded),
-            onPressed: () {
-              if (context.canPop()) {
-                context.pop();
-              } else {
-                context.go('/home');
-              }
-            },
+            onPressed: () => popOrGoHome(context),
           ),
     title: Text(title, style: AppTypography.titleMedium.copyWith(fontWeight: FontWeight.w700)),
     centerTitle: true,

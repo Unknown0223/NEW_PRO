@@ -26,6 +26,7 @@ class SupervisorNotificationsPage extends ConsumerWidget {
       appBar: supervisorAppBar(
         context,
         title: 'Уведомления',
+        showMenu: false,
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),

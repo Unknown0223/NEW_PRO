@@ -202,11 +202,29 @@ export function ClientSalesSdcWorkspace() {
 
       <div className="overflow-hidden rounded-lg border bg-card">
         <div className="flex flex-wrap items-center gap-2 border-b bg-muted/40 px-2 py-1.5 text-sm">
-          <button type="button" className={cn("rounded px-2 py-0.5", tab === "clients" && "bg-background shadow-sm")} onClick={() => setTab("clients")}>Список клиентов</button>
-          <button type="button" className={cn("rounded px-2 py-0.5", tab === "territory" && "bg-background shadow-sm")} onClick={() => setTab("territory")}>По территории</button>
-          <button type="button" className={cn("rounded px-2 py-0.5", tab === "agents" && "bg-background shadow-sm")} onClick={() => setTab("agents")}>По агентам</button>
-          <span className="ml-auto flex items-center gap-2">
-            <select className="rounded bg-white px-1 text-xs text-slate-800" value={applied.limit} onChange={(e) => { const limit = Number(e.target.value); const next = { ...applied, limit, page: 1 }; setApplied(next); setDraft({ ...draft, limit, page: 1 }); }}>
+          {(
+            [
+              ["clients", "Список клиентов"],
+              ["territory", "По территории"],
+              ["agents", "По агентам"]
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              className={cn(
+                "inline-flex h-8 items-center rounded-md border px-2.5 text-xs font-medium transition-colors",
+                tab === id
+                  ? "border-slate-300 bg-white text-slate-900 shadow-sm"
+                  : "border-transparent bg-transparent text-slate-600 hover:bg-white/70 hover:text-slate-900"
+              )}
+              onClick={() => setTab(id)}
+            >
+              {label}
+            </button>
+          ))}
+          <span className="ml-auto flex flex-wrap items-center gap-2">
+            <select className="h-8 rounded-md border border-input bg-white px-2 text-xs text-slate-800" value={applied.limit} onChange={(e) => { const limit = Number(e.target.value); const next = { ...applied, limit, page: 1 }; setApplied(next); setDraft({ ...draft, limit, page: 1 }); }}>
               {[10, 20, 50, 100].map((n) => <option key={n} value={n}>По {n}</option>)}
             </select>
             {canExport ? (
@@ -214,8 +232,13 @@ export function ClientSalesSdcWorkspace() {
                 <FileSpreadsheet className="mr-1 h-3.5 w-3.5" /> Excel
               </Button>
             ) : null}
-            <button type="button" className="inline-flex h-8 items-center rounded-md bg-white px-2 text-xs text-slate-800" onClick={showOnMap}>
-              <MapPin className="mr-1 h-3.5 w-3.5" /> Показать на карте{selected.size > 0 ? ` (${selected.size})` : ""}
+            <button
+              type="button"
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-sky-300 bg-sky-100 px-3 text-xs font-medium text-sky-950 shadow-sm hover:bg-sky-200"
+              onClick={showOnMap}
+            >
+              <MapPin className="h-3.5 w-3.5 text-sky-700" />
+              Показать на карте{selected.size > 0 ? ` (${selected.size})` : ""}
             </button>
             {mapHint ? <span role="status" className="text-xs text-amber-600">{EMPTY_SELECTION_HINT}</span> : null}
             <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Поиск" className="h-8 w-40 bg-white text-slate-900" />

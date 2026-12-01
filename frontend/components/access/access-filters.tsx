@@ -54,6 +54,7 @@ export function AccessFilters({
       <SearchableMultiSelectPanel<string>
         label="Роль"
         hideOuterLabel
+        floatLabelWhenSelected={false}
         triggerPlaceholder="Все роли"
         items={ROLE_OPTIONS}
         selected={roleSelected}
@@ -68,6 +69,7 @@ export function AccessFilters({
       <SearchableMultiSelectPanel<string>
         label="Статус"
         hideOuterLabel
+        floatLabelWhenSelected={false}
         triggerPlaceholder="Все"
         items={STATUS_OPTIONS}
         selected={statusSelected}
