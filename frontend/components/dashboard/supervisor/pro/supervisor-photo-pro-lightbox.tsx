@@ -9,6 +9,8 @@ import {
   X
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { AuthPhotoImg } from "@/components/media/auth-photo-img";
+import { api } from "@/lib/api";
 
 export type SupervisorPhotoProItem = {
   id: number;
@@ -48,33 +50,35 @@ export function SupervisorPhotoProLightbox({
   onClose: () => void;
   onNavigate: (next: number) => void;
 }) {
-  const [zoom, setZoom] = useState(false);
+  const [zoomPhotoId, setZoomPhotoId] = useState<number | null>(null);
   const active = photos[index];
-
-  useEffect(() => setZoom(false), [index]);
+  const zoomed = active != null && zoomPhotoId === active.id;
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.stopPropagation();
-        if (zoom) setZoom(false);
+        if (zoomed) setZoomPhotoId(null);
         else onClose();
         return;
       }
       if (event.key === "ArrowLeft") {
         event.preventDefault();
+        setZoomPhotoId(null);
         onNavigate((index - 1 + photos.length) % photos.length);
       }
       if (event.key === "ArrowRight") {
         event.preventDefault();
+        setZoomPhotoId(null);
         onNavigate((index + 1) % photos.length);
       }
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [index, onClose, onNavigate, photos.length, zoom]);
+  }, [index, onClose, onNavigate, photos.length, zoomed]);
 
   if (!active) return null;
+  const toggleZoom = () => setZoomPhotoId((id) => (id === active.id ? null : active.id));
 
   return (
     <div
@@ -90,28 +94,28 @@ export function SupervisorPhotoProLightbox({
         <button
           type="button"
           className="lightbox-zoom"
-          onClick={() => setZoom((v) => !v)}
-          aria-label={zoom ? "Уменьшить" : "Увеличить"}
+          onClick={toggleZoom}
+          aria-label={zoomed ? "Уменьшить" : "Увеличить"}
         >
-          {zoom ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+          {zoomed ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
         </button>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          className={`lightbox-img${zoom ? " zoomed" : ""}`}
+        <AuthPhotoImg
+          key={active.id}
           src={active.imageUrl}
           alt={active.caption}
-          draggable={false}
-          onClick={() => setZoom((v) => !v)}
-          onError={(e) => {
-            e.currentTarget.src = supervisorPhotoProFallback;
-          }}
+          className={`lightbox-img${zoomed ? " zoomed" : ""}`}
+          fallbackSrc={supervisorPhotoProFallback}
+          onClick={toggleZoom}
         />
         {photos.length > 1 ? (
           <>
             <button
               type="button"
               className="lightbox-nav prev"
-              onClick={() => onNavigate((index - 1 + photos.length) % photos.length)}
+              onClick={() => {
+                setZoomPhotoId(null);
+                onNavigate((index - 1 + photos.length) % photos.length);
+              }}
               aria-label="Предыдущее"
             >
               <ChevronLeft size={20} />
@@ -119,7 +123,10 @@ export function SupervisorPhotoProLightbox({
             <button
               type="button"
               className="lightbox-nav next"
-              onClick={() => onNavigate((index + 1) % photos.length)}
+              onClick={() => {
+                setZoomPhotoId(null);
+                onNavigate((index + 1) % photos.length);
+              }}
               aria-label="Следующее"
             >
               <ChevronRight size={20} />
@@ -167,9 +174,29 @@ export function SupervisorPhotoProLightbox({
           </div>
         </div>
         <div className="lightbox-actions">
-          <a href={active.imageUrl} target="_blank" rel="noreferrer">
+          <button
+            type="button"
+            className="lightbox-download"
+            onClick={() => {
+              void (async () => {
+                try {
+                  const res = await api.get<Blob>(active.imageUrl, {
+                    responseType: "blob",
+                    headers: { Accept: "image/jpeg,image/png,image/webp,image/*,*/*" }
+                  });
+                  const blob = res.data as Blob;
+                  if (!blob?.size) return;
+                  const url = URL.createObjectURL(blob);
+                  window.open(url, "_blank", "noopener,noreferrer");
+                  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+                } catch {
+                  /* ignore */
+                }
+              })();
+            }}
+          >
             <Download size={14} /> Открыть в полном размере
-          </a>
+          </button>
         </div>
       </aside>
     </div>
