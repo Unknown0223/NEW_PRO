@@ -6,23 +6,29 @@
 import bcrypt from "bcryptjs";
 import { prisma } from "../src/config/database";
 
-const BRANCHES = ["Andijon", "Namangan", "Qoqon", "Qo'qon", "Kokand"];
+const ALL_BRANCHES = ["Andijon", "Namangan", "Qoqon", "Qo'qon", "Kokand"] as const;
+const only = (process.env.SALESDOC_ONLY ?? "").trim().toLowerCase();
 
 async function main() {
   const password =
     process.argv[2]?.trim() || process.env.SALESDOC_STAFF_PASSWORD?.trim() || "unknown";
   const hash = bcrypt.hashSync(password, 8);
+  const branchFilter = only
+    ? only.startsWith("qoq") || only === "kokand"
+      ? [{ branch: { contains: "Qoq", mode: "insensitive" as const } }, { branch: { contains: "Kokand", mode: "insensitive" as const } }]
+      : [{ branch: { contains: only, mode: "insensitive" as const } }]
+    : [
+        { branch: { in: [...ALL_BRANCHES] } },
+        { branch: { contains: "Andijon", mode: "insensitive" as const } },
+        { branch: { contains: "Namangan", mode: "insensitive" as const } },
+        { branch: { contains: "Qoq", mode: "insensitive" as const } },
+        { branch: { contains: "Kokand", mode: "insensitive" as const } }
+      ];
   const users = await prisma.user.findMany({
     where: {
       tenant_id: 1,
       role: { not: "admin" },
-      OR: [
-        { branch: { in: BRANCHES } },
-        { branch: { contains: "Andijon", mode: "insensitive" } },
-        { branch: { contains: "Namangan", mode: "insensitive" } },
-        { branch: { contains: "Qoq", mode: "insensitive" } },
-        { branch: { contains: "Kokand", mode: "insensitive" } }
-      ]
+      OR: branchFilter
     },
     select: { id: true, login: true, name: true, role: true, branch: true }
   });

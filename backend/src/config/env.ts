@@ -2,9 +2,15 @@ import { config } from "dotenv";
 import { resolve } from "path";
 import { z } from "zod";
 
-// cwd ga bog‘liq emas: `backend/.env` va loyiha ildizidagi `.env` (masalan monorepo)
-config({ path: resolve(__dirname, "../../.env") });
-config({ path: resolve(__dirname, "../../../.env") });
+// tsx (Node ESM) da `__dirname` bo‘lmasligi mumkin — cwd + ixtiyoriy __dirname.
+const fromDir =
+  typeof __dirname === "string" && __dirname.length > 0
+    ? __dirname
+    : resolve(process.cwd(), "src/config");
+// `backend/.env` va loyiha ildizidagi `.env` (masalan monorepo)
+config({ path: resolve(fromDir, "../../.env") });
+config({ path: resolve(fromDir, "../../../.env") });
+config({ path: resolve(process.cwd(), ".env") });
 // Lokal dev: backend/.env.local production Railway o‘zgaruvchilarini ustiga yozmaydi
 if (process.env.NODE_ENV !== "production") {
   config({ path: resolve(process.cwd(), ".env.local"), override: true });

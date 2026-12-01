@@ -10,11 +10,20 @@ const TENANT = 1;
 const prisma = new PrismaClient();
 
 const PULL = process.env.SALESDOC_PULL_ROOT?.trim() || "E:/salesdoc-pull";
-const BRANCHES = [
+const ALL_BRANCHES = [
   { root: `${PULL}/andijon`, branch: "Andijon", dealerId: "1", whCode: "001" },
   { root: `${PULL}/namangan`, branch: "Namangan", dealerId: "2", whCode: "f2-WH" },
   { root: `${PULL}/qoqon`, branch: "Qoqon", dealerId: "5", whCode: "f5-WH" }
 ] as const;
+const only = (process.env.SALESDOC_ONLY ?? "").trim().toLowerCase();
+const BRANCHES = only
+  ? ALL_BRANCHES.filter(
+      (b) =>
+        b.branch.toLowerCase() === only ||
+        b.root.toLowerCase().endsWith(`/${only}`) ||
+        b.root.toLowerCase().endsWith(`\\${only}`)
+    )
+  : ALL_BRANCHES;
 
 async function verifyOne(b: (typeof BRANCHES)[number]) {
   const prefix = salesDocMarkedOrderPrefix(b.dealerId);

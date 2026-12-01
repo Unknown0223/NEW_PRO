@@ -17,11 +17,15 @@ const ROOT = process.env.SALESDOC_PULL_ROOT?.trim() || "E:/salesdoc-pull";
 const DAYS = Math.max(1, Number(process.argv[2] || process.env.SALESDOC_RECENT_DAYS || 60));
 const PASSWORD = process.env.SALESDOC_STAFF_PASSWORD?.trim() || "unknown";
 
-const DEALERS = [
+const ALL_DEALERS = [
   { dir: "andijon", branch: "Andijon", code: "001" },
   { dir: "namangan", branch: "Namangan", code: "f2-WH" },
   { dir: "qoqon", branch: "Qoqon", code: "f5-WH" }
 ] as const;
+const only = (process.env.SALESDOC_ONLY ?? "").trim().toLowerCase();
+const DEALERS = only
+  ? ALL_DEALERS.filter((d) => d.dir === only || d.branch.toLowerCase() === only)
+  : ALL_DEALERS;
 
 async function main() {
   const cutoff = new Date();

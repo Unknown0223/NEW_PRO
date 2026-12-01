@@ -15,11 +15,15 @@ import { loadSalesDoc } from "./lib/salesdoc-andijon-load";
 
 const TENANT = 1;
 const ROOT = process.env.SALESDOC_PULL_ROOT?.trim() || "E:/salesdoc-pull";
-const DEALERS = [
+const ALL_DEALERS = [
   { dir: "andijon", branch: "Andijon", dealerId: "1", code: "001" },
   { dir: "namangan", branch: "Namangan", dealerId: "2", code: "f2-WH" },
   { dir: "qoqon", branch: "Qoqon", dealerId: "5", code: "f5-WH" }
 ] as const;
+const only = (process.env.SALESDOC_ONLY ?? "").trim().toLowerCase();
+const DEALERS = only
+  ? ALL_DEALERS.filter((d) => d.dir === only || d.branch.toLowerCase() === only)
+  : ALL_DEALERS;
 
 async function main() {
   const users = await prisma.user.findMany({
