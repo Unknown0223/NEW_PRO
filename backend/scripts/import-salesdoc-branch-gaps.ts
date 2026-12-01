@@ -1,16 +1,18 @@
 /**
  * Namangan / Qoqon: qaytarish, bonus, yetkazish jurnali (tenant aksit).
  * Mavjud buyurtma/to‘lov/mijoz qayta yozilmaydi. Order 868 ga tegmaydi.
- * npx tsx scripts/import-salesdoc-branch-gaps.ts <papka> <filial> <prefiks> <dilerId>
+ * npx tsx scripts/import-salesdoc-branch-gaps.ts <papka> <filial> <dilerId> [prefiks]
+ * Prefiks ixtiyoriy (faqat log); raqam dilerId bo‘yicha marked import bilan bir xil.
  */
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../src/config/database";
 import { LIVE_CUTOFF, loadSalesDoc, sdOrderNumber } from "./lib/salesdoc-andijon-load";
+import { salesDocMarkedOrderPrefix } from "./lib/salesdoc-andijon-dates";
 import { writeAndijonDeliveryLogs } from "./lib/salesdoc-andijon-delivery-logs";
 
 const TENANT = 1;
 
-/** Asosiy importdagi buyurtma raqami: d0_1797 → 1797. Prefiks qo‘shilmaydi. */
+/** Asosiy marked import bilan bir xil raqam (Andijon prefikssiz, boshqalar f{id}-). */
 function orderNumber(id: string): string {
   if (!id || id === "0") return id;
   return sdOrderNumber(id);
@@ -24,11 +26,16 @@ function ymd(value: string): string {
 async function main() {
   const root = process.argv[2];
   const branch = process.argv[3];
-  const prefix = process.argv[4];
-  const dealerId = process.argv[5];
-  if (!root || !branch || !prefix || !dealerId) {
-    throw new Error("papka, filial, prefiks, dilerId kerak");
+  const dealerId = process.argv[4];
+  const prefixArg = process.argv[5] ?? "";
+  if (!root || !branch || !dealerId) {
+    throw new Error("papka, filial, dilerId kerak");
   }
+  const orderPrefix = salesDocMarkedOrderPrefix(dealerId);
+  if (orderPrefix) process.env.SALESDOC_ORDER_PREFIX = orderPrefix;
+  else delete process.env.SALESDOC_ORDER_PREFIX;
+  const prefix = prefixArg || orderPrefix || "(none)";
+  // orderPrefix env orqali sdOrderNumber ga ta’sir qiladi (faqat log emas)
   const tenant = await prisma.tenant.findUnique({ where: { id: TENANT }, select: { slug: true } });
   if (tenant?.slug !== "aksit" && tenant?.slug !== "test1") throw new Error("tenant 1 aksit yoki test1 emas");
 

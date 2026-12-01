@@ -19,4 +19,9 @@ describe("salesDocMarkedOrderPrefix", () => {
     expect(sdOrderNumber("d0_42")).toBe("d0_42");
     delete process.env.SALESDOC_ORDER_PREFIX;
   });
+
+  it("gaps ham marked bilan bir xil prefix oladi", () => {
+    expect(salesDocMarkedOrderPrefix("2")).toBe("f2-");
+    expect(salesDocMarkedOrderPrefix("5")).toBe("f5-");
+  });
 });
