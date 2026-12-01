@@ -17,6 +17,11 @@ import {
   buildSalesDocNameBySdId,
   buildSalesDocUserIdBySdId
 } from "./lib/salesdoc-marked-pay-maps";
+import {
+  buildSalesDocAgentExpeditorMaps,
+  majoritySalesDocStaffIds
+} from "../src/modules/payments/salesdoc-staff-user-maps.pure";
+import { buildMarkedOrderAggregates, isMarkedFullReturn } from "./lib/salesdoc-marked-order-agg";
 
 const TENANT = 1;
 const STAFF_DEALERS = new Set(["1", "2", "5", "6"]);
@@ -130,6 +135,9 @@ async function main() {
     });
   }
 
+  // Agent/exp zakazga yozilishi uchun xodim avval ochiladi
+  const staff = withStaff ? await openActiveStaff(prisma, branch, wh.id, desk.id, data) : { users: 0, slots: 0 };
+
   const products = await prisma.product.findMany({
     where: { tenant_id: TENANT, sell_code: { not: null } },
     select: { id: true, sell_code: true }
@@ -156,77 +164,7 @@ async function main() {
     for (const p of added) if (p.sell_code) productBySd.set(p.sell_code, p.id);
   }
 
-  const defectSum = new Map<string, number>();
-  for (const r of data.returns) {
-    if (r.dealerId !== dealerId || !r.orderId) continue;
-    defectSum.set(r.orderId, (defectSum.get(r.orderId) ?? 0) + r.sum);
-  }
-  const fullReturn = (sdId: string, sum: number) => sum > 0 && (defectSum.get(sdId) ?? 0) + 0.5 >= sum;
-  type Agg = {
-    date: string;
-    dateLoad: string;
-    dateDeliver: string;
-    clientId: string;
-    sum: number;
-    priceTypeId: string;
-    priceAbs: number;
-    comment: string;
-    forceReturn: boolean;
-    lines: { productId: string; qty: number; sum: number }[];
-  };
-  const orders = new Map<string, Agg>();
-  for (const line of data.lines) {
-    if (!line.orderId || !line.date) continue;
-    let o = orders.get(line.orderId);
-    if (!o) {
-      o = {
-        date: line.date,
-        dateLoad: "",
-        dateDeliver: "",
-        clientId: line.clientId,
-        sum: 0,
-        priceTypeId: "",
-        priceAbs: 0,
-        comment: line.comment,
-        forceReturn: false,
-        lines: []
-      };
-      orders.set(line.orderId, o);
-    }
-    o.sum += line.sum;
-    if (line.dateLoad) o.dateLoad = o.dateLoad || line.dateLoad;
-    if (line.dateDeliver) o.dateDeliver = o.dateDeliver || line.dateDeliver;
-    if (line.priceTypeId && Math.abs(line.sum) >= o.priceAbs) {
-      o.priceTypeId = line.priceTypeId;
-      o.priceAbs = Math.abs(line.sum);
-    }
-    o.lines.push({ productId: line.productId, qty: line.qty, sum: line.sum });
-  }
-  for (const r of data.returns) {
-    if (r.dealerId !== dealerId || !r.orderId || orders.has(r.orderId)) continue;
-    orders.set(r.orderId, {
-      date: "",
-      dateLoad: "",
-      dateDeliver: "",
-      clientId: "",
-      sum: r.sum,
-      priceTypeId: "",
-      priceAbs: 0,
-      comment: "Возврат с полки",
-      forceReturn: true,
-      lines: [{ productId: r.productId, qty: r.qty, sum: r.sum }]
-    });
-  }
-  for (const o of orders.values()) {
-    if (o.sum >= 0) continue;
-    o.sum = -o.sum;
-    o.forceReturn = true;
-    o.comment = o.comment || "Возврат с полки";
-    for (const line of o.lines) {
-      line.sum = -line.sum;
-      if (line.qty < 0) line.qty = -line.qty;
-    }
-  }
+  const { orders, defectSum } = buildMarkedOrderAggregates(data, dealerId);
 
   const numbers = [...orders.keys()].map((id) => sdOrderNumber(id));
   const existing = new Set<string>();
@@ -237,6 +175,11 @@ async function main() {
     });
     for (const row of rows) existing.add(row.number);
   }
+  const dbUsersForStaff = await prisma.user.findMany({
+    where: { tenant_id: TENANT },
+    select: { id: true, code: true, role: true }
+  });
+  const staffMaps = buildSalesDocAgentExpeditorMaps(dbUsersForStaff);
   const orderRows: Prisma.OrderCreateManyInput[] = [];
   for (const [sdId, o] of orders) {
     const number = sdOrderNumber(sdId);
@@ -244,7 +187,12 @@ async function main() {
     const cid = clientId.get(o.clientId.slice(0, 32));
     if (!cid || o.sum === 0) continue;
     const day = documentDay(o);
-    const isReturn = o.forceReturn || fullReturn(sdId, o.sum);
+    const isReturn = o.forceReturn || isMarkedFullReturn(defectSum, sdId, o.sum);
+    const staffIds = majoritySalesDocStaffIds(o.staffLines);
+    const agentId = staffIds.agentSdId ? staffMaps.agentBySdId.get(staffIds.agentSdId) ?? null : null;
+    const expeditorUserId = staffIds.expSdId
+      ? staffMaps.expeditorBySdId.get(staffIds.expSdId) ?? null
+      : null;
     orderRows.push({
       tenant_id: TENANT,
       number,
@@ -257,7 +205,9 @@ async function main() {
       created_at: salesDocInstant(day),
       consignment_due_date: salesDocMonthEnd(day),
       payment_method_ref: "pm-naxt",
-      price_type: o.priceTypeId ? sdPriceTypeName(o.priceTypeId) : null
+      price_type: o.priceTypeId ? sdPriceTypeName(o.priceTypeId) : null,
+      agent_id: agentId,
+      expeditor_user_id: expeditorUserId
     });
   }
   let ordersInserted = 0;
@@ -314,6 +264,8 @@ async function main() {
     select: { id: true, code: true }
   });
   const userIdBySdId = buildSalesDocUserIdBySdId(dbUsers, branch);
+  // ledger agent — faqat agent xarita (ekspeditor d0_ bilan aralashmasin)
+  for (const [sd, id] of staffMaps.agentBySdId) userIdBySdId.set(sd, id);
   const pays: Prisma.PaymentCreateManyInput[] = [];
   for (const c of data.cash) {
     const number = sdOrderNumber(c.id);
@@ -326,6 +278,9 @@ async function main() {
       nameBySdId,
       userIdBySdId
     });
+    const agentKey = (c.agentId ?? "").trim().toLowerCase();
+    const ledgerAgent =
+      (agentKey ? staffMaps.agentBySdId.get(agentKey) : null) ?? creator.ledger_agent_id;
     pays.push({
       tenant_id: TENANT,
       number,
@@ -339,7 +294,7 @@ async function main() {
       entry_kind: "payment",
       source_created_by: creator.source_created_by,
       created_by_user_id: creator.created_by_user_id,
-      ledger_agent_id: creator.ledger_agent_id
+      ledger_agent_id: ledgerAgent
     });
   }
   let payments = 0;
@@ -349,7 +304,7 @@ async function main() {
 
   let returnsTyped = 0;
   const returnNumbers = [...orders.entries()]
-    .filter(([id, o]) => o.forceReturn || fullReturn(id, o.sum))
+    .filter(([id, o]) => o.forceReturn || isMarkedFullReturn(defectSum, id, o.sum))
     .map(([id]) => sdOrderNumber(id));
   for (let i = 0; i < returnNumbers.length; i += 2000) {
     const res = await prisma.order.updateMany({
@@ -366,7 +321,6 @@ async function main() {
 
   const debts = await applyClientDebtFile(prisma, root, wh.id);
   const cardBalances = await applyCardBalances(prisma, root, clientId);
-  const staff = withStaff ? await openActiveStaff(prisma, branch, wh.id, desk.id, data) : { users: 0, slots: 0 };
 
   console.log(
     JSON.stringify(

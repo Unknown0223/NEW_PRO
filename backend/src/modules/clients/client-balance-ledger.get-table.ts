@@ -177,7 +177,7 @@ export async function fetchClientBalanceLedgerTable(
             ELSE NULL
           END AS is_consignment,
           COALESCE(lag.name, oag.name, cag.name) AS agent_name,
-          pex.name AS expeditor_name,
+          COALESCE(pex.name, oex.name) AS expeditor_name,
           cd.name AS cash_desk_name,
           NULLIF(BTRIM(p.note, E' \t\n\r'), '') AS note,
           CASE
@@ -193,6 +193,7 @@ export async function fetchClientBalanceLedgerTable(
         LEFT JOIN users oag ON oag.id = ord.agent_id
         LEFT JOIN users cag ON cag.id = c.agent_id
         LEFT JOIN users pex ON pex.id = p.expeditor_user_id
+        LEFT JOIN users oex ON oex.id = ord.expeditor_user_id
         LEFT JOIN cash_desks cd ON cd.id = p.cash_desk_id
         LEFT JOIN users u ON u.id = p.created_by_user_id
         WHERE p.tenant_id = ${tenantId}
