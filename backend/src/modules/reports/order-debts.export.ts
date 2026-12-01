@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { sheetFromAoa } from "../../lib/excel-aoa";
 import { prisma } from "../../config/database";
 import {
   buildClientWhere,
@@ -75,7 +76,7 @@ export async function exportOrderDebtsXlsx(
     Number.parseFloat(r.client_balance) || 0
   ]);
   const aoa = [headers, ...rows];
-  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  const ws = sheetFromAoa(aoa);
   ws["!cols"] = headers.map(() => ({ wch: 14 }));
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Debts");

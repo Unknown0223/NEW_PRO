@@ -1,3 +1,5 @@
+import { coerceExcelCell } from "@/lib/excel-cell-value.pure";
+
 /** Балансы клиентов — ustunlar (useUserTablePrefs + TableColumnSettingsDialog). */
 
 export const CLIENT_BALANCES_CLIENTS_TABLE_ID = "client-balances.clients.v2";
@@ -140,9 +142,14 @@ export function clientBalancesColLabel(
   return defs.find((c) => c.id === id)?.label ?? id;
 }
 
-/** Excel: amount + optional agent name in one cell. */
-export function formatDebtExcelCell(amount: string | null | undefined, agentNames?: string | null): string {
-  const a = amount ?? "0";
-  const n = agentNames?.trim();
-  return n ? `${a} (${n})` : a;
+/**
+ * Excel: faqat summa (number). Agent nomi alohida ustunda bor —
+ * bir katakda `${sum} (${agent})` qilinsa Excelda text bo‘lib qoladi.
+ */
+export function formatDebtExcelCell(
+  amount: string | null | undefined,
+  _agentNames?: string | null
+): string | number {
+  const coerced = coerceExcelCell(amount ?? "0");
+  return typeof coerced === "boolean" ? String(coerced) : coerced;
 }

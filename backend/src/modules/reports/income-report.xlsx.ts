@@ -1,4 +1,5 @@
 import * as XLSX from "xlsx";
+import { sheetFromAoa } from "../../lib/excel-aoa";
 import type { AccessCtx, IncomeReportQuery } from "./income-report.types";
 import { getIncomeReport } from "./income-report.report";
 
@@ -17,13 +18,13 @@ export async function exportIncomeReportXlsx(
     const aoa: (string | number)[][] = [["Способ оплаты", "Сумма"]];
     for (const row of data.period) aoa.push([labelOf(row.payment_type), mkAmount(row.amount)]);
     aoa.push(["Итого", mkAmount(data.summary.total)]);
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), "Поступления за период");
+    XLSX.utils.book_append_sheet(wb, sheetFromAoa(aoa), "Поступления за период");
   } else if (kind === "territory") {
     const aoa: (string | number)[][] = [["Территория", ...paymentColumns.map(labelOf), "Итого"]];
     for (const row of data.territories) {
       aoa.push([row.territory, ...paymentColumns.map((c) => mkAmount(row.byType[c] ?? 0)), mkAmount(row.total)]);
     }
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), "По территории");
+    XLSX.utils.book_append_sheet(wb, sheetFromAoa(aoa), "По территории");
   } else if (kind === "clients") {
     const aoa: (string | number)[][] = [["ID клиента", "Название", ...paymentColumns.map(labelOf), "Агент", "Территория", "Итого"]];
     for (const row of data.clients) {
@@ -36,13 +37,13 @@ export async function exportIncomeReportXlsx(
         mkAmount(row.total)
       ]);
     }
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), "Поступления по клиентам");
+    XLSX.utils.book_append_sheet(wb, sheetFromAoa(aoa), "Поступления по клиентам");
   } else {
     const aoa: (string | number)[][] = [["Код агента", "Название", ...paymentColumns.map(labelOf), "Итого"]];
     for (const row of data.agents) {
       aoa.push([row.agent_id, row.agent_name, ...paymentColumns.map((c) => mkAmount(row.byType[c] ?? 0)), mkAmount(row.total)]);
     }
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), "По агентам");
+    XLSX.utils.book_append_sheet(wb, sheetFromAoa(aoa), "По агентам");
   }
   const buffer = XLSX.write(wb, { type: "buffer", bookType: "xlsx" }) as Buffer;
   return { buffer };

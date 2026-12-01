@@ -5,6 +5,8 @@
  * ko‘k sarlavha, oq qalin matn, markazlashtirish, 1-qator qotirilgan, zebra qatorlar.
  */
 
+import { coerceExcelCell } from "@/lib/excel-cell-value.pure";
+
 type XlsxFill = {
   type: "pattern";
   pattern: "solid";
@@ -42,10 +44,8 @@ export type DownloadStyledXlsxOptions = {
 };
 
 function normalizeCell(cell: string | number | boolean | null | undefined): string | number | boolean {
-  if (cell == null) return "";
   if (typeof cell === "boolean") return cell ? "1" : "0";
-  if (typeof cell === "number") return cell;
-  return String(cell).normalize("NFC");
+  return coerceExcelCell(cell);
 }
 
 function triggerBrowserDownload(buffer: ArrayBuffer, filename: string): void {

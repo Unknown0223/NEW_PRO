@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Users } from "lucide-react";
+import { coerceExcelAoa } from "@/lib/excel-cell-value.pure";
 import { formatNumberGrouped } from "@/lib/format-numbers";
 import {
   SupervisorEnterpriseTableWrap,
@@ -38,7 +39,7 @@ export function SupervisorProductAnalyticsTable({
       [dimensionLabel, "Доля %", "Сумма", "Объем", "АКБ"],
       ...filtered.map((r) => [r.dimension, r.share_pct, r.revenue, r.quantity, r.akb])
     ];
-    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    const ws = XLSX.utils.aoa_to_sheet(coerceExcelAoa(aoa));
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Показатели");
     XLSX.writeFile(wb, "klyuchevye-pokazateli.xlsx");

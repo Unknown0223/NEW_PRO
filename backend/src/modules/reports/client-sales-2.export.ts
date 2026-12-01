@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { sheetFromAoa } from "../../lib/excel-aoa";
 import { prisma } from "../../config/database";
 import { getRedisForApp } from "../../lib/redis-cache";
 import { ORDER_STATUSES, ORDER_TYPES } from "../orders/order-status";
@@ -42,11 +43,11 @@ export async function exportClientSales2Xlsx(
   ]);
 
   const wb = XLSX.utils.book_new();
-  const wsClients = XLSX.utils.aoa_to_sheet([clientsHeaders, ...clientsRows]);
+  const wsClients = sheetFromAoa([clientsHeaders, ...clientsRows]);
   wsClients["!cols"] = clientsHeaders.map(() => ({ wch: 18 }));
   XLSX.utils.book_append_sheet(wb, wsClients, "Клиенты");
 
-  const wsAgents = XLSX.utils.aoa_to_sheet([agentHeaders, ...agentRows]);
+  const wsAgents = sheetFromAoa([agentHeaders, ...agentRows]);
   wsAgents["!cols"] = agentHeaders.map(() => ({ wch: 16 }));
   XLSX.utils.book_append_sheet(wb, wsAgents, "По агентам");
 

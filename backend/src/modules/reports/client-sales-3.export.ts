@@ -1,4 +1,5 @@
 import * as XLSX from "xlsx";
+import { sheetFromAoa } from "../../lib/excel-aoa";
 import type { ReportActor } from "./client-sales-2.types";
 import { parseClientSales2Query } from "./client-sales-2.parse";
 import { getClientSales3Report } from "./client-sales-3.report";
@@ -51,7 +52,7 @@ export async function exportClientSales3Xlsx(
   ]);
 
   const wb = XLSX.utils.book_new();
-  const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+  const ws = sheetFromAoa([headers, ...rows]);
   ws["!cols"] = headers.map(() => ({ wch: 18 }));
   XLSX.utils.book_append_sheet(wb, ws, "Клиенты");
   const buffer = XLSX.write(wb, { type: "buffer", bookType: "xlsx" }) as Buffer;
