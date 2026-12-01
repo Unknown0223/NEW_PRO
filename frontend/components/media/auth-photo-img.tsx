@@ -80,8 +80,8 @@ export function AuthPhotoImg({
     };
   }, [requestSrc]);
 
-  if (!url || failed) {
-    if (fallbackSrc) {
+  if (!url) {
+    if (failed && fallbackSrc) {
       return (
         // eslint-disable-next-line @next/next/no-img-element -- static fallback
         <img src={fallbackSrc} alt={alt} className={cn("object-cover", className)} draggable={false} />
@@ -90,7 +90,7 @@ export function AuthPhotoImg({
     return (
       <div
         className={cn("flex items-center justify-center bg-muted text-muted-foreground", className)}
-        aria-label="Нет фото"
+        aria-label={failed ? "Нет фото" : "Загрузка фото"}
       />
     );
   }
