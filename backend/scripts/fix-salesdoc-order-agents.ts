@@ -24,7 +24,7 @@ const DEALERS = [
 async function main() {
   const users = await prisma.user.findMany({
     where: { tenant_id: TENANT },
-    select: { id: true, code: true, role: true, branch: true }
+    select: { id: true, code: true, role: true, branch: true, name: true }
   });
   let agentsFilled = 0;
   let expsFilled = 0;

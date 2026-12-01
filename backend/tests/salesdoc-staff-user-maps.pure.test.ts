@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  areSameSalesDocPersonName,
   buildSalesDocAgentExpeditorMaps,
   buildSalesDocAgentSpans,
   extractSalesDocPersonId,
   isSequentialAgentSpans,
   majoritySalesDocStaffIds,
   pickWorkplaceAgentId,
+  planSalesDocStaffMerges,
   salesDocBranchKey
 } from "../src/modules/payments/salesdoc-staff-user-maps.pure";
 
@@ -58,5 +60,30 @@ describe("salesdoc-staff-user-maps", () => {
       { agentId: 2, day: "2025-08-01" }
     ]);
     expect(isSequentialAgentSpans(spans)).toBe(false);
+  });
+
+  it("Rahmanov va RAXMONOV bir xil odam", () => {
+    expect(areSameSalesDocPersonName("Rahmanov Rasul", "RAXMONOV RASUL")).toBe(true);
+    expect(areSameSalesDocPersonName("Abdullayev Raxmatillo", "Sagriddinova Azizaxon")).toBe(false);
+  });
+
+  it("bir xil ismli SD id lar bitta user ga yig‘iladi", () => {
+    const maps = buildSalesDocAgentExpeditorMaps(
+      [
+        { id: 38, code: "SD-Nam-ag-d0_7", role: "agent", branch: "Namangan", name: "RAXMONOV RASUL" },
+        { id: 39, code: "SD-Nam-ag-d0_8", role: "agent", branch: "Namangan", name: "Rahmanov Rasul" }
+      ],
+      "Namangan"
+    );
+    expect(maps.agentBySdId.get("d0_7")).toBe(maps.agentBySdId.get("d0_8"));
+  });
+
+  it("merge plan keep ni score bo‘yicha tanlaydi", () => {
+    expect(
+      planSalesDocStaffMerges([
+        { id: 38, name: "RAXMONOV RASUL", score: 10 },
+        { id: 39, name: "Rahmanov Rasul", score: 100 }
+      ])
+    ).toEqual([{ keepId: 39, dropIds: [38] }]);
   });
 });
