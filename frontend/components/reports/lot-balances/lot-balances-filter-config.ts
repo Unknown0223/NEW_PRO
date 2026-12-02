@@ -32,7 +32,8 @@ export const LOT_BALANCES_FILTER_FIELDS: FlatReportFilterField[] = [
 
 export const LOT_BALANCES_FILTER_CONFIG = {
   title: "Остатки по партиям (Pivot)",
-  description: "Остатки по партиям (SalesDoc /pivot/lotReport; движение с batch_no).",
+  description:
+    "Остатки по партиям из перемещений с номером партии (SalesDoc /pivot/lotReport). ОСТАТОК СКЛАДА — сверка со stock.",
   apiPath: "lot-balances",
   exportPermission: "warehouse.ostatki.copy",
   exportFilename: "lot-balances.xlsx",

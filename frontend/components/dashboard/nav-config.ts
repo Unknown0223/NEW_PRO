@@ -1,6 +1,4 @@
 import { NAV_PERM } from "@/components/dashboard/nav-permission-keys";
-import { REPORT_MENU_STUBS } from "@/lib/report-menu-stubs";
-
 export type NavItem = {
   href: string;
   label: string;
@@ -417,9 +415,9 @@ export const dashboardClientsNav: { sectionTitle: string; items: NavItem[] } = {
       showIfAnyPermission: [...NAV_PERM.clientsRetailStock]
     },
     {
-      href: "/reports/soon/tare",
+      href: "/reports/tare",
       label: "Отчёт по таре",
-      showIfAnyPermission: [...NAV_PERM.reports]
+      showIfAnyPermission: [...NAV_PERM.reportTare]
     }
   ]
 };
@@ -686,11 +684,21 @@ export const dashboardReportsNav: { sectionTitle: string; items: NavItem[] } = {
       ? []
       : []),
     { href: "/reports/settings", label: "Настройки отчетов", showIfAnyPermission: [...NAV_PERM.reports] },
-    ...REPORT_MENU_STUBS.map((item) => ({
-      href: `/reports/soon/${item.slug}`,
-      label: item.label,
-      showIfAnyPermission: [...NAV_PERM.reports]
-    }))
+    {
+      href: "/reports/tare",
+      label: "По тарам",
+      showIfAnyPermission: [...NAV_PERM.reportTare]
+    },
+    {
+      href: "/reports/feedback",
+      label: "Отчёт обратной связи (бот акт сверки)",
+      showIfAnyPermission: [...NAV_PERM.reportFeedback]
+    },
+    {
+      href: "/reports/nr",
+      label: "НР отчёты",
+      showIfAnyPermission: [...NAV_PERM.reportNr]
+    }
   ]
 };
 

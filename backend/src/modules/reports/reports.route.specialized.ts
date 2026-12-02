@@ -74,6 +74,9 @@ import { registerLotBalancesPivotReportRoutes } from "./reports.route.lot-balanc
 import { registerUserAccessPivotReportRoutes } from "./reports.route.user-access";
 import { registerProductSalesReportRoutes } from "./reports.route.product-sales";
 import { registerSalesCompareReportRoutes } from "./reports.route.sales-compare";
+import { registerTareReportRoutes } from "./reports.route.tare";
+import { registerFeedbackReportRoutes } from "./reports.route.feedback";
+import { registerNrReportRoutes } from "./reports.route.nr";
 import { createReportRouteGuards, parseReportQueryOr400, reportQueryRaw } from "./reports.route.shared";
 
 export async function registerReportsSpecializedRoutes(app: FastifyInstance, guards: ReturnType<typeof createReportRouteGuards> = createReportRouteGuards()) {
@@ -114,6 +117,9 @@ export async function registerReportsSpecializedRoutes(app: FastifyInstance, gua
   registerUserAccessPivotReportRoutes(app);
   registerProductSalesReportRoutes(app, guards);
   registerSalesCompareReportRoutes(app, guards);
+  registerTareReportRoutes(app, guards);
+  registerFeedbackReportRoutes(app, guards);
+  registerNrReportRoutes(app, guards);
 
   app.get("/api/:slug/reports/expeditor-returns/filter-options", { preHandler: reportViewPreHandler }, async (request, reply) => {
     if (!ensureTenantContext(request, reply)) return;

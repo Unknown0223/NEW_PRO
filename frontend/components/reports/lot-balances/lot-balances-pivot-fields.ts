@@ -11,7 +11,8 @@ export const LOT_BALANCES_DEFAULT_FLAT_FIELD_IDS = [
   "sku",
   "product_name",
   "batch_no",
-  "qty"
+  "qty",
+  "stock_qty"
 ] as const;
 
 export const LOT_BALANCES_PIVOT_FIELDS: PivotField[] = [
@@ -20,7 +21,8 @@ export const LOT_BALANCES_PIVOT_FIELDS: PivotField[] = [
   { id: "sku", label: "КОД", dataType: "string" },
   { id: "product_name", label: "НАИМЕНОВАНИЕ", dataType: "string" },
   { id: "batch_no", label: "ПАРТИЯ", dataType: "string" },
-  { id: "qty", label: "ОСТАТОК", dataType: "number" }
+  { id: "qty", label: "ОСТАТОК ПАРТИИ", dataType: "number" },
+  { id: "stock_qty", label: "ОСТАТОК СКЛАДА", dataType: "number" }
 ];
 
 export function buildLotBalancesFlatPivotConfig(base?: Partial<PivotConfig>): PivotConfig {

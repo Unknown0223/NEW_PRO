@@ -37,9 +37,9 @@ Qiymatlar: `ha` | `yoq` | `qisman` | `—` (Custom / Virtual / skip).
 | `client-reconciliation` | akt workspace | — | — | — | — |
 | `order-debts` | OrderDebtsWorkspace | — | — | — | — |
 | `settings` | menyu prefs | — | — | — | — |
-| `soon/feedback` | deferred stub | — | — | — | — |
-| `soon/nr` | deferred stub | — | — | — | — |
-| `soon/tare` | deferred stub | — | — | — | — |
+| `feedback` | FlatReport — empty domain shell | ha | ha | — | ha |
+| `nr` | FlatReport — empty domain shell | ha | ha | — | ha |
+| `tare` | FlatReport — client_equipment × Тара | ha | ha | — | ha |
 
 ## FlatReport
 

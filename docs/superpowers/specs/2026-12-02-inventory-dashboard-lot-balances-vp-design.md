@@ -1,12 +1,10 @@
 # Inventory dashboard + lot balances VP
 
-**Date:** 2026-12-02  
-**Status:** approved for implement (user «to‘liq tugallab ber» / `/implement`)  
-**Parent:** `2026-11-30-salesdoc-pivot-wave-virtual-pivot-design.md` Non-goals → now in scope
+**Date:** 2026-12-02 (lot model update 2026-12-03)  
+**Status:** shipped  
+**Parent:** `2026-11-30-salesdoc-pivot-wave-virtual-pivot-design.md`
 
 ## Intent
-
-Ship the two SalesDoc Pivot leftovers that were deferred from the 15-wave:
 
 | # | SalesDoc | SD URL(s) | SALEC slug | `datasetId` |
 |---|----------|-----------|------------|-------------|
@@ -17,32 +15,35 @@ Ship the two SalesDoc Pivot leftovers that were deferred from the 15-wave:
 
 ### inventory_dashboard
 Aggregate of **active** `ClientEquipment` (+ client agent / territory):  
-`inventory_type × equipment_kind × agent × zone/region/city` with measures `equipment_count`, `client_count`.  
-Distinct from `/reports/inventory` (client + period sales) and `/reports/equipment-pivot` (unit rows).
+`inventory_type × equipment_kind × agent × zone/region/city` with measures `equipment_count`, `client_count`.
 
-### lot_balances
-Best-effort **warehouse × product × batch_no** qty from received / in-transit warehouse transfer lines (`warehouse_transfer_lines.batch_no`).  
-SALEC has no perpetual lot ledger on `stock` (unique tenant×warehouse×product); this is movement-derived net by batch. Empty `batch_no` excluded. Cap 5000 + `truncated`.
+### lot_balances (2026-12-03)
+**Lot stock model in SALEC** = net of `warehouse_transfer_lines.batch_no` moves:
 
-## Non-goals
+- Inbound: destination warehouse, `status = received`, `+COALESCE(received_qty, qty)`
+- Outbound: source warehouse, started transfers (`in_transit` / `received` / `pending_confirm`); for `received` use `-COALESCE(received_qty, qty)`, else `-qty`
+- Grain: `warehouse × product × batch_no` → `qty` (остаток партии)
+- Cross-check: `stock_qty` from `stock` at warehouse×product (product-level; not lot-keyed)
+- Empty `batch_no` excluded. Cap 5000 + `truncated`.
 
-- SalesDoc HTML pixel parity / live SD probe HTML.
-- New lot ledger schema / migrations.
-- Shipping `feedback` / `nr` / `tare` without domain (keep stubs; document).
+No other table carries `batch_no` (receipts/corrections/orders are product-level only).
 
-## Stubs (2026-12-02 assessment)
+## Former stubs (cleared 2026-12-03)
 
-| Slug | Ship real report? | Why |
-|------|-------------------|-----|
-| `feedback` | **No** | No ratings/feedback bot domain or tables. |
-| `nr` | **No** | Not in SD menu dump; no SALEC NR domain. |
-| `tare` | **No** | Needs `taradoc`; equipment type «Тара» ≠ tara documents. |
+| Slug | Ship | Source |
+|------|------|--------|
+| `feedback` | Flat `/reports/feedback` | Empty domain shell (columns + нет данных) until bot store |
+| `nr` | Flat `/reports/nr` | Empty domain shell |
+| `tare` | Flat `/reports/tare` | `client_equipment` × `equipment_tare_entries` / «тар» |
+
+`REPORT_MENU_STUBS` is **empty**.
 
 ## Permissions
 
-- Dashboard: same family as inventory — `reports.po_inventaryu.view` via `reportViewPreHandler`.
-- Lot balances: same as stock balances — `stock_balance_list` / `warehouse.ostatki*.view`.
+- Dashboard: `reports.po_inventaryu.view` via `reportViewPreHandler`.
+- Lot balances: `stock_balance_list` / `warehouse.ostatki*.view`.
+- Tare / feedback / nr: `reports.po_taram.*`, `reports.obratnoy_svyazi.*`, `reports.nr.*`.
 
 ## Success
 
-Both VP pages in nav, dataset APIs green, contract tests, gates (`lint:errors`, FE typecheck on touched, BE `tsc --noEmit`, `audit:max-loc`).
+VP + Flat pages in nav, dataset APIs green, contract tests, gates (`lint:errors`, FE typecheck, BE `tsc --noEmit`, `audit:max-loc`).

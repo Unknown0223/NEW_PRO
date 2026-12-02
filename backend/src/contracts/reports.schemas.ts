@@ -59,7 +59,10 @@ export type {
   UniversalSalesReportFilters,
   DiscountDetailReportFilters,
   UniversalDiscountsReportFilters,
-  SalesCompareReportFilters
+  SalesCompareReportFilters,
+  TareReportFilters,
+  FeedbackReportFilters,
+  NrReportFilters
 } from "./reports.schemas.ports";
 export {
   outletClassReportQuerySchema,
@@ -73,7 +76,10 @@ export {
   universalSalesReportQuerySchema,
   discountDetailReportQuerySchema,
   universalDiscountsReportQuerySchema,
-  salesCompareReportQuerySchema
+  salesCompareReportQuerySchema,
+  tareReportQuerySchema,
+  feedbackReportQuerySchema,
+  nrReportQuerySchema
 } from "./reports.schemas.ports";
 
 const queryRecord = z.record(z.string(), z.union([z.string(), z.undefined()]).optional());
