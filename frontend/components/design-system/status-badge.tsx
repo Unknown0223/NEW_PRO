@@ -28,7 +28,7 @@ export function StatusBadge({ tone = "neutral", className, ...props }: Props) {
       data-slot="status-badge"
       data-tone={tone}
       className={cn(
-        "inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-medium",
+        "inline-flex max-w-full items-center truncate rounded-md px-1.5 py-0.5 text-[10px] font-medium",
         toneClass[tone],
         className
       )}

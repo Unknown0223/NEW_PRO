@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
@@ -15,8 +15,8 @@ type Props = {
 };
 
 /**
- * Label + control + inline error contract (Stage 1).
- * Pass the same `id` to the control (`htmlFor` / `aria-describedby`).
+ * Label + control + inline error contract (Stage 1 / Stage 5 a11y).
+ * Wires `htmlFor` and `aria-describedby` onto the first control child.
  */
 export function FormField({
   id,
@@ -27,9 +27,20 @@ export function FormField({
   required,
   className
 }: Props) {
-  const hintId = hint ? `${id}-hint` : undefined;
+  const showHint = Boolean(hint && !error);
+  const hintId = showHint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
   const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
+
+  const enhanced = Children.map(children, (child, index) => {
+    if (index !== 0 || !isValidElement(child)) return child;
+    const el = child as ReactElement<{ id?: string; "aria-describedby"?: string; "aria-invalid"?: boolean }>;
+    return cloneElement(el, {
+      id: el.props.id ?? id,
+      "aria-describedby": describedBy ?? el.props["aria-describedby"],
+      "aria-invalid": error ? true : el.props["aria-invalid"]
+    });
+  });
 
   return (
     <div className={cn("flex flex-col gap-1.5", className)} data-slot="form-field">
@@ -41,8 +52,8 @@ export function FormField({
           </span>
         ) : null}
       </Label>
-      <div data-describedby={describedBy}>{children}</div>
-      {hint && !error ? (
+      <div>{enhanced}</div>
+      {showHint ? (
         <p id={hintId} className="text-xs text-muted-foreground">
           {hint}
         </p>

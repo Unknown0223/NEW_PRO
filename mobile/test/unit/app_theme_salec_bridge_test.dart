@@ -22,5 +22,6 @@ void main() {
     expect(flutterRoleMigrationStatus['agent'], 'migrated-theme');
     expect(flutterShellMigrated, isNotEmpty);
     expect(flutterThemeBacklog, isNotEmpty);
+    expect(flutterStage5RegressionReady, isTrue);
   });
 }

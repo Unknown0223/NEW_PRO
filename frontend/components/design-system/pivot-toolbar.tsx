@@ -57,7 +57,7 @@ export function PivotSavedChromeFeedback({
           {error}
         </p>
       ) : null}
-      <div className="flex max-h-72 flex-col gap-1.5 overflow-auto">
+      <div className="flex max-h-72 flex-col gap-1.5 overflow-auto overscroll-contain">
         {loading ? (
           <LoadingState label="Загрузка…" className="py-6" />
         ) : empty ? (

@@ -36,7 +36,7 @@ export function PageHeader({
       <div className="min-w-0 space-y-1">
         <h1
           id={headingId}
-          className="scroll-mt-20 text-xl font-semibold tracking-tight text-foreground sm:text-2xl"
+          className="scroll-mt-20 text-pretty text-xl font-semibold tracking-tight text-foreground sm:text-2xl"
         >
           {title}
         </h1>

@@ -45,3 +45,11 @@ export const MODULE_SHELL_HEADER_BACKLOG = [
   "access/role-defaults",
   "assistant / AI surfaces"
 ] as const;
+
+/** Stage 5 gate landed — see docs/superpowers/specs/2026-12-02-salec-ds-stage5-audit.md */
+export const STAGE5_GATE = {
+  hardcodeAudit: "npm run audit:salec-hardcode",
+  allowlist: "scripts/legacy-salec-color-hardcode.txt",
+  axeSmoke: "frontend/e2e/a11y-smoke.spec.ts",
+  auditDoc: "docs/superpowers/specs/2026-12-02-salec-ds-stage5-audit.md"
+} as const;

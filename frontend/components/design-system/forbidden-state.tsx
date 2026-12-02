@@ -27,6 +27,7 @@ export function ForbiddenState({
         className
       )}
       role="status"
+      aria-live="polite"
       data-state="forbidden"
     >
       <div className="space-y-1">

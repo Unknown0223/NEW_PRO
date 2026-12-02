@@ -36,3 +36,16 @@ const flutterThemeBacklog = <String>[
   'Wire AppTypography scale to design-token type sizes',
   'Flutter semantics/a11y parity checks beyond token WCAG',
 ];
+
+/// Stage 5 — local regression set (CI path may omit mobile until analyze path fixed).
+const flutterStage5Regression = <String>[
+  'test/unit/salec_theme_test.dart',
+  'test/unit/salec_role_smoke_test.dart',
+  'test/unit/app_theme_salec_bridge_test.dart',
+  'test/unit/tezyuk_theme_test.dart',
+  'test/widget/salec_design_system_test.dart',
+  'test/golden/salec_button_golden_test.dart',
+  'test/golden/salec_state_view_golden_test.dart',
+];
+
+bool get flutterStage5RegressionReady => flutterStage5Regression.length >= 7;

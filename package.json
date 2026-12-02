@@ -12,6 +12,8 @@
     "tokens:wcag": "node packages/design-tokens/scripts/assert-wcag.mjs",
     "tokens:preview": "node packages/design-tokens/scripts/preview.mjs",
     "tokens:test": "node --test packages/design-tokens/test/generator.test.mjs packages/design-tokens/test/parity-sync.test.mjs",
+    "audit:salec-hardcode": "node scripts/audit-salec-hardcode.mjs",
+    "audit:salec-hardcode:test": "node --test scripts/test/salec-hardcode-policy.test.mjs",
     "build:pivot-engine": "npm run build --workspace=@salec/pivot-engine",
     "build:pivot-ui": "npm run build --workspace=@salec/pivot-ui",
     "test:pivot-engine": "npm run test --workspace=@salec/pivot-engine",
