@@ -519,7 +519,7 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
   // ─────────── Полевые / GPS / маршруты ───────────
   // Xodim turi (agent, dostavshik, ...) va trek — handlerda (`resolveGpsAccess`) filtrlanadi.
   r(READ, /\/gps-monitoring(\/|$)/, ...GPS_MONITORING_VIEW_PERMISSIONS),
-  // Boshqa agent trekini o‘qish — `gps.trek.view` (handlerda self-read cheklovsiz).
+  // Endpoint kirish: GPS monitoring type|trek (OR). Boshqa agent trekini o‘qish — handlerda `gps.trek.view`.
   r(READ, /\/agent-locations$/, ...GPS_MONITORING_VIEW_PERMISSIONS),
   // `PUT /agent-route-days` — agent/ekspeditor o'z marshrutini saqlaydi; boshqasiga `gps.marshrut.update` handlerda.
   r(READ, /\/agent-route-days\/(suggest|agents)$/, "gps.marshrut.view", "gps.marshrut.update"),

@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
+import { loadTenantTimezone } from "../tenant-settings/tenant-timezone";
 import {
   endOfLocalDay,
   fmtLastSeen,
@@ -48,18 +49,20 @@ async function vanSellingWarehouseIds(tenantId: number, warehouseIds: number[]):
   return new Set(rows.map((r) => r.id));
 }
 
-/** Shu kunda GPS / vizit / zakaz / otkaz / foto bo‘lgan agent id lar. */
+/** Shu kunda GPS / vizit / zakaz / otkaz / foto / to‘lov bo‘lgan agent id lar. */
 export async function loadActiveAgentIdsForDate(
   tenantId: number,
   userIds: number[],
-  dateIso: string
+  dateIso: string,
+  timeZone?: string
 ): Promise<Set<number>> {
   if (userIds.length === 0) return new Set();
-  const from = startOfLocalDay(dateIso);
-  const to = endOfLocalDay(dateIso);
+  const tz = timeZone ?? (await loadTenantTimezone(tenantId));
+  const from = startOfLocalDay(dateIso, tz);
+  const to = endOfLocalDay(dateIso, tz);
   const ids = Prisma.join(userIds);
 
-  const [pingIds, visitIds, orderAgentIds, orderExpIds, refusalIds, photoIds, payCreatorIds, payLedgerIds] =
+  const [pingIds, visitIds, orderAgentIds, orderExpIds, refusalIds, photoIds, payIds] =
     await Promise.all([
       prisma.$queryRaw<{ agent_id: number }[]>`
       SELECT DISTINCT agent_id FROM agent_location_pings
@@ -100,23 +103,25 @@ export async function loadActiveAgentIdsForDate(
         AND deleted_at IS NULL
         AND created_at >= ${from} AND created_at <= ${to}
     `,
-      prisma.$queryRaw<{ created_by_user_id: number }[]>`
-      SELECT DISTINCT created_by_user_id FROM client_payments
-      WHERE tenant_id = ${tenantId}
-        AND deleted_at IS NULL
-        AND entry_kind = 'payment'
-        AND workflow_status <> 'deleted'
-        AND created_by_user_id IN (${ids})
-        AND created_at >= ${from} AND created_at <= ${to}
-    `,
-      prisma.$queryRaw<{ ledger_agent_id: number }[]>`
-      SELECT DISTINCT ledger_agent_id FROM client_payments
-      WHERE tenant_id = ${tenantId}
-        AND deleted_at IS NULL
-        AND entry_kind = 'payment'
-        AND workflow_status <> 'deleted'
-        AND ledger_agent_id IN (${ids})
-        AND created_at >= ${from} AND created_at <= ${to}
+      prisma.$queryRaw<{ uid: number }[]>`
+      SELECT DISTINCT uid FROM (
+        SELECT created_by_user_id AS uid FROM client_payments
+        WHERE tenant_id = ${tenantId}
+          AND deleted_at IS NULL
+          AND entry_kind = 'payment'
+          AND workflow_status <> 'deleted'
+          AND created_by_user_id IN (${ids})
+          AND created_at >= ${from} AND created_at <= ${to}
+        UNION
+        SELECT ledger_agent_id AS uid FROM client_payments
+        WHERE tenant_id = ${tenantId}
+          AND deleted_at IS NULL
+          AND entry_kind = 'payment'
+          AND workflow_status <> 'deleted'
+          AND ledger_agent_id IN (${ids})
+          AND created_at >= ${from} AND created_at <= ${to}
+      ) p
+      WHERE uid IS NOT NULL
     `
     ]);
 
@@ -127,29 +132,32 @@ export async function loadActiveAgentIdsForDate(
   for (const r of orderExpIds) if (r.expeditor_user_id != null) out.add(r.expeditor_user_id);
   for (const r of refusalIds) out.add(r.agent_id);
   for (const r of photoIds) if (r.created_by_user_id != null) out.add(r.created_by_user_id);
-  for (const r of payCreatorIds) if (r.created_by_user_id != null) out.add(r.created_by_user_id);
-  for (const r of payLedgerIds) if (r.ledger_agent_id != null) out.add(r.ledger_agent_id);
+  for (const r of payIds) if (r.uid != null) out.add(r.uid);
   return out;
 }
 
 async function loadLatestPingsForAgents(
   tenantId: number,
   userIds: number[],
-  dateIso?: string
+  dateIso?: string,
+  timeZone?: string
 ): Promise<Map<number, PingRow>> {
   if (userIds.length === 0) return new Map();
   const ids = Prisma.join(userIds);
+  const dayOk = dateIso != null && /^\d{4}-\d{2}-\d{2}$/.test(dateIso.trim());
+  const from = dayOk ? startOfLocalDay(dateIso!, timeZone) : null;
+  const to = dayOk ? endOfLocalDay(dateIso!, timeZone) : null;
 
   const rows =
-    dateIso != null && /^\d{4}-\d{2}-\d{2}$/.test(dateIso.trim())
+    from != null && to != null
       ? await prisma.$queryRaw<PingRow[]>`
           SELECT DISTINCT ON (agent_id)
             agent_id, recorded_at, latitude, longitude, battery_pct, network_type
           FROM agent_location_pings
           WHERE tenant_id = ${tenantId}
             AND agent_id IN (${ids})
-            AND recorded_at >= ${startOfLocalDay(dateIso)}
-            AND recorded_at <= ${endOfLocalDay(dateIso)}
+            AND recorded_at >= ${from}
+            AND recorded_at <= ${to}
           ORDER BY agent_id, recorded_at DESC
         `
       : await prisma.$queryRaw<PingRow[]>`
@@ -242,9 +250,10 @@ export async function listGpsMonitoringEmployees(
   }
 
   const userIds = filtered.map((u) => u.id);
+  const timeZone = dateIso ? await loadTenantTimezone(tenantId) : undefined;
   const [pingByAgent, activeIds] = await Promise.all([
-    loadLatestPingsForAgents(tenantId, userIds, dateIso),
-    dateIso ? loadActiveAgentIdsForDate(tenantId, userIds, dateIso) : Promise.resolve(null)
+    loadLatestPingsForAgents(tenantId, userIds, dateIso, timeZone),
+    dateIso ? loadActiveAgentIdsForDate(tenantId, userIds, dateIso, timeZone) : Promise.resolve(null)
   ]);
 
   const now = Date.now();
@@ -328,12 +337,16 @@ export async function buildGpsEmployeeDto(
   }
 
   const dayOk = dateIso != null && /^\d{4}-\d{2}-\d{2}$/.test(dateIso.trim());
+  const timeZone = dayOk ? await loadTenantTimezone(tenantId) : undefined;
   const pingWhere =
     dayOk
       ? {
           tenant_id: tenantId,
           agent_id: userId,
-          recorded_at: { gte: startOfLocalDay(dateIso!), lte: endOfLocalDay(dateIso!) }
+          recorded_at: {
+            gte: startOfLocalDay(dateIso!, timeZone),
+            lte: endOfLocalDay(dateIso!, timeZone)
+          }
         }
       : { tenant_id: tenantId, agent_id: userId };
 
@@ -345,7 +358,7 @@ export async function buildGpsEmployeeDto(
 
   let activeOnDate = true;
   if (dayOk) {
-    const active = await loadActiveAgentIdsForDate(tenantId, [userId], dateIso!);
+    const active = await loadActiveAgentIdsForDate(tenantId, [userId], dateIso!, timeZone);
     activeOnDate = active.has(userId);
   }
 
