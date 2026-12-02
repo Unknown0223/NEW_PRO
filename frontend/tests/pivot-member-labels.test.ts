@@ -7,8 +7,10 @@ describe("formatPivotMemberLabel", () => {
     expect(formatPivotMemberLabel("order_type", "return")).toBe("Возврат с полки");
   });
 
-  it("maps payment_method legacy codes to human names", () => {
-    expect(formatPivotMemberLabel("payment_method", "naqd")).toBe("Наличные");
+  it("maps payment_method legacy codes to catalog cash name", () => {
+    expect(formatPivotMemberLabel("payment_method", "naqd")).toBe("Наличка");
+    expect(formatPivotMemberLabel("payment_method", "cash")).toBe("Наличка");
+    expect(formatPivotMemberLabel("payment_method", "наличные")).toBe("Наличка");
     expect(formatPivotMemberLabel("payment_method", "Наличка")).toBe("Наличка");
     expect(formatPivotMemberLabel("payment_method", "999")).toBe("");
   });
