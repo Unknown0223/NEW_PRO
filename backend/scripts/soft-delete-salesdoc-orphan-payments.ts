@@ -1,33 +1,56 @@
 /**
- * SD kassa (type 3/9) da yo‘q Andijon/Namangan/Qoqon to‘lovlarini soft-delete.
- * npx tsx scripts/soft-delete-salesdoc-orphan-payments.ts
+ * SD kassa (type 3/9) da yo‘q to‘lovlarni soft-delete (faqat aniq match).
+ *
+ * Default: dry-run. Haqiqiy o‘chirish: --apply
+ * SALESDOC_PULL_ROOT=D:/salesdoc-pull npx tsx scripts/soft-delete-salesdoc-orphan-payments.ts [--apply]
  */
 import fs from "node:fs";
 import path from "node:path";
 import { prisma } from "../src/config/database";
+import { salesDocMarkedOrderPrefix, sdOrderNumber } from "./lib/salesdoc-andijon-dates";
 
 const TENANT = 1;
 const ROOT = process.env.SALESDOC_PULL_ROOT?.trim() || "D:/salesdoc-pull";
+const APPLY = process.argv.includes("--apply");
+
 const DEALERS = [
-  { dir: "andijon", desk: "Andijon Kassa" },
-  { dir: "namangan", desk: "Namangan Kassa" },
-  { dir: "qoqon", desk: "Qoqon Kassa" }
+  { dir: "andijon", desk: "Andijon Kassa", dealerId: "1" },
+  { dir: "namangan", desk: "Namangan Kassa", dealerId: "2" },
+  { dir: "qoqon", desk: "Qoqon Kassa", dealerId: "5" }
 ] as const;
 
-function loadCashPayIds(dir: string): Set<string> {
+function asRows(raw: unknown): string[][] {
+  if (Array.isArray(raw)) {
+    return raw
+      .map((r) => {
+        if (r && typeof r === "object" && Array.isArray((r as { value?: unknown }).value)) {
+          return (r as { value: string[] }).value.map(String);
+        }
+        return Array.isArray(r) ? r.map(String) : null;
+      })
+      .filter((x): x is string[] => Boolean(x));
+  }
+  return [];
+}
+
+function loadCashPayNumbers(dir: string, dealerId: string): Set<string> {
   const folder = path.join(ROOT, dir, "06-pul");
   const out = new Set<string>();
   if (!fs.existsSync(folder)) return out;
+  const prefix = salesDocMarkedOrderPrefix(dealerId);
+  if (prefix) process.env.SALESDOC_ORDER_PREFIX = prefix;
+  else delete process.env.SALESDOC_ORDER_PREFIX;
+
   for (const f of fs.readdirSync(folder).filter((x) => x.startsWith("cash-"))) {
-    const raw = JSON.parse(fs.readFileSync(path.join(folder, f), "utf8")) as Array<{ value?: string[] }>;
-    if (!Array.isArray(raw)) continue;
-    for (const r of raw) {
-      const v = r.value ?? (r as unknown as string[]);
-      if (!Array.isArray(v) || v[0] === "prefix") continue;
+    const raw = JSON.parse(fs.readFileSync(path.join(folder, f), "utf8"));
+    for (const v of asRows(raw)) {
+      if (!v.length || v[0] === "prefix") continue;
       const type = String(v[4] ?? "");
       if (type !== "3" && type !== "9") continue;
       const id = String(v[1] ?? "").trim();
-      if (id) out.add(id);
+      if (!id) continue;
+      out.add(sdOrderNumber(id));
+      out.add(id);
     }
   }
   return out;
@@ -48,7 +71,7 @@ function loadSdClientCodes(dir: string): string[] {
 async function main() {
   let total = 0;
   for (const d of DEALERS) {
-    const ids = loadCashPayIds(d.dir);
+    const ids = loadCashPayNumbers(d.dir, d.dealerId);
     const clientCodes = loadSdClientCodes(d.dir);
     const desk = await prisma.cashDesk.findFirst({
       where: { tenant_id: TENANT, name: d.desk },
@@ -59,15 +82,11 @@ async function main() {
       continue;
     }
     const idList = [...ids];
-    // Faqat SD mijozlari + client_uuid bo‘sh (import axlat) + kassa raqami SD da yo‘q
-    const res = await prisma.$executeRaw`
-      UPDATE client_payments p
-      SET deleted_at = NOW(),
-          delete_reason_ref = 'sd-cash-orphan'
-      FROM clients c
+    const candidates = await prisma.$queryRaw<Array<{ id: number; number: string }>>`
+      SELECT p.id, p.number
+      FROM client_payments p
+      JOIN clients c ON c.id = p.client_id AND c.tenant_id = ${TENANT}
       WHERE p.tenant_id = ${TENANT}
-        AND c.tenant_id = ${TENANT}
-        AND p.client_id = c.id
         AND p.cash_desk_id = ${desk.id}
         AND p.deleted_at IS NULL
         AND p.entry_kind = 'payment'
@@ -75,10 +94,33 @@ async function main() {
         AND c.client_code = ANY(${clientCodes}::text[])
         AND NOT (p.number = ANY(${idList}::text[]))
     `;
-    total += Number(res);
-    console.log(JSON.stringify({ branch: d.dir, cashIds: ids.size, softDeleted: Number(res) }));
+    console.log(
+      JSON.stringify({
+        branch: d.dir,
+        cashIds: ids.size,
+        candidates: candidates.length,
+        sample: candidates.slice(0, 5).map((x) => x.number),
+        apply: APPLY
+      })
+    );
+    if (!APPLY || candidates.length === 0) continue;
+    // Xavfsizlik: agar match juda past bo‘lsa — to‘xtat
+    if (candidates.length > ids.size * 0.5) {
+      console.log(JSON.stringify({ branch: d.dir, aborted: "too many candidates vs cash ids" }));
+      continue;
+    }
+    const delIds = candidates.map((c) => c.id);
+    for (let i = 0; i < delIds.length; i += 2000) {
+      const chunk = delIds.slice(i, i + 2000);
+      const res = await prisma.$executeRaw`
+        UPDATE client_payments
+        SET deleted_at = NOW(), delete_reason_ref = 'sd-cash-orphan'
+        WHERE id = ANY(${chunk}::int[]) AND tenant_id = ${TENANT} AND deleted_at IS NULL
+      `;
+      total += Number(res);
+    }
   }
-  console.log(JSON.stringify({ totalSoftDeleted: total }));
+  console.log(JSON.stringify({ totalSoftDeleted: total, mode: APPLY ? "apply" : "dry-run" }));
 }
 
 main()
