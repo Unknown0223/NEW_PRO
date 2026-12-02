@@ -92,4 +92,18 @@ describe("applyReportBuilderRowDisplayLabels", () => {
     );
     expect(row?.price_type_ref).toBe("Наличка");
   });
+
+  it("resolves order_cancel_reason and return_reason via client ref catalogs", () => {
+    const [row] = applyReportBuilderRowDisplayLabels(
+      [{ order_cancel_reason: "CXL1", return_reason: "RF1" }],
+      pmEntries,
+      ptEntries,
+      {
+        requestTypes: [{ id: "rt-cxl", name: "Клиент отменил", code: "CXL1" }],
+        refusalReasons: [{ id: "rf-1", name: "Брак", code: "RF1" }]
+      }
+    );
+    expect(row?.order_cancel_reason).toBe("Клиент отменил");
+    expect(row?.return_reason).toBe("Брак");
+  });
 });

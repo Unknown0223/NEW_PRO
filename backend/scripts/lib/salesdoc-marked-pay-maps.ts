@@ -18,13 +18,25 @@ export function buildSalesDocUserIdBySdId(
 ): Map<string, number> {
   const hint = branchHint.toLowerCase().replace(/[''`ʻʼ‘’]/g, "").slice(0, 3);
   const userIdBySdId = new Map<string, number>();
+  const rankOf = (code: string): number => {
+    const c = code.toLowerCase();
+    if (c.startsWith("us-")) return 3;
+    if (c.includes("sd-") && c.includes(hint)) return 2;
+    if (c.includes("sd-")) return 1;
+    return 0;
+  };
+  const ranks = new Map<string, number>();
   for (const u of users) {
     const code = (u.code ?? "").trim();
     const m = /d0_\d+/i.exec(code);
     if (!m) continue;
     const sd = m[0].toLowerCase();
-    const prefer = code.toLowerCase().includes(hint) || code.toLowerCase().includes("sd-");
-    if (prefer || !userIdBySdId.has(sd)) userIdBySdId.set(sd, u.id);
+    const rank = rankOf(code);
+    const prev = ranks.get(sd) ?? -1;
+    if (rank > prev || (rank === prev && !userIdBySdId.has(sd))) {
+      ranks.set(sd, rank);
+      userIdBySdId.set(sd, u.id);
+    }
   }
   return userIdBySdId;
 }

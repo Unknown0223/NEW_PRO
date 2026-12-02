@@ -86,10 +86,14 @@ export async function getCashTransactionsReportDataset(tenantId: number, f: Cash
         e.expense_date,
         e.amount::numeric(15,2),
         'out',
-        e.currency::text,
+        ''::text,
         e.cash_desk_id,
         COALESCE(e.expense_type, ''),
-        COALESCE(e.note, '')
+        CASE
+          WHEN NULLIF(btrim(COALESCE(e.currency, '')), '') IS NULL THEN COALESCE(e.note, '')
+          WHEN NULLIF(btrim(COALESCE(e.note, '')), '') IS NULL THEN e.currency::text
+          ELSE e.currency::text || ' · ' || e.note
+        END
       FROM expenses e
       WHERE e.tenant_id = ${tenantId}
         AND e.deleted_at IS NULL

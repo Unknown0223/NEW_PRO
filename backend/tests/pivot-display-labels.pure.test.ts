@@ -3,6 +3,7 @@ import {
   accessEntityTypeLabel,
   cashDirectionLabel,
   cashTxnKindLabel,
+  clientRefDisplayLabel,
   expenseSourceTypeLabel,
   expenseStatusLabel,
   expenseTypeLabel,
@@ -39,10 +40,23 @@ describe("pivot-display-labels.pure", () => {
     expect(planAgentStatusLabel("over")).toBe("Перевыполнение");
   });
 
-  it("maps legacy payment codes to human names (not raw codes)", () => {
-    expect(legacyPaymentDisplayLabel("naqd")).toBe("Наличные");
+  it("maps legacy payment codes to catalog cash name (not Наличные)", () => {
+    expect(legacyPaymentDisplayLabel("naqd")).toBe("Наличка");
+    expect(legacyPaymentDisplayLabel("cash")).toBe("Наличка");
+    expect(legacyPaymentDisplayLabel("наличные")).toBe("Наличка");
     expect(legacyPaymentDisplayLabel("1")).toBe("1");
     expect(legacyPaymentDisplayLabel("plastik")).toBe("Пластик");
+  });
+
+  it("maps client ref id/code to entry name for return/request reasons", () => {
+    const entries = [
+      { id: "rt-1", name: "Брак", code: "BRAK" },
+      { id: "rt-2", name: "Срок годности", code: null }
+    ];
+    expect(clientRefDisplayLabel("BRAK", entries)).toBe("Брак");
+    expect(clientRefDisplayLabel("rt-1", entries)).toBe("Брак");
+    expect(clientRefDisplayLabel("Срок годности", entries)).toBe("Срок годности");
+    expect(clientRefDisplayLabel("unknown", entries)).toBe("unknown");
   });
 
   it("resolvePivotPaymentMethodLabel uses catalog, sort_order, legacy; hides orphan digits", () => {

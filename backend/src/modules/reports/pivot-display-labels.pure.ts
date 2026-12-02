@@ -51,16 +51,27 @@ export const EXPENSE_TYPE_LABELS: Record<string, string> = {
 export const ACCESS_ENTITY_TYPE_LABELS: Record<string, string> = {
   user: "Пользователь",
   role: "Роль",
-  access_bulk: "Массовое изменение"
+  access_bulk: "Массовое изменение",
+  order: "Заказ",
+  client: "Клиент",
+  staff: "Сотрудник",
+  warehouse: "Склад",
+  tenant_settings: "Настройки"
+};
+
+export type PivotClientRefEntry = {
+  id: string;
+  name: string;
+  code?: string | null;
 };
 
 /** Katalog topilmasa — keng tarqalgan payment_type kodlari. */
 export const LEGACY_PAYMENT_DISPLAY_LABELS: Record<string, string> = {
-  cash: "Наличные",
-  naqd: "Наличные",
-  naxt: "Наличные",
-  naqd_pul: "Наличные",
-  "наличные": "Наличные",
+  cash: "Наличка",
+  naqd: "Наличка",
+  naxt: "Наличка",
+  naqd_pul: "Наличка",
+  "наличные": "Наличка",
   terminal: "Терминал",
   plastik: "Пластик",
   transfer: "Перечисление",
@@ -109,6 +120,24 @@ export function expenseTypeLabel(value: string | null | undefined): string {
 
 export function accessEntityTypeLabel(value: string | null | undefined): string {
   return pivotLookupLabel(ACCESS_ENTITY_TYPE_LABELS, value);
+}
+
+/** Spravochnik id/code/name → ko‘rinadigan nom (request/refusal/task type). */
+export function clientRefDisplayLabel(
+  raw: string | null | undefined,
+  entries: PivotClientRefEntry[]
+): string {
+  const key = String(raw ?? "").trim();
+  if (!key) return "";
+  const lower = key.toLowerCase();
+  for (const e of entries) {
+    const name = e.name.trim();
+    if (!name) continue;
+    if (e.id.toLowerCase() === lower) return name;
+    if ((e.code ?? "").trim().toLowerCase() === lower) return name;
+    if (name.toLowerCase() === lower) return name;
+  }
+  return key;
 }
 
 export function legacyPaymentDisplayLabel(value: string | null | undefined): string {

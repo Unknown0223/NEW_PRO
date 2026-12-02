@@ -22,10 +22,11 @@ const FIELD_MEMBER_LABELS: Record<string, Record<string, string>> = {
   },
   order_type: ORDER_TYPE_LABELS as Record<string, string>,
   payment_method: {
-    cash: "Наличные",
-    naqd: "Наличные",
-    naxt: "Наличные",
-    naqd_pul: "Наличные",
+    cash: "Наличка",
+    naqd: "Наличка",
+    naxt: "Наличка",
+    naqd_pul: "Наличка",
+    "наличные": "Наличка",
     terminal: "Терминал",
     plastik: "Пластик",
     transfer: "Перечисление",
@@ -60,7 +61,12 @@ const FIELD_MEMBER_LABELS: Record<string, Record<string, string>> = {
   entity_type: {
     user: "Пользователь",
     role: "Роль",
-    access_bulk: "Массовое изменение"
+    access_bulk: "Массовое изменение",
+    order: "Заказ",
+    client: "Клиент",
+    staff: "Сотрудник",
+    warehouse: "Склад",
+    tenant_settings: "Настройки"
   }
 };
 

@@ -1,12 +1,21 @@
 import { ORDER_TYPE_LABELS } from "../orders/order-status";
 import { ORDER_STATUS_LABEL_RU } from "../reports/expeditor-returns.helpers";
-import { resolvePivotPaymentMethodLabel } from "../reports/pivot-display-labels.pure";
+import {
+  clientRefDisplayLabel,
+  resolvePivotPaymentMethodLabel,
+  type PivotClientRefEntry
+} from "../reports/pivot-display-labels.pure";
 import {
   orderListPriceTypeLabel,
   resolvePriceTypeKeyToLabel,
   type PaymentMethodEntryDto,
   type PriceTypeEntryDto
 } from "../tenant-settings/finance-refs";
+
+export type ReportBuilderRefLabelCatalogs = {
+  requestTypes?: PivotClientRefEntry[];
+  refusalReasons?: PivotClientRefEntry[];
+};
 
 /** Tip ceny / to‘lov usuli — kod o‘rniga spravochnik nomi. */
 export function resolveFinanceDisplayLabel(
@@ -28,13 +37,16 @@ export function resolveFinanceDisplayLabel(
 
 /**
  * Dataset grain: enum/kod maydonlarini odam o‘qiydigan nomga aylantiradi
- * (order_status, order_type, payment_method, price_type_ref).
+ * (order_status, order_type, payment_method, price_type_ref, reasons).
  */
 export function applyReportBuilderRowDisplayLabels(
   rows: Record<string, unknown>[],
   pmEntries: PaymentMethodEntryDto[],
-  ptEntries: PriceTypeEntryDto[]
+  ptEntries: PriceTypeEntryDto[],
+  refs: ReportBuilderRefLabelCatalogs = {}
 ): Record<string, unknown>[] {
+  const requestTypes = refs.requestTypes ?? [];
+  const refusalReasons = refs.refusalReasons ?? [];
   return rows.map((row) => {
     const next = { ...row };
     if ("order_status" in next) {
@@ -57,6 +69,18 @@ export function applyReportBuilderRowDisplayLabels(
       next.payment_method = resolvePivotPaymentMethodLabel(
         String(next.payment_method ?? ""),
         pmEntries
+      );
+    }
+    if ("order_cancel_reason" in next) {
+      next.order_cancel_reason = clientRefDisplayLabel(
+        String(next.order_cancel_reason ?? ""),
+        requestTypes
+      );
+    }
+    if ("return_reason" in next) {
+      next.return_reason = clientRefDisplayLabel(
+        String(next.return_reason ?? ""),
+        refusalReasons.length ? refusalReasons : requestTypes
       );
     }
     return next;

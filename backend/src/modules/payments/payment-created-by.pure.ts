@@ -3,10 +3,31 @@ function trimLabel(value: string | null | undefined): string | null {
   return t ? t : null;
 }
 
+function normName(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[''`ʻʼ‘’]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** User nomi va SD `source_created_by` bir odammi (qisqa/uzun variant). */
+export function paymentCreatorNamesCompatible(
+  userName: string | null | undefined,
+  sourceCreatedBy: string | null | undefined
+): boolean {
+  const a = normName(userName ?? "");
+  const b = normName(sourceCreatedBy ?? "");
+  if (!a || !b) return true;
+  return a.includes(b) || b.includes(a);
+}
+
 /**
  * «Кто создал» — faqat haqiqiy yaratuvchi.
  * `created_by_user_id` bo‘lsa shu User (operator yoki agent o‘zi yaratgan bo‘lsa — agent).
- * Aks holda import `source_created_by`. Ledger agent alohida — bu yerga qo‘shilmaydi.
+ * Lekin user nomi SD `source_created_by` bilan umuman mos kelmasa — SD yorlig‘iga ishonamiz
+ * (noto‘g‘ri user_id bog‘lanishidan himoya).
+ * Ledger agent alohida — bu yerga qo‘shilmaydi.
  */
 export function resolvePaymentCreatedByName(opts: {
   createdByUserId?: number | null;
@@ -15,8 +36,18 @@ export function resolvePaymentCreatedByName(opts: {
   sourceCreatedBy?: string | null;
 }): string | null {
   const uid = opts.createdByUserId;
+  const source = trimLabel(opts.sourceCreatedBy);
+  const userLabel = trimLabel(opts.userName) || trimLabel(opts.userLogin);
+
   if (uid != null && Number.isFinite(uid) && uid > 0) {
-    return trimLabel(opts.userName) || trimLabel(opts.userLogin);
+    if (
+      source &&
+      userLabel &&
+      !paymentCreatorNamesCompatible(userLabel, source)
+    ) {
+      return source;
+    }
+    return userLabel;
   }
-  return trimLabel(opts.sourceCreatedBy);
+  return source;
 }

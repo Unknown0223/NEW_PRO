@@ -8,9 +8,13 @@ import {
   resolvePaymentMethodEntries,
   resolvePriceTypeKeyToLabel
 } from "../tenant-settings/finance-refs";
+import { clientRefEntriesFromUnknown } from "../tenant-settings/tenant-settings.refs";
 import type { ReportActor } from "./client-sales-4-report.service";
 import { ORDER_STATUS_LABEL_RU, STATUS_CTE } from "./expeditor-returns.helpers";
-import { resolvePivotPaymentMethodLabel } from "./pivot-display-labels.pure";
+import {
+  clientRefDisplayLabel,
+  resolvePivotPaymentMethodLabel
+} from "./pivot-display-labels.pure";
 import type { ShelfReturnsFilters, ShelfReturnsLineRow } from "./shelf-returns.types";
 
 function parseDate(v?: string): Date | null {
@@ -138,6 +142,7 @@ export async function getShelfReturnsReport(tenantId: number, f: ShelfReturnsFil
   const currencyEntries = resolveCurrencyEntries(refs);
   const paymentEntries = resolvePaymentMethodEntries(refs, currencyEntries);
   const priceEntries = priceTypeEntriesFromUnknown(refs.price_type_entries);
+  const requestTypeEntries = clientRefEntriesFromUnknown(refs.request_type_entries);
   const paymentLabelByKey = new Map(
     paymentEntries.map((e) => [paymentMethodStorageKey(e), e.name.trim()] as const)
   );
@@ -284,7 +289,7 @@ export async function getShelfReturnsReport(tenantId: number, f: ShelfReturnsFil
       product_category: r.product_category ?? "",
       pack_qty: String(r.pack_qty ?? 0),
       product_volume: decStr(r.product_volume),
-      return_reason: r.return_reason ?? ""
+      return_reason: clientRefDisplayLabel(r.return_reason ?? "", requestTypeEntries)
     };
   });
 

@@ -181,7 +181,20 @@ export async function fetchClientBalanceLedgerTable(
           cd.name AS cash_desk_name,
           NULLIF(BTRIM(p.note, E' \t\n\r'), '') AS note,
           CASE
-            WHEN p.created_by_user_id IS NOT NULL THEN COALESCE(NULLIF(TRIM(u.name), ''), NULLIF(TRIM(u.login), ''))
+            WHEN p.created_by_user_id IS NOT NULL
+              AND NULLIF(TRIM(p.source_created_by), '') IS NOT NULL
+              AND NULLIF(TRIM(COALESCE(u.name, u.login)), '') IS NOT NULL
+              AND strpos(
+                lower(regexp_replace(TRIM(COALESCE(u.name, u.login)), '\s+', ' ', 'g')),
+                lower(regexp_replace(TRIM(p.source_created_by), '\s+', ' ', 'g'))
+              ) = 0
+              AND strpos(
+                lower(regexp_replace(TRIM(p.source_created_by), '\s+', ' ', 'g')),
+                lower(regexp_replace(TRIM(COALESCE(u.name, u.login)), '\s+', ' ', 'g'))
+              ) = 0
+            THEN NULLIF(TRIM(p.source_created_by), '')
+            WHEN p.created_by_user_id IS NOT NULL
+            THEN COALESCE(NULLIF(TRIM(u.name), ''), NULLIF(TRIM(u.login), ''))
             ELSE NULLIF(TRIM(p.source_created_by), '')
           END::text AS created_by_login,
           p.entry_kind,

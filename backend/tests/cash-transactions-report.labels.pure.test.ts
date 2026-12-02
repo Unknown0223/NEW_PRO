@@ -54,4 +54,23 @@ describe("mapCashTransactionsDisplayRow", () => {
     );
     expect(row.payment_method).toBe("Наличка");
   });
+
+  it("leaves empty payment_method blank (expense rows no longer pass currency)", () => {
+    const row = mapCashTransactionsDisplayRow(
+      {
+        txn_id: 3,
+        txn_kind: "expense",
+        occurred_at: "2026-01-03T00:00:00.000Z",
+        amount: 10,
+        direction: "out",
+        payment_method: "",
+        cash_desk_id: 2,
+        counterparty: "Топливо",
+        note: "UZS · бензин"
+      },
+      pmEntries
+    );
+    expect(row.payment_method).toBe("");
+    expect(row.note).toContain("UZS");
+  });
 });

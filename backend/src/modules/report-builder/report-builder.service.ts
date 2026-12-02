@@ -19,7 +19,11 @@ import {
   type PaymentMethodEntryDto,
   type PriceTypeEntryDto
 } from "../tenant-settings/finance-refs";
-import { resolvePivotPaymentMethodLabel } from "../reports/pivot-display-labels.pure";
+import { clientRefEntriesFromUnknown } from "../tenant-settings/tenant-settings.refs";
+import {
+  resolvePivotPaymentMethodLabel,
+  type PivotClientRefEntry
+} from "../reports/pivot-display-labels.pure";
 import { asRecord } from "../tenant-settings/tenant-settings.shared";
 import { enrichScopedReportActor, buildClientAgentScopeWhere } from "../access/access-agent-scope";
 import {
@@ -74,6 +78,8 @@ function serializeRows(rows: Record<string, unknown>[]): Record<string, unknown>
 async function loadTenantFinanceLabelEntries(tenantId: number): Promise<{
   pmEntries: PaymentMethodEntryDto[];
   ptEntries: PriceTypeEntryDto[];
+  requestTypes: PivotClientRefEntry[];
+  refusalReasons: PivotClientRefEntry[];
 }> {
   const tenantRow = await prisma.tenant.findUnique({
     where: { id: tenantId },
@@ -82,7 +88,9 @@ async function loadTenantFinanceLabelEntries(tenantId: number): Promise<{
   const refs = asRecord(asRecord(tenantRow?.settings).references);
   const pmEntries = resolvePaymentMethodEntries(refs, resolveCurrencyEntries(refs));
   const ptEntries = priceTypeEntriesFromUnknown(refs.price_type_entries);
-  return { pmEntries, ptEntries };
+  const requestTypes = clientRefEntriesFromUnknown(refs.request_type_entries);
+  const refusalReasons = clientRefEntriesFromUnknown(refs.refusal_reason_entries);
+  return { pmEntries, ptEntries, requestTypes, refusalReasons };
 }
 
 export async function getReportBuilderFilterOptions(
@@ -375,7 +383,8 @@ export async function reportBuilderDataset(
   const labeled = applyReportBuilderRowDisplayLabels(
     raw.rows,
     finance.pmEntries,
-    finance.ptEntries
+    finance.ptEntries,
+    { requestTypes: finance.requestTypes, refusalReasons: finance.refusalReasons }
   );
   return {
     ...raw,
@@ -396,7 +405,8 @@ export async function reportBuilderPreview(
   const labeledRows = applyReportBuilderRowDisplayLabels(
     raw.rows,
     finance.pmEntries,
-    finance.ptEntries
+    finance.ptEntries,
+    { requestTypes: finance.requestTypes, refusalReasons: finance.refusalReasons }
   );
   const labeled = { ...raw, rows: labeledRows };
   const matrix = buildMatrixView(config, labeled);
@@ -423,7 +433,8 @@ export async function reportBuilderExportXlsx(
   const labeledRows = applyReportBuilderRowDisplayLabels(
     raw.rows,
     finance.pmEntries,
-    finance.ptEntries
+    finance.ptEntries,
+    { requestTypes: finance.requestTypes, refusalReasons: finance.refusalReasons }
   );
   const rows = serializeRows(labeledRows);
   const sheet = XLSX.utils.json_to_sheet(rows.length ? rows : [{}]);

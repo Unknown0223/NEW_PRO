@@ -1,16 +1,30 @@
 import { describe, expect, it } from "vitest";
-import { resolvePaymentCreatedByName } from "../src/modules/payments/payment-created-by.pure";
+import {
+  paymentCreatorNamesCompatible,
+  resolvePaymentCreatedByName
+} from "../src/modules/payments/payment-created-by.pure";
 
 describe("resolvePaymentCreatedByName", () => {
-  it("prefers created_by user over source_created_by and never uses agent", () => {
+  it("prefers created_by user over source_created_by when names compatible", () => {
     expect(
       resolvePaymentCreatedByName({
         createdByUserId: 42,
         userName: "Operator Dilshod",
         userLogin: "op1",
-        sourceCreatedBy: "Agent Aziza"
+        sourceCreatedBy: "Dilshod"
       })
     ).toBe("Operator Dilshod");
+  });
+
+  it("uses SalesDoc source when linked user name conflicts", () => {
+    expect(
+      resolvePaymentCreatedByName({
+        createdByUserId: 125,
+        userName: "Shaxnoza Saliyeva",
+        userLogin: "451252",
+        sourceCreatedBy: "Abdulaziz"
+      })
+    ).toBe("Abdulaziz");
   });
 
   it("uses login when user name empty", () => {
@@ -19,7 +33,7 @@ describe("resolvePaymentCreatedByName", () => {
         createdByUserId: 7,
         userName: "  ",
         userLogin: "kassir",
-        sourceCreatedBy: "Someone"
+        sourceCreatedBy: null
       })
     ).toBe("kassir");
   });
@@ -41,5 +55,19 @@ describe("resolvePaymentCreatedByName", () => {
         sourceCreatedBy: null
       })
     ).toBeNull();
+  });
+});
+
+describe("paymentCreatorNamesCompatible", () => {
+  it("treats short/long variants as same person", () => {
+    expect(
+      paymentCreatorNamesCompatible("Abdulaziz Andijon", "Abdulaziz")
+    ).toBe(true);
+  });
+
+  it("rejects unrelated names", () => {
+    expect(
+      paymentCreatorNamesCompatible("Shaxnoza Saliyeva", "Abdulaziz")
+    ).toBe(false);
   });
 });
