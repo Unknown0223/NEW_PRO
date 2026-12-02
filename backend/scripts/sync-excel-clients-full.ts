@@ -5,7 +5,6 @@
  * npx tsx scripts/sync-excel-clients-full.ts [xlsx] [--branch andijon|namangan|qoqon] [--apply]
  */
 import fs from "node:fs";
-import path from "node:path";
 import { createRequire } from "node:module";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../src/config/database";
@@ -17,6 +16,11 @@ import {
   primaryExcelAgentCode
 } from "./lib/salesdoc-excel-agent-sync.pure";
 import { planExcelCardNetAlignments } from "./lib/salesdoc-excel-card-net-align.pure";
+import {
+  EXCEL_SYNC_BRANCHES,
+  parseExcelSyncBranchArg,
+  resolveSalesDocPullRoot
+} from "./lib/salesdoc-excel-branch-cfg";
 import { loadSalesDoc } from "./lib/salesdoc-andijon-load";
 import { sdOrderNumber } from "./lib/salesdoc-andijon-dates";
 
@@ -25,66 +29,10 @@ const XLSX = require("xlsx") as typeof import("xlsx");
 
 const TENANT = 1;
 const APPLY = process.argv.includes("--apply");
-const BRANCH_ARG = (() => {
-  const i = process.argv.indexOf("--branch");
-  return (i >= 0 ? process.argv[i + 1] : "andijon")?.trim().toLowerCase() || "andijon";
-})();
-
-type BranchCfg = {
-  folder: string;
-  label: string;
-  orderPrefix: string;
-  alignPrefix: string;
-  noteTag: string;
-  defaultXlsx: string;
-};
-
-const BRANCHES: Record<string, BranchCfg> = {
-  andijon: {
-    folder: "andijon",
-    label: "Andijon",
-    orderPrefix: "",
-    alignPrefix: "sd-excel-align",
-    noteTag: "sd-excel-full",
-    defaultXlsx:
-      "C:/Users/UNKNOWN_007/Downloads/balansy-klientov-2026-12-02-2146.xlsx"
-  },
-  namangan: {
-    folder: "namangan",
-    label: "Namangan",
-    orderPrefix: "f2-",
-    alignPrefix: "sd-namangan-excel-align",
-    noteTag: "sd-namangan-excel-full",
-    defaultXlsx:
-      "C:/Users/UNKNOWN_007/Downloads/Балансы клиентов ( Нет срока ) - 03.12.2026 00_45_17.xlsx"
-  },
-  qoqon: {
-    folder: "qoqon",
-    label: "Qoqon",
-    orderPrefix: "f5-",
-    alignPrefix: "sd-qoqon-excel-align",
-    noteTag: "sd-qoqon-excel-full",
-    defaultXlsx:
-      "C:/Users/UNKNOWN_007/Downloads/Балансы клиентов ( Нет срока ) - 03.12.2026 01_45_00.xlsx"
-  }
-};
-
-function resolveRoot(folder: string): string {
-  const env = process.env.SALESDOC_PULL_ROOT?.trim();
-  if (env && fs.existsSync(path.join(env, folder, "02-tovar", "products.json"))) {
-    return path.join(env, folder);
-  }
-  if (env && fs.existsSync(path.join(env, "02-tovar", "products.json")) && folder === "andijon") {
-    return env;
-  }
-  const direct = path.join("D:/salesdoc-pull", folder);
-  if (fs.existsSync(path.join(direct, "02-tovar", "products.json"))) return direct;
-  throw new Error(`pull root topilmadi: ${folder}`);
-}
+const BRANCH_ARG = parseExcelSyncBranchArg(process.argv);
 
 async function main() {
-  const cfg = BRANCHES[BRANCH_ARG];
-  if (!cfg) throw new Error(`--branch andijon|namangan|qoqon kerak (got ${BRANCH_ARG})`);
+  const cfg = EXCEL_SYNC_BRANCHES[BRANCH_ARG];
   const file =
     process.argv.find((a) => a.endsWith(".xlsx")) ?? cfg.defaultXlsx;
   if (!file || !fs.existsSync(file)) throw new Error(`missing xlsx: ${file || "(empty)"}`);
@@ -167,7 +115,7 @@ async function main() {
     }
   }
 
-  const root = resolveRoot(cfg.folder);
+  const root = resolveSalesDocPullRoot(cfg.folder);
   process.env.SALESDOC_ORDER_PREFIX = cfg.orderPrefix;
   const data = loadSalesDoc(root, cfg.label);
   const sdOrderNums = new Set<string>();

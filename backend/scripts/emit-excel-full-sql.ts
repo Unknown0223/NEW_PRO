@@ -2,23 +2,27 @@
  * Excel full sync uchun SQL emit (prod psql uchun).
  * Lokal DB dan align to‘lovlari + cancel order raqamlari olinadi.
  *
- * npx tsx scripts/emit-excel-full-sql.ts --out C:/Temp/excel-full-sync.sql
+ * npx tsx scripts/emit-excel-full-sql.ts [--branch andijon|namangan|qoqon] [xlsx] --out C:/Temp/excel-full-sync.sql
  */
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { prisma } from "../src/config/database";
 import { mapSalesDocExcelBalanceRows } from "./lib/salesdoc-excel-balances.pure";
+import { primaryExcelAgentCode } from "./lib/salesdoc-excel-agent-sync.pure";
+import {
+  EXCEL_SYNC_BRANCHES,
+  parseExcelSyncBranchArg,
+  resolveSalesDocPullRoot
+} from "./lib/salesdoc-excel-branch-cfg";
 import { loadSalesDoc } from "./lib/salesdoc-andijon-load";
 import { sdOrderNumber } from "./lib/salesdoc-andijon-dates";
 
 const require = createRequire(import.meta.url);
 const XLSX = require("xlsx") as typeof import("xlsx");
 const TENANT = 1;
-const DEFAULT_XLSX =
-  "C:/Users/UNKNOWN_007/Downloads/balansy-klientov-2026-12-02-2146.xlsx";
-const FILE =
-  process.argv.find((a) => a.endsWith(".xlsx"))?.trim() || DEFAULT_XLSX;
+const BRANCH_ARG = parseExcelSyncBranchArg(process.argv);
+
 const OUT =
   process.argv.includes("--out") &&
   process.argv[process.argv.indexOf("--out") + 1]
@@ -31,17 +35,13 @@ function esc(s: string): string {
   return s.replace(/'/g, "''");
 }
 
-function resolveAndijonRoot(): string {
-  const env = process.env.SALESDOC_PULL_ROOT?.trim();
-  if (env && fs.existsSync(path.join(env, "02-tovar", "products.json"))) return env;
-  if (env && fs.existsSync(path.join(env, "andijon", "02-tovar", "products.json"))) {
-    return path.join(env, "andijon");
-  }
-  return "D:/salesdoc-pull/andijon";
-}
-
 async function main() {
-  const wb = XLSX.readFile(FILE);
+  const cfg = EXCEL_SYNC_BRANCHES[BRANCH_ARG];
+  const file =
+    process.argv.find((a) => a.endsWith(".xlsx"))?.trim() || cfg.defaultXlsx;
+  if (!file || !fs.existsSync(file)) throw new Error(`missing xlsx: ${file || "(empty)"}`);
+
+  const wb = XLSX.readFile(file);
   const sheetRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(
     wb.Sheets[wb.SheetNames[0]!],
     { defval: null }
@@ -49,7 +49,7 @@ async function main() {
   const excel = mapSalesDocExcelBalanceRows(
     sheetRows,
     Object.keys(sheetRows[0] ?? {})
-  );
+  ).map((r) => ({ ...r, agentCode: primaryExcelAgentCode(r.agentCode) }));
   const codes = [...new Set(excel.map((r) => r.code.slice(0, 32)))];
   const seenCode = new Set<string>();
 
@@ -83,9 +83,9 @@ WHERE cl.tenant_id=${TENANT}
     }
   }
 
-  const root = resolveAndijonRoot();
-  delete process.env.SALESDOC_ORDER_PREFIX;
-  const data = loadSalesDoc(root, "Andijon");
+  const root = resolveSalesDocPullRoot(cfg.folder);
+  process.env.SALESDOC_ORDER_PREFIX = cfg.orderPrefix;
+  const data = loadSalesDoc(root, cfg.label);
   const sdNums = new Set(
     data.lines
       .filter((l) => codes.includes(l.clientId.slice(0, 32)))
@@ -111,11 +111,10 @@ WHERE cl.tenant_id=${TENANT}
       client_id: { in: ids },
       order_type: "order",
       status: "cancelled",
-      comment: { contains: "sd-excel-full" }
+      comment: { contains: cfg.noteTag }
     },
     select: { number: true }
   });
-  // Also include beyond from delivered that should cancel (recompute)
   const delivered = await prisma.order.findMany({
     where: {
       tenant_id: TENANT,
@@ -141,8 +140,8 @@ WHERE cl.tenant_id=${TENANT}
 UPDATE orders o
 SET status='cancelled',
     comment=CASE
-      WHEN COALESCE(o.comment,'') LIKE '%sd-excel-full%' THEN o.comment
-      ELSE COALESCE(NULLIF(o.comment,''),'') || ' sd-excel-full: beyond pull'
+      WHEN COALESCE(o.comment,'') LIKE '%${esc(cfg.noteTag)}%' THEN o.comment
+      ELSE COALESCE(NULLIF(o.comment,''),'') || ' ${esc(cfg.noteTag)}: beyond pull'
     END
 WHERE o.tenant_id=${TENANT}
   AND o.order_type='order'
@@ -150,12 +149,12 @@ WHERE o.tenant_id=${TENANT}
   AND o.number IN (${list});`);
   }
 
-  // Align payments from local (already applied)
   const aligns = await prisma.payment.findMany({
     where: {
       tenant_id: TENANT,
-      number: { startsWith: "sd-excel-align-" },
-      deleted_at: null
+      number: { startsWith: `${cfg.alignPrefix}-` },
+      deleted_at: null,
+      client: { client_code: { in: codes } }
     },
     select: {
       number: true,
@@ -173,12 +172,14 @@ WHERE o.tenant_id=${TENANT}
     const code = a.client?.client_code;
     if (!code) continue;
     const amt = Number(a.amount).toFixed(2);
-    const paid = (a.paid_at ?? new Date(`${coverage}T18:59:00.000Z`)).toISOString();
+    const paid = (
+      a.paid_at ?? new Date(`${coverage}T18:59:00.000Z`)
+    ).toISOString();
     const kind = a.entry_kind;
     const ptype = esc(a.payment_type);
-    const note = esc(a.note ?? "sd-excel-full: card_net → Excel Общий");
+    const note = esc(a.note ?? `${cfg.noteTag}: card_net → Excel Общий`);
     const num = esc(a.number!);
-    const src = esc(a.source_created_by ?? "Excel sync");
+    const src = esc(a.source_created_by ?? `${cfg.label} Excel sync`);
     lines.push(`
 UPDATE client_payments p
 SET amount=${amt},
@@ -218,6 +219,7 @@ WHERE c.tenant_id=${TENANT}
   console.log(
     JSON.stringify(
       {
+        branch: BRANCH_ARG,
         out: OUT,
         balances: seenCode.size,
         cancel_orders: cancelList.length,

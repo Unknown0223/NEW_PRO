@@ -49,4 +49,67 @@ describe("salesdoc-excel-card-net-align.pure", () => {
       ])
     ).toEqual([]);
   });
+
+  it("plans Namangan Excel 02_38_25 farqlar (prefix sd-namangan-excel-align)", () => {
+    const prefix = "sd-namangan-excel-align";
+    const plan = planExcelCardNetAlignments(
+      [
+        {
+          clientId: 1,
+          clientCode: "f2_6593",
+          excel: -10200000,
+          cardNet: 0
+        },
+        {
+          clientId: 2,
+          clientCode: "d6_7627",
+          excel: -660000,
+          cardNet: -3060000
+        },
+        {
+          clientId: 3,
+          clientCode: "c4_303",
+          excel: -100000,
+          cardNet: -1000000
+        },
+        {
+          clientId: 4,
+          clientCode: "b0_7625",
+          excel: -5259000,
+          cardNet: -5759000
+        }
+      ],
+      prefix
+    );
+    expect(plan).toEqual([
+      {
+        clientId: 1,
+        clientCode: "f2_6593",
+        number: "sd-namangan-excel-align-f2_6593",
+        entryKind: "client_expense",
+        amount: 10200000
+      },
+      {
+        clientId: 2,
+        clientCode: "d6_7627",
+        number: "sd-namangan-excel-align-d6_7627",
+        entryKind: "payment",
+        amount: 2400000
+      },
+      {
+        clientId: 3,
+        clientCode: "c4_303",
+        number: "sd-namangan-excel-align-c4_303",
+        entryKind: "payment",
+        amount: 900000
+      },
+      {
+        clientId: 4,
+        clientCode: "b0_7625",
+        number: "sd-namangan-excel-align-b0_7625",
+        entryKind: "payment",
+        amount: 500000
+      }
+    ]);
+  });
 });
