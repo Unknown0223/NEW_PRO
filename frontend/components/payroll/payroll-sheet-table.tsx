@@ -11,6 +11,7 @@ import {
 } from "@/components/payroll/payroll-sheet-line-cells";
 import { StatusBadge } from "@/components/payroll/payroll-ui";
 import { PayrollEmptyRow, type SortState } from "@/components/payroll/kit/payroll-kit-table";
+import { NumericCell } from "@/components/design-system";
 import { cn } from "@/lib/utils";
 
 export type SheetColumn = { id: number; name: string; type: "allowance" | "deduction"; system_key: string | null; color: string | null; calc_type?: "formula" | "manual" | "system" };
@@ -309,7 +310,12 @@ export function PayrollSheetTable(p: Props) {
                   </>
                 ) : null}
                 {show("balance") ? (
-                  <td className={cn(TD, NUM, "font-semibold", r.balance < 0 ? "text-red-700" : "text-emerald-700 dark:text-emerald-400")}>{money(r.balance)}</td>
+                  <NumericCell
+                    className={cn(TD, NUM, "font-semibold")}
+                    tone={r.balance < 0 ? "negative" : "positive"}
+                  >
+                    {money(r.balance)}
+                  </NumericCell>
                 ) : null}
                 {show("status") ? (
                   <td className={TD}>

@@ -1,0 +1,38 @@
+/// Stage 4 — Flutter role / theme migration tracking (strangler).
+library;
+
+const flutterShellMigrated = <String>[
+  'SalecTheme + SalecTokens action primary',
+  'SalecRoleAccent / SalecThemeExtension',
+  'SalecButton / Field / StatusBadge / StateView',
+  'AppTheme → SalecTheme (Agent / Sales Arena)',
+  'AppColors.primary → SalecTokens.actionPrimary',
+  'Tezyuk cover accent ≠ ColorScheme.primary (actions use actionPrimary)',
+  'Golden infra: SalecButton',
+];
+
+const flutterRoleMigrationOrder = <String>[
+  'agent',
+  'cashier',
+  'supervisor',
+  'expeditor/tezyuk',
+  'attendance',
+  'cover',
+];
+
+const flutterRoleMigrationStatus = <String, String>{
+  'agent': 'migrated-theme',
+  'cashier': 'backlog',
+  'supervisor': 'backlog',
+  'expeditor/tezyuk': 'partial-theme (cover accent separated)',
+  'attendance': 'backlog',
+  'cover': 'backlog',
+};
+
+const flutterThemeBacklog = <String>[
+  'Replace screen-level TezyukColors.primary usage for actions with SalecButton',
+  'Cashier / supervisor / attendance / cover deep widget migration',
+  'More goldens for StateView + migrated role screens (G-Agent…G-Attendance)',
+  'Wire AppTypography scale to design-token type sizes',
+  'Flutter semantics/a11y parity checks beyond token WCAG',
+];

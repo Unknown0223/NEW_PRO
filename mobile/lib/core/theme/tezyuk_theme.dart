@@ -1,16 +1,22 @@
 import 'package:flutter/material.dart';
 
+import 'generated/salec_tokens.dart';
+import 'salec_role_accent.dart';
 import 'tezyuk_colors.dart';
 
+/// TezYuk product theme.
+///
+/// Cover green stays on nav / brand chrome via [TezyukColors.primary].
+/// Shared filled actions use [SalecTokens.actionPrimary] so role accent ≠ global primary.
 ThemeData buildTezyukTheme() {
   final base = ColorScheme.fromSeed(
-    seedColor: TezyukColors.primary,
+    seedColor: SalecTokens.actionPrimary,
     brightness: Brightness.light,
-    primary: TezyukColors.primary,
-    onPrimary: TezyukColors.onPrimary,
+    primary: SalecTokens.actionPrimary,
+    onPrimary: SalecTokens.actionOnPrimary,
     primaryContainer: TezyukColors.primaryContainer,
-    secondary: TezyukColors.secondary,
-    onSecondary: TezyukColors.onSecondary,
+    secondary: TezyukColors.primary,
+    onSecondary: TezyukColors.onPrimary,
     secondaryContainer: TezyukColors.secondaryContainer,
     error: TezyukColors.error,
     errorContainer: TezyukColors.errorContainer,
@@ -25,6 +31,12 @@ ThemeData buildTezyukTheme() {
     colorScheme: base,
     scaffoldBackgroundColor: TezyukColors.background,
     dividerColor: TezyukColors.outlineVariant,
+    extensions: const <ThemeExtension<dynamic>>[
+      SalecThemeExtension(
+        roleAccent: SalecTokens.roleTezyukCover,
+        roleKey: SalecRoleAccent.tezyukCover,
+      ),
+    ],
     appBarTheme: const AppBarTheme(
       backgroundColor: TezyukColors.background,
       foregroundColor: TezyukColors.onSurface,
@@ -61,22 +73,31 @@ ThemeData buildTezyukTheme() {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: TezyukColors.primary,
-        foregroundColor: TezyukColors.onPrimary,
+        backgroundColor: SalecTokens.actionPrimary,
+        foregroundColor: SalecTokens.actionOnPrimary,
         minimumSize: const Size(44, 44),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    ),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: ElevatedButton.styleFrom(
+        backgroundColor: SalecTokens.actionPrimary,
+        foregroundColor: SalecTokens.actionOnPrimary,
+        minimumSize: const Size(44, 44),
+        elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: TezyukColors.primary,
+        foregroundColor: SalecTokens.actionPrimary,
         minimumSize: const Size(44, 44),
         side: const BorderSide(color: TezyukColors.outlineVariant),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     ),
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
-      backgroundColor: TezyukColors.primary,
+      backgroundColor: SalecTokens.actionPrimary,
       foregroundColor: Colors.white,
     ),
     bottomNavigationBarTheme: const BottomNavigationBarThemeData(

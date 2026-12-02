@@ -131,8 +131,13 @@ export function OrdersFiltersPanel(props: OrdersFiltersPanelProps) {
         <CardContent className="space-y-2.5 p-3 sm:p-4">
           {/* Шапка: заголовок + дата + действия */}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border/60 pb-3">
-            <div className="flex min-w-0 shrink-0 items-baseline gap-2">
-              <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">Заявки</h1>
+            <div className="flex min-w-0 shrink-0 items-baseline gap-2" data-slot="page-header">
+              <h1
+                id="orders-page-title"
+                className="scroll-mt-20 text-xl font-semibold tracking-tight text-foreground sm:text-2xl"
+              >
+                Заявки
+              </h1>
               {ordersTotalLoading ? (
                 <span className="text-xs text-muted-foreground sm:text-sm">Найдено: …</span>
               ) : ordersTotal != null ? (

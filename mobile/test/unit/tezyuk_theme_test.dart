@@ -1,17 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:salesdoc_mobile/core/theme/generated/salec_tokens.dart';
+import 'package:salesdoc_mobile/core/theme/salec_role_accent.dart';
 import 'package:salesdoc_mobile/core/theme/tezyuk_colors.dart';
 import 'package:salesdoc_mobile/core/theme/tezyuk_theme.dart';
 
 void main() {
-  test('TezyukColors primary and background match design system', () {
-    expect(TezyukColors.primary, const Color(0xFF0A6B3D));
+  test('TezyukColors.primary is cover accent, not global action primary', () {
+    expect(TezyukColors.primary, SalecTokens.roleTezyukCover);
+    expect(TezyukColors.primary, isNot(SalecTokens.actionPrimary));
     expect(TezyukColors.background, const Color(0xFFEDF3F7));
   });
 
-  test('buildTezyukTheme uses primary seed', () {
+  test('buildTezyukTheme keeps action primary separate from cover accent', () {
     final theme = buildTezyukTheme();
-    expect(theme.colorScheme.primary, TezyukColors.primary);
+    expect(theme.colorScheme.primary, SalecTokens.actionPrimary);
+    expect(theme.colorScheme.secondary, SalecTokens.roleTezyukCover);
     expect(theme.scaffoldBackgroundColor, TezyukColors.background);
+    expect(
+      theme.extension<SalecThemeExtension>()?.roleAccent,
+      SalecTokens.roleTezyukCover,
+    );
+    expect(
+      theme.bottomNavigationBarTheme.selectedItemColor,
+      TezyukColors.primary,
+    );
   });
 }

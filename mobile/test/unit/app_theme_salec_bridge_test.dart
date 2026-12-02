@@ -1,0 +1,26 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:salesdoc_mobile/core/theme/app_colors.dart';
+import 'package:salesdoc_mobile/core/theme/app_theme.dart';
+import 'package:salesdoc_mobile/core/theme/flutter_role_migration_backlog.dart';
+import 'package:salesdoc_mobile/core/theme/generated/salec_tokens.dart';
+import 'package:salesdoc_mobile/core/theme/salec_role_accent.dart';
+
+void main() {
+  test('Agent AppTheme bridges to SalecTheme action primary', () {
+    expect(AppTheme.lightTheme.colorScheme.primary, SalecTokens.actionPrimary);
+    expect(AppTheme.darkTheme.colorScheme.primary, SalecTokens.actionPrimary);
+    expect(AppColors.primary, SalecTokens.actionPrimary);
+    expect(AppTheme.roleAccent('agent'), SalecTokens.roleAgent);
+    expect(
+      AppTheme.roleTheme('agent').extension<SalecThemeExtension>()?.roleKey,
+      SalecRoleAccent.agent,
+    );
+  });
+
+  test('role migration backlog lists agent as migrated', () {
+    expect(flutterRoleMigrationOrder.first, 'agent');
+    expect(flutterRoleMigrationStatus['agent'], 'migrated-theme');
+    expect(flutterShellMigrated, isNotEmpty);
+    expect(flutterThemeBacklog, isNotEmpty);
+  });
+}

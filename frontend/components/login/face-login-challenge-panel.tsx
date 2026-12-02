@@ -23,6 +23,7 @@ import {
   DialogHeader,
   DialogTitle
 } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 
 type Props = {
   gate: FaceLoginGateResponse;
@@ -321,14 +322,16 @@ export function FaceLoginChallengePanel({ gate, onApproved, onCancel }: Props) {
           ) : null}
 
           {webcamOutcome === "failure" && showWebcam ? (
-            <button
+            <Button
               type="button"
+              variant="salec"
+              size="lg"
               disabled={busy || refreshing}
               onClick={retryWebcam}
-              className="w-full rounded-lg bg-teal-600 px-3 py-2.5 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-60"
+              className="h-auto w-full rounded-lg px-3 py-2.5 text-sm font-semibold"
             >
               Повторить
-            </button>
+            </Button>
           ) : null}
 
           {showRefresh ? (

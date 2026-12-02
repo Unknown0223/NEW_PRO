@@ -41,27 +41,29 @@ export function AccessDeniedBanner({
 }: AccessDeniedBannerProps) {
   if (!compact) {
     return (
-      <HttpStatusScreen
-        code={403}
-        title={title}
-        message={message}
-        resource={resource}
-        homePath={primaryHref}
-        onRequestAccess={
-          secondaryHref
-            ? () => {
-                window.location.assign(secondaryHref);
-              }
-            : undefined
-        }
-        className={className}
-      />
+      <div data-slot="access-denied" data-state="forbidden" className={className}>
+        <HttpStatusScreen
+          code={403}
+          title={title}
+          message={message}
+          resource={resource}
+          homePath={primaryHref}
+          onRequestAccess={
+            secondaryHref
+              ? () => {
+                  window.location.assign(secondaryHref);
+                }
+              : undefined
+          }
+        />
+      </div>
     );
   }
 
   return (
     <div
       role="alert"
+      data-state="forbidden"
       className={cn(
         "relative overflow-hidden border border-border/70 bg-card text-card-foreground shadow-sm",
         "bg-[linear-gradient(165deg,oklch(0.99_0.01_175)_0%,oklch(0.97_0.02_188)_45%,oklch(0.98_0.01_200)_100%)]",

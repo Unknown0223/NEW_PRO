@@ -7,6 +7,11 @@
   ],
   "scripts": {
     "install:all": "npm install && npm install --prefix backend && npm install --prefix frontend",
+    "tokens:build": "node packages/design-tokens/scripts/build.mjs",
+    "tokens:check": "node packages/design-tokens/scripts/build.mjs --check",
+    "tokens:wcag": "node packages/design-tokens/scripts/assert-wcag.mjs",
+    "tokens:preview": "node packages/design-tokens/scripts/preview.mjs",
+    "tokens:test": "node --test packages/design-tokens/test/generator.test.mjs packages/design-tokens/test/parity-sync.test.mjs",
     "build:pivot-engine": "npm run build --workspace=@salec/pivot-engine",
     "build:pivot-ui": "npm run build --workspace=@salec/pivot-ui",
     "test:pivot-engine": "npm run test --workspace=@salec/pivot-engine",

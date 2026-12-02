@@ -3,6 +3,9 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "./theme-palettes.css";
+/* Design System Stage 1 / Mapping A: --salec-* only; does NOT remap --primary */
+@import "./generated/salec-tokens.css";
+@import "./design-system.css";
 
 @layer utilities {
   @keyframes orders-expand-row {

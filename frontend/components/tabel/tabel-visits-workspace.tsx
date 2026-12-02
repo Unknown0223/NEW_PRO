@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, Camera, Clock, LogIn, LogOut, Users } from "lucide-react";
+import { PageHeader } from "@/components/dashboard/page-header";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
@@ -201,12 +202,12 @@ export function TabelVisitsWorkspace() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Статистика посещений</h1>
-          <p className="text-sm text-slate-500">Снимок только с отметки (photo_front). Аватар сотрудника не подставляется.</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 text-sm">
+      <PageHeader
+        headingId="tabel-visits-title"
+        title="Статистика посещений"
+        description="Снимок только с отметки (photo_front). Аватар сотрудника не подставляется."
+        actions={
+          <div className="flex flex-wrap items-center gap-2 text-sm">
           <input
             type="date"
             className="h-9 rounded-md border px-2"
@@ -223,8 +224,9 @@ export function TabelVisitsWorkspace() {
           <Link href="/tabel/devices" className="rounded-md border px-3 py-1.5 hover:bg-slate-50">
             Терминалы
           </Link>
-        </div>
-      </div>
+          </div>
+        }
+      />
 
       {query.isError ? <Card className="p-4 text-sm text-red-700">Не удалось загрузить статистику.</Card> : null}
 

@@ -1,0 +1,47 @@
+/**
+ * Sales Arena DS helpers (Stage 1, Mapping A).
+ * Uses --salec-* from generated/salec-tokens.css. Does not alter --primary.
+ */
+
+.salec-action-fill {
+  background-color: var(--salec-color-action-primary);
+  color: var(--salec-color-action-on-primary);
+  border-color: transparent;
+}
+
+.salec-action-fill:hover:not(:disabled):not([aria-disabled="true"]) {
+  background-color: var(--salec-color-action-primary-hover);
+}
+
+.salec-action-fill:active:not(:disabled):not([aria-disabled="true"]) {
+  background-color: var(--salec-color-action-primary-pressed);
+}
+
+.salec-action-fill:disabled,
+.salec-action-fill[aria-disabled="true"] {
+  background-color: var(--salec-color-action-disabled-bg);
+  color: var(--salec-color-action-disabled-fg);
+  border-color: var(--salec-color-action-disabled-border);
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.salec-action-text {
+  color: var(--salec-color-action-primary);
+}
+
+.salec-action-text:hover:not(:disabled) {
+  color: var(--salec-color-action-primary-hover);
+}
+
+.salec-action-soft {
+  background-color: var(--salec-color-action-primary-soft);
+  color: var(--salec-color-action-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .salec-action-fill,
+  .salec-action-text {
+    transition: none !important;
+  }
+}
