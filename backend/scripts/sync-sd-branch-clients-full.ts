@@ -258,6 +258,33 @@ async function main() {
 
   if (!APPLY) return;
 
+  // Excel zero-out + eski SD align — soft-delete, keyin qayta hisob
+  const excelPref = `sd-${BRANCH_ARG}-excel-align`;
+  await prisma.payment.updateMany({
+    where: {
+      tenant_id: TENANT,
+      client_id: { in: clientIds },
+      deleted_at: null,
+      number: { startsWith: excelPref }
+    },
+    data: {
+      deleted_at: new Date(),
+      note: `${cfg.noteTag}: drop excel-align vs SD`
+    }
+  });
+  await prisma.payment.updateMany({
+    where: {
+      tenant_id: TENANT,
+      client_id: { in: clientIds },
+      deleted_at: null,
+      number: { startsWith: cfg.alignPrefix }
+    },
+    data: {
+      deleted_at: new Date(),
+      note: `${cfg.noteTag}: reset SD align before recompute`
+    }
+  });
+
   const cardNet2 = await loadClientBalanceView(1, clientIds, "card_net");
   const alignPlan = planExcelCardNetAlignments(
     clients.map((c) => ({
