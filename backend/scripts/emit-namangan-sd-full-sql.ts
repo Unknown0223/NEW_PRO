@@ -160,6 +160,7 @@ SET status='cancelled',
       ELSE COALESCE(NULLIF(o.comment,''),'') || ' ${esc(NOTE)}: not in sale-lines'
     END
 WHERE o.tenant_id=${TENANT}
+  AND o.warehouse_id=(SELECT id FROM warehouses WHERE tenant_id=${TENANT} AND code='${esc(WH)}' LIMIT 1)
   AND o.order_type='order'
   AND o.status='delivered'
   AND o.number IN (${list});`);
@@ -211,12 +212,12 @@ WHERE o.tenant_id=${TENANT}
     if (!exp?.code && !exp?.name) continue;
     const agent = a.agent_id != null ? userById.get(a.agent_id) : null;
     const expSelect = exp.code
-      ? `(SELECT u.id FROM users u WHERE u.tenant_id=${TENANT} AND upper(btrim(u.code))='${esc(exp.code.trim().toUpperCase())}' ORDER BY u.id LIMIT 1)`
-      : `(SELECT u.id FROM users u WHERE u.tenant_id=${TENANT} AND lower(btrim(u.name))='${esc((exp.name ?? "").trim().toLowerCase())}' ORDER BY u.id LIMIT 1)`;
+      ? `(SELECT u.id FROM users u WHERE u.tenant_id=${TENANT} AND upper(btrim(u.code))='${esc(exp.code.trim().toUpperCase())}' ORDER BY CASE WHEN u.is_active THEN 0 ELSE 1 END, u.id LIMIT 1)`
+      : `(SELECT u.id FROM users u WHERE u.tenant_id=${TENANT} AND lower(btrim(u.name))='${esc((exp.name ?? "").trim().toLowerCase())}' AND u.role IN ('expeditor','agent') ORDER BY CASE WHEN u.is_active THEN 0 ELSE 1 END, u.id LIMIT 1)`;
     const agentSelect = agent?.code
-      ? `(SELECT u.id FROM users u WHERE u.tenant_id=${TENANT} AND upper(btrim(u.code))='${esc(agent.code.trim().toUpperCase())}' ORDER BY u.id LIMIT 1)`
+      ? `(SELECT u.id FROM users u WHERE u.tenant_id=${TENANT} AND upper(btrim(u.code))='${esc(agent.code.trim().toUpperCase())}' ORDER BY CASE WHEN u.is_active THEN 0 ELSE 1 END, u.id LIMIT 1)`
       : agent?.name
-        ? `(SELECT u.id FROM users u WHERE u.tenant_id=${TENANT} AND lower(btrim(u.name))='${esc(agent.name.trim().toLowerCase())}' ORDER BY u.id LIMIT 1)`
+        ? `(SELECT u.id FROM users u WHERE u.tenant_id=${TENANT} AND lower(btrim(u.name))='${esc(agent.name.trim().toLowerCase())}' AND u.role IN ('agent','expeditor') ORDER BY CASE WHEN u.is_active THEN 0 ELSE 1 END, u.id LIMIT 1)`
         : "NULL";
     lines.push(`
 INSERT INTO client_agent_assignments (

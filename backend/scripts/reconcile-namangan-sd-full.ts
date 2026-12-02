@@ -213,11 +213,19 @@ async function main() {
       client_id: true,
       comment: true,
       agent_id: true,
-      expeditor_user_id: true
+      expeditor_user_id: true,
+      created_at: true
     }
   });
+  // Coverage dan keyingi yetkazilganlar pullda yo‘q bo‘lishi mumkin — tegilmaydi
+  const deliveredForOrphan = delivered.filter((o) => {
+    const day = new Date(o.created_at.getTime() + 5 * 3600_000)
+      .toISOString()
+      .slice(0, 10);
+    return day <= coverage;
+  });
   const orphans = planOrphanOrderCancels(
-    delivered.map((o) => ({
+    deliveredForOrphan.map((o) => ({
       id: o.id,
       number: o.number,
       clientId: o.client_id
