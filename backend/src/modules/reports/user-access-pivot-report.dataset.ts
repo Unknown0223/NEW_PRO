@@ -1,6 +1,7 @@
 /**
  * Ruling: AccessLog journal (modul «Доступ»); yangi event-store yo‘q.
  */
+import { deriveAccessHistoryActionTypeLabel } from "../access/access-history-labels";
 import { listAccessHistory, listAccessHistoryActionTypes } from "../access/history.service";
 
 export const USER_ACCESS_PIVOT_DATASET_CAP = 5000;
@@ -69,7 +70,13 @@ export async function getUserAccessPivotFilterOptions(tenantId: number) {
   return {
     action_types: action_types.map((a) => ({
       value: a.action_type,
-      label: a.action_type
+      label: deriveAccessHistoryActionTypeLabel({
+        action_type: a.action_type,
+        entity_type: "",
+        entity_id: "",
+        old_value: null,
+        new_value: null
+      })
     }))
   };
 }

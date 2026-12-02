@@ -4,6 +4,7 @@
 import { prisma } from "../../config/database";
 import type { DailyKpiOverviewQuery } from "../plans/plans.daily-kpi.schema";
 import { getDailyKpiOverview } from "../plans/plans.daily-kpi.service";
+import { planAgentStatusLabel } from "./pivot-display-labels.pure";
 
 export const PLAN_AGENTS_PIVOT_DATASET_CAP = 5000;
 
@@ -42,7 +43,7 @@ export async function getPlanAgentsPivotDataset(
     branch: a.branch ?? "",
     supervisor_name: a.supervisor_name ?? "",
     trade_direction_name: a.trade_direction_name ?? "",
-    status: a.status,
+    status: planAgentStatusLabel(a.status),
     month_plan_sum: a.month_plan_sum,
     month_fact_sum: a.month_fact_sum,
     month_execution_pct: a.month_execution_pct,

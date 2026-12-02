@@ -1,7 +1,7 @@
 /**
  * Seam: VP filter dateRange keys must match BE query schemas that require date_from/date_to.
  */
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -29,20 +29,18 @@ describe("VP reports requiring date_from/date_to", () => {
 
 describe("VP workspaces surface dataset errors", () => {
   it("every virtual-pivot workspace uses virtualPivotEmptyMessage", () => {
-    const { readdirSync, readFileSync: rf, statSync } = require("node:fs") as typeof import("node:fs");
-    const { join: j } = require("node:path") as typeof import("node:path");
-    const reports = j(root, "components/reports");
+    const reports = join(root, "components/reports");
     const files: string[] = [];
     for (const dir of readdirSync(reports)) {
-      const p = j(reports, dir);
+      const p = join(reports, dir);
       if (!statSync(p).isDirectory()) continue;
       for (const f of readdirSync(p)) {
-        if (f.endsWith("virtual-pivot-workspace.tsx")) files.push(j(p, f));
+        if (f.endsWith("virtual-pivot-workspace.tsx")) files.push(join(p, f));
       }
     }
     expect(files.length).toBeGreaterThanOrEqual(16);
     for (const f of files) {
-      const src = rf(f, "utf8");
+      const src = readFileSync(f, "utf8");
       expect(src, f).toMatch(/virtualPivotEmptyMessage/);
     }
   });

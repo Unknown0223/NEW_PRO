@@ -4,6 +4,12 @@
  */
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
+import { asRecord } from "../tenant-settings/tenant-settings.shared";
+import {
+  resolveCurrencyEntries,
+  resolvePaymentMethodEntries
+} from "../tenant-settings/finance-refs";
+import { mapCashTransactionsDisplayRow } from "./cash-transactions-report.labels.pure";
 
 export const CASH_TRANSACTIONS_DATASET_CAP = 5000;
 
@@ -114,17 +120,29 @@ export async function getCashTransactionsReportDataset(tenantId: number, f: Cash
     LIMIT ${CASH_TRANSACTIONS_DATASET_CAP}
   `);
 
-  const mapped = rows.map((r) => ({
-    txn_id: r.txn_id,
-    txn_kind: r.txn_kind,
-    occurred_at: r.occurred_at.toISOString(),
-    amount: num(r.amount),
-    direction: r.direction,
-    payment_method: r.payment_method ?? "",
-    cash_desk_id: r.cash_desk_id ?? 0,
-    counterparty: r.counterparty ?? "",
-    note: r.note ?? ""
-  }));
+  const tenantRow = await prisma.tenant.findUnique({
+    where: { id: tenantId },
+    select: { settings: true }
+  });
+  const refs = asRecord(asRecord(tenantRow?.settings).references);
+  const pmEntries = resolvePaymentMethodEntries(refs, resolveCurrencyEntries(refs));
+
+  const mapped = rows.map((r) =>
+    mapCashTransactionsDisplayRow(
+      {
+        txn_id: r.txn_id,
+        txn_kind: r.txn_kind,
+        occurred_at: r.occurred_at.toISOString(),
+        amount: num(r.amount),
+        direction: r.direction,
+        payment_method: r.payment_method ?? "",
+        cash_desk_id: r.cash_desk_id ?? 0,
+        counterparty: r.counterparty ?? "",
+        note: r.note ?? ""
+      },
+      pmEntries
+    )
+  );
 
   return {
     fields: CASH_TRANSACTIONS_PIVOT_FIELDS,

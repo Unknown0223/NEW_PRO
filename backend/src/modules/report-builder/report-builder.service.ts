@@ -12,7 +12,6 @@ import { listDistinctPriceTypesForTenant } from "../reference/reference.service"
 import { referencesWithResolvedTerritoryNodes } from "../tenant-settings/tenant-settings.service";
 import { activeBranchNamesFromReferences } from "../tenant-settings/tenant-settings.refs";
 import {
-  orderListPriceTypeLabel,
   priceTypeEntriesFromUnknown,
   resolveCurrencyEntries,
   resolvePaymentMethodEntries,
@@ -49,6 +48,7 @@ import type {
 } from "./report-builder.types";
 import { ReportBuilderHttpError } from "./report-builder.validate";
 import type { ReportBuilderDatasetRequest } from "./report-builder.types";
+import { applyReportBuilderRowDisplayLabels } from "./report-builder.display-labels.pure";
 
 export type ReportBuilderPreviewResponse = ReportBuilderPreviewResult & {
   matrix?: ReportBuilderMatrixView;
@@ -71,19 +71,6 @@ function serializeRows(rows: Record<string, unknown>[]): Record<string, unknown>
   });
 }
 
-/** Tip ceny / to‘lov usuli — kod o‘rniga spravochnik nomi. */
-function resolveFinanceDisplayLabel(
-  raw: unknown,
-  pmEntries: PaymentMethodEntryDto[],
-  ptEntries: PriceTypeEntryDto[]
-): string {
-  const key = String(raw ?? "").trim();
-  if (!key) return "";
-  const asPt = resolvePriceTypeKeyToLabel(key, ptEntries);
-  if (asPt && asPt !== key) return asPt;
-  return orderListPriceTypeLabel(key, pmEntries, ptEntries) ?? key;
-}
-
 async function loadTenantFinanceLabelEntries(tenantId: number): Promise<{
   pmEntries: PaymentMethodEntryDto[];
   ptEntries: PriceTypeEntryDto[];
@@ -96,26 +83,6 @@ async function loadTenantFinanceLabelEntries(tenantId: number): Promise<{
   const pmEntries = resolvePaymentMethodEntries(refs, resolveCurrencyEntries(refs));
   const ptEntries = priceTypeEntriesFromUnknown(refs.price_type_entries);
   return { pmEntries, ptEntries };
-}
-
-function applyFinanceLabelsToRows(
-  rows: Record<string, unknown>[],
-  pmEntries: PaymentMethodEntryDto[],
-  ptEntries: PriceTypeEntryDto[]
-): Record<string, unknown>[] {
-  return rows.map((row) => {
-    const next = { ...row };
-    if ("price_type_ref" in next) {
-      next.price_type_ref = resolveFinanceDisplayLabel(next.price_type_ref, pmEntries, ptEntries);
-    }
-    if ("payment_method" in next) {
-      const pmRaw = String(next.payment_method ?? "").trim();
-      next.payment_method = pmRaw
-        ? resolvePaymentMethodRefToLabel(pmRaw, pmEntries) ?? pmRaw
-        : "";
-    }
-    return next;
-  });
 }
 
 export async function getReportBuilderFilterOptions(
@@ -402,7 +369,11 @@ export async function reportBuilderDataset(
     runReportBuilderDataset(tenantId, filters, scopedActor),
     loadTenantFinanceLabelEntries(tenantId)
   ]);
-  const labeled = applyFinanceLabelsToRows(raw.rows, finance.pmEntries, finance.ptEntries);
+  const labeled = applyReportBuilderRowDisplayLabels(
+    raw.rows,
+    finance.pmEntries,
+    finance.ptEntries
+  );
   return {
     ...raw,
     rows: serializeRows(labeled)

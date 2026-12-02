@@ -4,6 +4,10 @@
 import { listExpenses } from "../expenses/expenses.list";
 import type { ExpenseListQuery } from "../expenses/expenses.types";
 import type { ScopedReportActor } from "../access/access-agent-scope";
+import {
+  expenseSourceTypeLabel,
+  expenseStatusLabel
+} from "./pivot-display-labels.pure";
 
 export const EXPENSES_PIVOT_DATASET_CAP = 5000;
 
@@ -35,11 +39,11 @@ export async function getExpensesPivotDataset(tenantId: number, q: ExpenseListQu
     expense_date: r.expense_date,
     amount: num(r.amount),
     currency: r.currency,
-    status: r.status,
+    status: expenseStatusLabel(r.status),
     agent_name: r.agent_name ?? "",
     warehouse_name: r.warehouse_name ?? "",
     note: r.note ?? "",
-    source_type: r.source_type
+    source_type: expenseSourceTypeLabel(r.source_type)
   }));
   return { fields: EXPENSES_PIVOT_FIELDS, rows, total: result.total, truncated };
 }
