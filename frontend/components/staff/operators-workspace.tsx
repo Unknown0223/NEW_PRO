@@ -32,6 +32,7 @@ import { AgentIconButton } from "@/components/staff/agent-workspace-template-ui"
 import { StaffBulkFloatingBar } from "@/components/staff/staff-bulk-floating-bar";
 import { useStaffFilterVisible } from "@/hooks/use-staff-filter-visible";
 import {
+  StaffFilterSelect,
   StaffWorkspaceFilterPanel,
   StaffWorkspaceHeader,
   StaffWorkspaceLayout,
@@ -40,6 +41,8 @@ import {
 import { StaffImportDialog } from "@/components/staff/staff-import-dialog";
 import { useStaffExcelImport } from "@/components/staff/use-staff-excel-import";
 import { StaffFaceReferencePanel } from "@/components/staff/staff-face-reference-panel";
+import { StaffPasswordChangeDialog } from "@/components/staff/staff-password-change-dialog";
+import { activeBranchNamesFromProfile } from "@/lib/branch-options";
 
 type WebStaffRow = {
   id: number;
@@ -152,6 +155,8 @@ export function OperatorsWorkspace({ tenantSlug }: Props) {
   const [tab, setTab] = useState<"active" | "inactive">("active");
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
+  const [filterBranch, setFilterBranch] = useState("");
+  const [appliedBranch, setAppliedBranch] = useState("");
 
   const [selected, setSelected] = useState<Set<number>>(() => new Set());
   const filterVisibleMut = useStaffFilterVisible({
@@ -175,13 +180,31 @@ export function OperatorsWorkspace({ tenantSlug }: Props) {
   const pageSize = tablePrefs.pageSize;
   const staffImport = useStaffExcelImport(tenantSlug, "operator");
 
+  const profileQ = useQuery({
+    queryKey: ["settings", "profile", tenantSlug, "operators-ws"],
+    enabled: Boolean(tenantSlug),
+    staleTime: STALE.profile,
+    queryFn: async () => {
+      const { data } = await api.get<{
+        references: { branches?: Array<{ id: string; name: string; active?: boolean }> };
+      }>(`/api/${tenantSlug}/settings/profile`);
+      return data;
+    }
+  });
+
+  const branchOptions = useMemo(
+    () => activeBranchNamesFromProfile(profileQ.data?.references.branches),
+    [profileQ.data]
+  );
+
   const listQ = useQuery({
-    queryKey: ["operators", tenantSlug, tab],
+    queryKey: ["operators", tenantSlug, tab, appliedBranch],
     enabled: Boolean(tenantSlug),
     staleTime: STALE.live,
     queryFn: async () => {
       const params = new URLSearchParams();
       params.set("is_active", tab === "active" ? "true" : "false");
+      if (appliedBranch.trim()) params.set("branch", appliedBranch.trim());
       const { data } = await api.get<{ data: WebStaffRow[] }>(
         `/api/${tenantSlug}/operators?${params.toString()}`
       );
@@ -224,7 +247,7 @@ export function OperatorsWorkspace({ tenantSlug }: Props) {
   useEffect(() => {
     setSelected(new Set());
     setPage(1);
-  }, [tab, search]);
+  }, [tab, search, appliedBranch]);
 
   const allOnPageSelected = pageRows.length > 0 && pageRows.every((r) => selected.has(r.id));
 
@@ -245,10 +268,13 @@ export function OperatorsWorkspace({ tenantSlug }: Props) {
   }
 
   function resetFilters() {
+    setFilterBranch("");
+    setAppliedBranch("");
     setPage(1);
   }
 
   function applyFilters() {
+    setAppliedBranch(filterBranch);
     setPage(1);
   }
 
@@ -267,7 +293,20 @@ export function OperatorsWorkspace({ tenantSlug }: Props) {
       />
 
       <StaffWorkspaceFilterPanel
-        filters={null}
+        filters={
+          <StaffFilterSelect
+            label="Филиал"
+            value={filterBranch}
+            onChange={setFilterBranch}
+            emptyLabel="Все филиалы"
+          >
+            {branchOptions.map((b) => (
+              <option key={`op-br-${b}`} value={b}>
+                {b}
+              </option>
+            ))}
+          </StaffFilterSelect>
+        }
         onReset={resetFilters}
         onApply={applyFilters}
         tab={tab}
@@ -460,13 +499,16 @@ export function OperatorsWorkspace({ tenantSlug }: Props) {
         }}
       />
 
-      <WebStaffPasswordDialog
-        row={passwordRow}
+      <StaffPasswordChangeDialog
+        open={passwordRow != null}
         tenantSlug={tenantSlug}
+        apiSegment="operators"
+        userId={passwordRow?.id ?? null}
+        login={passwordRow?.login ?? ""}
         onClose={() => setPasswordRow(null)}
-        onDone={async () => {
-          await qc.invalidateQueries({ queryKey: ["operators", tenantSlug] });
+        onDone={() => {
           setPasswordRow(null);
+          void qc.invalidateQueries({ queryKey: ["operators", tenantSlug] });
         }}
       />
 
@@ -487,60 +529,6 @@ export function OperatorsWorkspace({ tenantSlug }: Props) {
       />
       {confirmDialog}
     </StaffWorkspaceLayout>
-  );
-}
-
-function WebStaffPasswordDialog({
-  row,
-  onClose,
-  tenantSlug,
-  onDone
-}: {
-  row: WebStaffRow | null;
-  onClose: () => void;
-  tenantSlug: string;
-  onDone: () => void;
-}) {
-  const [password, setPassword] = useState("");
-
-  useEffect(() => {
-    setPassword("");
-  }, [row?.id]);
-
-  const mut = useMutation({
-    mutationFn: async () => {
-      if (!row) return;
-      await api.patch(`/api/${tenantSlug}/operators/${row.id}`, { password });
-    },
-    onSuccess: () => void onDone()
-  });
-
-  if (!row) return null;
-
-  return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-sm" showCloseButton>
-        <DialogHeader>
-          <DialogTitle>Смена пароля — {row.login}</DialogTitle>
-        </DialogHeader>
-        <label className="grid gap-1 text-sm">
-          <span className="text-xs text-muted-foreground">Новый пароль (мин. 6)</span>
-          <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
-        </label>
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
-            Отмена
-          </Button>
-          <Button
-            type="button"
-            disabled={mut.isPending || password.trim().length < 6}
-            onClick={() => mut.mutate()}
-          >
-            {mut.isPending ? "…" : "Сохранить"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }
 

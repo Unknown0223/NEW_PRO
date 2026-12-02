@@ -27,6 +27,7 @@ import { AgentIconButton, AgentTemplateConfirmDialog } from "@/components/staff/
 import { StaffBulkFloatingBar } from "@/components/staff/staff-bulk-floating-bar";
 import { StaffPasswordChangeDialog } from "@/components/staff/staff-password-change-dialog";
 import {
+  StaffFilterSelect,
   StaffWorkspaceFilterPanel,
   StaffWorkspaceHeader,
   StaffWorkspaceLayout,
@@ -180,13 +181,16 @@ export function SupervisorsWorkspace({ tenantSlug, initialCreateOpen = false }: 
   const qc = useQueryClient();
   const [tab, setTab] = useState<"active" | "inactive">("active");
   const [search, setSearch] = useState("");
+  const [filterBranch, setFilterBranch] = useState("");
+  const [appliedBranch, setAppliedBranch] = useState("");
   const [columnDialogOpen, setColumnDialogOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Set<number>>(new Set());
 
   useEffect(() => {
     setSelected(new Set());
-  }, [tab]);
+    setPage(1);
+  }, [tab, appliedBranch, search]);
 
   const tablePrefs = useUserTablePrefs({
     tenantSlug,
@@ -222,12 +226,13 @@ export function SupervisorsWorkspace({ tenantSlug, initialCreateOpen = false }: 
   );
 
   const listQ = useQuery({
-    queryKey: ["supervisors", tenantSlug, tab],
+    queryKey: ["supervisors", tenantSlug, tab, appliedBranch],
     enabled: Boolean(tenantSlug),
     staleTime: STALE.list,
     queryFn: async () => {
       const params = new URLSearchParams();
       params.set("is_active", tab === "active" ? "true" : "false");
+      if (appliedBranch.trim()) params.set("branch", appliedBranch.trim());
       const { data } = await api.get<{ data: SupervisorRow[] }>(
         `/api/${tenantSlug}/supervisors?${params.toString()}`
       );
@@ -411,9 +416,29 @@ export function SupervisorsWorkspace({ tenantSlug, initialCreateOpen = false }: 
       />
 
       <StaffWorkspaceFilterPanel
-        filters={null}
-        onReset={() => setPage(1)}
-        onApply={() => setPage(1)}
+        filters={
+          <StaffFilterSelect
+            label="Филиал"
+            value={filterBranch}
+            onChange={setFilterBranch}
+            emptyLabel="Все филиалы"
+          >
+            {branchOptions.map((b) => (
+              <option key={`sv-br-${b}`} value={b}>
+                {b}
+              </option>
+            ))}
+          </StaffFilterSelect>
+        }
+        onReset={() => {
+          setFilterBranch("");
+          setAppliedBranch("");
+          setPage(1);
+        }}
+        onApply={() => {
+          setAppliedBranch(filterBranch);
+          setPage(1);
+        }}
         tab={tab}
         onTabChange={setTab}
         pageSize={pageSize}

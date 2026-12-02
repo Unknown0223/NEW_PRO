@@ -46,6 +46,7 @@ import { StaffImportDialog } from "@/components/staff/staff-import-dialog";
 import { useStaffExcelImport } from "@/components/staff/use-staff-excel-import";
 import { useStaffKomandaBulk } from "@/hooks/use-staff-komanda-bulk";
 import { useStaffFilterVisible } from "@/hooks/use-staff-filter-visible";
+import { StaffPasswordChangeDialog } from "@/components/staff/staff-password-change-dialog";
 import { formatPersonDisplayName } from "@/lib/person-display";
 import {
   StaffKomandaBranchCell,
@@ -590,13 +591,16 @@ export function SkladchikWorkspace({ tenantSlug }: Props) {
         }}
       />
 
-      <WebStaffPasswordDialog
-        row={passwordRow}
+      <StaffPasswordChangeDialog
+        open={passwordRow != null}
         tenantSlug={tenantSlug}
+        apiSegment="skladchik"
+        userId={passwordRow?.id ?? null}
+        login={passwordRow?.login ?? ""}
         onClose={() => setPasswordRow(null)}
-        onDone={async () => {
-          await qc.invalidateQueries({ queryKey: ["skladchik", tenantSlug] });
+        onDone={() => {
           setPasswordRow(null);
+          void qc.invalidateQueries({ queryKey: ["skladchik", tenantSlug] });
         }}
       />
 
@@ -807,86 +811,6 @@ function SkladchikCreateModal({
             }}
           >
             {createMut.isPending ? "…" : "Добавить"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function WebStaffPasswordDialog({
-  row,
-  onClose,
-  tenantSlug,
-  onDone
-}: {
-  row: WebStaffRow | null;
-  onClose: () => void;
-  tenantSlug: string;
-  onDone: () => void;
-}) {
-  const [password, setPassword] = useState("");
-  const [passErr, setPassErr] = useState<string | null>(null);
-
-  useEffect(() => {
-    setPassword("");
-    setPassErr(null);
-  }, [row?.id]);
-
-  const mut = useMutation({
-    mutationFn: async () => {
-      if (!row) return;
-      await api.patch(`/api/${tenantSlug}/skladchik/${row.id}`, { password });
-    },
-    onMutate: () => {
-      setPassErr(null);
-    },
-    onSuccess: () => void onDone(),
-    onError: (e: unknown) => {
-      const ax = e as AxiosError<{ error?: string; message?: string }>;
-      const flat = getZodFlattenFromApiErrorBody(ax.response?.data);
-      if (flat) {
-        const per = firstMessagePerField(flat);
-        const under = per.password ?? per.new_password;
-        if (under) setPassErr(under);
-        else {
-          const hint = firstValidationUserHint(flat);
-          setPassErr(hint ? withApiSupportLine(hint, e) : withApiSupportLine("Проверьте пароль.", e));
-        }
-        return;
-      }
-      setPassErr(getUserFacingError(e, "Не удалось сохранить пароль."));
-    }
-  });
-
-  if (!row) return null;
-
-  return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-sm border border-teal-800/20 shadow-lg" showCloseButton>
-        <DialogHeader>
-          <DialogTitle>Смена пароля — {row.login}</DialogTitle>
-        </DialogHeader>
-        {passErr ? (
-          <p className="text-sm text-destructive" role="alert">
-            {passErr}
-          </p>
-        ) : null}
-        <label className="grid gap-1 text-sm">
-          <span className="text-xs text-muted-foreground">Новый пароль (мин. 6)</span>
-          <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
-        </label>
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
-            Отмена
-          </Button>
-          <Button
-            type="button"
-            className={tealPrimary}
-            disabled={mut.isPending || password.trim().length < 6}
-            onClick={() => mut.mutate()}
-          >
-            {mut.isPending ? "…" : "Сохранить"}
           </Button>
         </DialogFooter>
       </DialogContent>

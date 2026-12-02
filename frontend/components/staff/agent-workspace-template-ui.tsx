@@ -35,16 +35,25 @@ export function AgentFilterSelect({
   emptyLabel?: string;
 }) {
   return (
-    <div className="relative">
+    <div className="relative min-w-0">
       <select
         value={value}
+        aria-label={label}
         onChange={(e) => onChange(e.target.value)}
-        className="appearance-none rounded-lg border border-border bg-card px-4 py-2 pr-9 text-sm text-slate-800 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+        className={cn(
+          "appearance-none rounded-lg border border-border bg-card px-4 py-2 pr-9 text-sm text-slate-800",
+          "transition-[border-color,box-shadow] duration-150",
+          "focus-visible:border-teal-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/20",
+          "touch-manipulation [-webkit-tap-highlight-color:transparent]"
+        )}
       >
         {emptyLabel ? <option value="">{emptyLabel}</option> : null}
         {children}
       </select>
-      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+      <ChevronDown
+        className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+        aria-hidden="true"
+      />
       <span className="pointer-events-none absolute left-3 -top-2 bg-card px-1 text-[10px] uppercase tracking-wider text-slate-500">
         {label}
       </span>
@@ -93,9 +102,13 @@ export function AgentIconButton({
     <button
       type="button"
       title={title}
+      aria-label={title}
       onClick={onClick}
       className={cn(
-        "grid h-8 w-8 place-items-center rounded-md text-slate-500 transition hover:bg-muted hover:text-slate-900",
+        "grid h-8 w-8 place-items-center rounded-md text-slate-500",
+        "transition-colors duration-150 hover:bg-muted hover:text-slate-900",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/30",
+        "touch-manipulation [-webkit-tap-highlight-color:transparent]",
         className
       )}
     >
