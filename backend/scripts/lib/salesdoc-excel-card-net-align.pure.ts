@@ -15,17 +15,21 @@ export type ExcelCardNetAlignPlan = {
   amount: number;
 };
 
-export function excelAlignPaymentNumber(clientCode: string): string {
-  return `sd-excel-align-${clientCode.slice(0, 48)}`;
+export function excelAlignPaymentNumber(
+  clientCode: string,
+  prefix = "sd-excel-align"
+): string {
+  return `${prefix}-${clientCode.slice(0, 48)}`;
 }
 
 /**
- * card_net ni Excel qiymatiga tenglashtirish:
+ * card_net ni Excel/SD kartaga tenglashtirish:
  * excel > card_net → payment (kredit);
  * excel < card_net → client_expense (qarz).
  */
 export function planExcelCardNetAlignments(
-  rows: ExcelCardNetRow[]
+  rows: ExcelCardNetRow[],
+  numberPrefix = "sd-excel-align"
 ): ExcelCardNetAlignPlan[] {
   const out: ExcelCardNetAlignPlan[] = [];
   for (const r of rows) {
@@ -35,7 +39,7 @@ export function planExcelCardNetAlignments(
       out.push({
         clientId: r.clientId,
         clientCode: r.clientCode,
-        number: excelAlignPaymentNumber(r.clientCode),
+        number: excelAlignPaymentNumber(r.clientCode, numberPrefix),
         entryKind: "payment",
         amount: delta
       });
@@ -43,7 +47,7 @@ export function planExcelCardNetAlignments(
       out.push({
         clientId: r.clientId,
         clientCode: r.clientCode,
-        number: excelAlignPaymentNumber(r.clientCode),
+        number: excelAlignPaymentNumber(r.clientCode, numberPrefix),
         entryKind: "client_expense",
         amount: -delta
       });

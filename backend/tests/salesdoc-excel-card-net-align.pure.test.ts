@@ -7,6 +7,9 @@ import {
 describe("salesdoc-excel-card-net-align.pure", () => {
   it("builds stable payment number from client code", () => {
     expect(excelAlignPaymentNumber("d8_20")).toBe("sd-excel-align-d8_20");
+    expect(excelAlignPaymentNumber("d8_20", "sd-qoqon-align")).toBe(
+      "sd-qoqon-align-d8_20"
+    );
   });
 
   it("plans payment when card_net is below excel", () => {
