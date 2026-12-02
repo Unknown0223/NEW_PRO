@@ -115,26 +115,23 @@ export function mergeTerritoryTermsForScope(
 
 /**
  * Dostup linklari asosiy chegara.
- * Slot kengaytirishi mumkin, lekin linklar bo‘lsa — faqat kesishma (butun katalogni slotga
- * yozib qo‘yish Navoiy hodimiga Namangan kassa/skladini ochib yubormasin).
+ * — linklar bor → faqat ular (slot kengaytirmasin va Dostupni «joriy ish o‘rni» bilan siqmasin)
+ * — linklar yo‘q → slot (ish o‘rni)
+ * Aks holda operator slotida bitta kassa bo‘lsa Dostupdagi qolgan kassalar yo‘qolardi
+ * (Nomonjon: Xorazm+Qoqon+Sidka → faqat Xorazm).
  */
 export function mergeWarehouseIdsForScope(
   fromLinks: number[],
   fromSlot: { warehouse_id?: number | null; warehouse_ids?: number[] | null } | null | undefined
 ): number[] {
   const linkIds = uniquePositiveIds(fromLinks);
+  if (linkIds.length > 0) return linkIds;
   const slotIds: number[] = [];
   if (fromSlot) {
     if (fromSlot.warehouse_id != null) slotIds.push(fromSlot.warehouse_id);
     for (const id of fromSlot.warehouse_ids ?? []) slotIds.push(id);
   }
-  const slot = uniquePositiveIds(slotIds);
-  if (linkIds.length > 0 && slot.length > 0) {
-    const allow = new Set(linkIds);
-    return slot.filter((id) => allow.has(id));
-  }
-  if (linkIds.length > 0) return linkIds;
-  return slot;
+  return uniquePositiveIds(slotIds);
 }
 
 export function mergeCashDeskIdsForScope(
@@ -142,18 +139,13 @@ export function mergeCashDeskIdsForScope(
   fromSlot: { cash_desk_id?: number | null; cash_desk_ids?: number[] | null } | null | undefined
 ): number[] {
   const linkIds = uniquePositiveIds(fromLinks);
+  if (linkIds.length > 0) return linkIds;
   const slotIds: number[] = [];
   if (fromSlot) {
     if (fromSlot.cash_desk_id != null) slotIds.push(fromSlot.cash_desk_id);
     for (const id of fromSlot.cash_desk_ids ?? []) slotIds.push(id);
   }
-  const slot = uniquePositiveIds(slotIds);
-  if (linkIds.length > 0 && slot.length > 0) {
-    const allow = new Set(linkIds);
-    return slot.filter((id) => allow.has(id));
-  }
-  if (linkIds.length > 0) return linkIds;
-  return slot;
+  return uniquePositiveIds(slotIds);
 }
 
 /** Geo manbalar (hudud + filial) — birlashma; hodim kesishmasi alohida. */

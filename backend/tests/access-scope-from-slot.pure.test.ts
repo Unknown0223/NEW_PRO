@@ -36,20 +36,35 @@ describe("access-scope-from-slot", () => {
     expect(terms.some((t) => t.trim().toLowerCase() === "f")).toBe(false);
   });
 
-  it("intersects warehouse ids when Dostup links and slot both set", () => {
+  it("Dostup omborlari asosiy — slot tashqarisini ochmaydi va Dostupni siqmaydi", () => {
     expect(
       mergeWarehouseIdsForScope([1, 2], { warehouse_id: 2, warehouse_ids: [3, 1] }).sort()
     ).toEqual([1, 2]);
+    // Slot faqat 2 — Dostupdagi 1 yo‘qolmasin
+    expect(mergeWarehouseIdsForScope([1, 2], { warehouse_id: 2, warehouse_ids: [] }).sort()).toEqual([
+      1, 2
+    ]);
   });
 
   it("uses Dostup warehouse links when slot empty", () => {
     expect(mergeWarehouseIdsForScope([8], { warehouse_ids: [] })).toEqual([8]);
   });
 
-  it("intersects cash desk ids when both sources set", () => {
+  it("Dostup kassalari asosiy — slot kengaytirmasin / siqmasin (Nomonjon)", () => {
+    // Slot faqat Xorazm(6) — Qoqon(4)+Sidka(5) Dostupdan yo‘qolmasin
+    expect(
+      mergeCashDeskIdsForScope([4, 5, 6], { cash_desk_id: 6, cash_desk_ids: [6] }).sort()
+    ).toEqual([4, 5, 6]);
+    // Slotdagi begona kassa ochilmasin
     expect(
       mergeCashDeskIdsForScope([9], { cash_desk_id: 2, cash_desk_ids: [9, 2, 1] })
     ).toEqual([9]);
+  });
+
+  it("slot-only cash desks when Dostup bo‘sh", () => {
+    expect(mergeCashDeskIdsForScope([], { cash_desk_id: 6, cash_desk_ids: [4] }).sort()).toEqual([
+      4, 6
+    ]);
   });
 
   it("merges geo staff ids (union within geo only)", () => {
