@@ -2,6 +2,7 @@
 
 import { Calendar, ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
+import { PageHeader } from "@/components/dashboard/page-header";
 import { Button } from "@/components/ui/button";
 import { MonthYearPickerPopover } from "@/components/ui/month-year-picker-popover";
 import { PAYROLL_CARD, PAYROLL_ICON_BTN } from "@/components/payroll/kit/payroll-kit-table";
@@ -25,17 +26,19 @@ export function PayrollPageTitle({
   crumb?: string;
 }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="min-w-0">
-        <nav aria-label="Навигация" className="mb-0.5 text-[12px] text-muted-foreground">
-          {crumb}
-          <span className="mx-1.5 opacity-50">/</span>
-          <span className="font-medium text-[var(--pr-brand-600)]">{title}</span>
-        </nav>
-        <h1 className="truncate text-[20px] font-bold tracking-[-0.01em] text-foreground">{title}</h1>
-        {description ? <p className="mt-1 max-w-[720px] text-[12.5px] text-muted-foreground">{description}</p> : null}
-      </div>
-      {actions ? <div className={TITLE_ACTIONS}>{actions}</div> : null}
+    <div className="space-y-1">
+      <nav aria-label="Навигация" className="text-[12px] text-muted-foreground">
+        {crumb}
+        <span className="mx-1.5 opacity-50">/</span>
+        <span className="font-medium text-[var(--pr-brand-600)]">{title}</span>
+      </nav>
+      <PageHeader
+        headingId="payroll-page-title"
+        className="border-0 pb-0"
+        title={title}
+        description={description}
+        actions={actions ? <div className={TITLE_ACTIONS}>{actions}</div> : null}
+      />
     </div>
   );
 }

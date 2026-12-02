@@ -31,9 +31,10 @@
 
 ## Open backlog (explicit)
 
-- Remaining `MODULE_SHELL_HEADER_BACKLOG` and `PIVOT_SAVED_CHROME_BACKLOG` (14 pivot chromes migrated; 4 left).
+- `PIVOT_SAVED_CHROME_BACKLOG` empty (18 saved-chromes migrated); remaining pivot work is toolbar/workspace chrome.
+- Remaining `MODULE_SHELL_HEADER_BACKLOG` (clients/stock/reports/tabel/assistant).
 - Replace allowlisted teal/emerald over time (strangler).
-- Flutter: cashier + supervisor done; expeditor/cover/attendance partial; Tezyuk deep still open.
+- Flutter: cashier + supervisor done; expeditor/Tezyuk home + cover/attendance partial; deeper TezyukColors still open.
 - Broader axe coverage beyond dashboard smoke; prune stale allowlist entries when files go clean.
 
 ## Component usage (short)

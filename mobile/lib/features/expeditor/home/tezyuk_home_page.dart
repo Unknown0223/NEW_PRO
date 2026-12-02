@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/auth/session.dart';
+import '../../../core/theme/generated/salec_tokens.dart';
+import '../../../core/theme/salec_role_accent.dart';
 import '../../../core/theme/tezyuk_colors.dart';
 import '../config/expeditor_config_enforcement.dart';
 import '../expeditor_providers.dart';
@@ -44,12 +46,16 @@ class TezyukHomePage extends ConsumerWidget {
         ref.watch(sessionProvider.select((s) => s.mobileConfig));
     final policy = ExpeditorConfigPolicy.fromMobileConfig(mobileConfig);
     final dash = ref.watch(expeditorDashboardProvider);
+    // Cover/brand accent — not ColorScheme.primary / action primary.
+    final accent =
+        Theme.of(context).extension<SalecThemeExtension>()?.roleAccent ??
+            SalecTokens.roleTezyukCover;
 
     return Scaffold(
       backgroundColor: TezyukColors.background,
       drawer: const ExpeditorDrawer(),
       body: RefreshIndicator(
-        color: TezyukColors.primary,
+        color: accent,
         onRefresh: () async {
           ref.invalidate(expeditorDashboardProvider);
           await ref.read(expeditorDashboardProvider.future);
@@ -142,12 +148,12 @@ class TezyukHomePage extends ConsumerWidget {
                           const SizedBox(width: 5),
                           Text(
                             syncLabel,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                               fontFamily: 'monospace',
                               height: 1.15,
-                              color: TezyukColors.primary,
+                              color: accent,
                             ),
                           ),
                         ],
@@ -160,7 +166,7 @@ class TezyukHomePage extends ConsumerWidget {
                       onPressed: () => _openSync(context, ref),
                       visualDensity: VisualDensity.compact,
                       style: IconButton.styleFrom(
-                        backgroundColor: TezyukColors.primary,
+                        backgroundColor: accent,
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),

@@ -29,6 +29,7 @@ import { SettingsModal } from "@taklifiy/components/settings-modal";
 import { OutcomePanel } from "@taklifiy/components/outcome-panel";
 import { DraftsPanel } from "@taklifiy/components/drafts-panel";
 import { Badge, Button, cx } from "@taklifiy/components/ui";
+import { PageHeader } from "@/components/dashboard/page-header";
 import { cn } from "@/lib/utils";
 import "./taklifiy-reja.css";
 
@@ -90,14 +91,20 @@ export function TaklifiyRejaShell({ tab }: Props) {
     <div className="taklifiy-root space-y-3">
       <div className="space-y-3 rounded-lg border border-slate-200 bg-white px-5 py-3 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-lg font-semibold text-slate-800">{meta.title}</h1>
-              <Badge tone={c.liveMeta ? "green" : "amber"}>{c.liveMeta ? "LIVE" : "…"}</Badge>
-              {c.saving ? <Badge tone="neutral">Saqlanmoqda…</Badge> : null}
-            </div>
-            <p className="mt-0.5 text-[11px] text-slate-500">{meta.subtitle}</p>
-            {c.error ? <p className="mt-1 text-[11px] text-red-600">{c.error}</p> : null}
+          <div className="min-w-0 flex-1">
+            <PageHeader
+              headingId="plans-taklifiy-reja-title"
+              className="border-0 pb-0"
+              title={
+                <span className="inline-flex min-w-0 flex-wrap items-center gap-2">
+                  <span className="min-w-0">{meta.title}</span>
+                  <Badge tone={c.liveMeta ? "green" : "amber"}>{c.liveMeta ? "LIVE" : "…"}</Badge>
+                  {c.saving ? <Badge tone="neutral">Saqlanmoqda…</Badge> : null}
+                </span>
+              }
+              description={meta.subtitle}
+              meta={c.error ? <p className="text-[11px] text-red-600">{c.error}</p> : null}
+            />
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {tab === "calculator" && (

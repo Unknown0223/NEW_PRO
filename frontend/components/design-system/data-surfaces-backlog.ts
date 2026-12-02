@@ -16,7 +16,11 @@ export const PIVOT_SAVED_CHROME_MIGRATED = [
   "reports/rfm/rfm-pivot-saved-chrome.tsx",
   "reports/equipment-pivot/equipment-pivot-saved-chrome.tsx",
   "reports/stock-receipts/stock-receipts-pivot-saved-chrome.tsx",
-  "reports/expeditor-visits/expeditor-visits-pivot-saved-chrome.tsx"
+  "reports/expeditor-visits/expeditor-visits-pivot-saved-chrome.tsx",
+  "reports/cash-transactions/cash-transactions-pivot-saved-chrome.tsx",
+  "reports/plan-agents/plan-agents-pivot-saved-chrome.tsx",
+  "reports/user-access/user-access-pivot-saved-chrome.tsx",
+  "reports/universal-discounts/universal-discounts-pivot-saved-chrome.tsx"
 ] as const;
 
 /**
@@ -26,9 +30,5 @@ export const PIVOT_SAVED_CHROME_MIGRATED = [
 export const CLIENT_BALANCES_DS_STATUS =
   "partial-frame-only; full DataTableSurface migration deferred";
 
-export const PIVOT_SAVED_CHROME_BACKLOG = [
-  "reports/cash-transactions/cash-transactions-pivot-saved-chrome.tsx",
-  "reports/plan-agents/plan-agents-pivot-saved-chrome.tsx",
-  "reports/user-access/user-access-pivot-saved-chrome.tsx",
-  "reports/universal-discounts/universal-discounts-pivot-saved-chrome.tsx"
-] as const;
+/** Saved-chrome list exhausted — further pivot work is toolbar/workspace chrome. */
+export const PIVOT_SAVED_CHROME_BACKLOG = [] as const;
