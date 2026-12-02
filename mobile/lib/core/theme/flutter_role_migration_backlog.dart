@@ -26,7 +26,8 @@ const flutterRoleMigrationStatus = <String, String>{
   'supervisor': 'migrated-theme (home/menu accent via SalecThemeExtension)',
   'expeditor/tezyuk':
       'partial-theme (expeditor home accent via SalecThemeExtension; Tezyuk screens still TezyukColors)',
-  'attendance': 'backlog',
+  'attendance':
+      'partial-theme (hub brand ≠ action primary; Tezyuk still TezyukColors)',
   'cover': 'partial-theme (cover home FAB via SalecThemeExtension)',
 };
 

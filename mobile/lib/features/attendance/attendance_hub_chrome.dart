@@ -3,13 +3,15 @@
 import '../../core/config/app_product.dart';
 import '../../core/navigation/pop_or_go_home.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/salec_role_accent.dart';
 import '../../core/theme/tezyuk_colors.dart';
 import '../expeditor/shared/tezyuk_expeditor_chrome.dart';
 import 'punch_face_result.dart';
 
 /// Stitch `tabel_va_otmetka` / design_system — attendance hub chrome.
+/// Brand/cover accent only — never [AppColors.primary] / action primary.
 Color attendanceBrandPrimary() =>
-    isTezyukProduct ? TezyukColors.primary : AppColors.primary;
+    isTezyukProduct ? TezyukColors.primary : SalecRoleAccent.attendance.color;
 
 Color attendanceBrandPrimaryContainer() =>
     isTezyukProduct ? TezyukColors.primaryContainer : AppColors.primaryDark;

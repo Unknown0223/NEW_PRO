@@ -31,8 +31,8 @@ describe("PivotSavedChromeFeedback", () => {
 
 describe("pivot chrome backlog", () => {
   it("lists migrated samples and backlog separately", () => {
-    expect(PIVOT_SAVED_CHROME_MIGRATED).toHaveLength(11);
-    expect(PIVOT_SAVED_CHROME_BACKLOG).toHaveLength(7);
+    expect(PIVOT_SAVED_CHROME_MIGRATED).toHaveLength(14);
+    expect(PIVOT_SAVED_CHROME_BACKLOG).toHaveLength(4);
     for (const m of PIVOT_SAVED_CHROME_MIGRATED) {
       expect(PIVOT_SAVED_CHROME_BACKLOG).not.toContain(m);
     }

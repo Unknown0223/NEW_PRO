@@ -24,16 +24,24 @@ describe("salesdoc-sd-reconcile.pure", () => {
     ).toEqual(["sd-namangan-excel-align-a1_5585"]);
   });
 
-  it("plans orphan delivered cancels", () => {
+  it("plans orphan delivered cancels but keeps Qarzdorlik", () => {
     const plan = planOrphanOrderCancels(
       [
-        { id: 2, number: "f2-d0_2", clientId: 10 },
+        { id: 2, number: "f2-d0_2", clientId: 10, comment: null },
         { id: 1, number: "f2-d0_1", clientId: 9 },
-        { id: 3, number: "f2-d0_3", clientId: 11 }
+        { id: 3, number: "f2-d0_3", clientId: 11 },
+        {
+          id: 4,
+          number: "f2-d0_4",
+          clientId: 12,
+          comment: "Qarzdorlik 2025"
+        }
       ],
       new Set(["f2-d0_1", "f2-d0_3"])
     );
-    expect(plan).toEqual([{ id: 2, number: "f2-d0_2", clientId: 10 }]);
+    expect(plan).toEqual([
+      { id: 2, number: "f2-d0_2", clientId: 10, comment: null }
+    ]);
   });
 
   it("votes majority expeditor per client", () => {

@@ -32,15 +32,24 @@ export type OrphanOrderRow = {
   id: number;
   number: string;
   clientId: number;
+  comment?: string | null;
 };
 
-/** SA delivered, SD sale-lines da yo‘q — bekor qilish. */
+/** SA delivered, SD sale-lines da yo‘q — bekor qilish (Qarzdorlik saqlanadi). */
 export function planOrphanOrderCancels(
   delivered: OrphanOrderRow[],
-  sdOrderNumbers: Set<string>
+  sdOrderNumbers: Set<string>,
+  opts?: {
+    keepComment?: (comment: string | null | undefined) => boolean;
+  }
 ): OrphanOrderRow[] {
+  const keep = opts?.keepComment ?? shouldKeepOrderComment;
   return delivered
-    .filter((o) => !sdOrderNumbers.has(o.number))
+    .filter((o) => {
+      if (sdOrderNumbers.has(o.number)) return false;
+      if (keep(o.comment)) return false;
+      return true;
+    })
     .sort((a, b) => a.id - b.id);
 }
 

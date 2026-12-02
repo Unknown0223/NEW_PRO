@@ -228,7 +228,8 @@ async function main() {
     deliveredForOrphan.map((o) => ({
       id: o.id,
       number: o.number,
-      clientId: o.client_id
+      clientId: o.client_id,
+      comment: o.comment
     })),
     sdOrderNums
   );

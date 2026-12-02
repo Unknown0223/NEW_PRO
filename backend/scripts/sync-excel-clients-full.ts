@@ -64,7 +64,8 @@ const BRANCHES: Record<string, BranchCfg> = {
     orderPrefix: "f5-",
     alignPrefix: "sd-qoqon-excel-align",
     noteTag: "sd-qoqon-excel-full",
-    defaultXlsx: ""
+    defaultXlsx:
+      "C:/Users/UNKNOWN_007/Downloads/Балансы клиентов ( Нет срока ) - 03.12.2026 01_45_00.xlsx"
   }
 };
 

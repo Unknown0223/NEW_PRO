@@ -13,6 +13,7 @@ import {
   FileSpreadsheet,
   Upload
 } from "lucide-react";
+import { PageHeader } from "@/components/dashboard/page-header";
 import { PLANNING_MONTHS } from "./planning-utils";
 import type { PlanningCompletionFilter, PlanningIssueFilter } from "./planning-scope-filters";
 import {
@@ -113,16 +114,20 @@ export function PlanningTopBar({
 
   return (
     <div className="space-y-3 rounded-lg border border-slate-200 bg-white px-5 py-3 shadow-sm">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <h1 className="text-lg font-semibold text-slate-800">Установка планов</h1>
-        <Link
-          href={dailyHref}
-          className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-800"
-        >
-          Дневные KPI планы
-          <ExternalLink className="h-3 w-3 opacity-60" />
-        </Link>
-      </div>
+      <PageHeader
+        headingId="plans-setup-title"
+        className="border-0 pb-0"
+        title="Установка планов"
+        actions={
+          <Link
+            href={dailyHref}
+            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-800"
+          >
+            Дневные KPI планы
+            <ExternalLink className="h-3 w-3 opacity-60" />
+          </Link>
+        }
+      />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">

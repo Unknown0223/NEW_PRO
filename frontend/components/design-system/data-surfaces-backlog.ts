@@ -13,7 +13,10 @@ export const PIVOT_SAVED_CHROME_MIGRATED = [
   "reports/stock-balances/stock-balances-pivot-saved-chrome.tsx",
   "reports/universal-visits/universal-visits-pivot-saved-chrome.tsx",
   "reports/expenses-pivot/expenses-pivot-saved-chrome.tsx",
-  "reports/rfm/rfm-pivot-saved-chrome.tsx"
+  "reports/rfm/rfm-pivot-saved-chrome.tsx",
+  "reports/equipment-pivot/equipment-pivot-saved-chrome.tsx",
+  "reports/stock-receipts/stock-receipts-pivot-saved-chrome.tsx",
+  "reports/expeditor-visits/expeditor-visits-pivot-saved-chrome.tsx"
 ] as const;
 
 /**
@@ -24,9 +27,6 @@ export const CLIENT_BALANCES_DS_STATUS =
   "partial-frame-only; full DataTableSurface migration deferred";
 
 export const PIVOT_SAVED_CHROME_BACKLOG = [
-  "reports/equipment-pivot/equipment-pivot-saved-chrome.tsx",
-  "reports/stock-receipts/stock-receipts-pivot-saved-chrome.tsx",
-  "reports/expeditor-visits/expeditor-visits-pivot-saved-chrome.tsx",
   "reports/cash-transactions/cash-transactions-pivot-saved-chrome.tsx",
   "reports/plan-agents/plan-agents-pivot-saved-chrome.tsx",
   "reports/user-access/user-access-pivot-saved-chrome.tsx",

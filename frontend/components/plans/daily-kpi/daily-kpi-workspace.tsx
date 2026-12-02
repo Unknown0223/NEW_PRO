@@ -12,6 +12,7 @@ import {
   Loader2,
   RefreshCw
 } from "lucide-react";
+import { PageHeader } from "@/components/dashboard/page-header";
 import { PLANNING_MONTHS } from "@/components/plans/setup/planning-utils";
 import { getUserFacingError } from "@/lib/error-utils";
 import { cn } from "@/lib/utils";
@@ -158,35 +159,39 @@ export function DailyKpiWorkspace({
     <div className="space-y-4">
       <div className="space-y-3 rounded-lg border border-slate-200 bg-white px-5 py-3 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-lg font-semibold text-slate-800">
-              {section === "groups" ? "KPI по группам" : "Дневные KPI планы"}
-            </h1>
-            <p className="mt-0.5 text-xs text-slate-500">
-              {section === "groups"
-                ? "Агенты и KPI-группы за выбранный период"
-                : "Месячный обзор по агентам, филиалам и супервайзерам"}
-            </p>
-            <div className="mt-2 flex gap-2 text-xs">
-              <Link
-                href="/plans/daily"
-                className={cn(
-                  "rounded-md px-2 py-1",
-                  section === "month" ? "bg-teal-700 text-white" : "border border-slate-200 text-slate-600"
-                )}
-              >
-                Агенты
-              </Link>
-              <Link
-                href="/plans/daily/groups"
-                className={cn(
-                  "rounded-md px-2 py-1",
-                  section === "groups" ? "bg-teal-700 text-white" : "border border-slate-200 text-slate-600"
-                )}
-              >
-                KPI группы
-              </Link>
-            </div>
+          <div className="min-w-0 flex-1">
+            <PageHeader
+              headingId="plans-daily-kpi-title"
+              className="border-0 pb-0"
+              title={section === "groups" ? "KPI по группам" : "Дневные KPI планы"}
+              description={
+                section === "groups"
+                  ? "Агенты и KPI-группы за выбранный период"
+                  : "Месячный обзор по агентам, филиалам и супервайзерам"
+              }
+              meta={
+                <div className="flex gap-2 text-xs">
+                  <Link
+                    href="/plans/daily"
+                    className={cn(
+                      "rounded-md px-2 py-1",
+                      section === "month" ? "bg-teal-700 text-white" : "border border-slate-200 text-slate-600"
+                    )}
+                  >
+                    Агенты
+                  </Link>
+                  <Link
+                    href="/plans/daily/groups"
+                    className={cn(
+                      "rounded-md px-2 py-1",
+                      section === "groups" ? "bg-teal-700 text-white" : "border border-slate-200 text-slate-600"
+                    )}
+                  >
+                    KPI группы
+                  </Link>
+                </div>
+              }
+            />
           </div>
           {links ? (
             <div className="flex flex-wrap gap-2">

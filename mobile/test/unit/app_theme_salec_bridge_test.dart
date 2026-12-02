@@ -49,12 +49,21 @@ void main() {
     expect(theme.extension<SalecThemeExtension>()?.roleAccent, SalecTokens.roleTezyukCover);
   });
 
+  test('Attendance role theme uses attendance accent channel', () {
+    final theme = AppTheme.roleTheme('attendance');
+    expect(theme.colorScheme.primary, SalecTokens.actionPrimary);
+    expect(theme.extension<SalecThemeExtension>()?.roleKey, SalecRoleAccent.attendance);
+    // Token hex may still match actionPrimary (agent family) — channel is roleAccent, not ColorScheme.primary.
+    expect(theme.extension<SalecThemeExtension>()?.roleAccent, SalecRoleAccent.attendance.color);
+  });
+
   test('role migration backlog lists agent as migrated', () {
     expect(flutterRoleMigrationOrder.first, 'agent');
     expect(flutterRoleMigrationStatus['agent'], 'migrated-theme');
     expect(flutterRoleMigrationStatus['cashier'], contains('migrated-theme'));
     expect(flutterRoleMigrationStatus['supervisor'], contains('migrated-theme'));
     expect(flutterRoleMigrationStatus['expeditor/tezyuk'], contains('partial-theme'));
+    expect(flutterRoleMigrationStatus['attendance'], contains('partial-theme'));
     expect(flutterRoleMigrationStatus['cover'], contains('partial-theme'));
     expect(flutterShellMigrated, isNotEmpty);
     expect(flutterThemeBacklog, isNotEmpty);

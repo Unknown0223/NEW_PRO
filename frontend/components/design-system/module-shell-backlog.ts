@@ -19,7 +19,9 @@ export const MODULE_SHELL_PRIORITY_MIGRATED = [
   "clients/group-processing workspace header",
   "access/role-defaults page header",
   "stock/transfer-amaliyot workspace header",
-  "tabel/devices analytics workspace header"
+  "tabel/devices analytics workspace header",
+  "plans/daily-kpi workspace header",
+  "plans/setup planning-top-bar header"
 ] as const;
 
 export const MODULE_SHELL_SMOKE_MODULES = [
@@ -44,7 +46,7 @@ export const MODULE_SHELL_HEADER_BACKLOG = [
   "clients/* remaining workspaces",
   "stock/* remaining",
   "reports/* (non-stub pages)",
-  "plans/*",
+  "plans/* remaining (taklifiy-reja, …)",
   "payroll sheets chrome",
   "tabel remaining workspaces (analytics, …)",
   "assistant / AI surfaces"
