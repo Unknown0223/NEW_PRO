@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/salec_role_accent.dart';
 import '../../../core/theme/tezyuk_colors.dart';
 import '../../agent/orders/order_create_models.dart' show formatMoneySpaced;
 import 'expeditor_home_model.dart';
@@ -11,6 +12,7 @@ class TezyukOtmetkaStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accent = salecRoleAccentOf(context);
     return Material(
       color: TezyukColors.surfaceBright,
       shape: RoundedRectangleBorder(
@@ -59,7 +61,7 @@ class TezyukOtmetkaStrip extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, color: TezyukColors.primary),
+              Icon(Icons.chevron_right, color: accent),
             ],
           ),
         ),
@@ -75,10 +77,11 @@ class TezyukDailyPlanHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pct = plan.pct.clamp(0, 100);
+    final accent = salecRoleAccentOf(context);
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: TezyukColors.primary,
+        color: accent,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -283,6 +286,7 @@ class _Tile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accent = salecRoleAccentOf(context);
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -305,7 +309,7 @@ class _Tile extends StatelessWidget {
                   ),
                 ),
               ),
-              Icon(icon, size: 18, color: TezyukColors.primary),
+              Icon(icon, size: 18, color: accent),
             ],
           ),
           const SizedBox(height: 8),

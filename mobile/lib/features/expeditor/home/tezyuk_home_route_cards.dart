@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/theme/salec_role_accent.dart';
 import '../../../core/theme/tezyuk_colors.dart';
 import '../../agent/orders/order_create_models.dart' show formatMoneySpaced;
 import 'expeditor_home_model.dart';
@@ -29,6 +30,7 @@ class TezyukNextStopCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final seq = stop.seq;
     final dist = stop.distanceKm;
+    final accent = salecRoleAccentOf(context);
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -60,10 +62,10 @@ class TezyukNextStopCard extends StatelessWidget {
                             seq == null
                                 ? 'Keyingi manzil'
                                 : 'Keyingi manzil • #$seq',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
-                              color: TezyukColors.primary,
+                              color: accent,
                             ),
                           ),
                         ),
@@ -98,9 +100,9 @@ class TezyukNextStopCard extends StatelessWidget {
                   color: TezyukColors.surfaceContainerLow,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.storefront,
-                  color: TezyukColors.primary,
+                  color: accent,
                   size: 22,
                 ),
               ),

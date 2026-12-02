@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/salec_role_accent.dart';
 import '../../../core/theme/tezyuk_colors.dart';
 import '../../agent/orders/order_create_models.dart' show formatMoneySpaced;
 import '../home/expeditor_home_sheets.dart';
@@ -17,7 +18,7 @@ class TezyukYuklarHisoboti extends StatefulWidget {
 class _TezyukYuklarHisobotiState extends State<TezyukYuklarHisoboti> {
   int _tab = 0;
 
-  Color _dot(String key) {
+  Color _dot(BuildContext context, String key) {
     switch (key) {
       case 'delivered':
         return TezyukColors.success;
@@ -27,7 +28,7 @@ class _TezyukYuklarHisobotiState extends State<TezyukYuklarHisoboti> {
       case 'exchange_return':
         return TezyukColors.warning;
       default:
-        return TezyukColors.primary;
+        return salecRoleAccentOf(context);
     }
   }
 
@@ -95,6 +96,7 @@ class _TezyukYuklarHisobotiState extends State<TezyukYuklarHisoboti> {
 
   Widget _tabBtn(int i, String label) {
     final sel = _tab == i;
+    final accent = salecRoleAccentOf(context);
     return Expanded(
       child: Material(
         color: sel ? TezyukColors.surfaceBright : Colors.transparent,
@@ -110,9 +112,7 @@ class _TezyukYuklarHisobotiState extends State<TezyukYuklarHisoboti> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: sel
-                    ? TezyukColors.primary
-                    : TezyukColors.onSurfaceVariant,
+                color: sel ? accent : TezyukColors.onSurfaceVariant,
               ),
             ),
           ),
@@ -144,7 +144,7 @@ class _TezyukYuklarHisobotiState extends State<TezyukYuklarHisoboti> {
                 width: 10,
                 height: 10,
                 decoration: BoxDecoration(
-                  color: _dot(line.key),
+                  color: _dot(context, line.key),
                   shape: BoxShape.circle,
                 ),
               ),

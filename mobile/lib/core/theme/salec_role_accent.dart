@@ -82,3 +82,10 @@ class SalecThemeExtension extends ThemeExtension<SalecThemeExtension> {
     );
   }
 }
+
+/// Brand/cover accent from theme — never [SalecTokens.actionPrimary].
+Color salecRoleAccentOf(
+  BuildContext context, {
+  Color fallback = SalecTokens.roleTezyukCover,
+}) =>
+    Theme.of(context).extension<SalecThemeExtension>()?.roleAccent ?? fallback;

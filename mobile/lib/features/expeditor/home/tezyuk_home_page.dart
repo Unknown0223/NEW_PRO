@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/auth/session.dart';
-import '../../../core/theme/generated/salec_tokens.dart';
 import '../../../core/theme/salec_role_accent.dart';
 import '../../../core/theme/tezyuk_colors.dart';
 import '../config/expeditor_config_enforcement.dart';
@@ -47,9 +46,7 @@ class TezyukHomePage extends ConsumerWidget {
     final policy = ExpeditorConfigPolicy.fromMobileConfig(mobileConfig);
     final dash = ref.watch(expeditorDashboardProvider);
     // Cover/brand accent — not ColorScheme.primary / action primary.
-    final accent =
-        Theme.of(context).extension<SalecThemeExtension>()?.roleAccent ??
-            SalecTokens.roleTezyukCover;
+    final accent = salecRoleAccentOf(context);
 
     return Scaffold(
       backgroundColor: TezyukColors.background,

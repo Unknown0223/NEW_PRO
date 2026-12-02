@@ -3,6 +3,7 @@
 import { Fragment, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronRight, Download } from "lucide-react";
+import { PageHeader } from "@/components/dashboard/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { timesheetRoleLabel } from "@/components/timesheet/timesheet-shared";
@@ -434,20 +435,22 @@ export function TabelAnalyticsWorkspace() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3 rounded-xl border bg-card p-4 shadow-sm">
-        <div>
-          <h1 className="text-lg font-bold">Статистика посещаемости и дисциплины</h1>
-          <p className="text-xs text-muted-foreground">
-            Сводка по филиалам и ролям. Галочка в строке открывает полный список сотрудников с деталями.
-          </p>
-        </div>
+      <div className="space-y-3 rounded-xl border bg-card p-4 shadow-sm">
+        <PageHeader
+          headingId="tabel-analytics-title"
+          className="border-0 pb-0"
+          title="Статистика посещаемости и дисциплины"
+          description="Сводка по филиалам и ролям. Галочка в строке открывает полный список сотрудников с деталями."
+          actions={
+            canExport ? (
+              <Button variant="outline" size="sm" className="h-9" onClick={() => void exportExcel()} disabled={exporting}>
+                <Download className="mr-1.5 size-4" />
+                {exporting ? "Выгрузка…" : "Excel"}
+              </Button>
+            ) : null
+          }
+        />
         <div className="flex flex-wrap items-end gap-2">
-          {canExport ? (
-            <Button variant="outline" size="sm" className="h-9" onClick={() => void exportExcel()} disabled={exporting}>
-              <Download className="mr-1.5 size-4" />
-              {exporting ? "Выгрузка…" : "Excel"}
-            </Button>
-          ) : null}
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <div>
             <label className="mb-1 block text-[11px] font-medium text-muted-foreground">Месяц</label>
