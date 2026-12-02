@@ -98,7 +98,6 @@ frontend/components/clients/clients-table-toolbar.tsx
 frontend/components/clients/clients-template-filters-panel.tsx
 frontend/components/clients/clients-template-select-field.tsx
 frontend/components/clients/equipment-workspace.tsx
-frontend/components/clients/group-processing/client-group-processing-workspace.tsx
 frontend/components/clients/group-processing/group-processing-attrs-workspace.tsx
 frontend/components/clients/group-processing/group-processing-debt-workspace.tsx
 frontend/components/clients/group-processing/group-processing-inline-dialog.tsx
@@ -315,11 +314,8 @@ frontend/components/reports/plan-agents/plan-agents-pivot-saved-chrome.tsx
 frontend/components/reports/rfm/rfm-pivot-saved-chrome.tsx
 frontend/components/reports/saved-pivot-report-item.tsx
 frontend/components/reports/staff-attendance-report-workspace.tsx
-frontend/components/reports/stock-balances/stock-balances-pivot-saved-chrome.tsx
 frontend/components/reports/stock-receipts/stock-receipts-pivot-saved-chrome.tsx
-frontend/components/reports/universal-bonuses/universal-bonuses-pivot-saved-chrome.tsx
 frontend/components/reports/universal-discounts/universal-discounts-pivot-saved-chrome.tsx
-frontend/components/reports/universal-sales/universal-sales-pivot-saved-chrome.tsx
 frontend/components/reports/universal-visits/universal-visits-pivot-saved-chrome.tsx
 frontend/components/reports/user-access/user-access-pivot-saved-chrome.tsx
 frontend/components/reports/virtual-pivot-fields-modal.tsx

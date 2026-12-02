@@ -28,10 +28,18 @@ void main() {
     );
   });
 
+  test('Supervisor role theme keeps action primary with supervisor accent', () {
+    final theme = AppTheme.roleTheme('supervisor');
+    expect(theme.colorScheme.primary, SalecTokens.actionPrimary);
+    expect(theme.extension<SalecThemeExtension>()?.roleKey, SalecRoleAccent.supervisor);
+    expect(theme.extension<SalecThemeExtension>()?.roleAccent, SalecTokens.roleSupervisor);
+  });
+
   test('role migration backlog lists agent as migrated', () {
     expect(flutterRoleMigrationOrder.first, 'agent');
     expect(flutterRoleMigrationStatus['agent'], 'migrated-theme');
     expect(flutterRoleMigrationStatus['cashier'], contains('migrated-theme'));
+    expect(flutterRoleMigrationStatus['supervisor'], contains('migrated-theme'));
     expect(flutterShellMigrated, isNotEmpty);
     expect(flutterThemeBacklog, isNotEmpty);
     expect(flutterStage5RegressionReady, isTrue);
