@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
   buildAgentCodeToUserId,
-  planExcelAgentRemaps
+  planExcelAgentRemaps,
+  primaryExcelAgentCode
 } from "../scripts/lib/salesdoc-excel-agent-sync.pure";
 
 describe("salesdoc-excel-agent-sync.pure", () => {
+  it("picks first agent code and aliases namangan", () => {
+    expect(primaryExcelAgentCode("PMNAM003,PMNAM008")).toBe("PMNAM003");
+    expect(primaryExcelAgentCode("PMNAM008")).toBe("PMNAM007");
+  });
+
   it("maps agent codes preferring active users", () => {
     const m = buildAgentCodeToUserId([
       { id: 1, code: "PMAND007", is_active: false },

@@ -1,9 +1,20 @@
 /** Excel «Код агента» → SA user id bog‘lash (pure). */
 
+import {
+  NAMANGAN_AGENT_CODE_ALIASES,
+  normalizeBranchAgentCode
+} from "./salesdoc-branch-balance-sync.pure";
+
 export type ExcelAgentRow = {
   code: string;
   agentCode: string;
 };
+
+/** «PMNAM003,PMNAM008» → birinchi kod + Namangan alias. */
+export function primaryExcelAgentCode(raw: string): string {
+  const first = raw.split(/[,;|/]/)[0]?.trim() ?? "";
+  return normalizeBranchAgentCode(first, NAMANGAN_AGENT_CODE_ALIASES);
+}
 
 export function buildAgentCodeToUserId(
   users: Array<{ id: number; code: string | null; is_active?: boolean | null }>
@@ -42,7 +53,7 @@ export function planExcelAgentRemaps(
     const code = r.code.slice(0, 32);
     // Excel dublikat qator — birinchi agent kodi
     if (seenExcelCode.has(code)) continue;
-    const agentCode = r.agentCode.trim().toUpperCase();
+    const agentCode = primaryExcelAgentCode(r.agentCode);
     if (!agentCode) continue;
     seenExcelCode.add(code);
     const raw = clientByCode.get(code);

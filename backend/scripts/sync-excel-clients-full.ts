@@ -1,8 +1,8 @@
 /**
  * Excel balans + agentni to‘liq SA ga yozish; beyond_pull zakazlarni yopish;
- * qolgan card_net farqini SD sale-lines qarziga moslash.
+ * qolgan card_net farqini Excel Общий ga tenglashtirish.
  *
- * npx tsx scripts/sync-excel-clients-full.ts [xlsx] [--apply]
+ * npx tsx scripts/sync-excel-clients-full.ts [xlsx] [--branch andijon|namangan|qoqon] [--apply]
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -13,7 +13,8 @@ import { loadClientBalanceView } from "../src/modules/client-balances/client-bal
 import { mapSalesDocExcelBalanceRows } from "./lib/salesdoc-excel-balances.pure";
 import {
   buildAgentCodeToUserId,
-  planExcelAgentRemaps
+  planExcelAgentRemaps,
+  primaryExcelAgentCode
 } from "./lib/salesdoc-excel-agent-sync.pure";
 import { planExcelCardNetAlignments } from "./lib/salesdoc-excel-card-net-align.pure";
 import { loadSalesDoc } from "./lib/salesdoc-andijon-load";
@@ -24,21 +25,68 @@ const XLSX = require("xlsx") as typeof import("xlsx");
 
 const TENANT = 1;
 const APPLY = process.argv.includes("--apply");
-const DEFAULT_XLSX =
-  "C:/Users/UNKNOWN_007/Downloads/balansy-klientov-2026-12-02-2146.xlsx";
+const BRANCH_ARG = (() => {
+  const i = process.argv.indexOf("--branch");
+  return (i >= 0 ? process.argv[i + 1] : "andijon")?.trim().toLowerCase() || "andijon";
+})();
 
-function resolveAndijonRoot(): string {
-  const env = process.env.SALESDOC_PULL_ROOT?.trim();
-  if (env && fs.existsSync(path.join(env, "02-tovar", "products.json"))) return env;
-  if (env && fs.existsSync(path.join(env, "andijon", "02-tovar", "products.json"))) {
-    return path.join(env, "andijon");
+type BranchCfg = {
+  folder: string;
+  label: string;
+  orderPrefix: string;
+  alignPrefix: string;
+  noteTag: string;
+  defaultXlsx: string;
+};
+
+const BRANCHES: Record<string, BranchCfg> = {
+  andijon: {
+    folder: "andijon",
+    label: "Andijon",
+    orderPrefix: "",
+    alignPrefix: "sd-excel-align",
+    noteTag: "sd-excel-full",
+    defaultXlsx:
+      "C:/Users/UNKNOWN_007/Downloads/balansy-klientov-2026-12-02-2146.xlsx"
+  },
+  namangan: {
+    folder: "namangan",
+    label: "Namangan",
+    orderPrefix: "f2-",
+    alignPrefix: "sd-namangan-excel-align",
+    noteTag: "sd-namangan-excel-full",
+    defaultXlsx:
+      "C:/Users/UNKNOWN_007/Downloads/Балансы клиентов ( Нет срока ) - 03.12.2026 00_45_17.xlsx"
+  },
+  qoqon: {
+    folder: "qoqon",
+    label: "Qoqon",
+    orderPrefix: "f5-",
+    alignPrefix: "sd-qoqon-excel-align",
+    noteTag: "sd-qoqon-excel-full",
+    defaultXlsx: ""
   }
-  return "D:/salesdoc-pull/andijon";
+};
+
+function resolveRoot(folder: string): string {
+  const env = process.env.SALESDOC_PULL_ROOT?.trim();
+  if (env && fs.existsSync(path.join(env, folder, "02-tovar", "products.json"))) {
+    return path.join(env, folder);
+  }
+  if (env && fs.existsSync(path.join(env, "02-tovar", "products.json")) && folder === "andijon") {
+    return env;
+  }
+  const direct = path.join("D:/salesdoc-pull", folder);
+  if (fs.existsSync(path.join(direct, "02-tovar", "products.json"))) return direct;
+  throw new Error(`pull root topilmadi: ${folder}`);
 }
 
 async function main() {
-  const file = process.argv.find((a) => a.endsWith(".xlsx")) ?? DEFAULT_XLSX;
-  if (!fs.existsSync(file)) throw new Error(`missing ${file}`);
+  const cfg = BRANCHES[BRANCH_ARG];
+  if (!cfg) throw new Error(`--branch andijon|namangan|qoqon kerak (got ${BRANCH_ARG})`);
+  const file =
+    process.argv.find((a) => a.endsWith(".xlsx")) ?? cfg.defaultXlsx;
+  if (!file || !fs.existsSync(file)) throw new Error(`missing xlsx: ${file || "(empty)"}`);
   const wb = XLSX.readFile(file);
   const sheetRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(
     wb.Sheets[wb.SheetNames[0]!],
@@ -47,7 +95,10 @@ async function main() {
   const excel = mapSalesDocExcelBalanceRows(
     sheetRows,
     Object.keys(sheetRows[0] ?? {})
-  );
+  ).map((r) => ({
+    ...r,
+    agentCode: primaryExcelAgentCode(r.agentCode)
+  }));
   const excelCodes = [...new Set(excel.map((r) => r.code.slice(0, 32)))];
 
   const clients = await prisma.client.findMany({
@@ -69,7 +120,6 @@ async function main() {
     clientByCode.set(code, list);
   }
 
-  // 1) balances (bir xil kodli barcha aktiv mijozlar)
   let balUpdated = 0;
   const seenBalCode = new Set<string>();
   for (const row of excel) {
@@ -93,7 +143,6 @@ async function main() {
     }
   }
 
-  // 2) agents
   const users = await prisma.user.findMany({
     where: { tenant_id: TENANT },
     select: { id: true, code: true, is_active: true }
@@ -106,8 +155,7 @@ async function main() {
   );
   let agentMissingCode = 0;
   for (const r of excel) {
-    const ac = r.agentCode.trim().toUpperCase();
-    if (ac && !agentByCode.has(ac)) agentMissingCode += 1;
+    if (r.agentCode && !agentByCode.has(r.agentCode)) agentMissingCode += 1;
   }
   if (APPLY) {
     for (const p of agentPlan) {
@@ -118,10 +166,9 @@ async function main() {
     }
   }
 
-  // 3) beyond_pull cancel + residual order align to SD lines
-  const root = resolveAndijonRoot();
-  delete process.env.SALESDOC_ORDER_PREFIX;
-  const data = loadSalesDoc(root, "Andijon");
+  const root = resolveRoot(cfg.folder);
+  process.env.SALESDOC_ORDER_PREFIX = cfg.orderPrefix;
+  const data = loadSalesDoc(root, cfg.label);
   const sdOrderNums = new Set<string>();
   const coverage =
     [...data.lines.map((l) => l.date.slice(0, 10)).filter(Boolean)].sort().at(
@@ -140,7 +187,13 @@ async function main() {
       order_type: "order",
       status: "delivered"
     },
-    select: { id: true, number: true, client_id: true, total_sum: true, created_at: true }
+    select: {
+      id: true,
+      number: true,
+      client_id: true,
+      total_sum: true,
+      created_at: true
+    }
   });
 
   const beyondIds: number[] = [];
@@ -159,12 +212,11 @@ async function main() {
       where: { tenant_id: TENANT, id: { in: [...beyondIds, ...notInSdIds] } },
       data: {
         status: "cancelled",
-        comment: "sd-excel-full: not in sale-lines / beyond pull"
+        comment: `${cfg.noteTag}: not in sale-lines / beyond pull`
       }
     });
   }
 
-  // Dry-run: card_net + cancelled debt ≈ Excel (cancel debt raises net)
   let netMismatch = 0;
   {
     const cardNet = await loadClientBalanceView(1, clientIds, "card_net");
@@ -188,6 +240,7 @@ async function main() {
   console.log(
     JSON.stringify(
       {
+        branch: BRANCH_ARG,
         apply: APPLY,
         excel_rows: excel.length,
         balances_upsert: balUpdated,
@@ -206,7 +259,6 @@ async function main() {
 
   if (!APPLY) return;
 
-  // 4) card_net → Excel Общий (adjustment payment / client_expense)
   const cardNet2 = await loadClientBalanceView(1, clientIds, "card_net");
   const alignPlan = planExcelCardNetAlignments(
     clients.map((c) => ({
@@ -214,14 +266,16 @@ async function main() {
       clientCode: c.client_code!,
       excel: excel.find((r) => r.code.slice(0, 32) === c.client_code)?.sd ?? 0,
       cardNet: Number(cardNet2.get(c.id) ?? 0)
-    }))
+    })),
+    cfg.alignPrefix
   );
-  const alignAt = new Date(`${coverage}T18:59:00.000Z`); // UTC+5 end of coverage day
+  const alignAt = new Date(`${coverage}T18:59:00.000Z`);
   for (const a of alignPlan) {
     const existing = await prisma.payment.findFirst({
       where: {
         tenant_id: TENANT,
         number: a.number,
+        client_id: a.clientId,
         deleted_at: null
       },
       select: { id: true }
@@ -231,11 +285,11 @@ async function main() {
       entry_kind: a.entryKind,
       payment_type:
         a.entryKind === "payment" ? "Excel выравнивание" : "Excel расход",
-      note: "sd-excel-full: card_net → Excel Общий",
+      note: `${cfg.noteTag}: card_net → Excel Общий`,
       workflow_status: "confirmed",
       paid_at: alignAt,
       confirmed_at: alignAt,
-      source_created_by: "Excel sync"
+      source_created_by: `${cfg.label} Excel sync`
     };
     if (existing) {
       await prisma.payment.update({ where: { id: existing.id }, data });
@@ -251,12 +305,7 @@ async function main() {
     }
   }
 
-  // final card_net measure
   const cardNet3 = await loadClientBalanceView(1, clientIds, "card_net");
-  let finalMis = 0;
-  const worst: Array<Record<string, unknown>> = [];
-  let storedMis = 0;
-  let agentMis = 0;
   const stored = await loadClientBalanceView(1, clientIds, "stored_card");
   const clientsAfter = await prisma.client.findMany({
     where: { id: { in: clientIds } },
@@ -268,6 +317,10 @@ async function main() {
       select: { id: true, code: true, is_active: true }
     })
   );
+  let finalMis = 0;
+  let storedMis = 0;
+  let agentMis = 0;
+  const worst: Array<Record<string, unknown>> = [];
   for (const c of clientsAfter) {
     const row = excel.find((r) => r.code.slice(0, 32) === c.client_code);
     const ex = row?.sd ?? 0;
@@ -281,9 +334,8 @@ async function main() {
     }
     const st = Number(stored.get(c.id) ?? 0);
     if (Math.abs(Math.round((st - ex) * 100) / 100) >= 1) storedMis += 1;
-    const wantAgent = row?.agentCode.trim().toUpperCase();
-    if (wantAgent) {
-      const wantId = agentByCodeFinal.get(wantAgent);
+    if (row?.agentCode) {
+      const wantId = agentByCodeFinal.get(row.agentCode);
       if (wantId != null && c.agent_id !== wantId) agentMis += 1;
     }
   }
