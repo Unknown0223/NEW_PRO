@@ -1,12 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
+  composeBranchWarehouseStaffDimension,
   mergeBranchCodesForScope,
   mergeGeoStaffIds,
   mergeTerritoryTermsForScope,
   mergeCashDeskIdsForScope,
-  mergeWarehouseIdsForScope
+  mergeWarehouseIdsForScope,
+  normalizeBranchKey,
+  warehouseMatchesBranchKeys
 } from "../src/modules/access/access-scope-from-slot";
-import { resolveStaffVisibilityByExplicitAndGeo } from "../src/modules/access/access-staff-scope";
+import {
+  resolveStaffVisibilityByDimensions,
+  resolveStaffVisibilityByExplicitAndGeo
+} from "../src/modules/access/access-staff-scope";
 
 describe("access-scope-from-slot", () => {
   it("merges branch codes from links and slot", () => {
@@ -48,6 +54,68 @@ describe("access-scope-from-slot", () => {
 
   it("merges geo staff ids (union within geo only)", () => {
     expect(mergeGeoStaffIds([1, 2], [2, 3], [4])).toEqual([1, 2, 3, 4]);
+  });
+
+  it("composeBranchWarehouseStaffDimension — filial ∪ ombor bitta geo", () => {
+    const dim = composeBranchWarehouseStaffDimension({
+      branchCodes: ["Xorazm", "004"],
+      branchStaffIds: [39, 40, 41, 42],
+      warehouseIds: [7, 4],
+      warehouseStaffIds: [39, 40, 41, 42, 27, 28, 29, 30]
+    });
+    expect(dim.bound).toBe(true);
+    expect(dim.staffIds.sort((a, b) => a - b)).toEqual([27, 28, 29, 30, 39, 40, 41, 42]);
+  });
+
+  it("compose — faqat ombor (filial kodlari bo‘sh)", () => {
+    const dim = composeBranchWarehouseStaffDimension({
+      branchCodes: [],
+      branchStaffIds: [],
+      warehouseIds: [4],
+      warehouseStaffIds: [27, 30]
+    });
+    expect(dim).toEqual({ bound: true, staffIds: [27, 30] });
+  });
+
+  it("compose — hech narsa biriktirilmagan", () => {
+    expect(
+      composeBranchWarehouseStaffDimension({
+        branchCodes: [],
+        branchStaffIds: [],
+        warehouseIds: [],
+        warehouseStaffIds: []
+      })
+    ).toEqual({ bound: false, staffIds: [] });
+  });
+
+  it("Nomonjon holati: hudud ∩ (filial∪ombor) ∩ hodimlar — Qoqon ham chiqadi", () => {
+    const geo = composeBranchWarehouseStaffDimension({
+      branchCodes: ["Xorazm", "004"],
+      branchStaffIds: [39, 40, 41, 42],
+      warehouseIds: [7, 4],
+      warehouseStaffIds: [27, 28, 29, 30, 39, 40]
+    });
+    const visible = resolveStaffVisibilityByDimensions([
+      { bound: true, staffIds: [27, 28, 29, 30, 39, 40, 41, 42, 9, 17] },
+      geo,
+      { bound: true, staffIds: [9, 17, 27, 28, 29, 30, 39, 40, 41, 42] }
+    ]);
+    expect(visible.sort((a, b) => a - b)).toEqual([27, 28, 29, 30, 39, 40, 41, 42]);
+    // Faqat filial (004 mos kelmasa) — Qoqon yo‘qolardi
+    const branchOnly = resolveStaffVisibilityByDimensions([
+      { bound: true, staffIds: [27, 28, 29, 30, 39, 40, 41, 42, 9, 17] },
+      { bound: true, staffIds: [39, 40, 41, 42] },
+      { bound: true, staffIds: [9, 17, 27, 28, 29, 30, 39, 40, 41, 42] }
+    ]);
+    expect(branchOnly.sort((a, b) => a - b)).toEqual([39, 40, 41, 42]);
+  });
+
+  it("warehouseMatchesBranchKeys — code va name", () => {
+    const keys = new Set([normalizeBranchKey("001"), normalizeBranchKey("Xorazm"), normalizeBranchKey("f5-WH")]);
+    expect(warehouseMatchesBranchKeys({ code: "001", name: "Andijon" }, keys)).toBe(true);
+    expect(warehouseMatchesBranchKeys({ code: "f5-WH", name: "Qoqon" }, keys)).toBe(true);
+    expect(warehouseMatchesBranchKeys({ code: "", name: "Xorazm" }, keys)).toBe(true);
+    expect(warehouseMatchesBranchKeys({ code: "004", name: "??" }, keys)).toBe(false);
   });
 });
 

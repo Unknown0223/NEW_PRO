@@ -160,3 +160,33 @@ export function mergeCashDeskIdsForScope(
 export function mergeGeoStaffIds(...groups: number[][]): number[] {
   return uniquePositiveIds(groups.flat());
 }
+
+/**
+ * Filial kodlari ∪ ombor biriktirishlari — bitta geo o‘lcham (OR).
+ * Aks holda ombor bog‘langan bo‘lsa ham faqat `branch_code` (masalan «004»)
+ * kesishmada qolib, ombordagi biriktirilgan agentlar ko‘rinmaydi.
+ */
+export function composeBranchWarehouseStaffDimension(input: {
+  branchCodes: string[];
+  branchStaffIds: number[];
+  warehouseIds: number[];
+  warehouseStaffIds: number[];
+}): { bound: boolean; staffIds: number[] } {
+  const codes = input.branchCodes.map((c) => c.trim()).filter(Boolean);
+  const warehouses = uniquePositiveIds(input.warehouseIds);
+  return {
+    bound: codes.length > 0 || warehouses.length > 0,
+    staffIds: mergeGeoStaffIds(input.branchStaffIds, input.warehouseStaffIds)
+  };
+}
+
+/** Ombor code/name filial kalitlariga mos keladimi («001», «Xorazm», «f5-WH»). */
+export function warehouseMatchesBranchKeys(
+  wh: { code?: string | null; name?: string | null },
+  keys: ReadonlySet<string>
+): boolean {
+  if (keys.size === 0) return false;
+  const code = normalizeBranchKey(wh.code);
+  const name = normalizeBranchKey(wh.name);
+  return (code.length > 0 && keys.has(code)) || (name.length > 0 && keys.has(name));
+}
