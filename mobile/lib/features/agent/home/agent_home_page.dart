@@ -252,28 +252,39 @@ class _AgentHomePageState extends ConsumerState<AgentHomePage> {
                   margin: const EdgeInsets.only(bottom: 8),
                   child: Row(
                     children: [
-                      const Icon(Icons.check_circle, color: AppColors.success, size: 22),
+                      Icon(
+                        createdBanner.queued ? Icons.schedule : Icons.check_circle,
+                        color: createdBanner.queued ? AppColors.warning : AppColors.success,
+                        size: 22,
+                      ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              S.orderCreatedBanner(createdBanner.number),
-                              style: AppTypography.bodySmall.copyWith(
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.textTitle,
+                        child: InkWell(
+                          onTap: createdBanner.orderId == null
+                              ? null
+                              : () {
+                                  final id = createdBanner.orderId!;
+                                  ref.read(lastCreatedOrderBannerProvider.notifier).state = null;
+                                  context.push('/orders/detail/$id');
+                                },
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                createdBanner.title,
+                                style: AppTypography.bodySmall.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.textTitle,
+                                ),
                               ),
-                            ),
-                            Text(
-                              createdBanner.clientName?.trim().isNotEmpty == true
-                                  ? createdBanner.clientName!
-                                  : S.orderCreatedBannerHint,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTypography.caption.copyWith(color: AppColors.textMuted),
-                            ),
-                          ],
+                              Text(
+                                createdBanner.subtitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                       IconButton(
