@@ -143,7 +143,11 @@ export async function registerClientBalanceRoutes(app: FastifyInstance) {
         Boolean(q.agent_payment_type?.trim()) ||
         Boolean(q.branch_ids?.trim());
       const scope = hasScope ? parseListQuery(q) : undefined;
-      const data = await listClientBalanceTerritoryOptions(request.tenant!.id, scope);
+      const viewer = getAccessUser(request);
+      const data = await listClientBalanceTerritoryOptions(request.tenant!.id, scope, {
+        userId: actorUserIdOrNull(request),
+        role: viewer.role ?? ""
+      });
       return reply.send({ data });
     }
   );
