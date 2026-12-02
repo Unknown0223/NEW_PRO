@@ -85,6 +85,7 @@ export type AgentRow = {
   login: string;
   is_active: boolean;
   filter_visible?: boolean;
+  supervisor_name?: string | null;
   max_sessions: number;
   active_session_count: number;
   kpi_color: string | null;

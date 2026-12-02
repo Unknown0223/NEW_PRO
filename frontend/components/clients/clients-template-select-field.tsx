@@ -25,6 +25,8 @@ type Props = {
   searchPlaceholder?: string;
   /** Balanslar va boshqa ixcham panellar uchun */
   compact?: boolean;
+  /** Bo‘sh optionlar matni */
+  emptyMessage?: string;
 };
 
 function OptionIndicator({ checked, multi }: { checked: boolean; multi: boolean }) {

@@ -50,41 +50,49 @@ describe("PivotRowView label click expands (not sort)", () => {
   const config: PivotConfig = {
     rows: ["client_name"],
     columns: [],
-    values: [{ fieldId: "amount", aggregation: "sum" }],
+    values: [{ fieldId: "amount", aggregation: "SUM" }],
+    filters: [],
     reportFilters: [],
     options: {
       layoutForm: "compact",
-      showRowTotals: false,
+      showSubtotals: false,
+      showGrandTotal: false,
       showColumnTotals: false,
-      showGrandTotals: false
+      compactMode: true,
+      drillDown: true
     }
   };
 
   const row: PivotRow = {
     key: "11 SEKTOR 55 DO'KON",
+    depth: 0,
     cells: [
       {
         columnKey: "__row_label__",
         value: "11 SEKTOR 55 DO'KON",
         formatted: "11 SEKTOR 55 DO'KON",
-        rawValue: "11 SEKTOR 55 DO'KON"
+        rawValue: null,
+        isEmpty: false
       },
       {
         columnKey: "amount",
         value: 100,
         formatted: "100",
-        rawValue: 100
+        rawValue: 100,
+        isEmpty: false
       }
     ],
     children: [
       {
         key: "11 SEKTOR 55 DO'KON | Child",
+        depth: 1,
         cells: [
           {
             columnKey: "__row_label__",
             value: "Child",
             formatted: "Child",
-            rawValue: "Child"
+            rawValue: null,
+            isEmpty: false
           }
         ]
       }
@@ -133,20 +141,24 @@ describe("PivotRowView classic dim expand uses prefix path", () => {
   const config: PivotConfig = {
     rows: ["client_name", "region", "city"],
     columns: [],
-    values: [{ fieldId: "order_id", aggregation: "count" }],
+    values: [{ fieldId: "order_id", aggregation: "COUNT" }],
+    filters: [],
     reportFilters: [],
     options: {
       layoutForm: "classic",
-      showRowTotals: false,
+      showSubtotals: false,
+      showGrandTotal: false,
       showColumnTotals: false,
-      showGrandTotals: false
+      compactMode: false,
+      drillDown: true
     }
   };
 
   const leaf: PivotRow = {
     key: "ABUBAKR ZULXUMOR | SAMARQAND | SM_SHAHAR",
+    depth: 2,
     cells: [
-      { columnKey: "order_id", value: 1, formatted: "1", rawValue: 1 }
+      { columnKey: "order_id", value: 1, formatted: "1", rawValue: 1, isEmpty: false }
     ]
   };
 

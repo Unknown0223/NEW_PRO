@@ -68,7 +68,8 @@ export async function fetchExpeditorLoadingLayoutXlsxBlob(args: {
       },
       { responseType: "blob" }
     );
-    const ct = (res.headers["content-type"] ?? "").toLowerCase();
+    const rawCt = res.headers["content-type"];
+    const ct = String(Array.isArray(rawCt) ? rawCt[0] ?? "" : rawCt ?? "").toLowerCase();
     if (ct.includes("application/json")) {
       throw new Error(await parseBlobError(res.data as Blob));
     }

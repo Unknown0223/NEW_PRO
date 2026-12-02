@@ -62,10 +62,23 @@ function formatModalDate(isoYmd: string): string {
   return `${m[3]}/${m[2]}/${m[1].slice(2)}`;
 }
 
+export function buildSupervisorPhotoReportTitle(input: {
+  agentName: string;
+  agentCode?: string | null;
+  date: string;
+}): string {
+  const dateLabel = formatModalDate(input.date);
+  const code = input.agentCode?.trim();
+  if (code) return `Фотоотчет: ${code} · [${input.agentName}] ${dateLabel}`;
+  return `Фотоотчет: [${input.agentName}] ${dateLabel}`;
+}
+
 function buildModalTitle(target: SupervisorPhotoReportModalTarget, date: string): string {
-  const code = target.agentCode?.trim() || "—";
-  const dateLabel = formatModalDate(date);
-  return `Фотоотчет: 01 - ${code} - [${target.agentName}] ${dateLabel}`;
+  return buildSupervisorPhotoReportTitle({
+    agentName: target.agentName,
+    agentCode: target.agentCode,
+    date
+  });
 }
 
 type SupervisorPhotoReportModalProps = {
