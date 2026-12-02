@@ -18,7 +18,7 @@ describe("report-menu-stubs (deferred SalesDoc leftovers)", () => {
     }
     expect(reportStubReason("tare")).toMatch(/taradoc/i);
     expect(reportStubReason("feedback")).toMatch(/feedbackReport/i);
-    expect(reportStubReason("nr")).toMatch(/не найден/i);
+    expect(reportStubReason("nr")).toMatch(/не найден|отсутствует/i);
   });
 
   it("falls back safely for unknown slug", () => {

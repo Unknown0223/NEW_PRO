@@ -124,6 +124,16 @@ describe("VP FE hooks dataset paths exist on BE routes", () => {
       routeFile: "../backend/src/modules/reports/reports.route.equipment-pivot.ts"
     },
     {
+      hook: "components/reports/inventory-dashboard/use-inventory-dashboard-pivot.ts",
+      pathFragment: "/reports/inventory-dashboard/dataset",
+      routeFile: "../backend/src/modules/reports/reports.route.inventory-dashboard.ts"
+    },
+    {
+      hook: "components/reports/lot-balances/use-lot-balances-pivot.ts",
+      pathFragment: "/reports/lot-balances/dataset",
+      routeFile: "../backend/src/modules/reports/reports.route.lot-balances.ts"
+    },
+    {
       hook: "components/reports/user-access/use-user-access-pivot.ts",
       pathFragment: "/reports/user-access/dataset",
       routeFile: "../backend/src/modules/reports/reports.route.user-access.ts"

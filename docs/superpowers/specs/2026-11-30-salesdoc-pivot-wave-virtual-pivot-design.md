@@ -19,7 +19,7 @@ SalesDoc’dagi Pivot otchotlar SALECda Flat/Custom/ombor sifatida bor yoki mos 
 
 ## Non-goals
 
-- «Yo‘q» ro‘yxat: инвентарь дашборд, остатки по партиям — keyingi dastur.
+- ~~инвентарь дашборд, остатки по партиям~~ — **shipped 2026-12-02** (`inventory_dashboard`, `lot_balances`; see `2026-12-02-inventory-dashboard-lot-balances-vp-design.md`).
 - SalesDoc HTML pixel 1:1.
 - WDR qayta yoqish.
 - Commit/deploy — faqat so‘ralganda.

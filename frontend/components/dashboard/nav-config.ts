@@ -527,8 +527,18 @@ export const dashboardReportsNav: { sectionTitle: string; items: NavItem[] } = {
       showIfAnyPermission: [...NAV_PERM.reportInventory]
     },
     {
+      href: "/reports/inventory-dashboard",
+      label: "Отчет по инвентарю (Дашборд)",
+      showIfAnyPermission: [...NAV_PERM.reportInventory]
+    },
+    {
       href: "/reports/stock-balances",
       label: "Остатки товаров (Pivot)",
+      showIfAnyPermission: [...NAV_PERM.stockBalances]
+    },
+    {
+      href: "/reports/lot-balances",
+      label: "Остатки по партиям (Pivot)",
       showIfAnyPermission: [...NAV_PERM.stockBalances]
     },
     {
