@@ -1,1 +1,1 @@
-export { UniversalDiscountsPivotDialogs as ExpensesPivotDialogs } from "../universal-discounts/universal-discounts-pivot-dialogs";
+export { UniversalDiscountsPivotDialogs as UserAccessPivotDialogs } from "../universal-discounts/universal-discounts-pivot-dialogs";

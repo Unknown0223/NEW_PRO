@@ -1,4 +1,4 @@
 export {
-  UniversalDiscountsPivotToolbar as ExpensesPivotToolbar,
-  type UniversalDiscountsPivotToolbarMenu as ExpensesPivotToolbarMenu
+  UniversalDiscountsPivotToolbar as UserAccessPivotToolbar,
+  type UniversalDiscountsPivotToolbarMenu as UserAccessPivotToolbarMenu
 } from "../universal-discounts/universal-discounts-pivot-toolbar";

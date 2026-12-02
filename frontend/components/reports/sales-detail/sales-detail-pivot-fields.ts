@@ -20,13 +20,13 @@ export function buildSalesDetailDefaultPivotConfig(base?: Partial<PivotConfig>):
   return classic;
 }
 
-export function buildSalesDetailClassicPivotConfig(from?: PivotConfig): PivotConfig {
+export function buildSalesDetailClassicPivotConfig(from?: Partial<PivotConfig>): PivotConfig {
   const available = new Set(UNIVERSAL_SALES_PIVOT_FIELDS.map((f) => f.id));
   const preferRows = ["agent_name", "product_name", "client_name"].filter((id) => available.has(id));
   const fromLayout = from ? resolveLayoutForm(from.options) : null;
   const keepRows = fromLayout === "classic" || fromLayout === "compact";
   const baseRows =
-    from && keepRows && from.rows.length
+    from && keepRows && from.rows?.length
       ? from.rows.filter((id) => available.has(id))
       : preferRows;
   const values =
