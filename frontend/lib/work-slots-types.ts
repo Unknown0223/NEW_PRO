@@ -53,6 +53,13 @@ export const SLOT_TYPE_CODE_PREFIX: Record<WorkSlotType, string> = {
 
 const SMART_CODE_RE = /^([A-Z])-([A-Z0-9]+)-(\d{1,6})$/;
 
+/** Backend `isValidSlotCode` bilan bir xil: harf/raqam/defis/`_` (1–32). */
+export function isValidSlotCode(code: string): boolean {
+  return /^[A-Za-z0-9_-]{1,32}$/.test(code.trim());
+}
+
+export const SLOT_CODE_CHARSET_ERROR = "Код: буквы, цифры, дефис или _ (1–32)";
+
 /** Smart format bo‘lsa prefiks tipga mos kelishi shart; custom kodlar (PMXRZ002) OK. */
 export function slotCodeMatchesType(code: string, slotType: WorkSlotType): boolean {
   const normalized = code.trim().toUpperCase();
