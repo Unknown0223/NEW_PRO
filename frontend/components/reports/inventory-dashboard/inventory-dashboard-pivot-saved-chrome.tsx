@@ -16,6 +16,10 @@ import {
   DialogTitle
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import {
+  PivotSavedChromeFeedback,
+  PivotToolbar
+} from "@/components/design-system";
 import { canSavePivotConfig } from "@/lib/pivot-layout-form";
 import {
   INVENTORY_DASHBOARD_PIVOT_DATASET_ID,
@@ -152,69 +156,65 @@ export function InventoryDashboardPivotSavedChrome({ config, onLoadConfig }: Pro
 
   return (
     <>
-      <ToolbarButton
-        icon={<FolderOpen />}
-        label="Отчёты"
-        onClick={() => {
-          setReportsOpen(true);
-          setNotice(null);
-        }}
-      />
-      <ToolbarButton
-        icon={saveMut.isPending ? <Loader2 className="animate-spin" /> : <Save />}
-        label="Сохр. как"
-        disabled={!canSave || !canSavePivotConfig(config) || saveMut.isPending}
-        onClick={() => {
-          setSaveName("");
-          setSaveOpen(true);
-          setError(null);
-        }}
-      />
+      <PivotToolbar>
+        <ToolbarButton
+          icon={<FolderOpen />}
+          label="Отчёты"
+          onClick={() => {
+            setReportsOpen(true);
+            setNotice(null);
+          }}
+        />
+        <ToolbarButton
+          icon={saveMut.isPending ? <Loader2 className="animate-spin" /> : <Save />}
+          label="Сохр. как"
+          disabled={!canSave || !canSavePivotConfig(config) || saveMut.isPending}
+          onClick={() => {
+            setSaveName("");
+            setSaveOpen(true);
+            setError(null);
+          }}
+        />
+      </PivotToolbar>
 
       <Dialog open={reportsOpen} onOpenChange={setReportsOpen}>
         <DialogContent className="max-w-md gap-3">
           <DialogHeader>
             <DialogTitle>Сохранённые отчёты (экспедиторы)</DialogTitle>
           </DialogHeader>
-          {notice ? <p className="text-xs text-emerald-700">{notice}</p> : null}
-          {error ? <p className="text-xs text-destructive">{error}</p> : null}
-          <div className="flex max-h-72 flex-col gap-1.5 overflow-auto">
-            {savedQ.isLoading ? (
-              <p className="text-xs text-muted-foreground">Загрузка…</p>
-            ) : evSaved.length === 0 ? (
-              <p className="text-xs text-muted-foreground">Сохранённых отчётов пока нет.</p>
-            ) : (
-              evSaved.map((s) => (
-                <SavedPivotReportItem
-                  key={s.id}
-                  id={s.id}
-                  name={s.name}
-                  dense
-                  selected={activeId === s.id}
-                  dirty={activeId === s.id && dirty}
-                  saveDisabled={!canSave || !canSavePivotConfig(config) || saveMut.isPending}
-                  loading={
-                    (deleteMut.isPending && deleteMut.variables === s.id) ||
-                    (saveMut.isPending && saveMut.variables?.overwriteId === s.id)
-                  }
-                  onSelect={() => loadSaved(s.id, s.config)}
-                  onSave={() =>
-                    saveMut.mutate({ name: s.name, overwriteId: s.id })
-                  }
-                  onShare={
-                    canShare
-                      ? () => {
-                          setShareId(s.id);
-                          setShareName(s.name);
-                          setShareOpen(true);
-                        }
-                      : undefined
-                  }
-                  onDelete={canDelete ? () => void deleteMut.mutate(s.id) : undefined}
-                />
-              ))
-            )}
-          </div>
+          <PivotSavedChromeFeedback
+            notice={notice}
+            error={error}
+            loading={savedQ.isLoading}
+            empty={!savedQ.isLoading && evSaved.length === 0}
+            list={evSaved.map((s) => (
+              <SavedPivotReportItem
+                key={s.id}
+                id={s.id}
+                name={s.name}
+                dense
+                selected={activeId === s.id}
+                dirty={activeId === s.id && dirty}
+                saveDisabled={!canSave || !canSavePivotConfig(config) || saveMut.isPending}
+                loading={
+                  (deleteMut.isPending && deleteMut.variables === s.id) ||
+                  (saveMut.isPending && saveMut.variables?.overwriteId === s.id)
+                }
+                onSelect={() => loadSaved(s.id, s.config)}
+                onSave={() => saveMut.mutate({ name: s.name, overwriteId: s.id })}
+                onShare={
+                  canShare
+                    ? () => {
+                        setShareId(s.id);
+                        setShareName(s.name);
+                        setShareOpen(true);
+                      }
+                    : undefined
+                }
+                onDelete={canDelete ? () => void deleteMut.mutate(s.id) : undefined}
+              />
+            ))}
+          />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setReportsOpen(false)}>
               Закрыть

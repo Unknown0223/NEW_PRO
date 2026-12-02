@@ -14,7 +14,8 @@ export const MODULE_SHELL_PRIORITY_MIGRATED = [
   "tabel/tabel-visits-workspace header",
   "access/history page header",
   "settings/cash-desks page header",
-  "clients/map page header"
+  "clients/map page header",
+  "clients/client-merge-workspace header"
 ] as const;
 
 export const MODULE_SHELL_SMOKE_MODULES = [

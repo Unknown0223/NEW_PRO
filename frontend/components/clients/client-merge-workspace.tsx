@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { PageHeader } from "@/components/dashboard/page-header";
 import { PageShell } from "@/components/dashboard/page-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -561,10 +562,12 @@ export function ClientMergeWorkspace() {
     <Tabs value={mainTab} onValueChange={(v) => setMainTab(v as MainTab)} className="flex min-h-0 flex-1 flex-col bg-muted">
       <PageShell className="flex flex-col space-y-0 bg-muted pb-8">
         <div className="px-4 pb-4 pt-3 sm:px-6">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <h1 className="text-[20px] font-semibold text-slate-800">Объединение клиентов</h1>
-            {tabTriggers}
-          </div>
+          <PageHeader
+            headingId="client-merge-title"
+            className="border-0 pb-0"
+            title="Объединение клиентов"
+            actions={tabTriggers}
+          />
         </div>
 
         {banner ? (

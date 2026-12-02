@@ -17,9 +17,21 @@ void main() {
     );
   });
 
+  test('Cashier role theme keeps action primary with cashier accent extension', () {
+    final theme = AppTheme.roleTheme('cashier');
+    expect(theme.colorScheme.primary, SalecTokens.actionPrimary);
+    expect(theme.extension<SalecThemeExtension>()?.roleKey, SalecRoleAccent.cashier);
+    expect(theme.extension<SalecThemeExtension>()?.roleAccent, SalecTokens.roleCashier);
+    expect(
+      AppTheme.darkRoleTheme('cashier').extension<SalecThemeExtension>()?.roleKey,
+      SalecRoleAccent.cashier,
+    );
+  });
+
   test('role migration backlog lists agent as migrated', () {
     expect(flutterRoleMigrationOrder.first, 'agent');
     expect(flutterRoleMigrationStatus['agent'], 'migrated-theme');
+    expect(flutterRoleMigrationStatus['cashier'], contains('migrated-theme'));
     expect(flutterShellMigrated, isNotEmpty);
     expect(flutterThemeBacklog, isNotEmpty);
     expect(flutterStage5RegressionReady, isTrue);

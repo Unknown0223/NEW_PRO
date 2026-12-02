@@ -11,6 +11,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'core/api/api_base_url.dart';
 import 'core/api/dio_client.dart';
 import 'core/auth/mobile_session_guard.dart';
+import 'core/auth/session.dart';
 import 'core/config/env_loader.dart';
 import 'core/database/app_database.dart';
 import 'core/errors/error_reporter.dart';
@@ -105,12 +106,17 @@ class _SalesDocAppState extends ConsumerState<SalesDocApp> {
     ref.watch(autoFlushProvider);
 
     final tezyuk = isTezyukProduct;
+    // Stage 4+ strangler: role accent on ThemeExtension; action primary stays SalecTokens.
+    final sessionRole = ref.watch(sessionProvider.select((s) => s.user?.role));
+    final roleKey = sessionRole ?? 'agent';
+    final salesTheme = AppTheme.roleTheme(roleKey);
+    final salesDark = AppTheme.darkRoleTheme(roleKey);
     return MobileSessionGuard(
       child: MaterialApp.router(
         title: tezyuk ? 'TezYuk' : 'Sales Arena',
         debugShowCheckedModeBanner: false,
-        theme: tezyuk ? buildTezyukTheme() : AppTheme.lightTheme,
-        darkTheme: tezyuk ? buildTezyukTheme() : AppTheme.darkTheme,
+        theme: tezyuk ? buildTezyukTheme() : salesTheme,
+        darkTheme: tezyuk ? buildTezyukTheme() : salesDark,
         themeMode: tezyuk ? ThemeMode.light : themeMode,
         routerConfig: router,
         builder: (context, child) => AppUpdateListener(

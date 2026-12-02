@@ -15,6 +15,10 @@ class AppTheme {
     return SalecTheme.light(role: SalecRoleAccent.fromRoleKey(role));
   }
 
+  static ThemeData darkRoleTheme(String role) {
+    return SalecTheme.dark(role: SalecRoleAccent.fromRoleKey(role));
+  }
+
   static Color roleAccent(String role) {
     return SalecRoleAccent.fromRoleKey(role).color;
   }

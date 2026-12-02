@@ -22,7 +22,7 @@ const flutterRoleMigrationOrder = <String>[
 
 const flutterRoleMigrationStatus = <String, String>{
   'agent': 'migrated-theme',
-  'cashier': 'backlog',
+  'cashier': 'migrated-theme (session role → SalecTheme + home accent)',
   'supervisor': 'backlog',
   'expeditor/tezyuk': 'partial-theme (cover accent separated)',
   'attendance': 'backlog',

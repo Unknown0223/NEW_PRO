@@ -309,8 +309,6 @@ frontend/components/reports/excel-export/excel-export-workspace.tsx
 frontend/components/reports/expeditor-visits/expeditor-visits-pivot-saved-chrome.tsx
 frontend/components/reports/expenses-pivot/expenses-pivot-saved-chrome.tsx
 frontend/components/reports/income-report-workspace.tsx
-frontend/components/reports/inventory-dashboard/inventory-dashboard-pivot-saved-chrome.tsx
-frontend/components/reports/lot-balances/lot-balances-pivot-saved-chrome.tsx
 frontend/components/reports/order-debts-workspace.tsx
 frontend/components/reports/p1-report-table.tsx
 frontend/components/reports/plan-agents/plan-agents-pivot-saved-chrome.tsx
