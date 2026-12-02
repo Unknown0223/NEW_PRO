@@ -1,4 +1,5 @@
 import * as XLSX from "xlsx";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
 import { toFio } from "../staff/staff.shared.helpers";
 import { assertSlotCodeMatchesType, normalizeSlotCode } from "./work-slots.codes";
@@ -14,9 +15,14 @@ export type WorkSlotImportRow = {
   assign_login?: string | null;
 };
 
-export async function buildWorkSlotsExportBuffer(tenantId: number): Promise<Buffer> {
+export async function buildWorkSlotsExportBuffer(
+  tenantId: number,
+  accessScope?: Prisma.WorkSlotWhereInput | null
+): Promise<Buffer> {
   const rows = await prisma.workSlot.findMany({
-    where: { tenant_id: tenantId },
+    where: accessScope
+      ? { tenant_id: tenantId, AND: [accessScope] }
+      : { tenant_id: tenantId },
     orderBy: [{ sort_order: "asc" }, { slot_code: "asc" }],
     include: {
       direction: { select: { name: true } },

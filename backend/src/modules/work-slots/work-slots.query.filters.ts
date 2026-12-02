@@ -21,6 +21,8 @@ export type ListWorkSlotsFilters = {
   warehouse_ids?: number[];
   cash_desk_id?: number;
   cash_desk_ids?: number[];
+  /** Dostup eng kichik chegara (admin emas). */
+  access_scope?: Prisma.WorkSlotWhereInput | null;
   page?: number;
   limit?: number;
 };
@@ -78,6 +80,7 @@ export function buildListWhere(tenantId: number, filters: ListWorkSlotsFilters):
   else if (directionIds.length > 1) where.direction_id = { in: directionIds };
 
   const and: Prisma.WorkSlotWhereInput[] = [];
+  if (filters.access_scope) and.push(filters.access_scope);
 
   if (filters.q?.trim()) {
     const tokens = filters.q

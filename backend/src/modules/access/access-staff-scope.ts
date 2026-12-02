@@ -171,20 +171,21 @@ export function buildClientAgentScopeWhere(actor: ScopedReportActor): Prisma.Cli
   };
 }
 
-/** Buyurtmalar: belgilangan agentlar yoki belgilangan omborlar. Hech narsa yo‘q → bo‘sh. */
+/**
+ * Buyurtmalar.
+ * Hodim biriktirilgan bo‘lsa — faqat shu agentlar (ombor OR kengaytirmasin).
+ * Faqat ombor — ombor filtri (skladchik / warehouse_manager).
+ */
 export function buildOrderAgentScopeWhere(actor: ScopedReportActor): Prisma.OrderWhereInput | null {
   if (!actor.userId || actorHasUnrestrictedDataScope(actor.role)) return null;
   if (actor.role === "agent") {
     return { agent_id: actor.userId };
   }
   const agents = uniquePositiveIds(actor.bound_agent_ids ?? []);
+  if (agents.length > 0) return { agent_id: { in: agents } };
   const warehouses = uniquePositiveIds(actor.warehouse_ids ?? []);
-  const or: Prisma.OrderWhereInput[] = [];
-  if (agents.length > 0) or.push({ agent_id: { in: agents } });
-  if (warehouses.length > 0) or.push({ warehouse_id: { in: warehouses } });
-  if (or.length === 0) return { agent_id: { in: [] } };
-  if (or.length === 1) return or[0]!;
-  return { OR: or };
+  if (warehouses.length > 0) return { warehouse_id: { in: warehouses } };
+  return { agent_id: { in: [] } };
 }
 
 export function isOrderAgentAllowedForActor(
@@ -258,9 +259,10 @@ export function buildScopedAgentExistsSql(
 }
 
 /**
- * To‘lovlar: belgilangan agentlar ∪ kassalar ∪ omborlar.
- * Hech narsa yo‘q → bo‘sh qator.
- * `null` — cheklov yo‘q.
+ * To‘lovlar.
+ * Hodim biriktirilgan → faqat shu agentlar mijozlari (kassa/ombor OR begonalarni ochmasin).
+ * Faqat kassa/ombor → avvalgidek ∪ (kassir / ombor rollari).
+ * Hech narsa → bo‘sh. `null` — cheklov yo‘q.
  */
 export function buildActorPaymentGrantOr(actor: ScopedReportActor): Prisma.PaymentWhereInput | null {
   if (!actor.userId || actorHasUnrestrictedDataScope(actor.role)) return null;
@@ -273,19 +275,19 @@ export function buildActorPaymentGrantOr(actor: ScopedReportActor): Prisma.Payme
     };
   }
   const agents = uniquePositiveIds(actor.bound_agent_ids ?? []);
-  const desks = uniquePositiveIds(actor.cash_desk_ids ?? []);
-  const warehouses = uniquePositiveIds(actor.warehouse_ids ?? []);
-  const or: Prisma.PaymentWhereInput[] = [];
   if (agents.length > 0) {
-    or.push({
+    return {
       client: {
         OR: [
           { agent_id: { in: agents } },
           { agent_assignments: { some: { agent_id: { in: agents } } } }
         ]
       }
-    });
+    };
   }
+  const desks = uniquePositiveIds(actor.cash_desk_ids ?? []);
+  const warehouses = uniquePositiveIds(actor.warehouse_ids ?? []);
+  const or: Prisma.PaymentWhereInput[] = [];
   if (desks.length > 0) or.push({ cash_desk_id: { in: desks } });
   if (warehouses.length > 0) or.push({ order: { warehouse_id: { in: warehouses } } });
   if (or.length === 0) return { id: { in: [] } };

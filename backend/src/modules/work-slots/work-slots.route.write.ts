@@ -34,6 +34,7 @@ import {
   getWorkSlotActivityReport
 } from "./work-slots.service";
 import { buildWorkSlotsExportBuffer, importWorkSlotsFromBuffer } from "./work-slots-io.service";
+import { assertWorkSlotInAccessScope, resolveWorkSlotAccessScope } from "./work-slots.access-scope";
 
 async function readWorkSlotsImportBuffer(
   request: FastifyRequest
@@ -86,6 +87,9 @@ export async function registerWorkSlotDetailRoutes(app: FastifyInstance) {
     if (!ensureTenantContext(request, reply)) return;
     const p = idParams.safeParse(request.params);
     if (!p.success) return sendApiError(reply, request, 400, "ValidationError");
+    if (!(await assertWorkSlotInAccessScope(request, request.tenant!.id, p.data.id))) {
+      return sendApiError(reply, request, 404, "NotFound");
+    }
     const row = await getWorkSlotDetail(request.tenant!.id, p.data.id);
     if (!row) return sendApiError(reply, request, 404, "NotFound");
     return reply.send({ data: row });
@@ -154,6 +158,9 @@ export async function registerWorkSlotDetailRoutes(app: FastifyInstance) {
     if (!ensureTenantContext(request, reply)) return;
     const p = idParams.safeParse(request.params);
     if (!p.success) return sendApiError(reply, request, 400, "ValidationError");
+    if (!(await assertWorkSlotInAccessScope(request, request.tenant!.id, p.data.id))) {
+      return sendApiError(reply, request, 404, "NotFound");
+    }
     const q = request.query as Record<string, string | undefined>;
     try {
       const data = await getSlotHistory(
@@ -172,6 +179,9 @@ export async function registerWorkSlotDetailRoutes(app: FastifyInstance) {
     if (!ensureTenantContext(request, reply)) return;
     const p = idParams.safeParse(request.params);
     if (!p.success) return sendApiError(reply, request, 400, "ValidationError");
+    if (!(await assertWorkSlotInAccessScope(request, request.tenant!.id, p.data.id))) {
+      return sendApiError(reply, request, 404, "NotFound");
+    }
     try {
       const data = await listSlotDebtCollectors(request.tenant!.id, p.data.id);
       return reply.send({ data });
@@ -184,6 +194,9 @@ export async function registerWorkSlotDetailRoutes(app: FastifyInstance) {
     if (!ensureTenantContext(request, reply)) return;
     const p = idParams.safeParse(request.params);
     if (!p.success) return sendApiError(reply, request, 400, "ValidationError");
+    if (!(await assertWorkSlotInAccessScope(request, request.tenant!.id, p.data.id))) {
+      return sendApiError(reply, request, 404, "NotFound");
+    }
     try {
       const data = await getAssignChecklist(request.tenant!.id, p.data.id);
       return reply.send({ data });
@@ -231,7 +244,8 @@ export async function registerWorkSlotDetailRoutes(app: FastifyInstance) {
 
   app.get("/api/:slug/work-slots/export.xlsx", { preHandler: preManage }, async (request, reply) => {
     if (!ensureTenantContext(request, reply)) return;
-    const buf = await buildWorkSlotsExportBuffer(request.tenant!.id);
+    const accessScope = await resolveWorkSlotAccessScope(request, request.tenant!.id);
+    const buf = await buildWorkSlotsExportBuffer(request.tenant!.id, accessScope);
     reply.header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     reply.header("Content-Disposition", 'attachment; filename="work-slots.xlsx"');
     return reply.send(buf);
