@@ -32,7 +32,9 @@ const flutterRoleMigrationStatus = <String, String>{
 };
 
 const flutterThemeBacklog = <String>[
-  'Replace screen-level TezyukColors.primary usage for actions with SalecButton',
+  // Resume 2026-12-04 — after home/sections/cards/report accent bridge.
+  'Tezyuk residual neutrals (TezyukColors surfaces/outline still hard-coded)',
+  'Replace screen-level TezyukColors.primary actions with SalecButton',
   'Cashier / supervisor / attendance / cover deep widget migration',
   'More goldens for StateView + migrated role screens (G-Agent…G-Attendance)',
   'Wire AppTypography scale to design-token type sizes',

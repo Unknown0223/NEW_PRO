@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:salesdoc_mobile/core/theme/app_colors.dart';
 import 'package:salesdoc_mobile/core/theme/app_theme.dart';
@@ -68,5 +69,38 @@ void main() {
     expect(flutterShellMigrated, isNotEmpty);
     expect(flutterThemeBacklog, isNotEmpty);
     expect(flutterStage5RegressionReady, isTrue);
+  });
+
+  testWidgets('salecRoleAccentOf reads cover roleAccent from Theme', (tester) async {
+    Color? seen;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.roleTheme('cover'),
+        home: Builder(
+          builder: (context) {
+            seen = salecRoleAccentOf(context);
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+    expect(seen, SalecTokens.roleTezyukCover);
+    expect(seen, isNot(SalecTokens.actionPrimary));
+  });
+
+  test('Flutter theme backlog starts with Tezyuk residual neutrals for resume', () {
+    expect(flutterThemeBacklog.first, contains('Tezyuk residual neutrals'));
+    expect(
+      flutterThemeBacklog,
+      contains('Cashier / supervisor / attendance / cover deep widget migration'),
+    );
+    expect(flutterRoleMigrationOrder, equals([
+      'agent',
+      'cashier',
+      'supervisor',
+      'expeditor/tezyuk',
+      'attendance',
+      'cover',
+    ]));
   });
 }

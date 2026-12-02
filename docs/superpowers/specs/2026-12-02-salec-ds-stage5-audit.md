@@ -32,10 +32,14 @@
 ## Open backlog (explicit)
 
 - `PIVOT_SAVED_CHROME_BACKLOG` empty (18 saved-chromes migrated); remaining pivot work is toolbar/workspace chrome.
-- Remaining `MODULE_SHELL_HEADER_BACKLOG` (clients/stock/reports/tabel deeper screens).
+- Remaining `MODULE_SHELL_HEADER_BACKLOG` (clients attrs/debt/team; stock; reports non-stub; tabel shifts/clearance).
 - Replace allowlisted teal/emerald over time (strangler).
 - Flutter: cashier + supervisor done; expeditor/Tezyuk home stack + cover/attendance partial; residual TezyukColors neutrals still open.
 - Broader axe coverage beyond dashboard smoke; prune stale allowlist entries when files go clean.
+
+## Resume checkpoint (2026-12-03)
+
+Branch: `feat/tezyuk-expeditor-wave0-1`. Tests: `frontend/components/design-system/ds-stage5-checkpoint.test.ts`, `module-shell-backlog.test.ts`, `data-table.test.tsx`, `mobile/test/unit/app_theme_salec_bridge_test.dart`, `tezyuk_theme_test.dart`. Next: shell backlog rows above, then Flutter `flutterThemeBacklog` first items.
 
 ## Component usage (short)
 

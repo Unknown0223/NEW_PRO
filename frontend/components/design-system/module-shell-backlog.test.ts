@@ -14,4 +14,16 @@ describe("module shell backlog (Stage 3)", () => {
     expect(MODULE_SHELL_PRIORITY_MIGRATED).toContain("forbidden page (presentation wrapper)");
     expect(MODULE_SHELL_PRIORITY_MIGRATED).toContain("clients/map page header");
   });
+
+  it("does not overlap migrated headers with open backlog strings", () => {
+    for (const migrated of MODULE_SHELL_PRIORITY_MIGRATED) {
+      expect(MODULE_SHELL_HEADER_BACKLOG).not.toContain(migrated);
+    }
+    expect(MODULE_SHELL_HEADER_BACKLOG).toContain(
+      "clients/* remaining workspaces (attrs/debt/team/…)"
+    );
+    expect(MODULE_SHELL_HEADER_BACKLOG).toContain(
+      "tabel remaining workspaces (shifts/clearance/…)"
+    );
+  });
 });
