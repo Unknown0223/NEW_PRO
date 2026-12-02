@@ -1,3 +1,7 @@
+import {
+  DEFAULT_TENANT_TIMEZONE,
+  utcOffsetHoursForTimezone
+} from "../tenant-settings/tenant-timezone";
 import type { GpsEmployeeType, GpsVisitModule } from "./gps-monitoring.types";
 
 /** Spravochnik tanlovi: faqat inson o‘qiydigan nom (kod qo‘shilmaydi). */
@@ -40,17 +44,29 @@ export function inferGpsStopModule(stop: {
   return "client";
 }
 
-export function startOfLocalDay(isoDate: string): Date {
+/**
+ * Kalendar kun boshi — tenant IANA TZ (default Asia/Tashkent).
+ * Server OS timezone ga bog‘lanmaydi (prod Windows/UTC xavfini yopadi).
+ */
+export function startOfLocalDay(
+  isoDate: string,
+  timeZone: string = DEFAULT_TENANT_TIMEZONE
+): Date {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
   if (!m) throw new Error("InvalidDate");
   const y = Number(m[1]);
   const mo = Number(m[2]) - 1;
   const d = Number(m[3]);
-  return new Date(y, mo, d, 0, 0, 0, 0);
+  const noonUtc = new Date(Date.UTC(y, mo, d, 12, 0, 0, 0));
+  const offsetH = utcOffsetHoursForTimezone(timeZone, noonUtc);
+  return new Date(Date.UTC(y, mo, d) - offsetH * 3600_000);
 }
 
-export function endOfLocalDay(isoDate: string): Date {
-  const start = startOfLocalDay(isoDate);
+export function endOfLocalDay(
+  isoDate: string,
+  timeZone: string = DEFAULT_TENANT_TIMEZONE
+): Date {
+  const start = startOfLocalDay(isoDate, timeZone);
   return new Date(start.getTime() + 24 * 60 * 60 * 1000 - 1);
 }
 

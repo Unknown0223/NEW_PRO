@@ -1,5 +1,6 @@
 import { prisma } from "../../config/database";
 import { getTenantProfile } from "../tenant-settings/tenant-settings.profile.read";
+import { loadTenantTimezone } from "../tenant-settings/tenant-timezone";
 import { assembleGpsMonitoringDay } from "./gps-monitoring.day-assemble";
 import { refLabelMap } from "./gps-monitoring.day-mappers";
 import { buildGpsEmployeeDto } from "./gps-monitoring.employees";
@@ -22,9 +23,10 @@ export async function getGpsMonitoringDay(
   const employee = await buildGpsEmployeeDto(tenantId, employeeId, dateIso);
   if (!employee) return null;
 
-  const from = startOfLocalDay(dateIso);
-  const to = endOfLocalDay(dateIso);
-  const dayUtc = new Date(Date.UTC(from.getFullYear(), from.getMonth(), from.getDate()));
+  const timeZone = await loadTenantTimezone(tenantId);
+  const from = startOfLocalDay(dateIso, timeZone);
+  const to = endOfLocalDay(dateIso, timeZone);
+  const dayUtc = new Date(Date.UTC(Number(dateIso.slice(0, 4)), Number(dateIso.slice(5, 7)) - 1, Number(dateIso.slice(8, 10))));
 
   const [routeDay, visits, orders, refusals, pings, payments, photos, profile] = await Promise.all([
     prisma.agentRouteDay.findUnique({
@@ -77,15 +79,18 @@ export async function getGpsMonitoringDay(
       include: { client: { select: clientGeoSelect } },
       orderBy: { created_at: "asc" }
     }),
-    prisma.agentLocationPing.findMany({
-      where: {
-        tenant_id: tenantId,
-        agent_id: employeeId,
-        recorded_at: { gte: from, lte: to }
-      },
-      orderBy: { recorded_at: "asc" },
-      take: 4000
-    }),
+    prisma.agentLocationPing
+      .findMany({
+        where: {
+          tenant_id: tenantId,
+          agent_id: employeeId,
+          recorded_at: { gte: from, lte: to }
+        },
+        // Limitda kun oxiri (jonli trek) saqlansin — keyin chron tartibga qaytaramiz.
+        orderBy: { recorded_at: "desc" },
+        take: 4000
+      })
+      .then((rows) => rows.slice().reverse()),
     employee.type === "inkasator"
       ? prisma.payment.findMany({
           where: {

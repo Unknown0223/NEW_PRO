@@ -10,6 +10,7 @@ import {
 } from "../access/access-agent-scope";
 import { DIRECTORY_READ_ROLES, getAccessUser, jwtAccessVerify, requireRoles } from "../auth/auth.prehandlers";
 import { ensureAnyPermission } from "../access/ensure-any-permission";
+import { GPS_TRACK_PERMISSION } from "../gps-monitoring/gps-monitoring.access";
 import {
   LOCATION_PING_POST_ROLES,
   parseFieldUserId as parseUserId,
@@ -73,6 +74,10 @@ export async function registerFieldRoutes(app: FastifyInstance) {
     if (agentId == null) {
       return sendApiError(reply, request, 400, "AgentIdRequired");
     }
+    const selfId = parseUserId(request);
+    const selfRead = selfId != null && agentId === selfId;
+    // Monitoring trek bypass: boshqa xodim yo‘li faqat gps.trek.view bilan.
+    if (!selfRead && !(await ensureAnyPermission(request, reply, [GPS_TRACK_PERMISSION]))) return;
     if (!(await assertAgentInScope(request, reply, agentId))) return;
     const to = q.to ? new Date(q.to) : new Date();
     const from = q.from ? new Date(q.from) : new Date(to.getTime() - 24 * 3600 * 1000);

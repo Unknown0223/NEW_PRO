@@ -136,6 +136,10 @@ async function main() {
     track.length > 1 || visitedPts.length > 1 || points.length === 0,
     "GPS линия/маршрут uchun track yoki visited points yetarli emas (seed kerak)"
   );
+  assert(
+    typeof day.json?.data?.trackTruncated === "boolean",
+    "day.trackTruncated must be boolean"
+  );
   if (track.length > 1) {
     assert(
       track.every(

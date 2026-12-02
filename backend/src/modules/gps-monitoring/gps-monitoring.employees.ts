@@ -59,47 +59,66 @@ export async function loadActiveAgentIdsForDate(
   const to = endOfLocalDay(dateIso);
   const ids = Prisma.join(userIds);
 
-  const [pingIds, visitIds, orderAgentIds, orderExpIds, refusalIds, photoIds] = await Promise.all([
-    prisma.$queryRaw<{ agent_id: number }[]>`
+  const [pingIds, visitIds, orderAgentIds, orderExpIds, refusalIds, photoIds, payCreatorIds, payLedgerIds] =
+    await Promise.all([
+      prisma.$queryRaw<{ agent_id: number }[]>`
       SELECT DISTINCT agent_id FROM agent_location_pings
       WHERE tenant_id = ${tenantId}
         AND agent_id IN (${ids})
         AND recorded_at >= ${from} AND recorded_at <= ${to}
     `,
-    prisma.$queryRaw<{ agent_id: number }[]>`
+      prisma.$queryRaw<{ agent_id: number }[]>`
       SELECT DISTINCT agent_id FROM agent_visits
       WHERE tenant_id = ${tenantId}
         AND agent_id IN (${ids})
         AND checked_in_at >= ${from} AND checked_in_at <= ${to}
     `,
-    prisma.$queryRaw<{ agent_id: number }[]>`
+      prisma.$queryRaw<{ agent_id: number }[]>`
       SELECT DISTINCT agent_id FROM orders
       WHERE tenant_id = ${tenantId}
         AND order_type = 'order'
         AND agent_id IN (${ids})
         AND created_at >= ${from} AND created_at <= ${to}
     `,
-    prisma.$queryRaw<{ expeditor_user_id: number }[]>`
+      prisma.$queryRaw<{ expeditor_user_id: number }[]>`
       SELECT DISTINCT expeditor_user_id FROM orders
       WHERE tenant_id = ${tenantId}
         AND order_type = 'order'
         AND expeditor_user_id IN (${ids})
         AND created_at >= ${from} AND created_at <= ${to}
     `,
-    prisma.$queryRaw<{ agent_id: number }[]>`
+      prisma.$queryRaw<{ agent_id: number }[]>`
       SELECT DISTINCT agent_id FROM client_refusals
       WHERE tenant_id = ${tenantId}
         AND agent_id IN (${ids})
         AND created_at >= ${from} AND created_at <= ${to}
     `,
-    prisma.$queryRaw<{ created_by_user_id: number }[]>`
+      prisma.$queryRaw<{ created_by_user_id: number }[]>`
       SELECT DISTINCT created_by_user_id FROM client_photo_reports
       WHERE tenant_id = ${tenantId}
         AND created_by_user_id IN (${ids})
         AND deleted_at IS NULL
         AND created_at >= ${from} AND created_at <= ${to}
+    `,
+      prisma.$queryRaw<{ created_by_user_id: number }[]>`
+      SELECT DISTINCT created_by_user_id FROM client_payments
+      WHERE tenant_id = ${tenantId}
+        AND deleted_at IS NULL
+        AND entry_kind = 'payment'
+        AND workflow_status <> 'deleted'
+        AND created_by_user_id IN (${ids})
+        AND created_at >= ${from} AND created_at <= ${to}
+    `,
+      prisma.$queryRaw<{ ledger_agent_id: number }[]>`
+      SELECT DISTINCT ledger_agent_id FROM client_payments
+      WHERE tenant_id = ${tenantId}
+        AND deleted_at IS NULL
+        AND entry_kind = 'payment'
+        AND workflow_status <> 'deleted'
+        AND ledger_agent_id IN (${ids})
+        AND created_at >= ${from} AND created_at <= ${to}
     `
-  ]);
+    ]);
 
   const out = new Set<number>();
   for (const r of pingIds) out.add(r.agent_id);
@@ -108,6 +127,8 @@ export async function loadActiveAgentIdsForDate(
   for (const r of orderExpIds) if (r.expeditor_user_id != null) out.add(r.expeditor_user_id);
   for (const r of refusalIds) out.add(r.agent_id);
   for (const r of photoIds) if (r.created_by_user_id != null) out.add(r.created_by_user_id);
+  for (const r of payCreatorIds) if (r.created_by_user_id != null) out.add(r.created_by_user_id);
+  for (const r of payLedgerIds) if (r.ledger_agent_id != null) out.add(r.ledger_agent_id);
   return out;
 }
 

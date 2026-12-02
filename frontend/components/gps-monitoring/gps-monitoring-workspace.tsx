@@ -13,6 +13,7 @@ import dynamic from "next/dynamic";
 import { api } from "@/lib/api";
 import { useAuthStore, useAuthStoreHydrated } from "@/lib/auth-store";
 import { STALE } from "@/lib/query-stale";
+import { usePermissions } from "@/lib/use-permissions";
 import { cn } from "@/lib/utils";
 import MonitoringPanel from "./monitoring-panel";
 import BottomBar from "./bottom-bar";
@@ -76,6 +77,8 @@ type DayPayload = {
 export function GpsMonitoringWorkspace() {
   const tenantSlug = useAuthStore((s) => s.tenantSlug);
   const hydrated = useAuthStoreHydrated();
+  const { has } = usePermissions();
+  const canViewTrack = has("gps.trek.view");
 
   const [view, setView] = useState<"list" | "detail">("list");
   const [tab, setTab] = useState<"detail" | "mini">("detail");
@@ -147,8 +150,8 @@ export function GpsMonitoringWorkspace() {
   });
 
   const points = dayQ.data?.points ?? [];
-  /** Faqat haqiqiy GPS ping trek — tashrifdan soxta «GPS линия» yasamaymiz (routeLine alohida). */
-  const trackTimed: TrackPoint[] = dayQ.data?.track ?? [];
+  /** Faqat haqiqiy GPS ping + gps.trek.view; tashrifdan soxta GPS chiziq yo‘q. */
+  const trackTimed: TrackPoint[] = canViewTrack ? (dayQ.data?.track ?? []) : [];
 
   /** Playback: joriy soatgacha bo‘lgan GPS yo‘li — map ichida filter qilinadi */
   /** Agent pozitsiyasi — oxirgi ping / interpolatsiya; ping yo‘q — tashrif */

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  endOfLocalDay,
   inferGpsStopModule,
   roleFilterToDbRoles,
+  startOfLocalDay,
   supervisorPickerLabel
 } from "../src/modules/gps-monitoring/gps-monitoring.helpers";
 
@@ -44,5 +46,14 @@ describe("roleFilterToDbRoles", () => {
     expect(roleFilterToDbRoles("all").sort()).toEqual(
       ["agent", "collector", "expeditor", "supervisor"].sort()
     );
+  });
+});
+
+describe("startOfLocalDay Asia/Tashkent", () => {
+  it("uses UTC+5 midnight, not host Date local", () => {
+    const start = startOfLocalDay("2026-12-03", "Asia/Tashkent");
+    const end = endOfLocalDay("2026-12-03", "Asia/Tashkent");
+    expect(start.toISOString()).toBe("2026-12-02T19:00:00.000Z");
+    expect(end.getTime() - start.getTime()).toBe(24 * 3600 * 1000 - 1);
   });
 });
