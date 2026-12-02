@@ -39,7 +39,7 @@ export async function recordAgentLocationPing(
     where: {
       id: agentId,
       tenant_id: tenantId,
-      role: { in: ["agent", "expeditor"] },
+      role: { in: ["agent", "expeditor", "supervisor", "collector"] },
       is_active: true
     },
     select: { id: true }
@@ -110,7 +110,7 @@ export async function recordAgentLocationPingsBatch(
     where: {
       id: agentId,
       tenant_id: tenantId,
-      role: { in: ["agent", "expeditor"] },
+      role: { in: ["agent", "expeditor", "supervisor", "collector"] },
       is_active: true
     },
     select: { id: true }

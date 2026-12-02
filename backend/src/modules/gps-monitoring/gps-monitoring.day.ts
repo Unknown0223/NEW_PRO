@@ -138,6 +138,7 @@ export async function getGpsMonitoringDay(
     payments,
     photos,
     refusalLabels: refLabelMap(profile.references.refusal_reason_entries),
-    requestTypeLabels: refLabelMap(profile.references.request_type_entries)
+    requestTypeLabels: refLabelMap(profile.references.request_type_entries),
+    trackTruncated: pings.length >= 4000
   });
 }

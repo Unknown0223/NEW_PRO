@@ -1,9 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { sendApiError } from "../../lib/api-error";
-import { MOBILE_FIELD_ROLE_NAMES } from "../../lib/constants";
 import { ensureTenantContext } from "../../lib/tenant-context";
-import { ADMIN_AND_OPERATOR_LIKE_ROLES } from "../../lib/tenant-user-roles";
 import { actorUserIdOrNull } from "../../lib/request-actor";
 import {
   assertOrderAgentAllowedForActor,
@@ -12,6 +10,11 @@ import {
 } from "../access/access-agent-scope";
 import { DIRECTORY_READ_ROLES, getAccessUser, jwtAccessVerify, requireRoles } from "../auth/auth.prehandlers";
 import { ensureAnyPermission } from "../access/ensure-any-permission";
+import {
+  LOCATION_PING_POST_ROLES,
+  parseFieldUserId as parseUserId,
+  resolveLocationPingTarget
+} from "./field.location-ping-actor";
 import {
   getAgentRouteDay,
   listAgentLocationPings,
@@ -23,14 +26,6 @@ import {
 } from "./field.service";
 import { createClientRefusal } from "../refusals/refusals.service";
 import { assertFieldVisitPolicy, fieldVisitPolicyError } from "../mobile/mobile-field-visit.guard";
-
-const locationPingPostRoles = [...MOBILE_FIELD_ROLE_NAMES, ...ADMIN_AND_OPERATOR_LIKE_ROLES] as const;
-
-function parseUserId(request: FastifyRequest) {
-  const viewer = getAccessUser(request);
-  const uid = Number.parseInt(viewer.sub, 10);
-  return Number.isFinite(uid) && uid > 0 ? uid : null;
-}
 
 async function assertAgentInScope(
   request: FastifyRequest,
@@ -98,7 +93,7 @@ export async function registerFieldRoutes(app: FastifyInstance) {
   });
 
   app.post("/api/:slug/agent-visits", {
-    preHandler: [jwtAccessVerify, requireRoles(...locationPingPostRoles)]
+    preHandler: [jwtAccessVerify, requireRoles(...LOCATION_PING_POST_ROLES)]
   }, async (request, reply) => {
     if (!ensureTenantContext(request, reply)) return;
     const tenantId = request.tenant!.id;
@@ -166,7 +161,7 @@ export async function registerFieldRoutes(app: FastifyInstance) {
   });
 
   app.post("/api/:slug/agent-locations", {
-    preHandler: [jwtAccessVerify, requireRoles(...locationPingPostRoles)]
+    preHandler: [jwtAccessVerify, requireRoles(...LOCATION_PING_POST_ROLES)]
   }, async (request, reply) => {
     if (!ensureTenantContext(request, reply)) return;
     const tenantId = request.tenant!.id;
@@ -182,40 +177,15 @@ export async function registerFieldRoutes(app: FastifyInstance) {
         agent_id: z.number().int().positive().optional()
       })
       .parse(request.body);
-    const viewer = getAccessUser(request);
-    let agentId: number;
-    if (viewer.role === "agent" || viewer.role === "expeditor") {
-      const self = parseUserId(request);
-      if (!self) return sendApiError(reply, request, 400, "BadUser");
-      agentId = self;
-      if (body.agent_id != null && body.agent_id !== self) {
-        return sendApiError(reply, request, 403, "Forbidden");
-      }
-    } else {
-      // supervisor: agent_id bo‘lmasa — o‘z lokatsiyasini yuboradi
-      if (body.agent_id != null) {
-        agentId = body.agent_id;
-      } else if (viewer.role === "supervisor") {
-        const self = parseUserId(request);
-        if (!self) return sendApiError(reply, request, 400, "BadUser");
-        agentId = self;
-      } else {
-        return sendApiError(reply, request, 400, "AgentIdRequired");
-      }
-    }
-    const selfId = parseUserId(request);
-    const selfPing =
-      agentId === selfId &&
-      (viewer.role === "agent" ||
-        viewer.role === "expeditor" ||
-        (viewer.role === "supervisor" && body.agent_id == null));
-    if (!selfPing && !(await assertAgentInScope(request, reply, agentId))) return;
+    const target = resolveLocationPingTarget(request, body.agent_id);
+    if (!target.ok) return sendApiError(reply, request, target.status, target.code);
+    if (!target.selfPing && !(await assertAgentInScope(request, reply, target.agentId))) return;
     try {
       const recordedAt =
         body.recorded_at != null && body.recorded_at.trim()
           ? new Date(body.recorded_at)
           : null;
-      const data = await recordAgentLocationPing(tenantId, agentId, {
+      const data = await recordAgentLocationPing(tenantId, target.agentId, {
         latitude: body.latitude,
         longitude: body.longitude,
         accuracy_meters: body.accuracy_meters,
@@ -233,7 +203,7 @@ export async function registerFieldRoutes(app: FastifyInstance) {
 
   /** Oflayn GPS navbati — bir so‘rovda ko‘p ping. */
   app.post("/api/:slug/agent-locations/batch", {
-    preHandler: [jwtAccessVerify, requireRoles(...locationPingPostRoles)]
+    preHandler: [jwtAccessVerify, requireRoles(...LOCATION_PING_POST_ROLES)]
   }, async (request, reply) => {
     if (!ensureTenantContext(request, reply)) return;
     const tenantId = request.tenant!.id;
@@ -256,35 +226,14 @@ export async function registerFieldRoutes(app: FastifyInstance) {
       })
       .parse(request.body);
 
-    const viewer = getAccessUser(request);
-    let agentId: number;
-    if (viewer.role === "agent" || viewer.role === "expeditor") {
-      const self = parseUserId(request);
-      if (!self) return sendApiError(reply, request, 400, "BadUser");
-      agentId = self;
-      if (body.agent_id != null && body.agent_id !== self) {
-        return sendApiError(reply, request, 403, "Forbidden");
-      }
-    } else if (viewer.role === "supervisor" && body.agent_id == null) {
-      const self = parseUserId(request);
-      if (!self) return sendApiError(reply, request, 400, "BadUser");
-      agentId = self;
-    } else if (body.agent_id != null) {
-      agentId = body.agent_id;
-    } else {
-      return sendApiError(reply, request, 400, "AgentIdRequired");
-    }
-
-    const selfId = parseUserId(request);
-    const selfPing =
-      agentId === selfId &&
-      (viewer.role === "agent" || viewer.role === "expeditor" || viewer.role === "supervisor");
-    if (!selfPing && !(await assertAgentInScope(request, reply, agentId))) return;
+    const target = resolveLocationPingTarget(request, body.agent_id);
+    if (!target.ok) return sendApiError(reply, request, target.status, target.code);
+    if (!target.selfPing && !(await assertAgentInScope(request, reply, target.agentId))) return;
 
     try {
       const result = await recordAgentLocationPingsBatch(
         tenantId,
-        agentId,
+        target.agentId,
         body.pings.map((p) => ({
           latitude: p.latitude,
           longitude: p.longitude,
@@ -368,7 +317,7 @@ export async function registerFieldRoutes(app: FastifyInstance) {
   });
 
   app.put("/api/:slug/agent-route-days", {
-    preHandler: [jwtAccessVerify, requireRoles(...locationPingPostRoles)]
+    preHandler: [jwtAccessVerify, requireRoles(...LOCATION_PING_POST_ROLES)]
   }, async (request, reply) => {
     if (!ensureTenantContext(request, reply)) return;
     const tenantId = request.tenant!.id;

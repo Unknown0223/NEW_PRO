@@ -124,7 +124,7 @@ export default function MonitoringPanel({
   view, tab, onTab, onBack, selected, onSelectEmployee, date, onDate,
   points, hour, selectedPointId, onSelectPoint, onLocate, toast,
   modules, onModulesChange, subRoutes, onOpenAgent,
-  employees, supervisors, onRefresh, loading, onVisibleEmployeesChange,
+  employees, supervisors, roleFilter, onRoleFilterChange, onRefresh, loading, onVisibleEmployeesChange,
 }: {
   view: "list" | "detail";
   tab: "detail" | "mini";
@@ -146,6 +146,8 @@ export default function MonitoringPanel({
   onOpenAgent: (e: Employee) => void;
   employees: Employee[];
   supervisors: SupervisorOption[];
+  roleFilter: Employee["type"] | null;
+  onRoleFilterChange: (role: Employee["type"]) => void;
   onRefresh?: () => void;
   loading?: boolean;
   onVisibleEmployeesChange?: (ids: string[]) => void;
@@ -161,6 +163,8 @@ export default function MonitoringPanel({
           onLocate={onLocate}
           employees={employees}
           supervisors={supervisors}
+          roleFilter={roleFilter}
+          onRoleFilterChange={onRoleFilterChange}
           onRefresh={onRefresh}
           loading={loading}
           onVisibleEmployeesChange={onVisibleEmployeesChange}
@@ -188,7 +192,7 @@ export default function MonitoringPanel({
 export interface AgentRouteSummary { employee: Employee; points: VisitPoint[] }
 
 /* ================= LIST MODE ================= */
-function ListMode({ selected, onSelectEmployee, date, onDate, onLocate, employees, supervisors, onRefresh, loading, onVisibleEmployeesChange }: {
+function ListMode({ selected, onSelectEmployee, date, onDate, onLocate, employees, supervisors, roleFilter, onRoleFilterChange, onRefresh, loading, onVisibleEmployeesChange }: {
   selected: Employee | null;
   onSelectEmployee: (e: Employee) => void;
   date: Date;
@@ -196,6 +200,8 @@ function ListMode({ selected, onSelectEmployee, date, onDate, onLocate, employee
   onLocate: (e: Employee) => void;
   employees: Employee[];
   supervisors: SupervisorOption[];
+  roleFilter: Employee["type"] | null;
+  onRoleFilterChange: (role: Employee["type"]) => void;
   onRefresh?: () => void;
   loading?: boolean;
   onVisibleEmployeesChange?: (ids: string[]) => void;
@@ -203,10 +209,11 @@ function ListMode({ selected, onSelectEmployee, date, onDate, onLocate, employee
   void loading;
   const { has } = usePermissions();
   const allowedRoles = ROLE_ORDER.filter((r) => has(`gps.${ROLE_PERM_SECTION[r]}.view`));
-  const [seg, setSeg] = useState<Employee["type"]>("agent");
+  const seg = roleFilter && allowedRoles.includes(roleFilter) ? roleFilter : (allowedRoles[0] ?? "agent");
   useEffect(() => {
-    if (allowedRoles.length > 0 && !allowedRoles.includes(seg)) setSeg(allowedRoles[0]!);
-  }, [allowedRoles, seg]);
+    if (allowedRoles.length === 0) return;
+    if (!roleFilter || !allowedRoles.includes(roleFilter)) onRoleFilterChange(allowedRoles[0]!);
+  }, [allowedRoles, roleFilter, onRoleFilterChange]);
   const [query, setQuery] = useState("");
   const [sup, setSup] = useState<string>("all");
   const [supOpen, setSupOpen] = useState(false);
@@ -255,7 +262,7 @@ function ListMode({ selected, onSelectEmployee, date, onDate, onLocate, employee
             return (
               <button
                 key={r}
-                onClick={() => { setSeg(r); setSup("all"); setRegion("all"); }}
+                onClick={() => { onRoleFilterChange(r); setSup("all"); setRegion("all"); }}
                 className={cn(
                   "flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold transition-all",
                   active

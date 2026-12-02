@@ -6,7 +6,8 @@ import {
   mapDbRoleToType,
   regionOfTerritory,
   roleFilterToDbRoles,
-  startOfLocalDay
+  startOfLocalDay,
+  supervisorPickerLabel
 } from "./gps-monitoring.helpers";
 import {
   clampBatteryPct,
@@ -241,7 +242,7 @@ export async function listGpsMonitoringEmployees(
     .filter((u) => u.role === "supervisor")
     .map((u) => ({
       id: String(u.id),
-      label: `(${(u.code?.trim() || u.login).toUpperCase()}) ${u.name}`
+      label: supervisorPickerLabel(u.name, (u.code?.trim() || u.login).toUpperCase())
     }));
 
   if ((opts.role ?? "").trim().toLowerCase() !== "supervisor") {
@@ -257,7 +258,7 @@ export async function listGpsMonitoringEmployees(
         if (!supervisors.some((s) => s.id === String(p.id))) {
           supervisors.push({
             id: String(p.id),
-            label: `(${(p.code?.trim() || p.login).toUpperCase()}) ${p.name}`
+            label: supervisorPickerLabel(p.name, (p.code?.trim() || p.login).toUpperCase())
           });
         }
       }

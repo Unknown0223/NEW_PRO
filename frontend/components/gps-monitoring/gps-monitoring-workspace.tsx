@@ -70,6 +70,7 @@ type DayPayload = {
   points: VisitPoint[];
   track: TrackPoint[];
   date: string;
+  trackTruncated?: boolean;
 };
 
 export function GpsMonitoringWorkspace() {
@@ -79,6 +80,7 @@ export function GpsMonitoringWorkspace() {
   const [view, setView] = useState<"list" | "detail">("list");
   const [tab, setTab] = useState<"detail" | "mini">("detail");
   const [selected, setSelected] = useState<Employee | null>(null);
+  const [roleFilter, setRoleFilter] = useState<Employee["type"] | null>(null);
   const [date, setDate] = useState<Date>(() => {
     const d = new Date();
     d.setHours(0, 0, 0, 0);
@@ -104,16 +106,17 @@ export function GpsMonitoringWorkspace() {
 
   const dateIso = dateKey(date);
   const isSupervisor = selected?.type === "supervisor";
+  const roleParam = roleFilter ?? undefined;
 
   const employeesQ = useQuery({
-    queryKey: ["gps-monitoring-employees", tenantSlug, dateIso],
+    queryKey: ["gps-monitoring-employees", tenantSlug, dateIso, roleParam ?? "all"],
     enabled: Boolean(tenantSlug) && hydrated,
     staleTime: STALE.reference,
     refetchInterval: 60_000,
     queryFn: async () => {
       const { data } = await api.get<{ data: EmployeesPayload }>(
         `/api/${tenantSlug}/gps-monitoring/employees`,
-        { params: { date: dateIso } }
+        { params: { date: dateIso, ...(roleParam ? { role: roleParam } : {}) } }
       );
       return data.data;
     }
@@ -144,20 +147,11 @@ export function GpsMonitoringWorkspace() {
   });
 
   const points = dayQ.data?.points ?? [];
-  const rawTrack = dayQ.data?.track ?? [];
-
-  /** To‘liq trek (soat bilan); ping bo‘lmasa — tashriflardan */
-  const trackTimed: TrackPoint[] = useMemo(() => {
-    if (rawTrack.length > 1) return rawTrack;
-    const visited = points
-      .filter((p) => p.arrived !== null)
-      .sort((a, b) => (a.arrived ?? 0) - (b.arrived ?? 0))
-      .map((p) => ({ lat: p.lat, lng: p.lng, hour: p.arrived ?? 0 }));
-    return visited.length > 1 ? visited : rawTrack;
-  }, [rawTrack, points]);
+  /** Faqat haqiqiy GPS ping trek — tashrifdan soxta «GPS линия» yasamaymiz (routeLine alohida). */
+  const trackTimed: TrackPoint[] = dayQ.data?.track ?? [];
 
   /** Playback: joriy soatgacha bo‘lgan GPS yo‘li — map ichida filter qilinadi */
-  /** Agent pozitsiyasi — oxirgi ping / interpolatsiya */
+  /** Agent pozitsiyasi — oxirgi ping / interpolatsiya; ping yo‘q — tashrif */
   const agentCursor = useMemo((): [number, number] | null => {
     if (!trackTimed.length) {
       const visited = points
@@ -233,13 +227,15 @@ export function GpsMonitoringWorkspace() {
   const subRoutes = subRoutesQ.data ?? [];
 
   const overviewQ = useQuery({
-    queryKey: ["gps-monitoring-overview", tenantSlug],
+    queryKey: ["gps-monitoring-overview", tenantSlug, roleParam ?? "all"],
     enabled: Boolean(tenantSlug) && hydrated,
     staleTime: STALE.reference,
     queryFn: async () => {
       const { data } = await api.get<{
         data: { clusters: OverviewCluster[]; agents?: OverviewAgent[] };
-      }>(`/api/${tenantSlug}/gps-monitoring/overview`);
+      }>(`/api/${tenantSlug}/gps-monitoring/overview`, {
+        params: roleParam ? { role: roleParam } : undefined
+      });
       return data.data;
     }
   });
@@ -261,9 +257,10 @@ export function GpsMonitoringWorkspace() {
   const overviewClusters = overviewQ.data?.clusters ?? [];
   const overviewAgentsAll = overviewQ.data?.agents ?? [];
   const overviewAgents = useMemo(() => {
-    if (visibleEmployeeIds == null) return overviewAgentsAll;
+    const withGps = overviewAgentsAll.filter((a) => a.hasGps !== false);
+    if (visibleEmployeeIds == null) return withGps;
     const allow = new Set(visibleEmployeeIds);
-    return overviewAgentsAll.filter((a) => allow.has(a.id));
+    return withGps.filter((a) => allow.has(a.id));
   }, [overviewAgentsAll, visibleEmployeeIds]);
 
   const toast = useCallback((m: string) => {
@@ -271,6 +268,12 @@ export function GpsMonitoringWorkspace() {
     window.clearTimeout(toastTimer.current);
     toastTimer.current = window.setTimeout(() => setToastMsg(null), 2600);
   }, []);
+
+  useEffect(() => {
+    if (dayQ.data?.trackTruncated) {
+      toast("GPS трек обрезан (лимит точек за день)");
+    }
+  }, [dayQ.data?.trackTruncated, selected?.id, dateIso, toast]);
 
   useEffect(() => {
     if (!playing) return;
@@ -500,6 +503,8 @@ export function GpsMonitoringWorkspace() {
             onOpenAgent={handleOpenAgent}
             employees={employees}
             supervisors={supervisors}
+            roleFilter={roleFilter}
+            onRoleFilterChange={setRoleFilter}
             onRefresh={() => {
               void employeesQ.refetch();
               void dayQ.refetch();

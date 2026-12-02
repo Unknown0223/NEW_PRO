@@ -5,13 +5,17 @@ import type { GpsVisitPhotoDto } from "./gps-monitoring.types";
 const PHOTO_URL_MAX_INLINE = 120_000;
 export const WAS_AT_POINT_KM = 0.2;
 
-type StopRaw = {
+export type StopRaw = {
   sort_order?: number;
   client_id?: number;
   client_name?: string;
+  name?: string;
   latitude?: number;
   longitude?: number;
   visited?: boolean;
+  module?: string;
+  kind?: string;
+  stop_type?: string;
 };
 
 export function asStops(raw: Prisma.JsonValue): StopRaw[] {

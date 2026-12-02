@@ -80,6 +80,28 @@ async function main() {
   assert(employees.length > 0, "employees empty — run seed:gps-monitoring");
   console.log(`  employees: ${employees.length}`);
 
+  const supervisors = emp.json?.data?.supervisors ?? [];
+  assert(Array.isArray(supervisors), "supervisors not array");
+  for (const s of supervisors) {
+    assert(typeof s.label === "string" && s.label.trim(), "supervisor label empty");
+    assert(!/^\([A-Z0-9_-]+\)\s/.test(s.label), `supervisor label must be name-only, got: ${s.label}`);
+  }
+  console.log(`  supervisors: ${supervisors.length} (name-only labels)`);
+
+  for (const role of ["agent", "delivery", "supervisor", "inkasator", "vansell"]) {
+    const byRole = await req(`/api/${SLUG}/gps-monitoring/employees`, {
+      token,
+      query: { date, role }
+    });
+    assert(byRole.ok, `employees?role=${role} failed: ${byRole.status}`);
+    const rows = byRole.json?.data?.employees ?? [];
+    assert(
+      rows.every((e) => e.type === role),
+      `role=${role} returned mixed types: ${[...new Set(rows.map((e) => e.type))].join(",")}`
+    );
+    console.log(`  role=${role}: ${rows.length}`);
+  }
+
   const agent =
     employees.find((e) => e.type === "agent") ||
     employees.find((e) => e.type !== "supervisor") ||
@@ -96,6 +118,14 @@ async function main() {
   assert(Array.isArray(points), "points not array");
   assert(Array.isArray(track), "track not array");
   console.log(`  day points=${points.length} track=${track.length} employee=${agent.code}`);
+
+  const modules = new Set(points.map((p) => p.module));
+  console.log(`  modules: ${[...modules].join(", ") || "(none)"}`);
+  if (points.length > 0) {
+    for (const need of ["start", "warehouse", "fuel", "client"]) {
+      assert(modules.has(need), `day points missing module=${need} (seed:gps-monitoring)`);
+    }
+  }
 
   const statuses = new Set(points.map((p) => p.status));
   console.log(`  statuses: ${[...statuses].join(", ") || "(none)"}`);
@@ -124,11 +154,24 @@ async function main() {
     console.log(`  Линия маршрута (visited): ${visitedPts.length} nuqta — OK`);
   }
 
-  const overview = await req(`/api/${SLUG}/gps-monitoring/overview`, { token });
+  const overview = await req(`/api/${SLUG}/gps-monitoring/overview`, {
+    token,
+    query: { role: "agent" }
+  });
   assert(overview.ok, `overview failed: ${overview.status}`);
   const clusters = overview.json?.data?.clusters ?? [];
+  const oAgents = overview.json?.data?.agents ?? [];
   assert(Array.isArray(clusters), "clusters not array");
-  console.log(`  overview clusters: ${clusters.length}`);
+  assert(Array.isArray(oAgents), "overview agents not array");
+  assert(
+    oAgents.every((a) => typeof a.hasGps === "boolean"),
+    "overview agents must expose hasGps"
+  );
+  assert(
+    clusters.every((c) => Number(c.count) > 0),
+    "empty/fake overview clusters not allowed"
+  );
+  console.log(`  overview clusters: ${clusters.length}, agents: ${oAgents.length}`);
 
   const trading = await req(`/api/${SLUG}/gps-monitoring/trading-points`, {
     token,

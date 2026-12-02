@@ -112,14 +112,46 @@ async function main() {
     clients.push(await upsertClient(tenant.id, agent.id, stop));
   }
 
-  const stopsJson = clients.map((c, i) => ({
-    sort_order: i + 1,
-    client_id: c.id,
-    client_name: c.name,
-    latitude: Number(c.latitude),
-    longitude: Number(c.longitude),
-    visited: i < 5
-  }));
+  const baseLat = Number(clients[0]!.latitude);
+  const baseLon = Number(clients[0]!.longitude);
+  const stopsJson = [
+    {
+      sort_order: 0,
+      client_name: "База / офис",
+      name: "База / офис",
+      latitude: baseLat - 0.004,
+      longitude: baseLon - 0.003,
+      module: "start",
+      visited: true
+    },
+    {
+      sort_order: 1,
+      client_name: "Склад GPS-mon",
+      name: "Склад GPS-mon",
+      latitude: baseLat - 0.002,
+      longitude: baseLon - 0.001,
+      module: "warehouse",
+      visited: true
+    },
+    ...clients.map((c, i) => ({
+      sort_order: i + 2,
+      client_id: c.id,
+      client_name: c.name,
+      latitude: Number(c.latitude),
+      longitude: Number(c.longitude),
+      module: "client",
+      visited: i < 5
+    })),
+    {
+      sort_order: clients.length + 2,
+      client_name: "АЗС GPS-mon",
+      name: "АЗС GPS-mon",
+      latitude: Number(clients[clients.length - 1]!.latitude) + 0.003,
+      longitude: Number(clients[clients.length - 1]!.longitude) + 0.002,
+      module: "fuel",
+      visited: false
+    }
+  ];
 
   await prisma.agentRouteDay.upsert({
     where: {
@@ -244,6 +276,8 @@ async function main() {
         latitude: new Prisma.Decimal(lat.toFixed(8)),
         longitude: new Prisma.Decimal(lon.toFixed(8)),
         accuracy_meters: 8 + (s % 3) * 2,
+        battery_pct: Math.max(15, 92 - i * 8 - s * 2),
+        network_type: s % 2 === 0 ? "4G" : "WiFi",
         recorded_at: atLocal(y, m, day, 9 + i, 5 + s * 8)
       });
     }
@@ -255,12 +289,14 @@ async function main() {
     latitude: clients[4].latitude!,
     longitude: clients[4].longitude!,
     accuracy_meters: 6,
+    battery_pct: 64,
+    network_type: "4G",
     recorded_at: new Date()
   });
   await prisma.agentLocationPing.createMany({ data: pingRows });
 
   console.log(
-    `[seed:gps-monitoring] OK: ${clients.length} clients, route stops, 5 visits, 2 orders, 1 refusal, ${pingRows.length} pings`
+    `[seed:gps-monitoring] OK: ${clients.length} clients, route stops (start/warehouse/client/fuel), 5 visits, 2 orders, 1 refusal, ${pingRows.length} pings`
   );
 }
 
