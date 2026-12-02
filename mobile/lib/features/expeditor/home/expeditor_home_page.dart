@@ -8,6 +8,8 @@ import '../../../core/auth/session.dart';
 import '../../../core/config/app_product.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/theme/generated/salec_tokens.dart';
+import '../../../core/theme/salec_role_accent.dart';
 import '../../agent/orders/order_create_models.dart' show formatMoneySpaced;
 import '../config/expeditor_config_enforcement.dart';
 import '../expeditor_providers.dart';
@@ -49,6 +51,9 @@ class ExpeditorHomePage extends ConsumerWidget {
         ref.watch(sessionProvider.select((s) => s.mobileConfig));
     final policy = ExpeditorConfigPolicy.fromMobileConfig(mobileConfig);
     final dash = ref.watch(expeditorDashboardProvider);
+    final accent =
+        Theme.of(context).extension<SalecThemeExtension>()?.roleAccent ??
+            SalecTokens.roleExpeditor;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -148,9 +153,9 @@ class ExpeditorHomePage extends ConsumerWidget {
                                   child: CircularProgressIndicator(
                                     value: (perf / 100).clamp(0.0, 1.0),
                                     strokeWidth: 12,
-                                    color: AppColors.expeditorAccent,
-                                    backgroundColor: AppColors.expeditorAccent
-                                        .withValues(alpha: 0.15),
+                                    color: accent,
+                                    backgroundColor:
+                                        accent.withValues(alpha: 0.15),
                                   ),
                                 ),
                                 Column(
@@ -196,7 +201,7 @@ class ExpeditorHomePage extends ConsumerWidget {
                           child: ElevatedButton(
                             onPressed: () => _openSync(context, ref),
                             style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.expeditorAccent,),
+                                backgroundColor: accent,),
                             child: const Text('Синхронизация'),
                           ),
                         ),
@@ -226,7 +231,7 @@ class ExpeditorHomePage extends ConsumerWidget {
                               onPressed: () =>
                                   showExpeditorPaymentsSheet(context),
                               style: OutlinedButton.styleFrom(
-                                foregroundColor: AppColors.expeditorAccent,
+                                foregroundColor: accent,
                                 side: const BorderSide(color: AppColors.border),
                                 padding:
                                     const EdgeInsets.symmetric(vertical: 12),

@@ -7,6 +7,8 @@ import '../../core/api/supervisor_api.dart';
 import '../../core/auth/session.dart';
 import '../../core/face/face_verification_flow.dart';
 import '../../core/navigation/pop_or_go_home.dart';
+import '../../core/theme/generated/salec_tokens.dart';
+import '../../core/theme/salec_role_accent.dart';
 import 'cover_models.dart';
 
 /// Agent/SVR cover ro‘yxati + so‘rov (SalesDoc MVP).
@@ -178,6 +180,9 @@ class _CoverHomePageState extends ConsumerState<CoverHomePage> {
   @override
   Widget build(BuildContext context) {
     final me = ref.watch(sessionProvider).user;
+    final accent =
+        Theme.of(context).extension<SalecThemeExtension>()?.roleAccent ??
+            SalecTokens.roleTezyukCover;
     return Scaffold(
       appBar: AppBar(
         leading: appBarBackLeading(context),
@@ -191,6 +196,7 @@ class _CoverHomePageState extends ConsumerState<CoverHomePage> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _busy ? null : _createForLinked,
+        backgroundColor: accent,
         label: const Text('So‘rov'),
         icon: const Icon(Icons.add),
       ),

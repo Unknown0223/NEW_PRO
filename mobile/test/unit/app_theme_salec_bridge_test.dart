@@ -35,11 +35,27 @@ void main() {
     expect(theme.extension<SalecThemeExtension>()?.roleAccent, SalecTokens.roleSupervisor);
   });
 
+  test('Expeditor role theme keeps action primary with expeditor accent', () {
+    final theme = AppTheme.roleTheme('expeditor');
+    expect(theme.colorScheme.primary, SalecTokens.actionPrimary);
+    expect(theme.extension<SalecThemeExtension>()?.roleKey, SalecRoleAccent.expeditor);
+    expect(theme.extension<SalecThemeExtension>()?.roleAccent, SalecTokens.roleExpeditor);
+  });
+
+  test('Cover role maps to tezyukCover accent without stealing action primary', () {
+    final theme = AppTheme.roleTheme('cover');
+    expect(theme.colorScheme.primary, SalecTokens.actionPrimary);
+    expect(theme.extension<SalecThemeExtension>()?.roleKey, SalecRoleAccent.tezyukCover);
+    expect(theme.extension<SalecThemeExtension>()?.roleAccent, SalecTokens.roleTezyukCover);
+  });
+
   test('role migration backlog lists agent as migrated', () {
     expect(flutterRoleMigrationOrder.first, 'agent');
     expect(flutterRoleMigrationStatus['agent'], 'migrated-theme');
     expect(flutterRoleMigrationStatus['cashier'], contains('migrated-theme'));
     expect(flutterRoleMigrationStatus['supervisor'], contains('migrated-theme'));
+    expect(flutterRoleMigrationStatus['expeditor/tezyuk'], contains('partial-theme'));
+    expect(flutterRoleMigrationStatus['cover'], contains('partial-theme'));
     expect(flutterShellMigrated, isNotEmpty);
     expect(flutterThemeBacklog, isNotEmpty);
     expect(flutterStage5RegressionReady, isTrue);

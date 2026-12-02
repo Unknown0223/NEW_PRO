@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Copy, Cpu, KeyRound, Loader2, Plus, RefreshCw, Trash2, Users } from "lucide-react";
+import { PageHeader } from "@/components/dashboard/page-header";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -342,10 +343,12 @@ export function TabelDevicesWorkspace() {
   return (
     <div className="space-y-4">
       <div className="rounded-xl border bg-card p-4 shadow-sm">
-        <h1 className="text-lg font-bold">Терминалы Face ID (Hikvision / ZKTeco / Office-Link) и Бригадный Киоск</h1>
-        <p className="text-xs text-muted-foreground">
-          Сначала создайте точку и подключите терминал по коду привязки. Токен (X-Device-Token) создаётся отдельно — только после полного подключения.
-        </p>
+        <PageHeader
+          headingId="tabel-devices-title"
+          className="border-0 pb-0"
+          title="Терминалы Face ID (Hikvision / ZKTeco / Office-Link) и Бригадный Киоск"
+          description="Сначала создайте точку и подключите терминал по коду привязки. Токен (X-Device-Token) создаётся отдельно — только после полного подключения."
+        />
         {notice ? (
           <div className="mt-3 space-y-2 rounded-lg border border-teal-500/40 bg-teal-50 p-3 text-teal-950">
             <div className="text-xs font-bold">{notice.title}</div>

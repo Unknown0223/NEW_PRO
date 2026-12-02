@@ -24,9 +24,10 @@ const flutterRoleMigrationStatus = <String, String>{
   'agent': 'migrated-theme',
   'cashier': 'migrated-theme (session role → SalecTheme + home accent)',
   'supervisor': 'migrated-theme (home/menu accent via SalecThemeExtension)',
-  'expeditor/tezyuk': 'partial-theme (cover accent separated)',
+  'expeditor/tezyuk':
+      'partial-theme (expeditor home accent via SalecThemeExtension; Tezyuk screens still TezyukColors)',
   'attendance': 'backlog',
-  'cover': 'backlog',
+  'cover': 'partial-theme (cover home FAB via SalecThemeExtension)',
 };
 
 const flutterThemeBacklog = <String>[

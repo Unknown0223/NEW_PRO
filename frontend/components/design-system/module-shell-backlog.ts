@@ -17,7 +17,9 @@ export const MODULE_SHELL_PRIORITY_MIGRATED = [
   "clients/map page header",
   "clients/client-merge-workspace header",
   "clients/group-processing workspace header",
-  "access/role-defaults page header"
+  "access/role-defaults page header",
+  "stock/transfer-amaliyot workspace header",
+  "tabel/devices analytics workspace header"
 ] as const;
 
 export const MODULE_SHELL_SMOKE_MODULES = [
@@ -40,11 +42,11 @@ export const MODULE_SHELL_SMOKE_MODULES = [
 /** Deeper PageHeader adoption still open (strangler). */
 export const MODULE_SHELL_HEADER_BACKLOG = [
   "clients/* remaining workspaces",
-  "stock/*",
+  "stock/* remaining",
   "reports/* (non-stub pages)",
   "plans/*",
   "payroll sheets chrome",
-  "tabel remaining workspaces (devices, analytics, …)",
+  "tabel remaining workspaces (analytics, …)",
   "assistant / AI surfaces"
 ] as const;
 
