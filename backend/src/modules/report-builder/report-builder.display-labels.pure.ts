@@ -1,9 +1,8 @@
 import { ORDER_TYPE_LABELS } from "../orders/order-status";
 import { ORDER_STATUS_LABEL_RU } from "../reports/expeditor-returns.helpers";
-import { legacyPaymentDisplayLabel } from "../reports/pivot-display-labels.pure";
+import { resolvePivotPaymentMethodLabel } from "../reports/pivot-display-labels.pure";
 import {
   orderListPriceTypeLabel,
-  resolvePaymentMethodRefToLabel,
   resolvePriceTypeKeyToLabel,
   type PaymentMethodEntryDto,
   type PriceTypeEntryDto
@@ -19,21 +18,12 @@ export function resolveFinanceDisplayLabel(
   if (!key) return "";
   const asPt = resolvePriceTypeKeyToLabel(key, ptEntries);
   if (asPt && asPt !== key) return asPt;
-  return orderListPriceTypeLabel(key, pmEntries, ptEntries) ?? key;
-}
-
-function paymentMethodDisplayLabel(
-  raw: unknown,
-  pmEntries: PaymentMethodEntryDto[]
-): string {
-  const pmRaw = String(raw ?? "").trim();
-  if (!pmRaw) return "";
-  // resolvePaymentMethodRefToLabel topilmasa xom qiymatni qaytaradi (null emas).
-  const fromCatalog = resolvePaymentMethodRefToLabel(pmRaw, pmEntries);
-  if (fromCatalog && fromCatalog !== pmRaw) return fromCatalog;
-  const legacy = legacyPaymentDisplayLabel(pmRaw);
-  if (legacy !== pmRaw) return legacy;
-  return fromCatalog || pmRaw;
+  const viaList = orderListPriceTypeLabel(key, pmEntries, ptEntries);
+  if (viaList) return viaList;
+  const viaPm = resolvePivotPaymentMethodLabel(key, pmEntries);
+  if (viaPm) return viaPm;
+  if (/^\d+$/.test(key)) return "";
+  return key;
 }
 
 /**
@@ -64,7 +54,10 @@ export function applyReportBuilderRowDisplayLabels(
       );
     }
     if ("payment_method" in next) {
-      next.payment_method = paymentMethodDisplayLabel(next.payment_method, pmEntries);
+      next.payment_method = resolvePivotPaymentMethodLabel(
+        String(next.payment_method ?? ""),
+        pmEntries
+      );
     }
     return next;
   });

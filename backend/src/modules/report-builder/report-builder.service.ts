@@ -15,11 +15,11 @@ import {
   priceTypeEntriesFromUnknown,
   resolveCurrencyEntries,
   resolvePaymentMethodEntries,
-  resolvePaymentMethodRefToLabel,
   resolvePriceTypeKeyToLabel,
   type PaymentMethodEntryDto,
   type PriceTypeEntryDto
 } from "../tenant-settings/finance-refs";
+import { resolvePivotPaymentMethodLabel } from "../reports/pivot-display-labels.pure";
 import { asRecord } from "../tenant-settings/tenant-settings.shared";
 import { enrichScopedReportActor, buildClientAgentScopeWhere } from "../access/access-agent-scope";
 import {
@@ -257,10 +257,13 @@ export async function getReportBuilderFilterOptions(
     resolveCurrencyEntries(settingsRefsForLabels)
   );
   const ptEntriesForLabels = priceTypeEntriesFromUnknown(settingsRefsForLabels.price_type_entries);
-  const payment_methods = paymentRows.map((r) => ({
-    id: r.ref,
-    label: resolvePaymentMethodRefToLabel(r.ref, pmEntriesForLabels) ?? r.ref
-  }));
+  const payment_methods = paymentRows.map((r) => {
+    const label = resolvePivotPaymentMethodLabel(r.ref, pmEntriesForLabels);
+    return {
+      id: r.ref,
+      label: label || (/^\d+$/.test(r.ref) ? "—" : r.ref)
+    };
+  });
   const price_types = catalogPriceTypes.map((id) => ({
     id,
     label: resolvePriceTypeKeyToLabel(id, ptEntriesForLabels) ?? id
@@ -386,9 +389,18 @@ export async function reportBuilderPreview(
   actor?: ReportActor
 ): Promise<ReportBuilderPreviewResponse> {
   const scopedActor = actor ? await enrichScopedReportActor(tenantId, actor) : undefined;
-  const raw = await runReportBuilderPreview(tenantId, config, scopedActor, {});
-  const matrix = buildMatrixView(config, raw);
-  const rows = serializeRows(raw.rows);
+  const [raw, finance] = await Promise.all([
+    runReportBuilderPreview(tenantId, config, scopedActor, {}),
+    loadTenantFinanceLabelEntries(tenantId)
+  ]);
+  const labeledRows = applyReportBuilderRowDisplayLabels(
+    raw.rows,
+    finance.pmEntries,
+    finance.ptEntries
+  );
+  const labeled = { ...raw, rows: labeledRows };
+  const matrix = buildMatrixView(config, labeled);
+  const rows = serializeRows(labeledRows);
   return {
     columns: raw.columns,
     rows,
@@ -404,8 +416,16 @@ export async function reportBuilderExportXlsx(
   actor?: ReportActor
 ): Promise<{ buffer: Buffer; truncated: boolean; totalRowCount: number }> {
   const scopedActor = actor ? await enrichScopedReportActor(tenantId, actor) : undefined;
-  const raw = await runReportBuilderPreview(tenantId, config, scopedActor, { exportMode: true });
-  const rows = serializeRows(raw.rows);
+  const [raw, finance] = await Promise.all([
+    runReportBuilderPreview(tenantId, config, scopedActor, { exportMode: true }),
+    loadTenantFinanceLabelEntries(tenantId)
+  ]);
+  const labeledRows = applyReportBuilderRowDisplayLabels(
+    raw.rows,
+    finance.pmEntries,
+    finance.ptEntries
+  );
+  const rows = serializeRows(labeledRows);
   const sheet = XLSX.utils.json_to_sheet(rows.length ? rows : [{}]);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, sheet, "report");

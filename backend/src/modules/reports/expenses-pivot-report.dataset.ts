@@ -6,7 +6,8 @@ import type { ExpenseListQuery } from "../expenses/expenses.types";
 import type { ScopedReportActor } from "../access/access-agent-scope";
 import {
   expenseSourceTypeLabel,
-  expenseStatusLabel
+  expenseStatusLabel,
+  expenseTypeLabel
 } from "./pivot-display-labels.pure";
 
 export const EXPENSES_PIVOT_DATASET_CAP = 5000;
@@ -35,7 +36,7 @@ export async function getExpensesPivotDataset(tenantId: number, q: ExpenseListQu
   const truncated = result.total > result.data.length;
   const rows = result.data.map((r) => ({
     id: r.id,
-    expense_type: r.expense_type,
+    expense_type: expenseTypeLabel(r.expense_type),
     expense_date: r.expense_date,
     amount: num(r.amount),
     currency: r.currency,

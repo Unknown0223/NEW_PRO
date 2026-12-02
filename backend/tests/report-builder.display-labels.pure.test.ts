@@ -59,6 +59,22 @@ describe("applyReportBuilderRowDisplayLabels", () => {
     expect(legacy?.payment_method).toBe("Пластик");
   });
 
+  it("resolves bare numeric payment refs via sort_order; hides unmatched digits", () => {
+    const [bySort] = applyReportBuilderRowDisplayLabels(
+      [{ payment_method: "1" }],
+      pmEntries,
+      ptEntries
+    );
+    expect(bySort?.payment_method).toBe("Наличка");
+
+    const [orphan] = applyReportBuilderRowDisplayLabels(
+      [{ payment_method: "999" }],
+      pmEntries,
+      ptEntries
+    );
+    expect(orphan?.payment_method).toBe("");
+  });
+
   it("resolves price_type_ref code to catalog name", () => {
     const [row] = applyReportBuilderRowDisplayLabels(
       [{ price_type_ref: "OPT" }],
@@ -66,5 +82,14 @@ describe("applyReportBuilderRowDisplayLabels", () => {
       ptEntries
     );
     expect(row?.price_type_ref).toBe("Опт");
+  });
+
+  it("resolves price_type_ref bare payment digit via payment sort_order", () => {
+    const [row] = applyReportBuilderRowDisplayLabels(
+      [{ price_type_ref: "1" }],
+      pmEntries,
+      ptEntries
+    );
+    expect(row?.price_type_ref).toBe("Наличка");
   });
 });

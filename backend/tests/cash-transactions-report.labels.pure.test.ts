@@ -36,4 +36,22 @@ describe("mapCashTransactionsDisplayRow", () => {
     expect(row.direction).toBe("Приход");
     expect(row.payment_method).toBe("Наличка");
   });
+
+  it("maps bare numeric payment_method via sort_order for screen/export", () => {
+    const row = mapCashTransactionsDisplayRow(
+      {
+        txn_id: 2,
+        txn_kind: "expense",
+        occurred_at: "2026-01-02T00:00:00.000Z",
+        amount: 50,
+        direction: "out",
+        payment_method: "1",
+        cash_desk_id: 2,
+        counterparty: "B",
+        note: ""
+      },
+      pmEntries
+    );
+    expect(row.payment_method).toBe("Наличка");
+  });
 });

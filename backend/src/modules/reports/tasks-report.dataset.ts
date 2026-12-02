@@ -12,7 +12,7 @@ export type TasksPivotFieldMeta = {
 
 /** SalesDoc tasksReport flat virtual columns (1-wave). */
 export const TASKS_PIVOT_FIELDS: TasksPivotFieldMeta[] = [
-  { id: "task_id", label: "ID задачиДАЧИ", dataType: "number" },
+  { id: "task_id", label: "ID ЗАДАЧИ", dataType: "number" },
   { id: "title", label: "ЗАДАЧА", dataType: "string" },
   { id: "client_name", label: "КЛИЕНТ", dataType: "string" },
   { id: "created_by_name", label: "НАЗНАЧАЮЩИЙ", dataType: "string" },

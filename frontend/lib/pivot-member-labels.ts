@@ -52,6 +52,15 @@ const FIELD_MEMBER_LABELS: Record<string, Record<string, string>> = {
     manual: "Вручную",
     payroll_advance: "Аванс",
     payroll_salary: "Зарплата"
+  },
+  expense_type: {
+    payroll_advance: "Аванс",
+    payroll_salary: "Зарплата"
+  },
+  entity_type: {
+    user: "Пользователь",
+    role: "Роль",
+    access_bulk: "Массовое изменение"
   }
 };
 
@@ -63,6 +72,16 @@ export function formatPivotMemberLabel(
   const raw = String(value);
   if (!fieldId) return raw;
   const map = FIELD_MEMBER_LABELS[fieldId];
-  if (!map) return raw;
-  return map[raw] ?? map[raw.toLowerCase()] ?? raw;
+  if (map) {
+    const mapped = map[raw] ?? map[raw.toLowerCase()];
+    if (mapped) return mapped;
+  }
+  // Dataset odatda nom beradi; agar xom raqamli to‘lov id o‘tib qolsa — yashirish.
+  if (
+    (fieldId === "payment_method" || fieldId === "price_type" || fieldId === "price_type_ref") &&
+    /^\d+$/.test(raw)
+  ) {
+    return "";
+  }
+  return raw;
 }

@@ -10,6 +10,7 @@ describe("formatPivotMemberLabel", () => {
   it("maps payment_method legacy codes to human names", () => {
     expect(formatPivotMemberLabel("payment_method", "naqd")).toBe("Наличные");
     expect(formatPivotMemberLabel("payment_method", "Наличка")).toBe("Наличка");
+    expect(formatPivotMemberLabel("payment_method", "999")).toBe("");
   });
 
   it("maps cash txn_kind and direction codes", () => {
@@ -20,6 +21,11 @@ describe("formatPivotMemberLabel", () => {
   it("maps expense status and source_type", () => {
     expect(formatPivotMemberLabel("status", "approved")).toBe("Утверждён");
     expect(formatPivotMemberLabel("source_type", "manual")).toBe("Вручную");
+  });
+
+  it("maps expense_type and entity_type codes", () => {
+    expect(formatPivotMemberLabel("expense_type", "payroll_salary")).toBe("Зарплата");
+    expect(formatPivotMemberLabel("entity_type", "user")).toBe("Пользователь");
   });
 
   it("maps plan agent status codes", () => {

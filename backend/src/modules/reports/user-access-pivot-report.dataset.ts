@@ -3,6 +3,7 @@
  */
 import { deriveAccessHistoryActionTypeLabel } from "../access/access-history-labels";
 import { listAccessHistory, listAccessHistoryActionTypes } from "../access/history.service";
+import { accessEntityTypeLabel } from "./pivot-display-labels.pure";
 
 export const USER_ACCESS_PIVOT_DATASET_CAP = 5000;
 
@@ -48,7 +49,7 @@ export async function getUserAccessPivotDataset(
     operation_label: r.operation_label,
     action_type_label: r.action_type_label,
     action_type: r.action_type,
-    entity_type: r.entity_type,
+    entity_type: accessEntityTypeLabel(r.entity_type),
     entity_id: r.entity_id,
     actor_display: r.actor_display,
     target_display: r.target_display,

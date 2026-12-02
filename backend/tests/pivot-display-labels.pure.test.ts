@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  accessEntityTypeLabel,
   cashDirectionLabel,
   cashTxnKindLabel,
   expenseSourceTypeLabel,
   expenseStatusLabel,
+  expenseTypeLabel,
   legacyPaymentDisplayLabel,
-  planAgentStatusLabel
+  planAgentStatusLabel,
+  resolvePivotPaymentMethodLabel
 } from "../src/modules/reports/pivot-display-labels.pure";
 
 describe("pivot-display-labels.pure", () => {
@@ -23,6 +26,13 @@ describe("pivot-display-labels.pure", () => {
     expect(expenseSourceTypeLabel("payroll_salary")).toBe("Зарплата");
   });
 
+  it("maps payroll expense_type codes and access entity_type", () => {
+    expect(expenseTypeLabel("payroll_advance")).toBe("Аванс");
+    expect(expenseTypeLabel("Топливо")).toBe("Топливо");
+    expect(accessEntityTypeLabel("user")).toBe("Пользователь");
+    expect(accessEntityTypeLabel("role")).toBe("Роль");
+  });
+
   it("maps plan agent KPI status to RU names", () => {
     expect(planAgentStatusLabel("done")).toBe("Выполнено");
     expect(planAgentStatusLabel("no_plan")).toBe("Нет плана");
@@ -33,5 +43,25 @@ describe("pivot-display-labels.pure", () => {
     expect(legacyPaymentDisplayLabel("naqd")).toBe("Наличные");
     expect(legacyPaymentDisplayLabel("1")).toBe("1");
     expect(legacyPaymentDisplayLabel("plastik")).toBe("Пластик");
+  });
+
+  it("resolvePivotPaymentMethodLabel uses catalog, sort_order, legacy; hides orphan digits", () => {
+    const entries = [
+      {
+        id: "pm-cash",
+        name: "Наличка",
+        code: "naqd",
+        currency_code: "UZS",
+        sort_order: 1,
+        comment: null,
+        color: null,
+        active: true,
+        sync_with_1c: false
+      }
+    ];
+    expect(resolvePivotPaymentMethodLabel("naqd", entries)).toBe("Наличка");
+    expect(resolvePivotPaymentMethodLabel("1", entries)).toBe("Наличка");
+    expect(resolvePivotPaymentMethodLabel("plastik", [])).toBe("Пластик");
+    expect(resolvePivotPaymentMethodLabel("999", entries)).toBe("");
   });
 });

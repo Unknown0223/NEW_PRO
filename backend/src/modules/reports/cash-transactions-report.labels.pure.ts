@@ -1,12 +1,9 @@
 import {
   cashDirectionLabel,
   cashTxnKindLabel,
-  legacyPaymentDisplayLabel
+  resolvePivotPaymentMethodLabel
 } from "./pivot-display-labels.pure";
-import {
-  resolvePaymentMethodRefToLabel,
-  type PaymentMethodEntryDto
-} from "../tenant-settings/finance-refs";
+import type { PaymentMethodEntryDto } from "../tenant-settings/finance-refs";
 
 export type CashTxnRawRow = {
   txn_id: number;
@@ -20,19 +17,6 @@ export type CashTxnRawRow = {
   note: string;
 };
 
-function paymentMethodLabel(
-  raw: string,
-  pmEntries: PaymentMethodEntryDto[]
-): string {
-  const pmRaw = raw.trim();
-  if (!pmRaw) return "";
-  const fromCatalog = resolvePaymentMethodRefToLabel(pmRaw, pmEntries);
-  if (fromCatalog && fromCatalog !== pmRaw) return fromCatalog;
-  const legacy = legacyPaymentDisplayLabel(pmRaw);
-  if (legacy !== pmRaw) return legacy;
-  return fromCatalog || pmRaw;
-}
-
 /** Dataset grain: tip/yo‘nalish/to‘lov — RU nom. */
 export function mapCashTransactionsDisplayRow(
   row: CashTxnRawRow,
@@ -42,6 +26,6 @@ export function mapCashTransactionsDisplayRow(
     ...row,
     txn_kind: cashTxnKindLabel(row.txn_kind),
     direction: cashDirectionLabel(row.direction),
-    payment_method: paymentMethodLabel(row.payment_method, pmEntries)
+    payment_method: resolvePivotPaymentMethodLabel(row.payment_method, pmEntries)
   };
 }
