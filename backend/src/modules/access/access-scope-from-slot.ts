@@ -1,15 +1,17 @@
 import { uniquePositiveIds } from "./access-staff-scope";
 
-/** Slot + Dostup filial kodlarini birlashtirish. */
+/**
+ * Dostup filial linklari asosiy chegara (kassa/ombor bilan bir xil).
+ * — linklar bor → faqat ular (slot begona filialni ochmasin / Dostupni siqmasin)
+ * — linklar yo‘q → slot
+ */
 export function mergeBranchCodesForScope(
   fromLinks: string[],
   fromSlot: { branch_code?: string | null; branch_codes?: string[] | null } | null | undefined
 ): string[] {
+  const linkCodes = [...new Set(fromLinks.map((c) => c.trim()).filter(Boolean))];
+  if (linkCodes.length > 0) return linkCodes;
   const out = new Set<string>();
-  for (const c of fromLinks) {
-    const t = c.trim();
-    if (t) out.add(t);
-  }
   if (fromSlot) {
     const primary = fromSlot.branch_code?.trim();
     if (primary) out.add(primary);

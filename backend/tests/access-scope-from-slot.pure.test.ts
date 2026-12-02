@@ -15,9 +15,25 @@ import {
 } from "../src/modules/access/access-staff-scope";
 
 describe("access-scope-from-slot", () => {
-  it("merges branch codes from links and slot", () => {
+  it("Dostup filiallari asosiy — slot kengaytirmasin / siqmasin", () => {
     expect(
-      mergeBranchCodesForScope(["Andijon"], {
+      mergeBranchCodesForScope(["Andijon", "Xorazm"], {
+        branch_code: "Xorazm",
+        branch_codes: ["Buxoro", " Andijon "]
+      }).sort()
+    ).toEqual(["Andijon", "Xorazm"].sort());
+    // Slot faqat Xorazm — Dostupdagi Andijon yo‘qolmasin
+    expect(
+      mergeBranchCodesForScope(["Andijon", "Xorazm"], {
+        branch_code: "Xorazm",
+        branch_codes: []
+      }).sort()
+    ).toEqual(["Andijon", "Xorazm"].sort());
+  });
+
+  it("slot-only filial when Dostup bo‘sh", () => {
+    expect(
+      mergeBranchCodesForScope([], {
         branch_code: "Buxoro",
         branch_codes: ["Farg'ona", " Andijon "]
       }).sort()
