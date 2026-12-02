@@ -49,6 +49,7 @@ export type SdOrderLine = {
   comment: string;
   priceTypeId: string;
 };
+/** Kassa qatori; `date` ISO/clock, `currency` — kartа valyutasi (Qarzdorlik 2025). */
 export type SdCash = {
   id: string;
   clientId: string;
@@ -56,12 +57,11 @@ export type SdCash = {
   agentId: string;
   cashbox: string;
   userId: string;
-  /** Manba qatori: `YYYY-MM-DD` yoki `YYYY-MM-DD HH:mm:ss`. */
   date: string;
   kind: string;
   orderId: string;
-  /** Cash JSON sarlavhasida comment bo‘lsa. Hozirgi fayllarda bunday ustun yo‘q. */
   comment: string;
+  currency: string;
 };
 export type SdReturn = {
   orderId: string;
@@ -254,6 +254,7 @@ export function loadSalesDoc(root: string, dealerName = "Andijon") {
     const iId = at("client_trans_id", 1);
     const iClient = at("client_id", 2);
     const iSum = at("summa", 3);
+    const iCurrency = at("currency", 4);
     const iAgent = at("agent_id", 6);
     const iBox = at("cashbox", 9);
     const iUser = at("create_by", 10);
@@ -281,7 +282,8 @@ export function loadSalesDoc(root: string, dealerName = "Andijon") {
         date: clockById.get(String(v[iId])) || String(v[iDate] ?? "").trim(),
         kind: String(v[iKind] ?? "Приход"),
         orderId: String(v[iOrder] ?? ""),
-        comment: iComment >= 0 ? String(v[iComment] ?? "").trim().slice(0, 2000) : ""
+        comment: iComment >= 0 ? String(v[iComment] ?? "").trim().slice(0, 2000) : "",
+        currency: String(v[iCurrency] ?? "").trim()
       });
     }
   }

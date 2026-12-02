@@ -10,7 +10,10 @@ import { prisma } from "../src/config/database";
 import { applyClientDebtFile } from "./lib/salesdoc-client-debt";
 import { loadSalesDoc, sdOrderNumber, sdPriceTypeName } from "./lib/salesdoc-andijon-load";
 import { salesDocMarkedOrderPrefix } from "./lib/salesdoc-andijon-dates";
-import { salesDocOrderPaymentFieldsFromPriceType } from "../src/modules/payments/salesdoc-price-type-aliases.pure";
+import {
+  resolveSalesDocPaymentTypeLabel,
+  resolveSalesDocPriceTypePaymentOverride
+} from "../src/modules/payments/salesdoc-price-type-aliases.pure";
 import { applySalesDocPriceCatalog } from "./lib/salesdoc-price-catalog";
 import {
   applyCardBalances,
@@ -28,7 +31,6 @@ import {
   majoritySalesDocStaffIds
 } from "../src/modules/payments/salesdoc-staff-user-maps.pure";
 import { buildMarkedOrderAggregates, isMarkedFullReturn } from "./lib/salesdoc-marked-order-agg";
-import { salesDocCanonicalClientRegion } from "../src/modules/payments/salesdoc-branch-region.pure";
 
 const TENANT = 1;
 const STAFF_DEALERS = new Set(["1", "2", "5", "6"]);
@@ -115,7 +117,7 @@ async function main() {
       name: c.name.slice(0, 300),
       legal_name: c.firm || null,
       phone: c.phone || null,
-      region: salesDocCanonicalClientRegion(dealerId, branch),
+      region: c.region || branch,
       district: c.territory || null,
       address: c.address || null,
       is_active: c.active,
@@ -210,12 +212,10 @@ async function main() {
     const expeditorUserId = staffIds.expSdId
       ? staffMaps.expeditorBySdId.get(staffIds.expSdId) ?? null
       : null;
-    const resolvedName = o.priceTypeId ? sdPriceTypeName(o.priceTypeId) : null;
-    const payFields = salesDocOrderPaymentFieldsFromPriceType({
-      priceTypeId: o.priceTypeId,
-      resolvedPriceTypeName: resolvedName,
-      fallbackComment: o.comment || (isReturn ? "Возврат с полки" : null)
-    });
+    const priceType = o.priceTypeId ? sdPriceTypeName(o.priceTypeId) : null;
+    const payOverride =
+      resolveSalesDocPriceTypePaymentOverride(o.priceTypeId) ??
+      resolveSalesDocPriceTypePaymentOverride(priceType);
     orderRows.push({
       tenant_id: TENANT,
       number,
@@ -224,12 +224,14 @@ async function main() {
       order_type: isReturn ? "return" : "order",
       status: "delivered",
       total_sum: Math.round(o.sum * 100) / 100,
-      comment: payFields.comment,
+      comment:
+        payOverride?.comment ?? (o.comment || (isReturn ? "Возврат с полки" : null)),
       created_at: salesDocInstant(day),
       consignment_due_date: salesDocMonthEnd(day),
-      is_consignment: payFields.isConsignment,
-      payment_method_ref: payFields.paymentMethodRef,
-      price_type: payFields.priceType,
+      is_consignment: payOverride?.isConsignment === true,
+      payment_method_ref: payOverride?.paymentMethodId ?? "pm-naxt",
+      // Qarzdorlik 2025 / Консигнация_4 → tip nomi override (Перечисление+konsignatsiya)
+      price_type: payOverride?.priceTypeName ?? priceType,
       agent_id: agentId,
       expeditor_user_id: expeditorUserId
     });
@@ -305,12 +307,21 @@ async function main() {
     const agentKey = (c.agentId ?? "").trim().toLowerCase();
     const ledgerAgent =
       (agentKey ? staffMaps.agentBySdId.get(agentKey) : null) ?? creator.ledger_agent_id;
+    const payTypeFromCurrency =
+      resolveSalesDocPaymentTypeLabel(c.currency) ?? resolveSalesDocPaymentTypeLabel(c.kind);
+    const paymentType =
+      payTypeFromCurrency ?? (c.kind === "Приход" ? "Наличные" : c.kind.slice(0, 64));
+    const note =
+      payTypeFromCurrency === "Перечисление"
+        ? "Qarzdorlik 2025"
+        : c.comment || null;
     pays.push({
       tenant_id: TENANT,
       number,
       client_id: cid,
       amount: Math.round(c.sum * 100) / 100,
-      payment_type: c.kind === "Приход" ? "Наличные" : c.kind.slice(0, 64),
+      payment_type: paymentType,
+      note,
       cash_desk_id: desk.id,
       order_id: c.orderId && c.orderId !== "0" ? orderPk.get(sdOrderNumber(c.orderId)) ?? null : null,
       paid_at: salesDocInstant(c.date),
@@ -338,8 +349,7 @@ async function main() {
         number: { in: returnNumbers.slice(i, i + 2000) },
         order_type: "order"
       },
-      // Tip override (Qarzdorlik 2025) commentini o‘chirmaymiz — faqat tur.
-      data: { order_type: "return" }
+      data: { order_type: "return", comment: "Возврат с полки" }
     });
     returnsTyped += res.count;
   }

@@ -56,6 +56,9 @@ export function resolveSalesDocPriceTypeName(
   return SALESDOC_PRICE_TYPE_ALIASES[key] ?? key;
 }
 
+/** SalesDoc katalogda d0_2 ba’zan «Консигнация_4» deb keladi — baribir Qarzdorlik 2025. */
+const QARZDORLIK_NAME_RE = /qarzdorlik\s*2025|консигнация_4/i;
+
 /** Id yoki allaqachon resolve qilingan nom bo‘yicha Перечисление override. */
 export function resolveSalesDocPriceTypePaymentOverride(
   priceTypeIdOrName: string | null | undefined
@@ -64,6 +67,7 @@ export function resolveSalesDocPriceTypePaymentOverride(
   if (!raw) return null;
   const byId = SALESDOC_PRICE_TYPE_PAYMENT_OVERRIDES[raw];
   if (byId) return byId;
+  if (QARZDORLIK_NAME_RE.test(raw)) return SALESDOC_PRICE_TYPE_PAYMENT_OVERRIDES.d0_2;
   const aliasName = SALESDOC_PRICE_TYPE_ALIASES[raw];
   if (aliasName) {
     const hit = Object.values(SALESDOC_PRICE_TYPE_PAYMENT_OVERRIDES).find(
@@ -77,35 +81,12 @@ export function resolveSalesDocPriceTypePaymentOverride(
   return byName ?? null;
 }
 
-/** Import/repair: tip/sena → price_type + to‘lov + konsignatsiya + comment. */
-export function salesDocOrderPaymentFieldsFromPriceType(input: {
-  priceTypeId?: string | null;
-  resolvedPriceTypeName?: string | null;
-  fallbackComment?: string | null;
-  defaultPaymentMethodId?: string;
-}): {
-  priceType: string | null;
-  paymentMethodRef: string;
-  isConsignment: boolean;
-  comment: string | null;
-} {
-  const defaultPay = input.defaultPaymentMethodId ?? "pm-naxt";
-  const resolvedName = (input.resolvedPriceTypeName ?? "").trim() || null;
-  const override =
-    resolveSalesDocPriceTypePaymentOverride(input.priceTypeId) ??
-    resolveSalesDocPriceTypePaymentOverride(resolvedName);
-  if (!override) {
-    return {
-      priceType: resolvedName,
-      paymentMethodRef: defaultPay,
-      isConsignment: false,
-      comment: (input.fallbackComment ?? "").trim() || null
-    };
-  }
-  return {
-    priceType: override.priceTypeName,
-    paymentMethodRef: override.paymentMethodId,
-    isConsignment: override.isConsignment,
-    comment: override.comment
-  };
+/** Kassa valyutasi / tip nomi → client_payments.payment_type (Перечисление). */
+export function resolveSalesDocPaymentTypeLabel(
+  currencyOrKind: string | null | undefined
+): string | null {
+  const raw = (currencyOrKind ?? "").trim();
+  if (!raw) return null;
+  const o = resolveSalesDocPriceTypePaymentOverride(raw);
+  return o?.paymentMethodName ?? null;
 }

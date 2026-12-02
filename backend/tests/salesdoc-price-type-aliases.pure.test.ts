@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   resolveSalesDocPriceTypeName,
   resolveSalesDocPriceTypePaymentOverride,
-  salesDocOrderPaymentFieldsFromPriceType,
   SALESDOC_PERECHISLENIYE_PAYMENT_ID,
   SALESDOC_PRICE_TYPE_ALIASES
 } from "../src/modules/payments/salesdoc-price-type-aliases.pure";
@@ -44,42 +43,17 @@ describe("resolveSalesDocPriceTypePaymentOverride", () => {
     expect(o?.isConsignment).toBe(true);
   });
 
+  it("maps catalog name Консигнация_4 like Qarzdorlik 2025", () => {
+    const o = resolveSalesDocPriceTypePaymentOverride("Консигнация_4");
+    expect(o?.paymentMethodId).toBe(SALESDOC_PERECHISLENIYE_PAYMENT_ID);
+    expect(o?.isConsignment).toBe(true);
+    expect(o?.comment).toBe("Qarzdorlik 2025");
+  });
+
   it("does not override other tips (stay Наличные path)", () => {
     expect(resolveSalesDocPriceTypePaymentOverride("d0_10")).toBeNull();
     expect(resolveSalesDocPriceTypePaymentOverride("NAXT")).toBeNull();
     expect(resolveSalesDocPriceTypePaymentOverride("")).toBeNull();
     expect(resolveSalesDocPriceTypePaymentOverride(null)).toBeNull();
-  });
-});
-
-describe("salesDocOrderPaymentFieldsFromPriceType", () => {
-  it("forces Qarzdorlik 2025 onto Перечисление + consignment + comment", () => {
-    expect(
-      salesDocOrderPaymentFieldsFromPriceType({
-        priceTypeId: "d0_2",
-        resolvedPriceTypeName: "d0_2",
-        fallbackComment: "eski izoh"
-      })
-    ).toEqual({
-      priceType: "Qarzdorlik 2025",
-      paymentMethodRef: SALESDOC_PERECHISLENIYE_PAYMENT_ID,
-      isConsignment: true,
-      comment: "Qarzdorlik 2025"
-    });
-  });
-
-  it("keeps Наличные for ordinary tips and preserves fallback comment", () => {
-    expect(
-      salesDocOrderPaymentFieldsFromPriceType({
-        priceTypeId: "d0_17",
-        resolvedPriceTypeName: "NAXT",
-        fallbackComment: "Возврат с полки"
-      })
-    ).toEqual({
-      priceType: "NAXT",
-      paymentMethodRef: "pm-naxt",
-      isConsignment: false,
-      comment: "Возврат с полки"
-    });
   });
 });
