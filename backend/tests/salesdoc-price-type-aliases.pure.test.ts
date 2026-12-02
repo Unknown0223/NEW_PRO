@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  matchSalesDocPaymentMethodId,
+  resolveSalesDocPaymentTypeLabel,
   resolveSalesDocPriceTypeName,
   resolveSalesDocPriceTypePaymentOverride,
   SALESDOC_PERECHISLENIYE_PAYMENT_ID,
@@ -50,10 +52,43 @@ describe("resolveSalesDocPriceTypePaymentOverride", () => {
     expect(o?.comment).toBe("Qarzdorlik 2025");
   });
 
-  it("does not override other tips (stay Наличные path)", () => {
+  it("does not override other tips (stay 1:1 path)", () => {
     expect(resolveSalesDocPriceTypePaymentOverride("d0_10")).toBeNull();
     expect(resolveSalesDocPriceTypePaymentOverride("NAXT")).toBeNull();
     expect(resolveSalesDocPriceTypePaymentOverride("")).toBeNull();
     expect(resolveSalesDocPriceTypePaymentOverride(null)).toBeNull();
+  });
+});
+
+describe("resolveSalesDocPaymentTypeLabel 1:1", () => {
+  it("maps Qarzdorlik 2025 only to Перечисление", () => {
+    expect(resolveSalesDocPaymentTypeLabel("Qarzdorlik 2025")).toBe("Перечисление");
+    expect(resolveSalesDocPaymentTypeLabel("d0_2")).toBe("Перечисление");
+    expect(resolveSalesDocPaymentTypeLabel("Консигнация_4")).toBe("Перечисление");
+  });
+
+  it("maps SD currencies 1:1 to payment names", () => {
+    expect(resolveSalesDocPaymentTypeLabel("Naxt")).toBe("Naxt");
+    expect(resolveSalesDocPaymentTypeLabel("NAXT")).toBe("Naxt");
+    expect(resolveSalesDocPaymentTypeLabel("Terminal")).toBe("Terminal");
+    expect(resolveSalesDocPaymentTypeLabel("Naxt B")).toBe("Naxt_B");
+    expect(resolveSalesDocPaymentTypeLabel("Консигнация")).toBe("Консигнация");
+    expect(resolveSalesDocPaymentTypeLabel("Консигнация_E")).toBe("Консигнация");
+    expect(resolveSalesDocPaymentTypeLabel("Perecheniye")).toBe("Pereches");
+  });
+
+  it("does not treat kind Оплата as a payment column", () => {
+    expect(resolveSalesDocPaymentTypeLabel("Оплата")).toBeNull();
+    expect(resolveSalesDocPaymentTypeLabel("Возврат с полки")).toBeNull();
+  });
+
+  it("matches catalog id by canonical name", () => {
+    const methods = [
+      { id: "ae09", name: "Naxt", active: true },
+      { id: "pm-k", name: "Консигнация", active: true }
+    ];
+    expect(matchSalesDocPaymentMethodId("Naxt", methods)).toBe("ae09");
+    expect(matchSalesDocPaymentMethodId("Консигнация", methods)).toBe("pm-k");
+    expect(matchSalesDocPaymentMethodId("Missing", methods)).toBeNull();
   });
 });

@@ -1,24 +1,21 @@
-/**
- * Bitta SalesDoc diler papkasini lokal tenant aksit ga yozadi.
- * Mavjud buyurtma (ombor + raqam) qayta yozilmaydi.
- * Andijon (1) raqamsiz; Namangan/Qoqon/Fargona va boshqalar f{id}-d0_... — Andijon bilan aralashmaydi.
- * Xodim faqat --staff bilan (Andijon, Namangan, Qoqon, Fargona).
- * npx tsx scripts/import-salesdoc-marked.ts <papka> <filial> <dilerId> [--staff]
- */
+/** SalesDoc diler → lokal aksit. --staff: Andijon/Namangan/Qoqon/Fargona. */
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../src/config/database";
 import { applyClientDebtFile } from "./lib/salesdoc-client-debt";
 import { loadSalesDoc, sdOrderNumber, sdPriceTypeName } from "./lib/salesdoc-andijon-load";
 import { salesDocMarkedOrderPrefix } from "./lib/salesdoc-andijon-dates";
 import {
+  matchSalesDocPaymentMethodId,
   resolveSalesDocPaymentTypeLabel,
   resolveSalesDocPriceTypePaymentOverride
 } from "../src/modules/payments/salesdoc-price-type-aliases.pure";
-import { applySalesDocPriceCatalog } from "./lib/salesdoc-price-catalog";
+import { salesDocCanonicalClientRegion } from "../src/modules/payments/salesdoc-branch-region.pure";
+import { applySalesDocPriceCatalog, loadSalesDocPaymentMethods } from "./lib/salesdoc-price-catalog";
 import {
   applyCardBalances,
   ensureClientsFromCardBalances,
-  openActiveStaff
+  openActiveStaff,
+  syncClientOblastTerritory
 } from "./lib/salesdoc-marked-extra";
 import { salesDocInstant, salesDocMonthEnd } from "./lib/salesdoc-andijon-time";
 import { resolveSalesDocPaymentCreatorFields } from "../src/modules/payments/salesdoc-payment-creator.pure";
@@ -99,26 +96,27 @@ async function main() {
   }
 
   const codes = [...new Set(data.clients.map((c) => c.id.slice(0, 32)).filter(Boolean))];
-  // client_code tenant bo‘ylab unique — ombor filtri bilan o‘tkazib yuborilmasin
   const haveClients = await prisma.client.findMany({
     where: { tenant_id: TENANT, client_code: { in: codes } },
     select: { id: true, client_code: true, warehouse_id: true }
   });
   const clientId = new Map<string, number>();
   for (const c of haveClients) if (c.client_code && !clientId.has(c.client_code)) clientId.set(c.client_code, c.id);
+  const oblast = salesDocCanonicalClientRegion(dealerId, branch);
   const fresh: Prisma.ClientCreateManyInput[] = [];
   for (const c of data.clients) {
     const code = c.id.slice(0, 32);
     if (!code || clientId.has(code)) continue;
     clientId.set(code, 0);
+    const territory = (c.territory || c.region || "").slice(0, 120) || null;
     fresh.push({
       tenant_id: TENANT,
       client_code: code,
       name: c.name.slice(0, 300),
       legal_name: c.firm || null,
       phone: c.phone || null,
-      region: c.region || branch,
-      district: c.territory || null,
+      region: oblast,
+      district: territory,
       address: c.address || null,
       is_active: c.active,
       inn: c.inn || null,
@@ -135,27 +133,31 @@ async function main() {
   });
   clientId.clear();
   for (const c of clientRows) if (c.client_code && !clientId.has(c.client_code)) clientId.set(c.client_code, c.id);
-  // Omborsiz (oldingi import) Fargona mijozlarini shu filialga bog‘lash; boshqa filialnikiga tegilmaydi
   const rehome = clientRows.filter((c) => c.warehouse_id == null).map((c) => c.id);
   for (let i = 0; i < rehome.length; i += 400) {
     await prisma.client.updateMany({
       where: { id: { in: rehome.slice(i, i + 400) } },
-      data: { warehouse_id: wh.id, cash_desk_id: desk.id }
+      data: { warehouse_id: wh.id, cash_desk_id: desk.id, region: oblast }
     });
   }
+  await syncClientOblastTerritory(prisma, clientId, data.clients, oblast, wh.id, desk.id);
 
-  // Kassa kartasi orphanlari (Filial Klent) — zakaz/to‘lovdan oldin
   const balanceOnlyClients = await ensureClientsFromCardBalances(
     prisma,
     root,
     clientId,
     wh.id,
     desk.id,
-    branch
+    oblast
   );
 
-  // Agent/exp zakazga yozilishi uchun xodim avval ochiladi
   const staff = withStaff ? await openActiveStaff(prisma, branch, wh.id, desk.id, data) : { users: 0, slots: 0 };
+
+  const priceTypes = await applySalesDocPriceCatalog(prisma, data.priceTypes);
+  const payMethods = await loadSalesDocPaymentMethods(prisma);
+  const defaultPayId =
+    matchSalesDocPaymentMethodId("Naxt", payMethods) ??
+    String(priceTypes.defaultPayId ?? "pm-naxt");
 
   const products = await prisma.product.findMany({
     where: { tenant_id: TENANT, sell_code: { not: null } },
@@ -216,6 +218,16 @@ async function main() {
     const payOverride =
       resolveSalesDocPriceTypePaymentOverride(o.priceTypeId) ??
       resolveSalesDocPriceTypePaymentOverride(priceType);
+    const tipName = payOverride?.priceTypeName ?? priceType;
+    const payLabel =
+      payOverride?.paymentMethodName ??
+      resolveSalesDocPaymentTypeLabel(tipName) ??
+      resolveSalesDocPaymentTypeLabel(o.priceTypeId) ??
+      "Naxt";
+    const payRef =
+      payOverride?.paymentMethodId ??
+      matchSalesDocPaymentMethodId(payLabel, payMethods) ??
+      defaultPayId;
     orderRows.push({
       tenant_id: TENANT,
       number,
@@ -229,9 +241,8 @@ async function main() {
       created_at: salesDocInstant(day),
       consignment_due_date: salesDocMonthEnd(day),
       is_consignment: payOverride?.isConsignment === true,
-      payment_method_ref: payOverride?.paymentMethodId ?? "pm-naxt",
-      // Qarzdorlik 2025 / Консигнация_4 → tip nomi override (Перечисление+konsignatsiya)
-      price_type: payOverride?.priceTypeName ?? priceType,
+      payment_method_ref: payRef,
+      price_type: tipName,
       agent_id: agentId,
       expeditor_user_id: expeditorUserId
     });
@@ -290,7 +301,6 @@ async function main() {
     select: { id: true, code: true }
   });
   const userIdBySdId = buildSalesDocUserIdBySdId(dbUsers, branch);
-  // ledger agent — faqat agent xarita (ekspeditor d0_ bilan aralashmasin)
   for (const [sd, id] of staffMaps.agentBySdId) userIdBySdId.set(sd, id);
   const pays: Prisma.PaymentCreateManyInput[] = [];
   for (const c of data.cash) {
@@ -307,14 +317,12 @@ async function main() {
     const agentKey = (c.agentId ?? "").trim().toLowerCase();
     const ledgerAgent =
       (agentKey ? staffMaps.agentBySdId.get(agentKey) : null) ?? creator.ledger_agent_id;
-    const payTypeFromCurrency =
-      resolveSalesDocPaymentTypeLabel(c.currency) ?? resolveSalesDocPaymentTypeLabel(c.kind);
     const paymentType =
-      payTypeFromCurrency ?? (c.kind === "Приход" ? "Наличные" : c.kind.slice(0, 64));
+      resolveSalesDocPaymentTypeLabel(c.currency) ??
+      resolveSalesDocPaymentTypeLabel(c.kind) ??
+      "Naxt";
     const note =
-      payTypeFromCurrency === "Перечисление"
-        ? "Qarzdorlik 2025"
-        : c.comment || null;
+      paymentType === "Перечисление" ? "Qarzdorlik 2025" : c.comment || null;
     pays.push({
       tenant_id: TENANT,
       number,
@@ -356,7 +364,6 @@ async function main() {
 
   const debts = await applyClientDebtFile(prisma, root, wh.id);
   const cardBalances = await applyCardBalances(prisma, root, clientId);
-  const priceTypes = await applySalesDocPriceCatalog(prisma, data.priceTypes);
 
   console.log(
     JSON.stringify(

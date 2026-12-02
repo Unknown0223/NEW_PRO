@@ -4,9 +4,41 @@ import path from "node:path";
 import bcrypt from "bcryptjs";
 import type { PrismaClient } from "@prisma/client";
 import type { loadSalesDoc } from "./salesdoc-andijon-load";
-import { salesDocCanonicalClientRegion } from "../../src/modules/payments/salesdoc-branch-region.pure";
 
 const TENANT = 1;
+
+/** Filial/oblast + SD territory (district) — region hech qachon shahar bo‘lmasin. */
+export async function syncClientOblastTerritory(
+  prisma: PrismaClient,
+  clientId: Map<string, number>,
+  clients: ReturnType<typeof loadSalesDoc>["clients"],
+  oblast: string,
+  warehouseId: number,
+  cashDeskId: number
+): Promise<void> {
+  const byTerritory = new Map<string, number[]>();
+  for (const c of clients) {
+    const id = clientId.get(c.id.slice(0, 32));
+    if (!id) continue;
+    const territory = (c.territory || c.region || "").slice(0, 120) || "";
+    const list = byTerritory.get(territory) ?? [];
+    list.push(id);
+    byTerritory.set(territory, list);
+  }
+  for (const [territory, ids] of byTerritory) {
+    for (let i = 0; i < ids.length; i += 400) {
+      await prisma.client.updateMany({
+        where: { id: { in: ids.slice(i, i + 400) } },
+        data: {
+          region: oblast,
+          district: territory || null,
+          warehouse_id: warehouseId,
+          cash_desk_id: cashDeskId
+        }
+      });
+    }
+  }
+}
 
 /** Kassa kartasidagi, clients.json da yo‘q kodlar (masalan Filial Klent / y2_2300). */
 export const SALESDOC_BALANCE_ONLY_NAMES: Readonly<Record<string, string>> = {
@@ -46,7 +78,7 @@ export async function ensureClientsFromCardBalances(
             : {}),
           warehouse_id: warehouseId,
           cash_desk_id: cashDeskId,
-          region: salesDocCanonicalClientRegion(null, branch),
+          region: branch, // chaqiruvchi oblast beradi
           is_active: true
         }
       });
@@ -59,7 +91,7 @@ export async function ensureClientsFromCardBalances(
         tenant_id: TENANT,
         client_code: code,
         name,
-        region: salesDocCanonicalClientRegion(null, branch),
+        region: branch,
         is_active: true,
         warehouse_id: warehouseId,
         cash_desk_id: cashDeskId
@@ -82,7 +114,6 @@ export async function applyCardBalances(
     clients?: Array<{ id?: string; balance?: number }>;
   };
   let written = 0;
-  const activateIds: number[] = [];
   for (const row of parsed.clients ?? []) {
     const code = String(row.id ?? "").slice(0, 32);
     const id = clientId.get(code);
@@ -93,15 +124,7 @@ export async function applyCardBalances(
       create: { tenant_id: TENANT, client_id: id, balance },
       update: { balance }
     });
-    // SD kartada qarz/pul bor mijoz SA da «неактивный» qilib yashirinmasin
-    if (balance !== 0) activateIds.push(id);
     written += 1;
-  }
-  for (let i = 0; i < activateIds.length; i += 400) {
-    await prisma.client.updateMany({
-      where: { id: { in: activateIds.slice(i, i + 400) } },
-      data: { is_active: true }
-    });
   }
   return written;
 }

@@ -81,12 +81,63 @@ export function resolveSalesDocPriceTypePaymentOverride(
   return byName ?? null;
 }
 
-/** Kassa valyutasi / tip nomi → client_payments.payment_type (Перечисление). */
+/**
+ * SD kassa `currency` / tip/sena nomi → to‘lov usuli **nomi** (1:1).
+ * Faqat Qarzdorlik 2025 → Перечисление (konsignatsiya override).
+ * Qolganlari: Naxt, Terminal, Naxt_B, Консигнация, Pereches.
+ */
 export function resolveSalesDocPaymentTypeLabel(
   currencyOrKind: string | null | undefined
 ): string | null {
   const raw = (currencyOrKind ?? "").trim();
   if (!raw) return null;
   const o = resolveSalesDocPriceTypePaymentOverride(raw);
-  return o?.paymentMethodName ?? null;
+  if (o) return o.paymentMethodName;
+
+  const key = raw
+    .toLowerCase()
+    .replace(/[_]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  // Avval konsignatsiya nomlari (d0_18 katalogda «Консигнация_E» bo‘lishi mumkin)
+  if (key.startsWith("консигнация") || key.startsWith("konsignatsiya")) {
+    return "Консигнация";
+  }
+  if (key === "naxt b" || key === "naxt b2" || key === "naxtb") return "Naxt_B";
+  if (key === "terminal" || key === "d0 3") return "Terminal";
+  if (key === "perecheniye" || key === "pereches" || key === "d0 10") return "Pereches";
+  // Naxt oilasi (SD «Naxt» / «NAXT» / «Наличные»)
+  if (
+    key === "naxt" ||
+    key === "naqd" ||
+    key === "наличные" ||
+    key === "наличка" ||
+    key === "cash" ||
+    key === "d0 1" ||
+    key === "d0 17" ||
+    key === "eski qarz" ||
+    key === "ruchnoy" ||
+    key === "d0 5" ||
+    key === "d0 15"
+  ) {
+    return "Naxt";
+  }
+  return null;
+}
+
+/** Canonical to‘lov nomi bo‘yicha katalogdan id (yo‘q bo‘lsa null). */
+export function matchSalesDocPaymentMethodId(
+  canonicalName: string | null | undefined,
+  methods: ReadonlyArray<{ id: string; name: string; active?: boolean }>
+): string | null {
+  const want = (canonicalName ?? "").trim().toLowerCase();
+  if (!want) return null;
+  const active = methods.filter((m) => m.active !== false);
+  const pools = [active, methods];
+  for (const pool of pools) {
+    const hit = pool.find((m) => m.name.trim().toLowerCase() === want);
+    if (hit) return hit.id;
+  }
+  return null;
 }
