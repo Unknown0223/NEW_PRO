@@ -3,14 +3,12 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const reportsRoot = join(__dirname, "../app/(dashboard)/reports");
+/** Hali FlatReport qolgan close-out adapterlar (VP ga o‘tganlar VP contractda). */
 const closeoutSlugs = [
   "balance-control",
   "cumulative-bonus",
   "expeditor-share",
-  "expeditor-visits",
-  "rfm",
   "sales-compare",
-  "universal-visits",
   "visit-totals",
   "visits-2",
   "sku-3"

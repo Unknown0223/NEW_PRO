@@ -115,6 +115,8 @@ describe("Dostup — barcha rollar: katalog va dostup yopiq", () => {
       "orders.vozvrat_polki",
       "orders.vozvrat_po_zakazu",
       "orders.obmen",
+      "orders.obnovlenie_bonusa",
+      "clients.profil",
       "staff.konsignatsiya_zakrytie",
       "staff.konsignatsiya_perekid",
       "staff.konsignatsiya_limity"

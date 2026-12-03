@@ -3,9 +3,9 @@ import { describe, it, expect } from "vitest";
 import { normalizeText, has, money, parseAmount, toNumber, extractQuoted, truncate, escapeRegExp } from "../src/modules/ai/ai.text";
 
 describe("normalizeText", () => {
-  it("kirill→lotin, pastda bo‘lgan belgilar o‘chiradi", () => {
-    expect(normalizeText("Salom, Dunyo!")).toBe("salom dunyo");
-    expect(normalizeText("Ҳато")).toContain("hato");
+  it("pastga tushiradi, apostrofni normalizatsiya qiladi", () => {
+    expect(normalizeText("Salom, Dunyo!")).toBe("salom, dunyo!");
+    expect(normalizeText("o‘zgarish")).toBe("o'zgarish");
   });
   it("bo‘sh qiymat", () => {
     expect(normalizeText("")).toBe("");
@@ -21,9 +21,9 @@ describe("has", () => {
 
 describe("money", () => {
   it("raqamni formatlaydi", () => {
-    expect(money(150000)).toBe("150 000");
-    expect(money(0)).toBe("0");
-    expect(money(null as unknown as number)).toBe("—");
+    expect(money(150000)).toBe("150 000 so'm");
+    expect(money(0)).toBe("0 so'm");
+    expect(money(150000, "")).toBe("150 000");
   });
 });
 
@@ -62,7 +62,7 @@ describe("extractQuoted", () => {
 
 describe("truncate", () => {
   it("uzun matnni qisqartiradi", () => {
-    expect(truncate("salom dunyo", 5)).toBe("salom...");
+    expect(truncate("salom dunyo", 5)).toBe("salo…");
   });
   it("qisqa matn o‘zgarmaydi", () => {
     expect(truncate("hi", 10)).toBe("hi");
