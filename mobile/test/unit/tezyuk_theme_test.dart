@@ -9,7 +9,10 @@ void main() {
   test('TezyukColors.primary is cover accent, not global action primary', () {
     expect(TezyukColors.primary, SalecTokens.roleTezyukCover);
     expect(TezyukColors.primary, isNot(SalecTokens.actionPrimary));
-    expect(TezyukColors.background, const Color(0xFFEDF3F7));
+    expect(TezyukColors.background, SalecTokens.surfaceCanvas);
+    expect(TezyukColors.surfaceBright, SalecTokens.surfaceCard);
+    expect(TezyukColors.surfaceContainerLow, SalecTokens.surfaceMuted);
+    expect(TezyukColors.outlineVariant, SalecTokens.borderStrong);
   });
 
   test('buildTezyukTheme keeps action primary separate from cover accent', () {

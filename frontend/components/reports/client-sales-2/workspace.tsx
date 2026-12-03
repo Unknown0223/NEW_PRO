@@ -1,4 +1,5 @@
 "use client";
+import { PageHeader } from "@/components/dashboard/page-header";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -222,7 +223,7 @@ export function ClientSales2Workspace() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-lg font-semibold">Продажи по клиентам 2</h1>
+      <PageHeader headingId="reports-client-sales-2-title" className="border-0 pb-0" title="Продажи по клиентам 2" />
       <Cs2FiltersBar opts={filtersQ.data} refs={clientRefsQ.data} draft={draft} setDraft={setDraft} onApply={() => applyDraft(1)} onReset={resetFilters} />
       <Cs2CategoryCards rows={report?.category_summary} />
 

@@ -2,6 +2,7 @@
 
 import { GROUP_PROCESSING_IDS_STORAGE_KEY, goToClientsKeepingSelection } from "@/components/clients/group-processing/group-processing-actions";
 import { GpMasterApplyButton } from "@/components/clients/group-processing/group-processing-apply-btn";
+import { PageHeader } from "@/components/dashboard/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
@@ -668,12 +669,12 @@ export function GroupProcessingTeamWorkspace() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 p-3 md:p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-lg font-semibold tracking-tight text-slate-800">
-            Прикрепление и открепление агентов к клиентам
-          </h1>
-          <p className="text-sm text-muted-foreground">
+      <PageHeader
+        headingId="client-group-processing-team-title"
+        className="border-0 pb-0"
+        title="Прикрепление и открепление агентов к клиентам"
+        description={
+          <>
             Количество клиентов: <b>{rows.length}</b>
             {selectedIds.size ? (
               <>
@@ -681,42 +682,48 @@ export function GroupProcessingTeamWorkspace() {
                 · выбрано: <b>{selectedIds.size}</b>
               </>
             ) : null}
-          </p>
-          <p className="mt-0.5 text-xs text-slate-500">
-            Правило: в каждом направлении у клиента только <b>один</b> агент; тот же агент
-            не повторяется в другом направлении.
-          </p>
-          {statusMsg ? (
+            <span className="mt-0.5 block text-xs">
+              Правило: в каждом направлении у клиента только <b>один</b> агент; тот же агент не
+              повторяется в другом направлении.
+            </span>
+          </>
+        }
+        meta={
+          statusMsg ? (
             <p
               className={cn(
-                "mt-1 text-sm",
-                /Ошибки:/.test(statusMsg) ? "text-amber-800" : "text-emerald-700"
+                "text-sm",
+                /Ошибки:/.test(statusMsg)
+                  ? "text-[var(--salec-color-status-warning)]"
+                  : "text-[var(--salec-color-status-success)]"
               )}
             >
               {statusMsg}
             </p>
-          ) : null}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => goToClientsKeepingSelection(router.push, tenantSlug, seedIds)}
-          >
-            Вернуться обратно
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            disabled={saveMut.isPending || !rows.length}
-            onClick={() => saveMut.mutate()}
-          >
-            <Save className="mr-1.5 size-3.5" />
-            {saveMut.isPending ? "Сохранение…" : "Сохранить"}
-          </Button>
-        </div>
-      </div>
+          ) : null
+        }
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => goToClientsKeepingSelection(router.push, tenantSlug, seedIds)}
+            >
+              Вернуться обратно
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={saveMut.isPending || !rows.length}
+              onClick={() => saveMut.mutate()}
+            >
+              <Save className="mr-1.5 size-3.5" />
+              {saveMut.isPending ? "Сохранение…" : "Сохранить"}
+            </Button>
+          </div>
+        }
+      />
 
       <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-3">
         <div className="min-w-[12rem] flex-1">

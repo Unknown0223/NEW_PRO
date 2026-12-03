@@ -1,5 +1,7 @@
 "use client";
 
+import { VirtualPivotPageHeader } from "@/components/reports/virtual-pivot-page-header";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import type { ConditionalFormatRule, PivotConfig } from "@salec/pivot-engine";
@@ -131,17 +133,16 @@ export function UniversalVisitsVirtualPivotWorkspace() {
         isFullscreen && "fixed inset-0 z-50 overflow-auto bg-background"
       )}
     >
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight">{cfg.title}</h1>
-        <p className="text-sm text-muted-foreground">
-          SavdoDesk Virtual Pivot ·{" "}
-          {datasetQ.data
+      <VirtualPivotPageHeader
+        title={cfg.title}
+        rowSummary={
+          datasetQ.data
             ? `строк: ${datasetQ.data.rows.length}${
                 datasetQ.data.truncated ? ` / ${datasetQ.data.total}` : ""
               }`
-            : "—"}
-        </p>
-      </div>
+            : "—"
+        }
+      />
 
       {datasetQ.data?.truncated ? (
         <div className="rounded-md border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-xs text-amber-950 dark:text-amber-100">

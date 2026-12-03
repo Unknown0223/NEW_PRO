@@ -1,4 +1,5 @@
 "use client";
+import { PageHeader } from "@/components/dashboard/page-header";
 
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -232,8 +233,12 @@ export function FlatReportPage(config: FlatReportConfig) {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-lg font-semibold">{config.title}</h1>
-      {config.description ? <p className="text-sm text-muted-foreground">{config.description}</p> : null}
+      <PageHeader
+        headingId="reports-flat-report-title"
+        className="border-0 pb-0"
+        title={config.title}
+        description={config.description || undefined}
+      />
 
       <FlatReportFilters
         config={config}

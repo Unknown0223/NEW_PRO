@@ -1,4 +1,5 @@
 "use client";
+import { PageHeader } from "@/components/dashboard/page-header";
 
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -222,7 +223,7 @@ export function ExpeditorShipmentsWorkspace() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-lg font-semibold">Отгрузки по экспедиторам</h1>
+      <PageHeader headingId="reports-expeditor-shipments-title" className="border-0 pb-0" title="Отгрузки по экспедиторам" />
 
       <div className="space-y-2 rounded border bg-card p-3">
         <div className="flex flex-wrap items-center justify-end gap-3">

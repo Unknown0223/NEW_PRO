@@ -1,6 +1,6 @@
 /**
  * Checkpoint for 2026-12-02/03 DS strangler burn-down.
- * Resume tomorrow from MODULE_SHELL_HEADER_BACKLOG + Flutter theme backlog.
+ * Resume from MODULE_SHELL_HEADER_BACKLOG + Flutter theme backlog.
  */
 import { describe, expect, it } from "vitest";
 import {
@@ -34,25 +34,36 @@ describe("DS Stage 5 checkpoint (2026-12-03)", () => {
   it("records today's PageHeader samples as migrated", () => {
     expect(MODULE_SHELL_PRIORITY_MIGRATED).toEqual(
       expect.arrayContaining([
-        "clients/group-processing territory header",
-        "clients/group-processing ops header",
-        "tabel/analytics workspace header",
+        "clients/group-processing attrs header",
+        "clients/group-processing debt header",
+        "clients/group-processing team header",
+        "clients/group-processing misc header",
+        "stock/transfers journal page header",
+        "tabel/shifts workspace header",
+        "tabel/clearance workspace header",
+        "tabel/agent-norm workspace header",
+        "reports/virtual-pivot shared PageHeader (19 workspaces)",
         "assistant/workspace header",
         "plans/taklifiy-reja shell header",
-        "payroll/kit PayrollPageTitle",
-        "stock/transfer-amaliyot workspace header"
+        "payroll/kit PayrollPageTitle"
       ])
     );
-    expect(MODULE_SHELL_PRIORITY_MIGRATED.length).toBeGreaterThanOrEqual(24);
+    expect(MODULE_SHELL_PRIORITY_MIGRATED.length).toBeGreaterThanOrEqual(36);
   });
 
   it("keeps remaining shell work explicit for resume", () => {
     expect(MODULE_SHELL_HEADER_BACKLOG).toEqual([
-      "clients/* remaining workspaces (attrs/debt/team/…)",
-      "stock/* remaining",
-      "reports/* non-stub page chrome",
-      "tabel remaining workspaces (shifts/clearance/…)"
+      "clients balance-detail / merge-compare / audit-snapshot chrome",
+      "clients visit-planner shell chrome",
+      "reports pivot toolbar / filter chrome (beyond PageHeader)"
     ]);
+    expect(MODULE_SHELL_HEADER_BACKLOG).not.toContain(
+      "clients/* remaining workspaces (attrs/debt/team/…)"
+    );
+    expect(MODULE_SHELL_HEADER_BACKLOG).not.toContain("stock/* remaining");
+    expect(MODULE_SHELL_HEADER_BACKLOG).not.toContain(
+      "tabel remaining workspaces (shifts/clearance/…)"
+    );
     expect(CLIENT_BALANCES_DS_STATUS).toContain("deferred");
   });
 

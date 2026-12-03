@@ -19,15 +19,28 @@ export const MODULE_SHELL_PRIORITY_MIGRATED = [
   "clients/group-processing list workspace header",
   "clients/group-processing territory header",
   "clients/group-processing ops header",
+  "clients/group-processing attrs header",
+  "clients/group-processing debt header",
+  "clients/group-processing team header",
+  "clients/group-processing misc header",
   "access/role-defaults page header",
   "stock/transfer-amaliyot workspace header",
+  "stock/transfers journal page header",
   "tabel/devices analytics workspace header",
   "tabel/analytics workspace header",
+  "tabel/shifts workspace header",
+  "tabel/corrections workspace header",
+  "tabel/absence-requests workspace header",
+  "tabel/clearance workspace header",
+  "tabel/agent-norm workspace header",
   "plans/daily-kpi workspace header",
   "plans/setup planning-top-bar header",
   "plans/taklifiy-reja shell header",
   "payroll/kit PayrollPageTitle",
-  "assistant/workspace header"
+  "assistant/workspace header",
+  "reports/virtual-pivot shared PageHeader (19 workspaces)",
+  "reports/flat + photo + excel + client-sales + shipments headers",
+  "reports/staff-attendance + builders headers"
 ] as const;
 
 export const MODULE_SHELL_SMOKE_MODULES = [
@@ -49,10 +62,9 @@ export const MODULE_SHELL_SMOKE_MODULES = [
 
 /** Deeper PageHeader adoption still open (strangler). */
 export const MODULE_SHELL_HEADER_BACKLOG = [
-  "clients/* remaining workspaces (attrs/debt/team/…)",
-  "stock/* remaining",
-  "reports/* non-stub page chrome",
-  "tabel remaining workspaces (shifts/clearance/…)"
+  "clients balance-detail / merge-compare / audit-snapshot chrome",
+  "clients visit-planner shell chrome",
+  "reports pivot toolbar / filter chrome (beyond PageHeader)"
 ] as const;
 
 /** Stage 5 gate landed — see docs/superpowers/specs/2026-12-02-salec-ds-stage5-audit.md */

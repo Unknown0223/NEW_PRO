@@ -25,15 +25,15 @@ const flutterRoleMigrationStatus = <String, String>{
   'cashier': 'migrated-theme (session role → SalecTheme + home accent)',
   'supervisor': 'migrated-theme (home/menu accent via SalecThemeExtension)',
   'expeditor/tezyuk':
-      'partial-theme (expeditor + Tezyuk home/sections/cards/report accents via SalecThemeExtension; residual TezyukColors neutrals)',
+      'partial-theme (expeditor + Tezyuk home/sections/cards/report accents via SalecThemeExtension; surfaces→SalecTokens; residual status washes)',
   'attendance':
       'partial-theme (hub brand ≠ action primary; Tezyuk still TezyukColors)',
   'cover': 'partial-theme (cover home FAB via SalecThemeExtension)',
 };
 
 const flutterThemeBacklog = <String>[
-  // Resume 2026-12-04 — after home/sections/cards/report accent bridge.
-  'Tezyuk residual neutrals (TezyukColors surfaces/outline still hard-coded)',
+  // Resume — surfaces/outlineVariant bridged to SalecTokens; washes still open.
+  'Tezyuk residual status/container washes (primaryContainer, error/warning/success containers, outline slate)',
   'Replace screen-level TezyukColors.primary actions with SalecButton',
   'Cashier / supervisor / attendance / cover deep widget migration',
   'More goldens for StateView + migrated role screens (G-Agent…G-Attendance)',

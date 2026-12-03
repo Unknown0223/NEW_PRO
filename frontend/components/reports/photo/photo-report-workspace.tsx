@@ -1,4 +1,5 @@
 "use client";
+import { PageHeader } from "@/components/dashboard/page-header";
 
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -177,10 +178,12 @@ export function PhotoReportWorkspace() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-lg font-semibold">{cfg.title}</h1>
-      <p className="text-sm text-muted-foreground">
-        Список фотоотчётов. «Фото» — все снимки выбранного сотрудника за период.
-      </p>
+      <PageHeader
+        headingId="reports-photo-title"
+        className="border-0 pb-0"
+        title={cfg.title}
+        description="Список фотоотчётов. «Фото» — все снимки выбранного сотрудника за период."
+      />
 
       <FlatReportFilters
         config={cfg}

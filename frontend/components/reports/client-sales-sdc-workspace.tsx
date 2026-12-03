@@ -1,4 +1,5 @@
 "use client";
+import { PageHeader } from "@/components/dashboard/page-header";
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -183,7 +184,7 @@ export function ClientSalesSdcWorkspace() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-lg font-semibold">Продажи по клиентам</h1>
+      <PageHeader headingId="reports-client-sales-sdc-title" className="border-0 pb-0" title="Продажи по клиентам" />
       <SdcFiltersBar opts={filtersQ.data} draft={draft} setDraft={setDraft} onApply={applyDraft} onReset={resetFilters} />
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">

@@ -3,6 +3,7 @@
 import { Fragment, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Plus, RefreshCw, X } from "lucide-react";
+import { PageHeader } from "@/components/dashboard/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
@@ -116,14 +117,18 @@ export function TabelRequestsWorkspace({ mode }: { mode: "absence" | "overtime" 
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border bg-card p-4 shadow-sm">
-        <h1 className="text-lg font-bold">
-          {mode === "overtime" ? "Сверхурочные и работа в выходной" : "Заявки на отпуск, больничный и командировку"}
-        </h1>
-        <p className="text-xs text-muted-foreground">
-          При утверждении заявки система автоматически проставляет соответствующий статус в Табеле и учитывает его в расчёте Зарплаты.
-        </p>
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-6">
+      <div className="space-y-3 rounded-xl border bg-card p-4 shadow-sm">
+        <PageHeader
+          headingId="tabel-absence-requests-title"
+          className="border-0 pb-0"
+          title={
+            mode === "overtime"
+              ? "Сверхурочные и работа в выходной"
+              : "Заявки на отпуск, больничный и командировку"
+          }
+          description="При утверждении заявки система автоматически проставляет соответствующий статус в Табеле и учитывает его в расчёте Зарплаты."
+        />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-6">
           <div className="sm:col-span-2">
             <label className="mb-1 block text-xs font-medium">Сотрудник</label>
             <select className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={userId} onChange={(e) => setUserId(e.target.value)}>
@@ -388,12 +393,14 @@ export function TabelClearanceWorkspace() {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border bg-card p-4 shadow-sm">
-        <h1 className="text-lg font-bold">Обходные листы (Увольнение и проверка долгов)</h1>
-        <p className="text-xs text-muted-foreground">
-          Автоматическая сверка остатков склада, неподтверждённых оплат кассы, открытых заказов/консигнации, планшета и рабочего места (слота) перед увольнением.
-        </p>
-        <div className="mt-4 flex flex-wrap items-end gap-3">
+      <div className="space-y-3 rounded-xl border bg-card p-4 shadow-sm">
+        <PageHeader
+          headingId="tabel-clearance-title"
+          className="border-0 pb-0"
+          title="Обходные листы (Увольнение и проверка долгов)"
+          description="Автоматическая сверка остатков склада, неподтверждённых оплат кассы, открытых заказов/консигнации, планшета и рабочего места (слота) перед увольнением."
+        />
+        <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-[260px] flex-1">
             <label className="mb-1 block text-xs font-medium">Сотрудник</label>
             <select className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={userId} onChange={(e) => setUserId(e.target.value)}>

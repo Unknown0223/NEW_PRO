@@ -88,8 +88,8 @@ void main() {
     expect(seen, isNot(SalecTokens.actionPrimary));
   });
 
-  test('Flutter theme backlog starts with Tezyuk residual neutrals for resume', () {
-    expect(flutterThemeBacklog.first, contains('Tezyuk residual neutrals'));
+  test('Flutter theme backlog starts with Tezyuk residual washes for resume', () {
+    expect(flutterThemeBacklog.first, contains('Tezyuk residual status/container washes'));
     expect(
       flutterThemeBacklog,
       contains('Cashier / supervisor / attendance / cover deep widget migration'),

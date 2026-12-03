@@ -17,6 +17,7 @@ import {
   SlidersHorizontal,
   TableProperties
 } from "lucide-react";
+import { PageHeader } from "@/components/dashboard/page-header";
 import { SavedPivotReportItem } from "@/components/reports/saved-pivot-report-item";
 import { SharePivotReportDialog } from "@/components/reports/share-pivot-report-dialog";
 import { PivotChart } from "@/components/pivot/PivotChart";
@@ -1097,20 +1098,22 @@ export function VirtualPivotReportBuilder() {
 
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-col gap-3 p-3 md:p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="text-lg font-semibold">{rb.title}</h1>
-          <p className="text-xs text-muted-foreground">{rb.subtitle}</p>
-        </div>
-        <Link
-          href={PIVOT_DEMO_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-xs text-primary underline underline-offset-2 hover:text-primary/80"
-        >
-          {rb.fullDemo}
-        </Link>
-      </div>
+      <PageHeader
+        headingId="reports-virtual-pivot-builder-title"
+        className="border-0 pb-0"
+        title={rb.title}
+        description={rb.subtitle}
+        actions={
+          <Link
+            href={PIVOT_DEMO_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-xs text-primary underline underline-offset-2 hover:text-primary/80"
+          >
+            {rb.fullDemo}
+          </Link>
+        }
+      />
 
       <ReportBuilderDatasetFiltersPanel
         filters={filters}

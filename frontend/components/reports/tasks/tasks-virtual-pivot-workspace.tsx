@@ -1,5 +1,7 @@
 "use client";
 
+import { VirtualPivotPageHeader } from "@/components/reports/virtual-pivot-page-header";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
@@ -218,17 +220,16 @@ export function TasksVirtualPivotWorkspace() {
         isFullscreen && "fixed inset-0 z-50 overflow-auto bg-background"
       )}
     >
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight">{cfg.title}</h1>
-        <p className="text-sm text-muted-foreground">
-          SavdoDesk Virtual Pivot ·{" "}
-          {datasetQ.data
+      <VirtualPivotPageHeader
+        title={cfg.title}
+        rowSummary={
+          datasetQ.data
             ? `строк: ${datasetQ.data.rows.length}${
                 datasetQ.data.truncated ? ` / ${datasetQ.data.total}` : ""
               }`
-            : "—"}
-        </p>
-      </div>
+            : "—"
+        }
+      />
 
       <FlatReportFilters
         config={cfg}

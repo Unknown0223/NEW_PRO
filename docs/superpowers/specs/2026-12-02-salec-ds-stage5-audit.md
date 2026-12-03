@@ -32,14 +32,14 @@
 ## Open backlog (explicit)
 
 - `PIVOT_SAVED_CHROME_BACKLOG` empty (18 saved-chromes migrated); remaining pivot work is toolbar/workspace chrome.
-- Remaining `MODULE_SHELL_HEADER_BACKLOG` (clients attrs/debt/team; stock; reports non-stub; tabel shifts/clearance).
+- Remaining `MODULE_SHELL_HEADER_BACKLOG` (clients balance-detail / visit-planner; reports pivot toolbar beyond PageHeader).
 - Replace allowlisted teal/emerald over time (strangler).
-- Flutter: cashier + supervisor done; expeditor/Tezyuk home stack + cover/attendance partial; residual TezyukColors neutrals still open.
+- Flutter: cashier + supervisor done; expeditor/Tezyuk surfaces bridged to SalecTokens; residual status/container washes + SalecButton screen actions still open.
 - Broader axe coverage beyond dashboard smoke; prune stale allowlist entries when files go clean.
 
-## Resume checkpoint (2026-12-03)
+## Resume checkpoint (2026-12-03 session 2)
 
-Branch: `feat/tezyuk-expeditor-wave0-1`. Tests: `frontend/components/design-system/ds-stage5-checkpoint.test.ts`, `module-shell-backlog.test.ts`, `data-table.test.tsx`, `mobile/test/unit/app_theme_salec_bridge_test.dart`, `tezyuk_theme_test.dart`. Next: shell backlog rows above, then Flutter `flutterThemeBacklog` first items.
+Branch: `feat/tezyuk-expeditor-wave0-1`. Burned down prior shell rows: clients group-processing attrs/debt/team/misc; stock transfers journal; reports virtual-pivot + non-stub PageHeaders; tabel shifts/corrections/clearance/agent-norm; Flutter Tezyuk surfaces→SalecTokens. Tests: `ds-stage5-checkpoint.test.ts`, `module-shell-backlog.test.ts`, `app_theme_salec_bridge_test.dart`, `tezyuk_theme_test.dart`. Next: remaining `MODULE_SHELL_HEADER_BACKLOG` (balance-detail / visit-planner / pivot toolbar), then Flutter `flutterThemeBacklog` status washes + SalecButton actions.
 
 ## Component usage (short)
 

@@ -2,6 +2,7 @@
 
 import { GROUP_PROCESSING_IDS_STORAGE_KEY, goToClientsKeepingSelection } from "@/components/clients/group-processing/group-processing-actions";
 import { GpMasterApplyButton } from "@/components/clients/group-processing/group-processing-apply-btn";
+import { PageHeader } from "@/components/dashboard/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
@@ -451,12 +452,12 @@ export function GroupProcessingAttrsWorkspace() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 p-3 md:p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-lg font-semibold tracking-tight text-slate-800">
-            Активность · Категория · Тип/формат · Канал продаж
-          </h1>
-          <p className="text-sm text-muted-foreground">
+      <PageHeader
+        headingId="client-group-processing-attrs-title"
+        className="border-0 pb-0"
+        title="Активность · Категория · Тип/формат · Канал продаж"
+        description={
+          <>
             Количество клиентов: <b>{rows.length}</b>
             {selectedIds.size ? (
               <>
@@ -470,33 +471,39 @@ export function GroupProcessingAttrsWorkspace() {
                 · изменено: <b>{dirtyCount}</b>
               </>
             ) : null}
-          </p>
-          <p className="mt-0.5 text-xs text-slate-500">
-            Текущие привязки показаны в таблице. Изменение в строке затрагивает только этого клиента; поля,
-            отмеченные в общей строке, применяются к выбранным.
-          </p>
-          {statusMsg ? <p className="mt-1 text-sm text-emerald-700">{statusMsg}</p> : null}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => goToClientsKeepingSelection(router.push, tenantSlug, seedIds)}
-          >
-            Вернуться обратно
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            disabled={saveMut.isPending || !rows.length || dirtyCount === 0}
-            onClick={() => saveMut.mutate()}
-          >
-            <Save className="mr-1.5 size-3.5" />
-            {saveMut.isPending ? "Сохранение…" : "Сохранить"}
-          </Button>
-        </div>
-      </div>
+            <span className="mt-0.5 block text-xs">
+              Текущие привязки показаны в таблице. Изменение в строке затрагивает только этого клиента; поля,
+              отмеченные в общей строке, применяются к выбранным.
+            </span>
+          </>
+        }
+        meta={
+          statusMsg ? (
+            <p className="text-sm text-[var(--salec-color-status-success)]">{statusMsg}</p>
+          ) : null
+        }
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => goToClientsKeepingSelection(router.push, tenantSlug, seedIds)}
+            >
+              Вернуться обратно
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={saveMut.isPending || !rows.length || dirtyCount === 0}
+              onClick={() => saveMut.mutate()}
+            >
+              <Save className="mr-1.5 size-3.5" />
+              {saveMut.isPending ? "Сохранение…" : "Сохранить"}
+            </Button>
+          </div>
+        }
+      />
 
       <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-3">
         <div className="min-w-[12rem] flex-1">

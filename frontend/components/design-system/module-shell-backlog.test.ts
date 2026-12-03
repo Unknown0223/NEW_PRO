@@ -19,11 +19,23 @@ describe("module shell backlog (Stage 3)", () => {
     for (const migrated of MODULE_SHELL_PRIORITY_MIGRATED) {
       expect(MODULE_SHELL_HEADER_BACKLOG).not.toContain(migrated);
     }
-    expect(MODULE_SHELL_HEADER_BACKLOG).toContain(
-      "clients/* remaining workspaces (attrs/debt/team/…)"
+    expect(MODULE_SHELL_PRIORITY_MIGRATED).toContain(
+      "clients/group-processing attrs header"
+    );
+    expect(MODULE_SHELL_PRIORITY_MIGRATED).toContain(
+      "stock/transfers journal page header"
+    );
+    expect(MODULE_SHELL_PRIORITY_MIGRATED).toContain(
+      "tabel/clearance workspace header"
+    );
+    expect(MODULE_SHELL_PRIORITY_MIGRATED).toContain(
+      "reports/virtual-pivot shared PageHeader (19 workspaces)"
     );
     expect(MODULE_SHELL_HEADER_BACKLOG).toContain(
-      "tabel remaining workspaces (shifts/clearance/…)"
+      "clients balance-detail / merge-compare / audit-snapshot chrome"
+    );
+    expect(MODULE_SHELL_HEADER_BACKLOG).toContain(
+      "reports pivot toolbar / filter chrome (beyond PageHeader)"
     );
   });
 });

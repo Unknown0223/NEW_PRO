@@ -1,4 +1,5 @@
 "use client";
+import { PageHeader } from "@/components/dashboard/page-header";
 
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -210,10 +211,12 @@ export function ExcelExportWorkspace() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-lg font-semibold">Excel экспорт</h1>
-      <p className="text-sm text-muted-foreground">
-        Детальный экспорт строк заказа (SalesDoc Export Version 1).
-      </p>
+      <PageHeader
+        headingId="reports-excel-export-title"
+        className="border-0 pb-0"
+        title="Excel экспорт"
+        description="Детальный экспорт строк заказа (SalesDoc Export Version 1)."
+      />
 
       <FlatReportFilters
         config={cfg}
