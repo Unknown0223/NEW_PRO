@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { maxSessionsValueSchema } from "../../lib/max-sessions";
+import { staffPasswordSchema } from "../auth/password-policy.schema";
 import type { ListStaffFilters } from "./staff.service";
 
 function applyActivityFilter(filters: ListStaffFilters, q: Record<string, string | undefined>) {
@@ -90,7 +91,7 @@ export const createOperatorBodySchema = z
     last_name: z.string().nullable().optional(),
     middle_name: z.string().nullable().optional(),
     login: z.string().min(1),
-    password: z.string().min(8),
+    password: staffPasswordSchema,
     phone: z.string().nullable().optional(),
     email: z.string().nullable().optional(),
     code: z.string().max(24).nullable().optional(),
@@ -138,7 +139,7 @@ export const patchOperatorBody = z
     app_access: z.boolean().optional(),
     max_sessions: maxSessionsValueSchema.optional(),
     require_face_login: z.boolean().optional(),
-    password: z.string().min(8).optional()
+    password: staffPasswordSchema.optional()
   })
   .refine((o) => Object.keys(o).length > 0, { message: "empty" });
 
@@ -147,7 +148,7 @@ export const createSkladchikBodySchema = z.object({
   last_name: z.string().nullable().optional(),
   middle_name: z.string().nullable().optional(),
   login: z.string().min(1),
-  password: z.string().min(8),
+  password: staffPasswordSchema,
   phone: z.string().nullable().optional(),
   email: z.string().nullable().optional(),
   code: z.string().max(24).nullable().optional(),
@@ -181,7 +182,7 @@ export const patchSkladchikBody = z
     app_access: z.boolean().optional(),
     max_sessions: maxSessionsValueSchema.optional(),
     require_face_login: z.boolean().optional(),
-    password: z.string().min(8).optional(),
+    password: staffPasswordSchema.optional(),
     warehouse_ids: z.array(z.number().int().positive()).optional(),
     warehouse_staff_entitlements: z.record(z.string(), z.boolean()).optional()
   })

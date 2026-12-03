@@ -104,6 +104,11 @@ export function StaffPasswordChangeDialog({
       inputRef.current?.focus();
       return;
     }
+    if (!/[A-Za-zА-Яа-яЁё]/.test(password) || !/\d/.test(password)) {
+      setPassErr("Пароль должен содержать буквы и цифры.");
+      inputRef.current?.focus();
+      return;
+    }
     mut.mutate();
   }
 
@@ -162,7 +167,7 @@ export function StaffPasswordChangeDialog({
                 autoComplete="new-password"
                 spellCheck={false}
                 name="new-password"
-                placeholder="Минимум 8 символов…"
+                placeholder="Минимум 8 символов, буквы и цифры…"
                 aria-invalid={passErr ? true : undefined}
                 aria-describedby={describedBy}
                 className="pr-11"
