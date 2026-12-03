@@ -33,13 +33,22 @@
 
 - `PIVOT_SAVED_CHROME_BACKLOG` empty (18 saved-chromes migrated); pivot toolbars use `PivotToolbar` strip; dataset filters use `PivotFilterPanel` + salec `FILTER_PANEL`.
 - `MODULE_SHELL_HEADER_BACKLOG` empty (shell/filter chrome samples burned; strangler continues only for allowlisted teal/emerald pages).
-- Replace allowlisted teal/emerald over time (strangler).
-- Flutter: Tezyuk primaryContainer/outline + share/payments SalecButton bridged; residual soft status containers blocked (no soft status tokens yet); cover-accent chrome (chips/steps/cards/spinners) still open.
+- Replace allowlisted teal/emerald over time (strangler) — **366** paths remain after 2026-12-03 high-traffic prune (was 401).
+- Flutter `flutterThemeBacklog`: only forever-deferred strangler rows (deep role widgets, per-role goldens, Flutter semantics suite beyond token WCAG). Soft status + cover chrome + AppTypography scale done.
 - Broader axe coverage beyond dashboard smoke; prune stale allowlist entries when files go clean.
 
-## Resume checkpoint (2026-12-03 session 4)
+## Resume checkpoint (2026-12-03 session 5)
 
-Branch: `feat/tezyuk-expeditor-wave0-1`. Wrapped FlatReport + report-builder dataset filters in `PivotFilterPanel`, mapped pivot `FILTER_PANEL` hex → `--salec-color-*`, migrated expeditor payments submit → `SalecButton`. Tests: `pivot-filter-panel.test.tsx`, `ds-stage5-checkpoint.test.ts`, `module-shell-backlog.test.ts`, `tezyuk_payments_salec_button_test.dart`, `app_theme_salec_bridge_test.dart`. Next: Flutter soft status containers (blocked until tokens exist); residual Tezyuk cover-accent chrome; allowlist strangler.
+Branch: `feat/tezyuk-expeditor-wave0-1`.
+
+Completed this pass:
+- Soft status tokens in `packages/design-tokens/tokens.json` (`soft.success|warning|danger|info` + `on*`); WCAG assertions; generated CSS/TS/Dart; Tezyuk + AppColors washes bridged.
+- Tezyuk cover-accent chrome (chips/steps/cards/spinners/queue) → `SalecTokens.roleTezyukCover`; `tezyuk_cover_chrome_test.dart`.
+- AppTypography clear roles → `SalecTokens.type*`; Dart generator emits rem→px type scale.
+- Allowlist strangler: Access / dashboard / face-bridge / orders status / tabel marks samples — teal/emerald **utilities** → `--salec-*` / `salec-action-fill` (arbitrary hex template chrome like access-history `#00897B` is outside the grep gate); allowlist **401 → 366**.
+- `flutterThemeBacklog` honesty: residual Tezyuk items removed; remaining rows marked `DEFERRED forever` with plan citations.
+
+Next (only if continuing strangler): more allowlist burn (staff template, payments, reports pages); attendance/cover deep widgets when a concrete screen is in scope — not pixel-perfect sweep.
 
 ## Component usage (short)
 

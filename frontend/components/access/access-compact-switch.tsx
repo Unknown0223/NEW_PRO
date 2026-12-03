@@ -22,7 +22,7 @@ export function AccessCompactSwitch({
         aria-label={title}
         onChange={(e) => onChange(e.target.checked)}
       />
-      <span className="pointer-events-none absolute inset-0 rounded-full bg-muted transition-colors peer-checked:bg-teal-600 peer-disabled:opacity-50" />
+      <span className="pointer-events-none absolute inset-0 rounded-full bg-muted transition-colors peer-checked:bg-[var(--salec-color-action-primary)] peer-disabled:opacity-50" />
       <span className="pointer-events-none absolute left-0.5 top-1/2 h-4 w-4 -translate-y-1/2 rounded-full bg-card shadow ring-1 ring-black/10 transition-transform peer-checked:translate-x-4 peer-disabled:opacity-70" />
     </label>
   );

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/generated/salec_tokens.dart';
 import '../../../core/theme/tezyuk_colors.dart';
 
-/// Gorizontal Stitch filtr chiplari (radius 12, primary tanlangan).
+/// Gorizontal Stitch filtr chiplari (radius 12, cover accent tanlangan).
 class TezyukFilterChips extends StatelessWidget {
   final List<String> labels;
   final int selectedIndex;
@@ -17,6 +18,7 @@ class TezyukFilterChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const accent = SalecTokens.roleTezyukCover;
     return SizedBox(
       height: 44,
       child: ListView.separated(
@@ -37,9 +39,7 @@ class TezyukFilterChips extends StatelessWidget {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: sel
-                        ? TezyukColors.primary
-                        : TezyukColors.surfaceContainerHigh,
+                    color: sel ? accent : TezyukColors.surfaceContainerHigh,
                   ),
                 ),
                 child: Text(
@@ -47,9 +47,7 @@ class TezyukFilterChips extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: sel
-                        ? TezyukColors.primary
-                        : TezyukColors.onSurfaceVariant,
+                    color: sel ? accent : TezyukColors.onSurfaceVariant,
                   ),
                 ),
               ),

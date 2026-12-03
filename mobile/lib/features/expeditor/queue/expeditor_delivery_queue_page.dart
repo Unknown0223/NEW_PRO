@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/config/app_product.dart';
 import '../../../core/navigation/pop_or_go_home.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/generated/salec_tokens.dart';
 import '../../../core/theme/tezyuk_colors.dart';
 import '../../../core/ui/agent_ui.dart';
 import '../../../core/ui/agent_ui_extended.dart';
@@ -121,7 +122,7 @@ class _ExpeditorDeliveryQueuePageState
     return async.when(
       loading: () => Center(
         child: CircularProgressIndicator(
-          color: tezyuk ? TezyukColors.primary : AppColors.expeditorAccent,
+          color: tezyuk ? SalecTokens.roleTezyukCover : AppColors.expeditorAccent,
         ),
       ),
       error: (e, _) => Center(child: Text(tezyuk ? 'Xato: $e' : 'Ошибка: $e')),
@@ -190,7 +191,7 @@ class _ExpeditorDeliveryQueuePageState
                           "$sum So'm",
                           style: const TextStyle(
                             fontWeight: FontWeight.w800,
-                            color: TezyukColors.primary,
+                            color: SalecTokens.roleTezyukCover,
                           ),
                         ),
                       ],

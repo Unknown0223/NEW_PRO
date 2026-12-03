@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/generated/salec_tokens.dart';
 import '../../../core/theme/tezyuk_colors.dart';
 
 /// Stitch mijoz kartasi — 1.Vizit  2.Foto  3.Status/To'lov
@@ -46,7 +47,8 @@ class _StepDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = active || done;
+    const accent = SalecTokens.roleTezyukCover;
+    final accented = active || done;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -55,25 +57,21 @@ class _StepDot extends StatelessWidget {
           height: 28,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: active
-                ? TezyukColors.primary
-                : TezyukColors.surfaceBright,
+            color: active ? accent : TezyukColors.surfaceBright,
             shape: BoxShape.circle,
             border: Border.all(
-              color: accent
-                  ? TezyukColors.primary
-                  : TezyukColors.surfaceContainerHigh,
+              color: accented ? accent : TezyukColors.surfaceContainerHigh,
             ),
           ),
           child: done && !active
-              ? const Icon(Icons.check, size: 15, color: TezyukColors.primary)
+              ? const Icon(Icons.check, size: 15, color: accent)
               : Text(
                   '$index',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
                     color: active
-                        ? TezyukColors.onPrimary
+                        ? SalecTokens.actionOnPrimary
                         : TezyukColors.onSurfaceVariant,
                   ),
                 ),
@@ -87,9 +85,7 @@ class _StepDot extends StatelessWidget {
           style: TextStyle(
             fontSize: 10,
             fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-            color: active
-                ? TezyukColors.primary
-                : TezyukColors.onSurfaceVariant,
+            color: active ? accent : TezyukColors.onSurfaceVariant,
           ),
         ),
       ],

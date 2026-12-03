@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
+import 'generated/salec_tokens.dart';
+
 class AppTypography {
   AppTypography._();
 
-  // Display
+  // Display — no matching token scale step; keep mobile hero sizes.
   static const TextStyle displayLarge = TextStyle(
     fontSize: 30,
     fontWeight: FontWeight.w800,
@@ -17,21 +19,21 @@ class AppTypography {
     height: 1.3,
   );
 
-  // Headlines
+  // Headlines — bridged to SalecTokens typography.scale
   static const TextStyle headlineLarge = TextStyle(
-    fontSize: 22,
+    fontSize: SalecTokens.typeTitleLg,
     fontWeight: FontWeight.w700,
     height: 1.3,
   );
 
   static const TextStyle headlineMedium = TextStyle(
-    fontSize: 20,
+    fontSize: SalecTokens.typeTitleMd,
     fontWeight: FontWeight.w700,
     height: 1.3,
   );
 
   static const TextStyle headlineSmall = TextStyle(
-    fontSize: 18,
+    fontSize: SalecTokens.typeTitleSm,
     fontWeight: FontWeight.w700,
     height: 1.4,
   );
@@ -50,7 +52,7 @@ class AppTypography {
   );
 
   static const TextStyle bodySmall = TextStyle(
-    fontSize: 14,
+    fontSize: SalecTokens.typeBodyMd,
     fontWeight: FontWeight.w500,
     height: 1.4,
   );
@@ -64,23 +66,27 @@ class AppTypography {
   );
 
   static const TextStyle labelMedium = TextStyle(
-    fontSize: 13,
+    fontSize: SalecTokens.typeBodySm,
     fontWeight: FontWeight.w600,
     height: 1.4,
     letterSpacing: 0.3,
   );
 
-  static const TextStyle titleMedium = TextStyle(fontSize: 17, fontWeight: FontWeight.w700, height: 1.4);
+  static const TextStyle titleMedium = TextStyle(
+    fontSize: 17,
+    fontWeight: FontWeight.w700,
+    height: 1.4,
+  );
 
   static const TextStyle caption = TextStyle(
-    fontSize: 13,
+    fontSize: SalecTokens.typeBodySm,
     fontWeight: FontWeight.w500,
     height: 1.3,
     letterSpacing: 0.2,
   );
 
   static const TextStyle captionSmall = TextStyle(
-    fontSize: 12,
+    fontSize: SalecTokens.typeLabel,
     fontWeight: FontWeight.w700,
     height: 1.25,
     letterSpacing: 0.1,

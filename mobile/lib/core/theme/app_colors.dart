@@ -54,8 +54,8 @@ class AppColors {
   static const Color shadow = Color(0x1A000000);
   static const Color topBarShadow = Color(0x12CBD5E1);
 
-  static const Color successSoft = Color(0xFFEAFBEF);
-  static const Color warningSoft = Color(0xFFFFF7ED);
+  static const Color successSoft = SalecTokens.softSuccess;
+  static const Color warningSoft = SalecTokens.softWarning;
 
   static List<BoxShadow> get fabShadow => [
         BoxShadow(

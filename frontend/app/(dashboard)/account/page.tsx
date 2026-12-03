@@ -140,7 +140,7 @@ export default function AccountPage() {
                       className={cn(
                         "rounded-full px-2 py-0.5 text-[11px] font-medium",
                         active
-                          ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
+                          ? "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-status-success)]"
                           : "bg-muted text-muted-foreground"
                       )}
                     >

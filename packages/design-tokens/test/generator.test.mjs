@@ -41,12 +41,31 @@ const fixture = loadNormalizedTokens({
       cashier: "#0F766E",
       tezyukCover: "#0A6B3D"
     },
-    soft: { primaryMax: "#D8EFEC", primaryForbidden: "#CCE9E5" }
+    soft: {
+      primaryMax: "#D8EFEC",
+      primaryForbidden: "#CCE9E5",
+      success: "#EAFBEF",
+      warning: "#FFF7ED",
+      danger: "#FEE2E2",
+      info: "#E0F2FE",
+      onSuccess: "#064E3B",
+      onWarning: "#78350F",
+      onDanger: "#7F1D1D",
+      onInfo: "#0C4A6E"
+    }
   },
   typography: {
     fontFamilySans: "Inter",
     fontFamilyMono: "Mono",
-    scale: { titleLg: "1.5rem" }
+    scale: {
+      titleLg: "1.5rem",
+      titleMd: "1.25rem",
+      titleSm: "1.125rem",
+      bodyMd: "0.875rem",
+      bodySm: "0.8125rem",
+      label: "0.75rem",
+      caption: "0.6875rem"
+    }
   },
   space: { "1": "0.25rem" },
   radius: { md: "0.5rem" },

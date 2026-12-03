@@ -27,12 +27,12 @@ abstract final class TezyukColors {
   static const Color outline = SalecTokens.textSecondary;
   static const Color outlineVariant = SalecTokens.borderStrong;
   static const Color error = SalecTokens.statusDanger;
-  /// Soft status washes — residual until soft status tokens land.
-  static const Color errorContainer = Color(0xFFFEE2E2);
+  /// Soft status washes — bridged to [SalecTokens] soft status.
+  static const Color errorContainer = SalecTokens.softDanger;
   static const Color warning = SalecTokens.statusWarning;
-  static const Color warningContainer = Color(0xFFFFF7ED);
-  static const Color onWarningContainer = Color(0xFF78350F);
+  static const Color warningContainer = SalecTokens.softWarning;
+  static const Color onWarningContainer = SalecTokens.softOnWarning;
   static const Color success = SalecTokens.statusSuccess;
-  static const Color successContainer = Color(0xFFEAFBEF);
-  static const Color onSuccessContainer = Color(0xFF064E3B);
+  static const Color successContainer = SalecTokens.softSuccess;
+  static const Color onSuccessContainer = SalecTokens.softOnSuccess;
 }

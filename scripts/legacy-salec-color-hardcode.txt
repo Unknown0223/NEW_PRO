@@ -1,7 +1,6 @@
 # Stage 5 legacy allowlist — teal/emerald and/or transition-all hardcodes.
 # Do not add new paths. Prefer Salec tokens / salec-action-* / StatusBadge.
 # Regenerate only with: node scripts/audit-salec-hardcode.mjs --write-allowlist
-frontend/app/(dashboard)/account/page.tsx
 frontend/app/(dashboard)/invoices/assembly/page.tsx
 frontend/app/(dashboard)/invoices/returns/page.tsx
 frontend/app/(dashboard)/invoices/shipment/page.tsx
@@ -19,41 +18,20 @@ frontend/app/(dashboard)/settings/product-categories/page.tsx
 frontend/app/(dashboard)/settings/territories/page.tsx
 frontend/app/(dashboard)/stock/correction/page.tsx
 frontend/app/(dashboard)/stock/page.tsx
-frontend/app/(dashboard)/stock/receipts/new/page.tsx
 frontend/app/(dashboard)/stock/transfers/page.tsx
-frontend/app/face-bridge/[token]/page.tsx
 frontend/app/globals.css
-frontend/components/access/access-bulk-bottom-bar.tsx
-frontend/components/access/access-compact-switch.tsx
-frontend/components/access/access-history-workspace.tsx
 frontend/components/access/access-role-defaults-by-operation.tsx
 frontend/components/access/access-role-defaults-by-role.tsx
-frontend/components/access/access-role-defaults-op-pick-tree.tsx
-frontend/components/access/access-role-defaults-workspace.tsx
 frontend/components/access/access-table.tsx
 frontend/components/access/access-user-detail/access-attach-operations-dialog.tsx
-frontend/components/access/access-user-detail/access-ops-filter-card.tsx
-frontend/components/access/access-user-detail/access-user-detail-header.tsx
 frontend/components/access/access-user-detail/access-user-detail-modals.tsx
-frontend/components/access/access-user-detail/access-user-detail-territory-ui.tsx
-frontend/components/access/access-user-detail/access-user-history-tab.tsx
 frontend/components/access/access-user-detail/access-user-operations-panel.tsx
 frontend/components/access/access-user-detail/access-user-roles-tab.tsx
-frontend/components/access/access-user-detail/access-user-scope-list.tsx
-frontend/components/access/access-user-detail/access-user-scope-summary.tsx
-frontend/components/access/access-user-detail/access-user-scope-territory.tsx
-frontend/components/access/access-users-bulk-ops-dialog.tsx
 frontend/components/access/access-users-sidebar.tsx
 frontend/components/access/access-workspace-left-panel.tsx
 frontend/components/access/access-workspace-operations-dim-table.tsx
-frontend/components/access/access-workspace-operations-panel.tsx
 frontend/components/access/access-workspace-scope-panel.tsx
 frontend/components/access/access-workspace-user-picker-modal.tsx
-frontend/components/access/access-workspace.shared-ui.tsx
-frontend/components/access/access-workspace.tsx
-frontend/components/access/permission-tree/access-save-bar.tsx
-frontend/components/access/permission-tree/permission-table.tsx
-frontend/components/access/permission-tree/permission-tree.tsx
 frontend/components/agent-route/agent-route-workspace.tsx
 frontend/components/assistant/message-parts.tsx
 frontend/components/audit/audit-workspace.tsx
@@ -90,8 +68,6 @@ frontend/components/clients/client-profile-equipment-tab.tsx
 frontend/components/clients/client-profile-hub.tsx
 frontend/components/clients/client-profile-photo-reports-tab.tsx
 frontend/components/clients/clients-data-table.tsx
-frontend/components/clients/clients-list-popup.tsx
-frontend/components/clients/clients-list-search-input.tsx
 frontend/components/clients/clients-table-toolbar.tsx
 frontend/components/clients/clients-template-filters-panel.tsx
 frontend/components/clients/clients-template-select-field.tsx
@@ -107,10 +83,7 @@ frontend/components/clients/ledger-balance-kpi-shared.tsx
 frontend/components/clients/map/client-map-selected-panel.tsx
 frontend/components/clients/map/client-map-toolbar.tsx
 frontend/components/currency-rates/currency-rates-workspace.tsx
-frontend/components/dashboard/dashboard-finance.tsx
-frontend/components/dashboard/dashboard-sales.tsx
 frontend/components/dashboard/finance/finance-balance-section.tsx
-frontend/components/dashboard/finance/finance-category-chart.tsx
 frontend/components/dashboard/finance/finance-client-ledger.tsx
 frontend/components/dashboard/finance/finance-data-table.tsx
 frontend/components/dashboard/finance/finance-date-type-field.tsx
@@ -121,7 +94,6 @@ frontend/components/dashboard/finance/finance-kpi-section.tsx
 frontend/components/dashboard/finance/finance-period-chart.tsx
 frontend/components/dashboard/monitoring/monitoring-execution-bar.tsx
 frontend/components/dashboard/monitoring/monitoring-filters-bar.tsx
-frontend/components/dashboard/monitoring/monitoring-kpi-top-row.tsx
 frontend/components/dashboard/monitoring/monitoring-performance-table.tsx
 frontend/components/dashboard/monitoring/monitoring-portfolio-section.tsx
 frontend/components/dashboard/monitoring/monitoring-sku-table.tsx
@@ -202,11 +174,8 @@ frontend/components/orders/order-history/order-history-audit-section.tsx
 frontend/components/orders/order-history/order-history-bonus-table.tsx
 frontend/components/orders/order-history/order-history-breadcrumbs.tsx
 frontend/components/orders/order-history/order-history-info-section.tsx
-frontend/components/orders/order-history/order-history-page-header.tsx
-frontend/components/orders/order-history/order-history-status-badge.tsx
 frontend/components/orders/orders-list/order-line-products-table.tsx
 frontend/components/orders/orders-list/order-list-table-cell.tsx
-frontend/components/orders/orders-list/order-status-datetime-dialog.tsx
 frontend/components/orders/orders-list/order-status-dropdown.tsx
 frontend/components/orders/orders-list/orders-bulk-download-modal.tsx
 frontend/components/orders/orders-list/orders-bulk-export-chip.tsx
@@ -228,7 +197,6 @@ frontend/components/payments/client-payments/grant-access-modal.tsx
 frontend/components/payments/client-payments/payment-row-action-bar.tsx
 frontend/components/payments/client-payments/restore-payment-modal.tsx
 frontend/components/payments/client-payments/searchable-select.tsx
-frontend/components/payments/client-payments/template-pagination.tsx
 frontend/components/payments/client-payments/template-ui.tsx
 frontend/components/payments/expeditor-payment-requests-workspace.tsx
 frontend/components/payments/expeditor-payment-requests/epr-confirm-review-workspace.tsx
@@ -238,7 +206,6 @@ frontend/components/payments/expeditor-payment-requests/epr-restore-action-bar.t
 frontend/components/payments/expeditor-payment-requests/epr-table-action-bar.tsx
 frontend/components/payments/order-payment/order-payment-filter-bar.tsx
 frontend/components/payments/order-payment/order-payment-statistics.tsx
-frontend/components/payments/order-payment/order-payment-status-badge.tsx
 frontend/components/payments/order-payment/order-payment-table.tsx
 frontend/components/payments/order-payment/order-payment-workspace.tsx
 frontend/components/payments/payment-allocate-dialog.tsx
@@ -361,10 +328,8 @@ frontend/components/suppliers/suppliers-workspace.tsx
 frontend/components/tabel/tabel-agent-norm-workspace.tsx
 frontend/components/tabel/tabel-analytics-devices-workspace.tsx
 frontend/components/tabel/tabel-analytics-workspace.tsx
-frontend/components/tabel/tabel-marks-review-buttons.tsx
 frontend/components/tabel/tabel-marks-stats.tsx
 frontend/components/tabel/tabel-marks-table.tsx
-frontend/components/tabel/tabel-marks-types.ts
 frontend/components/tabel/tabel-marks-workspace.tsx
 frontend/components/tabel/tabel-requests-clearance-workspace.tsx
 frontend/components/tabel/tabel-shifts-corrections-workspace.tsx

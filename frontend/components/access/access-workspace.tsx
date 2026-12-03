@@ -85,7 +85,7 @@ export function AccessWorkspace({ tenantSlug }: { tenantSlug: string }) {
               aria-selected={ws.tab === x.key}
               className={cn(
                 "rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
-                ws.tab === x.key ? "bg-teal-700 text-white shadow-sm" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                ws.tab === x.key ? "salec-action-fill shadow-sm" : "text-muted-foreground hover:bg-muted hover:text-foreground"
               )}
               onClick={() =>
                 runGuarded(() => {

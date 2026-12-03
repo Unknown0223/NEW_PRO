@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/theme/generated/salec_tokens.dart';
 import '../../../core/theme/tezyuk_colors.dart';
 import '../../../core/ui/client_photo_thumb.dart';
 import '../../agent/orders/order_create_models.dart' show formatMoneySpaced;
@@ -25,7 +26,7 @@ class ExpeditorVisitCard extends StatelessWidget {
     final name = row['client_name']?.toString() ?? '—';
     final reason = row['visit_reason']?.toString() ?? '';
     final taskLabel = row['task_label']?.toString();
-    final accent = tezyuk ? TezyukColors.primary : AppColors.expeditorAccent;
+    final accent = tezyuk ? SalecTokens.roleTezyukCover : AppColors.expeditorAccent;
     final radius = tezyuk ? 16.0 : 14.0;
 
     return Material(
@@ -118,7 +119,7 @@ class ExpeditorVisitCard extends StatelessWidget {
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   decoration: BoxDecoration(
                     color: tezyuk
-                        ? TezyukColors.primary
+                        ? SalecTokens.roleTezyukCover
                         : AppColors.textTitle,
                     borderRadius: BorderRadius.only(
                       topRight: Radius.circular(radius),
@@ -173,13 +174,13 @@ class ExpeditorClientVisitCard extends StatelessWidget {
       default:
         return (
           tezyuk ? 'Bajarildi' : 'Завершено',
-          tezyuk ? TezyukColors.primary : AppColors.expeditorAccent,
+          tezyuk ? SalecTokens.roleTezyukCover : AppColors.expeditorAccent,
         );
     }
   }
 
   Widget _completedFooter(double orderSum) {
-    final accent = tezyuk ? TezyukColors.primary : AppColors.expeditorAccent;
+    final accent = tezyuk ? SalecTokens.roleTezyukCover : AppColors.expeditorAccent;
     final (label, color) = statusInfo(row['status']?.toString() ?? '', tezyuk);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -226,7 +227,7 @@ class ExpeditorClientVisitCard extends StatelessWidget {
     final balance = (row['balance'] as num?)?.toDouble() ?? 0;
     final orderSum = (row['total_sum'] as num?)?.toDouble() ?? 0;
     final isDebt = balance < 0;
-    final accent = tezyuk ? TezyukColors.primary : AppColors.expeditorAccent;
+    final accent = tezyuk ? SalecTokens.roleTezyukCover : AppColors.expeditorAccent;
     final radius = tezyuk ? 16.0 : 14.0;
 
     return Material(

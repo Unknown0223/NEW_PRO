@@ -63,7 +63,7 @@ void main() {
     expect(flutterRoleMigrationStatus['agent'], 'migrated-theme');
     expect(flutterRoleMigrationStatus['cashier'], contains('migrated-theme'));
     expect(flutterRoleMigrationStatus['supervisor'], contains('migrated-theme'));
-    expect(flutterRoleMigrationStatus['expeditor/tezyuk'], contains('partial-theme'));
+    expect(flutterRoleMigrationStatus['expeditor/tezyuk'], contains('migrated-theme-core'));
     expect(flutterRoleMigrationStatus['attendance'], contains('partial-theme'));
     expect(flutterRoleMigrationStatus['cover'], contains('partial-theme'));
     expect(flutterShellMigrated, isNotEmpty);
@@ -88,22 +88,35 @@ void main() {
     expect(seen, isNot(SalecTokens.actionPrimary));
   });
 
-  test('Flutter theme backlog starts with Tezyuk residual washes for resume', () {
-    expect(flutterThemeBacklog.first, contains('Tezyuk residual status soft containers'));
+  test('Flutter theme backlog records Tezyuk soft/cover done and honest deferrals', () {
     expect(
-      flutterThemeBacklog,
-      contains('Tezyuk residual cover-accent chrome (chips/steps/cards/spinners — not SalecButton actions)'),
+      flutterThemeBacklog.any((e) => e.contains('Tezyuk residual status soft')),
+      isFalse,
     );
     expect(
-      flutterThemeBacklog,
-      contains('Cashier / supervisor / attendance / cover deep widget migration'),
+      flutterThemeBacklog.any((e) => e.contains('cover-accent chrome')),
+      isFalse,
     );
+    expect(
+      flutterThemeBacklog.any((e) => e.contains('DEFERRED forever') && e.contains('deep widget')),
+      isTrue,
+    );
+    expect(
+      flutterThemeBacklog.any((e) => e.contains('Wire AppTypography')),
+      isFalse,
+    );
+    expect(flutterShellMigrated, contains('AppTypography scale → SalecTokens.type*'));
     expect(
       flutterThemeBacklog.any((e) => e.contains('payments/queue/returns')),
       isFalse,
     );
-    expect(flutterShellMigrated, contains('Tezyuk share screens FilledButton → SalecButton'));
+    expect(flutterShellMigrated, contains('Tezyuk soft status washes → SalecTokens.soft*'));
+    expect(
+      flutterShellMigrated,
+      contains('Tezyuk cover-accent chrome (chips/steps/cards/spinners) → roleTezyukCover'),
+    );
     expect(flutterShellMigrated, contains('Tezyuk payments screen action → SalecButton'));
+    expect(flutterStage5Regression, contains('test/unit/tezyuk_cover_chrome_test.dart'));
 
     expect(flutterRoleMigrationOrder, equals([
       'agent',

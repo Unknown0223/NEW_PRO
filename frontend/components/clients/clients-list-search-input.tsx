@@ -100,7 +100,7 @@ export function ClientsListSearchInput({ value, onChange, className }: Props) {
                 key={f.columnId}
                 className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-gray-800"
               >
-                <Search className="size-3 shrink-0 text-emerald-600" aria-hidden />
+                <Search className="size-3 shrink-0 text-[var(--salec-color-status-success)]" aria-hidden />
                 <span>{f.label}</span>
               </li>
             ))}

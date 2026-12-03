@@ -5,6 +5,15 @@ function dartColor(hex) {
   return `Color(0xFF${h})`;
 }
 
+/** rem → Flutter logical px (1rem = 16). */
+function remToPx(rem) {
+  const m = String(rem).trim().match(/^([\d.]+)rem$/i);
+  if (!m) {
+    throw new Error(`Expected rem size, got ${rem}`);
+  }
+  return Number((parseFloat(m[1]) * 16).toFixed(2));
+}
+
 export function generateCss(tokens) {
   const leaves = flattenLeaves(tokens);
   const lines = [
@@ -46,6 +55,7 @@ export function generateDart(tokens) {
   const status = tokens.color.status;
   const role = tokens.color.role;
   const soft = tokens.color.soft;
+  const typeScale = tokens.typography.scale;
 
   const themeEntries = Object.entries(tokens.themes)
     .map(([id, theme]) => {
@@ -104,6 +114,22 @@ abstract final class SalecTokens {
   static const Color roleTezyukCover = ${dartColor(role.tezyukCover)};
 
   static const Color softPrimaryMax = ${dartColor(soft.primaryMax)};
+  static const Color softSuccess = ${dartColor(soft.success)};
+  static const Color softWarning = ${dartColor(soft.warning)};
+  static const Color softDanger = ${dartColor(soft.danger)};
+  static const Color softInfo = ${dartColor(soft.info)};
+  static const Color softOnSuccess = ${dartColor(soft.onSuccess)};
+  static const Color softOnWarning = ${dartColor(soft.onWarning)};
+  static const Color softOnDanger = ${dartColor(soft.onDanger)};
+  static const Color softOnInfo = ${dartColor(soft.onInfo)};
+
+  static const double typeTitleLg = ${remToPx(typeScale.titleLg)};
+  static const double typeTitleMd = ${remToPx(typeScale.titleMd)};
+  static const double typeTitleSm = ${remToPx(typeScale.titleSm)};
+  static const double typeBodyMd = ${remToPx(typeScale.bodyMd)};
+  static const double typeBodySm = ${remToPx(typeScale.bodySm)};
+  static const double typeLabel = ${remToPx(typeScale.label)};
+  static const double typeCaption = ${remToPx(typeScale.caption)};
 
   static const Map<String, SalecThemeDecor> themeDecor = {
 ${themeEntries}

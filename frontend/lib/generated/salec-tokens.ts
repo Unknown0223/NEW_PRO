@@ -43,7 +43,15 @@ export const salecTokens = {
     },
     "soft": {
       "primaryMax": "#d8efec",
-      "primaryForbidden": "#cce9e5"
+      "primaryForbidden": "#cce9e5",
+      "success": "#eafbef",
+      "warning": "#fff7ed",
+      "danger": "#fee2e2",
+      "info": "#e0f2fe",
+      "onSuccess": "#064e3b",
+      "onWarning": "#78350f",
+      "onDanger": "#7f1d1d",
+      "onInfo": "#0c4a6e"
     }
   },
   "typography": {

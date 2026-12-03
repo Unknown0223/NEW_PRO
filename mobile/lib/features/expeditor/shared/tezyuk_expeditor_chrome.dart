@@ -2,16 +2,18 @@ import 'package:flutter/material.dart';
 
 import '../../../core/config/app_product.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/generated/salec_tokens.dart';
 import '../../../core/theme/tezyuk_colors.dart';
 
-/// Stitch card border (#E2E8F0) — katalogda `outlineVariant` sifatida.
+/// Stitch card border — [SalecTokens.borderDefault] via Tezyuk surface high.
 const Color tezyukExpeditorCardBorder = TezyukColors.surfaceContainerHigh;
 
 Color expeditorPageBackground() =>
     isTezyukProduct ? TezyukColors.background : AppColors.background;
 
+/// Cover / role accent for Tezyuk chrome — never [SalecTokens.actionPrimary].
 Color expeditorChromeAccent() =>
-    isTezyukProduct ? TezyukColors.primary : AppColors.expeditorAccent;
+    isTezyukProduct ? SalecTokens.roleTezyukCover : AppColors.expeditorAccent;
 
 Color expeditorChromeSurface() =>
     isTezyukProduct ? TezyukColors.surfaceBright : AppColors.surface;

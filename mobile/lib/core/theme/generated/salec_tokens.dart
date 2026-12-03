@@ -48,6 +48,22 @@ abstract final class SalecTokens {
   static const Color roleTezyukCover = Color(0xFF0A6B3D);
 
   static const Color softPrimaryMax = Color(0xFFD8EFEC);
+  static const Color softSuccess = Color(0xFFEAFBEF);
+  static const Color softWarning = Color(0xFFFFF7ED);
+  static const Color softDanger = Color(0xFFFEE2E2);
+  static const Color softInfo = Color(0xFFE0F2FE);
+  static const Color softOnSuccess = Color(0xFF064E3B);
+  static const Color softOnWarning = Color(0xFF78350F);
+  static const Color softOnDanger = Color(0xFF7F1D1D);
+  static const Color softOnInfo = Color(0xFF0C4A6E);
+
+  static const double typeTitleLg = 24;
+  static const double typeTitleMd = 20;
+  static const double typeTitleSm = 18;
+  static const double typeBodyMd = 14;
+  static const double typeBodySm = 13;
+  static const double typeLabel = 12;
+  static const double typeCaption = 11;
 
   static const Map<String, SalecThemeDecor> themeDecor = {
     'classic': SalecThemeDecor(bg: Color(0xFFF4F6F8), primary: Color(0xFF0D9488), muted: Color(0xFF64748B)),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/theme/generated/salec_tokens.dart';
 import '../../../core/theme/tezyuk_colors.dart';
 import '../../../core/ui/agent_ui.dart';
 import '../../../core/ui/agent_ui_extended.dart';
@@ -92,7 +93,7 @@ class _ExpeditorVisitsTezyukViewState
   ) {
   if (active.isLoading || completed.isLoading) {
     return const Center(
-      child: CircularProgressIndicator(color: TezyukColors.primary),
+      child: CircularProgressIndicator(color: SalecTokens.roleTezyukCover),
     );
   }
   if (active.hasError) {
@@ -110,7 +111,7 @@ class _ExpeditorVisitsTezyukViewState
 
   if (rows.isEmpty) {
     return RefreshIndicator(
-      color: TezyukColors.primary,
+      color: SalecTokens.roleTezyukCover,
       onRefresh: _refresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -125,7 +126,7 @@ class _ExpeditorVisitsTezyukViewState
   }
 
   return RefreshIndicator(
-    color: TezyukColors.primary,
+    color: SalecTokens.roleTezyukCover,
     onRefresh: _refresh,
     child: ListView.separated(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 100),

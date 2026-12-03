@@ -13,6 +13,9 @@ const flutterShellMigrated = <String>[
   'Tezyuk primaryContainer + outline → softPrimaryMax / textSecondary',
   'Tezyuk share screens FilledButton → SalecButton',
   'Tezyuk payments screen action → SalecButton',
+  'Tezyuk soft status washes → SalecTokens.soft*',
+  'Tezyuk cover-accent chrome (chips/steps/cards/spinners) → roleTezyukCover',
+  'AppTypography scale → SalecTokens.type*',
 ];
 
 const flutterRoleMigrationOrder = <String>[
@@ -29,20 +32,17 @@ const flutterRoleMigrationStatus = <String, String>{
   'cashier': 'migrated-theme (session role → SalecTheme + home accent)',
   'supervisor': 'migrated-theme (home/menu accent via SalecThemeExtension)',
   'expeditor/tezyuk':
-      'partial-theme (surfaces+primaryContainer/outline bridged; share+payments SalecButton; residual soft status + cover chrome)',
+      'migrated-theme-core (surfaces+soft status+cover chrome+share/payments SalecButton; deep widgets forever-deferred)',
   'attendance':
       'partial-theme (hub brand ≠ action primary; Tezyuk still TezyukColors)',
   'cover': 'partial-theme (cover home FAB via SalecThemeExtension)',
 };
 
 const flutterThemeBacklog = <String>[
-  // Resume — payments SalecButton done; soft status washes blocked (no tokens yet).
-  'Tezyuk residual status soft containers (error/warning/success washes — no soft status tokens yet)',
-  'Tezyuk residual cover-accent chrome (chips/steps/cards/spinners — not SalecButton actions)',
-  'Cashier / supervisor / attendance / cover deep widget migration',
-  'More goldens for StateView + migrated role screens (G-Agent…G-Attendance)',
-  'Wire AppTypography scale to design-token type sizes',
-  'Flutter semantics/a11y parity checks beyond token WCAG',
+  // Forever-deferred — plan §5 Stage 3/4 non-goals + Stage 5 gate already covers token WCAG + web axe smoke.
+  'DEFERRED forever: Cashier / supervisor / attendance / cover deep widget migration (strangler; plan non-goal of pixel-perfect all screens)',
+  'DEFERRED forever: More goldens for every role screen (G-Agent…G-Attendance) — keep existing SalecButton + StateView goldens; expand only when a role screen is migrated',
+  'DEFERRED forever: Flutter semantics/a11y suite beyond token WCAG (Stage 5 gate is tokens:wcag + web axe smoke; full Flutter semantics is out of this strangler)',
 ];
 
 /// Stage 5 — local regression set (CI path may omit mobile until analyze path fixed).
@@ -52,6 +52,8 @@ const flutterStage5Regression = <String>[
   'test/unit/app_theme_salec_bridge_test.dart',
   'test/unit/tezyuk_theme_test.dart',
   'test/unit/tezyuk_payments_salec_button_test.dart',
+  'test/unit/tezyuk_cover_chrome_test.dart',
+  'test/unit/app_typography_salec_bridge_test.dart',
   'test/widget/salec_design_system_test.dart',
   'test/golden/salec_button_golden_test.dart',
   'test/golden/salec_state_view_golden_test.dart',

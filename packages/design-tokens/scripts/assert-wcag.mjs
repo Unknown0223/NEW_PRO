@@ -61,6 +61,17 @@ function main() {
     throw new Error("primarySoft must not equal soft.primaryForbidden");
   }
 
+  // Soft status washes — solid fg on wash bg (Flutter status containers)
+  const status = tokens.color.status;
+  mustPass("status.success on soft.success", status.success, soft.success);
+  mustPass("status.warning on soft.warning", status.warning, soft.warning);
+  mustPass("status.danger on soft.danger", status.danger, soft.danger);
+  mustPass("status.info on soft.info", status.info, soft.info);
+  mustPass("soft.onSuccess on soft.success", soft.onSuccess, soft.success);
+  mustPass("soft.onWarning on soft.warning", soft.onWarning, soft.warning);
+  mustPass("soft.onDanger on soft.danger", soft.onDanger, soft.danger);
+  mustPass("soft.onInfo on soft.info", soft.onInfo, soft.info);
+
   console.log("[tokens:wcag] all assertions passed");
 }
 

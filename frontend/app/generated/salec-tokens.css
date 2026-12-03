@@ -16,8 +16,16 @@
   --salec-color-role-expeditor: #0e8a4f;
   --salec-color-role-supervisor: #1fa855;
   --salec-color-role-tezyuk-cover: #0a6b3d;
+  --salec-color-soft-danger: #fee2e2;
+  --salec-color-soft-info: #e0f2fe;
+  --salec-color-soft-on-danger: #7f1d1d;
+  --salec-color-soft-on-info: #0c4a6e;
+  --salec-color-soft-on-success: #064e3b;
+  --salec-color-soft-on-warning: #78350f;
   --salec-color-soft-primary-forbidden: #cce9e5;
   --salec-color-soft-primary-max: #d8efec;
+  --salec-color-soft-success: #eafbef;
+  --salec-color-soft-warning: #fff7ed;
   --salec-color-status-danger: #ba1a1a;
   --salec-color-status-info: #0369a1;
   --salec-color-status-success: #0f6b46;

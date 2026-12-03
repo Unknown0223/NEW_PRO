@@ -61,9 +61,9 @@ class TezyukHomePage extends ConsumerWidget {
           skipLoadingOnReload: true,
           loading: () => ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            children: const [
-              SizedBox(height: 180),
-              Center(child: CircularProgressIndicator()),
+            children: [
+              const SizedBox(height: 180),
+              Center(child: CircularProgressIndicator(color: accent)),
             ],
           ),
           error: (e, _) => ListView(

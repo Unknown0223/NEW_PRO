@@ -51,3 +51,25 @@ test("generated CSS/TS/Dart stay in sync for action.primary", () => {
     new RegExp(`${toCssVarName("color.action.disabledFg")}:\\s*#475569;`)
   );
 });
+
+test("soft status washes exist in tokens and generated outputs", () => {
+  const tokens = loadNormalizedTokens(
+    JSON.parse(fs.readFileSync(TOKENS_JSON, "utf8"))
+  );
+  assert.equal(tokens.color.soft.success, "#eafbef");
+  assert.equal(tokens.color.soft.warning, "#fff7ed");
+  assert.equal(tokens.color.soft.danger, "#fee2e2");
+  assert.equal(tokens.color.soft.info, "#e0f2fe");
+  assert.equal(tokens.color.soft.onSuccess, "#064e3b");
+  assert.equal(tokens.color.soft.onWarning, "#78350f");
+  assert.equal(tokens.color.soft.onDanger, "#7f1d1d");
+  assert.equal(tokens.color.soft.onInfo, "#0c4a6e");
+
+  const css = fs.readFileSync(OUT_CSS, "utf8");
+  const dart = fs.readFileSync(OUT_DART, "utf8");
+  assert.match(css, /--salec-color-soft-success:\s*#eafbef;/);
+  assert.match(css, /--salec-color-soft-danger:\s*#fee2e2;/);
+  assert.match(dart, /softSuccess = Color\(0xFFEAFBEF\)/);
+  assert.match(dart, /softDanger = Color\(0xFFFEE2E2\)/);
+  assert.match(dart, /softOnWarning = Color\(0xFF78350F\)/);
+});

@@ -101,7 +101,7 @@ export function AccessUserDetailHeader({ vm, onBack }: { vm: AccessUserDetailVm;
                     className={cn(
                       "rounded-full px-2 py-0.5 text-[11px] font-medium",
                       active
-                        ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
+                        ? "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-status-success)]"
                         : "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200"
                     )}
                   >
@@ -129,7 +129,7 @@ export function AccessUserDetailHeader({ vm, onBack }: { vm: AccessUserDetailVm;
             <Button
               type="button"
               size="sm"
-              className={cn("h-8 text-xs text-white", active ? "bg-rose-600 hover:bg-rose-700" : "bg-emerald-600 hover:bg-emerald-700")}
+              className={cn("h-8 text-xs text-white", active ? "bg-rose-600 hover:bg-rose-700" : "bg-[var(--salec-color-status-success)] hover:bg-[color-mix(in_srgb,var(--salec-color-status-success)_85%,black)]")}
               disabled={controls.togglePending}
               onClick={controls.onToggle}
             >

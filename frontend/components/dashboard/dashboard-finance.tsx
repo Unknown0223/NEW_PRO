@@ -117,7 +117,7 @@ export function DashboardFinance() {
 
           {isError ? <p className="text-sm text-destructive">Не удалось загрузить финансовый дашборд.</p> : null}
           {isFetching && !isLoading ? (
-            <p className="text-xs font-medium text-teal-700">Обновление данных…</p>
+            <p className="text-xs font-medium text-[var(--salec-color-action-primary)]">Обновление данных…</p>
           ) : null}
 
           {proModel ? (

@@ -17,6 +17,17 @@ void main() {
     expect(TezyukColors.outline, SalecTokens.textSecondary);
   });
 
+  test('Tezyuk soft status washes bridge to SalecTokens soft status', () {
+    expect(TezyukColors.errorContainer, SalecTokens.softDanger);
+    expect(TezyukColors.warningContainer, SalecTokens.softWarning);
+    expect(TezyukColors.successContainer, SalecTokens.softSuccess);
+    expect(TezyukColors.onWarningContainer, SalecTokens.softOnWarning);
+    expect(TezyukColors.onSuccessContainer, SalecTokens.softOnSuccess);
+    expect(TezyukColors.error, SalecTokens.statusDanger);
+    expect(TezyukColors.warning, SalecTokens.statusWarning);
+    expect(TezyukColors.success, SalecTokens.statusSuccess);
+  });
+
 
   test('buildTezyukTheme keeps action primary separate from cover accent', () {
     final theme = buildTezyukTheme();
