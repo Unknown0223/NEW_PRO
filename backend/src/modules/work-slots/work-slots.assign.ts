@@ -21,6 +21,7 @@ import {
   syncAfterAgentSlotOccupancyChange,
   syncSupervisorTeamToUsers
 } from "./work-slots.supervisor-team";
+import { assertSlotCodeOwnerNotUsurped } from "./work-slots-code-owner.pure";
 
 /** Slotdan chiqarilganda shaxsiy ekstra ruxsatlar olib tashlanadi — rol standarti qoladi. */
 async function resetLeavingUserAccess(
@@ -46,19 +47,20 @@ export async function assignUserToSlot(
   slotId: number,
   newUserId: number,
   actorId: number | null,
-  note?: string | null
+  note?: string | null,
+  opts?: { force?: boolean }
 ) {
   return prisma.$transaction(async (tx) => {
     const slot = await tx.workSlot.findFirst({
       where: { id: slotId, tenant_id: tenantId },
-      select: { id: true, slot_type: true, is_active: true }
+      select: { id: true, slot_type: true, is_active: true, slot_code: true }
     });
     if (!slot) throw new Error("NOT_FOUND");
     if (!slot.is_active) throw new Error("SLOT_INACTIVE");
 
     const user = await tx.user.findFirst({
       where: { id: newUserId, tenant_id: tenantId },
-      select: { id: true, role: true, branch: true, is_active: true, hired_at: true }
+      select: { id: true, role: true, branch: true, is_active: true, hired_at: true, code: true }
     });
     if (!user) throw new Error("BAD_USER");
     assertUserMatchesSlotType(user.role, slot.slot_type);
@@ -78,6 +80,19 @@ export async function assignUserToSlot(
     if (current?.user_id === newUserId) {
       return current;
     }
+
+    const currentUser = current
+      ? await tx.user.findFirst({
+          where: { id: current.user_id, tenant_id: tenantId },
+          select: { code: true }
+        })
+      : null;
+    assertSlotCodeOwnerNotUsurped({
+      slotCode: slot.slot_code,
+      currentUserCode: currentUser?.code,
+      newUserCode: user.code,
+      force: opts?.force
+    });
 
     const swapping = current != null && current.user_id !== newUserId;
     const accessSnap = swapping
