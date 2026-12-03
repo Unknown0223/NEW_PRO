@@ -1,6 +1,6 @@
 /**
- * SalesDoc tip/sena → tenant «Тип цены» + to‘lov usuli (1:1).
- * Default: Naxt. Faqat Qarzdorlik 2025 → Перечисление + comment (konsignatsiya).
+ * SalesDoc tip/sena → tenant «Тип цены» + to‘lov usuli.
+ * Katalog: Naxt / Terminal / Перечисление. Default Naxt; Qarzdorlik 2025 → Перечисление.
  */
 import type { PrismaClient } from "@prisma/client";
 import type { SdPriceType } from "./salesdoc-andijon-load";
@@ -14,7 +14,7 @@ import {
 
 const TENANT = 1;
 
-/** SD ustunlari bilan 1:1 — mavjud Naxt/Terminal ustiga yoziladi, yangi «Наличные» ochilmaydi. */
+/** Standart 3: Naxt / Terminal / Перечисление. Ortiqcha SD ustunlari yaratilmaydi. */
 const REQUIRED_METHODS: ReadonlyArray<{
   id: string;
   name: string;
@@ -24,15 +24,6 @@ const REQUIRED_METHODS: ReadonlyArray<{
 }> = [
   { id: "pm-naxt", name: "Naxt", code: "NAXT", sort_order: 1, sync_with_1c: false },
   { id: "pm-terminal", name: "Terminal", code: "TERM", sort_order: 2, sync_with_1c: false },
-  { id: "pm-naxt-b", name: "Naxt_B", code: "NAXTB", sort_order: 3, sync_with_1c: false },
-  { id: "pm-pereches", name: "Pereches", code: "PERECHES", sort_order: 4, sync_with_1c: false },
-  {
-    id: "pm-konsignatsiya",
-    name: "Консигнация",
-    code: "KONSIG",
-    sort_order: 5,
-    sync_with_1c: false
-  },
   {
     id: SALESDOC_PERECHISLENIYE_PAYMENT_ID,
     name: SALESDOC_PERECHISLENIYE_PAYMENT_NAME,
@@ -41,6 +32,10 @@ const REQUIRED_METHODS: ReadonlyArray<{
     sync_with_1c: true
   }
 ];
+
+const EXTRA_METHOD_NAMES = new Set(
+  ["naxt_b", "pereches", "консигнация", "наличные", "наличка"].map((s) => s.toLowerCase())
+);
 
 type RefBag = Record<string, unknown>;
 
@@ -90,15 +85,17 @@ function ensurePaymentMethod(
   return id;
 }
 
-/** Duplikat «Наличные» (pm-naxt eski) — Naxt bor bo‘lsa ustun sifatida o‘chiramiz. */
-function deactivateDuplicateNalichnye(methods: RefBag[]): void {
-  const hasNaxt = methods.some(
-    (m) => m.active !== false && String(m.name ?? "").trim().toLowerCase() === "naxt"
-  );
-  if (!hasNaxt) return;
+/** Ortiqcha SD usullari (Naxt_B, Pereches, Консигнация, Наличные) — ustun sifatida o‘chirish. */
+function deactivateExtraPaymentMethods(methods: RefBag[]): void {
   for (const m of methods) {
-    const name = String(m.name ?? "").trim().toLowerCase();
-    if (name === "наличные" || name === "наличка") {
+    const name = String(m.name ?? "").trim().toLowerCase().replace(/\s+/g, "_");
+    const nameSpaced = String(m.name ?? "").trim().toLowerCase();
+    if (
+      EXTRA_METHOD_NAMES.has(name) ||
+      EXTRA_METHOD_NAMES.has(nameSpaced) ||
+      nameSpaced === "naxt_b" ||
+      nameSpaced === "naxt b"
+    ) {
       m.active = false;
     }
   }
@@ -142,7 +139,7 @@ export async function applySalesDocPriceCatalog(prisma: PrismaClient, priceTypes
     });
     idByCanonical.set(req.name, id);
   }
-  deactivateDuplicateNalichnye(methods);
+  deactivateExtraPaymentMethods(methods);
 
   const defaultPayId =
     idByCanonical.get("Naxt") ??

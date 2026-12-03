@@ -82,9 +82,9 @@ export function resolveSalesDocPriceTypePaymentOverride(
 }
 
 /**
- * SD kassa `currency` / tip/sena nomi → to‘lov usuli **nomi** (1:1).
- * Faqat Qarzdorlik 2025 → Перечисление (konsignatsiya override).
- * Qolganlari: Naxt, Terminal, Naxt_B, Консигнация, Pereches.
+ * SD kassa `currency` / tip/sena nomi → to‘lov usuli **nomi**.
+ * Faqat Qarzdorlik 2025 → Перечисление; qolgan SD ustunlari → Naxt.
+ * Katalogda Terminal saqlanadi, lekin import qiymati Naxt ga yoziladi.
  */
 export function resolveSalesDocPaymentTypeLabel(
   currencyOrKind: string | null | undefined
@@ -100,15 +100,18 @@ export function resolveSalesDocPaymentTypeLabel(
     .replace(/\s+/g, " ")
     .trim();
 
-  // Avval konsignatsiya nomlari (d0_18 katalogda «Консигнация_E» bo‘lishi mumkin)
-  if (key.startsWith("консигнация") || key.startsWith("konsignatsiya")) {
-    return "Консигнация";
-  }
-  if (key === "naxt b" || key === "naxt b2" || key === "naxtb") return "Naxt_B";
-  if (key === "terminal" || key === "d0 3") return "Terminal";
-  if (key === "perecheniye" || key === "pereches" || key === "d0 10") return "Pereches";
-  // Naxt oilasi (SD «Naxt» / «NAXT» / «Наличные»)
+  // Qarzdorlik emas konsignatsiya / Naxt oilasi / Terminal / Pereches → Naxt
   if (
+    key.startsWith("консигнация") ||
+    key.startsWith("konsignatsiya") ||
+    key === "naxt b" ||
+    key === "naxt b2" ||
+    key === "naxtb" ||
+    key === "terminal" ||
+    key === "d0 3" ||
+    key === "perecheniye" ||
+    key === "pereches" ||
+    key === "d0 10" ||
     key === "naxt" ||
     key === "naqd" ||
     key === "наличные" ||

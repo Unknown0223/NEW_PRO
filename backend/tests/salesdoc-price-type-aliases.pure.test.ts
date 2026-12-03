@@ -60,21 +60,21 @@ describe("resolveSalesDocPriceTypePaymentOverride", () => {
   });
 });
 
-describe("resolveSalesDocPaymentTypeLabel 1:1", () => {
+describe("resolveSalesDocPaymentTypeLabel standard-3", () => {
   it("maps Qarzdorlik 2025 only to Перечисление", () => {
     expect(resolveSalesDocPaymentTypeLabel("Qarzdorlik 2025")).toBe("Перечисление");
     expect(resolveSalesDocPaymentTypeLabel("d0_2")).toBe("Перечисление");
     expect(resolveSalesDocPaymentTypeLabel("Консигнация_4")).toBe("Перечисление");
   });
 
-  it("maps SD currencies 1:1 to payment names", () => {
+  it("collapses all other SD currencies to Naxt", () => {
     expect(resolveSalesDocPaymentTypeLabel("Naxt")).toBe("Naxt");
     expect(resolveSalesDocPaymentTypeLabel("NAXT")).toBe("Naxt");
-    expect(resolveSalesDocPaymentTypeLabel("Terminal")).toBe("Terminal");
-    expect(resolveSalesDocPaymentTypeLabel("Naxt B")).toBe("Naxt_B");
-    expect(resolveSalesDocPaymentTypeLabel("Консигнация")).toBe("Консигнация");
-    expect(resolveSalesDocPaymentTypeLabel("Консигнация_E")).toBe("Консигнация");
-    expect(resolveSalesDocPaymentTypeLabel("Perecheniye")).toBe("Pereches");
+    expect(resolveSalesDocPaymentTypeLabel("Terminal")).toBe("Naxt");
+    expect(resolveSalesDocPaymentTypeLabel("Naxt B")).toBe("Naxt");
+    expect(resolveSalesDocPaymentTypeLabel("Консигнация")).toBe("Naxt");
+    expect(resolveSalesDocPaymentTypeLabel("Консигнация_E")).toBe("Naxt");
+    expect(resolveSalesDocPaymentTypeLabel("Perecheniye")).toBe("Naxt");
   });
 
   it("does not treat kind Оплата as a payment column", () => {
@@ -85,10 +85,10 @@ describe("resolveSalesDocPaymentTypeLabel 1:1", () => {
   it("matches catalog id by canonical name", () => {
     const methods = [
       { id: "ae09", name: "Naxt", active: true },
-      { id: "pm-k", name: "Консигнация", active: true }
+      { id: "pm-t", name: "Terminal", active: true }
     ];
     expect(matchSalesDocPaymentMethodId("Naxt", methods)).toBe("ae09");
-    expect(matchSalesDocPaymentMethodId("Консигнация", methods)).toBe("pm-k");
+    expect(matchSalesDocPaymentMethodId("Terminal", methods)).toBe("pm-t");
     expect(matchSalesDocPaymentMethodId("Missing", methods)).toBeNull();
   });
 });
