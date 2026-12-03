@@ -35,8 +35,17 @@ function uniqueFileName(base: string, used: Set<string>): string {
   return name;
 }
 
+/** Brauzer download nomi: zip → .zip; aks holda .xlsx (ZIP ni .zip.xlsx qilib buzmaslik). */
+export function normalizeBulkDownloadFilename(filename: string): string {
+  const name = filename.trim() || "file.xlsx";
+  const lower = name.toLowerCase();
+  if (lower.endsWith(".zip.xlsx")) return name.slice(0, -5); // ".xlsx" ni olib tashlash → .zip
+  if (lower.endsWith(".zip") || lower.endsWith(".xlsx")) return name;
+  return `${name}.xlsx`;
+}
+
 function triggerBlobDownload(blob: Blob, filename: string) {
-  const out = filename.toLowerCase().endsWith(".xlsx") ? filename : `${filename}.xlsx`;
+  const out = normalizeBulkDownloadFilename(filename);
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
