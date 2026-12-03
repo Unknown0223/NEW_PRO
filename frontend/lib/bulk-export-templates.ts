@@ -97,13 +97,9 @@ const invoiceTemplates: BulkExportTemplateDef[] = [
   }
 ];
 
+/** SalesDoc andozalari yo‘q — faqat buyurtmalar jadvalidan haqiqiy reestr (bitta). */
 const registerTemplates: BulkExportTemplateDef[] = [
-  { id: "reg-1.0", label: "Реестр 1.0", category: "register", downloadKind: "register" },
-  { id: "reg-2.0", label: "Реестр 2.0", category: "register", downloadKind: "register" },
-  { id: "reg-3.0", label: "Реестр 3.0", category: "register", downloadKind: "register" },
-  { id: "reg-3.0.1", label: "Реестр 3.0.1", category: "register", downloadKind: "register" },
-  { id: "reg-4.0", label: "Реестр 4.0", category: "register", downloadKind: "register" },
-  { id: "reg-5.0", label: "Реестр 5.0", category: "register", downloadKind: "register" }
+  { id: "reg-list", label: "Реестр", category: "register", downloadKind: "register" }
 ];
 
 export const BULK_EXPORT_CATEGORIES: BulkExportCategoryDef[] = [

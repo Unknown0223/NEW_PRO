@@ -69,11 +69,56 @@ describe("bulk export one-file merge", () => {
     expect((ws as ExcelJS.Worksheet & { model: { merges: string[] } }).model.merges).toContain("A1:G1");
   });
 
+  it("rebuilds corrupt SalesDoc round-trip sheets so Excel can open the merge", async () => {
+    // Ba’zi warehouse fill+write fayllari Excel’da ochilmaydi; merge cell-copy bilan tuzatadi.
+    const dirty = new ExcelJS.Workbook();
+    const dws = dirty.addWorksheet("Загруз зав.склада 1.1.2 (Заказ)");
+    dws.getCell("A1").value = "Накладная";
+    dws.getCell("B2").value = "Товар";
+    dws.mergeCells("A1:D1");
+    dws.pageSetup = {
+      orientation: "portrait",
+      fitToPage: true,
+      fitToWidth: 1,
+      fitToHeight: 1,
+      horizontalDpi: 4294967295,
+      verticalDpi: 4294967295
+    } as ExcelJS.PageSetup;
+    const dirtyBuf = await dirty.xlsx.writeBuffer();
+
+    const buf = await mergeXlsxSourcesToBuffer([
+      {
+        label: "Загруз зав.склада 1.1.2",
+        templateId: "wh-1.1.2",
+        category: "warehouse",
+        separateSheets: false,
+        groupBy: "agent",
+        data: dirtyBuf
+      },
+      {
+        label: "Накладные 2.1.7",
+        templateId: "inv-2.1.7",
+        category: "invoices",
+        separateSheets: false,
+        groupBy: "expeditor",
+        data: await workbookAsWriteBuffer(["1.217.X"])
+      }
+    ]);
+    const out = new ExcelJS.Workbook();
+    await out.xlsx.load(buf);
+    expect(out.worksheets.map((s) => s.name)).toEqual([
+      "Загруз зав.склада 1.1.2",
+      "Накладные 2.1.7"
+    ]);
+    expect(out.worksheets[0]!.getCell("A1").value).toBe("Накладная");
+    expect(out.worksheets[0]!.getCell("B2").value).toBe("Товар");
+  });
+
   it("merges ExcelJS writeBuffer (Node Buffer) sources into one xlsx named by list labels", async () => {
     const buf = await mergeXlsxSourcesToBuffer([
       {
-        label: "Реестр 1.0",
-        templateId: "reg-1.0",
+        label: "Реестр",
+        templateId: "reg-list",
         category: "register",
         separateSheets: false,
         groupBy: "agent",
@@ -100,7 +145,7 @@ describe("bulk export one-file merge", () => {
     const out = new ExcelJS.Workbook();
     await out.xlsx.load(buf);
     expect(out.worksheets.map((s) => s.name)).toEqual([
-      "Реестр 1.0",
+      "Реестр",
       "Накладные 2.1.7",
       "Загруз зав.склада 5.1.8"
     ]);

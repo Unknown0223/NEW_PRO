@@ -64,26 +64,56 @@ export function uniqueExcelSheetName(base: string, used: Set<string>): string {
   return fallback;
 }
 
-type SheetModel = {
-  id?: number;
-  name?: string;
-  merges?: string[];
-  mergeCells?: string[];
-  media?: unknown[];
-  tables?: unknown[];
-};
-
-/** Qiymat + uslub (rang, chegara, shrift) + merge + sahifa sozlamasi. */
+/**
+ * Model-assign Excel’da buzilgan workbook beradi (1.1 / 1.1.2 / 6.0…).
+ * Qiymat + uslub + merge + sahifa sozlamasini hujayra bo‘yicha ko‘chiramiz.
+ */
 function copyWorksheet(src: Worksheet, dest: Worksheet): void {
-  const model = (src as Worksheet & { model: SheetModel }).model;
-  (dest as Worksheet & { model: SheetModel }).model = {
-    ...model,
-    id: dest.id,
-    name: dest.name,
-    media: [],
-    tables: [],
-    mergeCells: model.merges ?? []
-  };
+  src.columns.forEach((col, idx) => {
+    if (!col) return;
+    const d = dest.getColumn(idx + 1);
+    if (col.width != null) d.width = col.width;
+    if (col.hidden != null) d.hidden = col.hidden;
+  });
+
+  src.eachRow({ includeEmpty: true }, (row, rowNumber) => {
+    const destRow = dest.getRow(rowNumber);
+    if (row.height != null) destRow.height = row.height;
+    if (row.hidden) destRow.hidden = true;
+    row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+      const destCell = destRow.getCell(colNumber);
+      destCell.value = cell.value;
+      if (cell.style) destCell.style = { ...cell.style };
+    });
+    destRow.commit();
+  });
+
+  const merges =
+    (src as Worksheet & { model?: { merges?: string[] } }).model?.merges ?? [];
+  for (const ref of merges) {
+    try {
+      dest.mergeCells(ref);
+    } catch {
+      /* ustma-ust merge — tashlab ketamiz */
+    }
+  }
+
+  if (src.pageSetup) {
+    const ps = { ...src.pageSetup } as import("exceljs").PageSetup & {
+      horizontalDpi?: number;
+      verticalDpi?: number;
+    };
+    if (ps.horizontalDpi != null && (ps.horizontalDpi > 100_000 || ps.horizontalDpi < 0)) {
+      Reflect.deleteProperty(ps, "horizontalDpi");
+    }
+    if (ps.verticalDpi != null && (ps.verticalDpi > 100_000 || ps.verticalDpi < 0)) {
+      Reflect.deleteProperty(ps, "verticalDpi");
+    }
+    dest.pageSetup = ps;
+  }
+  if (src.views?.length) {
+    dest.views = JSON.parse(JSON.stringify(src.views)) as Worksheet["views"];
+  }
 }
 
 async function toArrayBuffer(data: XlsxBinary): Promise<ArrayBuffer> {
