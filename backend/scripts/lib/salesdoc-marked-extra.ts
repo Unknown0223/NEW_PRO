@@ -4,6 +4,10 @@ import path from "node:path";
 import bcrypt from "bcryptjs";
 import type { PrismaClient } from "@prisma/client";
 import type { loadSalesDoc } from "./salesdoc-andijon-load";
+import {
+  isRosterStaffCode,
+  pickExistingStaffUserId
+} from "./salesdoc-branch-staff-dedupe.pure";
 
 const TENANT = 1;
 
@@ -133,7 +137,7 @@ type Person = {
   id: string;
   name: string;
   phone?: string;
-  role: "agent" | "expeditor" | "operator";
+  role: "agent" | "expeditor" | "supervisor" | "operator";
 };
 
 const SKIP_USER_NAMES = /^(admin|administrator|menajer|менеджер|директор|derektor|rm\b)/i;
@@ -153,7 +157,7 @@ export async function openActiveStaff(
     covered.add(key);
     people.push(p);
   };
-  // SalesDoc ba'zan active=false qiladi — barcha nomli agent/dastavchik/operator kerak
+  // SalesDoc ba'zan active=false qiladi — barcha nomli agent/dastavchik/SVR kerak
   for (const a of data.staff.agents) {
     if (a.name) push({ id: a.id, name: a.name, phone: a.phone, role: "agent" });
   }
@@ -161,7 +165,7 @@ export async function openActiveStaff(
     if (a.name) push({ id: a.id, name: a.name, role: "expeditor" });
   }
   for (const a of data.staff.supervisors) {
-    if (a.name) push({ id: a.id, name: a.name, role: "operator" });
+    if (a.name) push({ id: a.id, name: a.name, role: "supervisor" });
   }
   const named = new Set(
     people.map((p) => p.name.toLowerCase().replace(/[''`ʻʼ‘’]/g, "").replace(/\s+/g, " ").trim())
@@ -172,30 +176,89 @@ export async function openActiveStaff(
     push({ id: u.id, name: u.name, role: "operator" });
     named.add(n);
   }
+
+  const branchUsers = await prisma.user.findMany({
+    where: {
+      tenant_id: TENANT,
+      OR: [
+        { branch: { equals: branch, mode: "insensitive" } },
+        { branch: { contains: branch.slice(0, 4), mode: "insensitive" } }
+      ]
+    },
+    select: { id: true, name: true, role: true, code: true, phone: true }
+  });
+
   let users = 0;
   let slots = 0;
+  let reused = 0;
   for (const person of people) {
     const role = await prisma.role.upsert({
       where: { tenant_id_key: { tenant_id: TENANT, key: person.role } },
       create: { tenant_id: TENANT, key: person.role, name: person.role, is_system: true },
       update: {}
     });
-    const code = `SD-${branch.slice(0, 3)}-${person.role.slice(0, 2)}-${person.id}`.slice(0, 64);
-    let user =
-      (await prisma.user.findFirst({ where: { tenant_id: TENANT, code } })) ??
-      (await prisma.user.findFirst({ where: { tenant_id: TENANT, branch, name: person.name } }));
-    if (!user) {
+    const importCode = `SD-${branch.slice(0, 3)}-${person.role.slice(0, 2)}-${person.id}`.slice(
+      0,
+      64
+    );
+    const existingId =
+      pickExistingStaffUserId(person, branchUsers) ??
+      (
+        await prisma.user.findFirst({
+          where: { tenant_id: TENANT, code: importCode },
+          select: { id: true }
+        })
+      )?.id ??
+      null;
+
+    let user = existingId
+      ? await prisma.user.update({
+          where: { id: existingId },
+          data: {
+            is_active: true,
+            branch,
+            warehouse_id: warehouseId,
+            phone: person.phone || undefined,
+            must_change_password: false,
+            app_access: true,
+            role: person.role,
+            dismissed_at: null
+          }
+        })
+      : null;
+
+    if (user) {
+      reused += 1;
+      const idx = branchUsers.findIndex((u) => u.id === user!.id);
+      if (idx >= 0) {
+        branchUsers[idx] = {
+          id: user.id,
+          name: user.name,
+          role: user.role,
+          code: user.code,
+          phone: user.phone
+        };
+      } else {
+        branchUsers.push({
+          id: user.id,
+          name: user.name,
+          role: user.role,
+          code: user.code,
+          phone: user.phone
+        });
+      }
+    } else {
       user = await prisma.user.create({
         data: {
           tenant_id: TENANT,
           name: person.name.slice(0, 200),
-          login: `sd-${code}`.toLowerCase().slice(0, 64),
+          login: `sd-${importCode}`.toLowerCase().slice(0, 64),
           password_hash: bcrypt.hashSync(
             process.env.SALESDOC_STAFF_PASSWORD?.trim() || "unknown",
             8
           ),
           role: person.role,
-          code,
+          code: importCode,
           branch,
           phone: person.phone || null,
           is_active: true,
@@ -204,23 +267,14 @@ export async function openActiveStaff(
           warehouse_id: warehouseId
         }
       });
-      users += 1;
-    } else {
-      user = await prisma.user.update({
-        where: { id: user.id },
-        data: {
-          is_active: true,
-          branch,
-          warehouse_id: warehouseId,
-          phone: user.phone || person.phone || null,
-          password_hash: bcrypt.hashSync(
-            process.env.SALESDOC_STAFF_PASSWORD?.trim() || "unknown",
-            8
-          ),
-          must_change_password: false,
-          app_access: true
-        }
+      branchUsers.push({
+        id: user.id,
+        name: user.name,
+        role: user.role,
+        code: user.code,
+        phone: user.phone
       });
+      users += 1;
     }
     await prisma.userRole.upsert({
       where: { user_id_role_id: { user_id: user.id, role_id: role.id } },
@@ -241,8 +295,10 @@ export async function openActiveStaff(
           cash_desk_id: cashDeskId
         }
       });
-    } else {
-      const slotCode = code.slice(0, 32);
+      slots += 1;
+    } else if (!isRosterStaffCode(user.code)) {
+      // Roster hodimda slot yo‘q bo‘lsa ham SD slot ochilmaydi — roster skripti yaratadi
+      const slotCode = importCode.slice(0, 32);
       const slot = await prisma.workSlot.upsert({
         where: { tenant_id_slot_code: { tenant_id: TENANT, slot_code: slotCode } },
         create: {
@@ -258,11 +314,18 @@ export async function openActiveStaff(
           cash_desk_id: cashDeskId,
           cash_desk_ids: [cashDeskId]
         },
-        update: { is_active: true, warehouse_id: warehouseId, cash_desk_id: cashDeskId, branch_code: branch }
+        update: {
+          is_active: true,
+          warehouse_id: warehouseId,
+          cash_desk_id: cashDeskId,
+          branch_code: branch
+        }
       });
-      await prisma.slotUserLink.create({ data: { tenant_id: TENANT, slot_id: slot.id, user_id: user.id } });
+      await prisma.slotUserLink.create({
+        data: { tenant_id: TENANT, slot_id: slot.id, user_id: user.id }
+      });
+      slots += 1;
     }
-    slots += 1;
   }
-  return { users, slots };
+  return { users, slots, reused };
 }
