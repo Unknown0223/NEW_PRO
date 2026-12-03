@@ -24,11 +24,11 @@ export const PIVOT_SAVED_CHROME_MIGRATED = [
 ] as const;
 
 /**
- * Client Balances (~2k LOC) — Stage 2 only light presentation markers.
- * Full DataTable/card split deferred; do not refactor business queries here.
+ * Client Balances (~2k LOC) — presentation chrome on DS primitives.
+ * Business queries / column prefs unchanged; legacy LOC allowlist remains.
  */
 export const CLIENT_BALANCES_DS_STATUS =
-  "partial-frame-only; full DataTableSurface migration deferred";
+  "migrated: PageHeader + DataTableSurface + salec action tokens (queries untouched)";
 
 /** Saved-chrome list exhausted — further pivot work is toolbar/workspace chrome. */
 export const PIVOT_SAVED_CHROME_BACKLOG = [] as const;

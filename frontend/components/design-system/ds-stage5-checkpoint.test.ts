@@ -49,12 +49,13 @@ describe("DS Stage 5 checkpoint (2026-12-03)", () => {
         "reports/virtual-pivot shared PageHeader (19 workspaces)",
         "reports/pivot toolbar strip → PivotToolbar (4 + builder)",
         "reports/pivot filter chrome → PivotFilterPanel (FlatReport + dataset + WDR + FILTER_PANEL)",
+        "clients/balances PageHeader + DataTableSurface chrome",
         "assistant/workspace header",
         "plans/taklifiy-reja shell header",
         "payroll/kit PayrollPageTitle"
       ])
     );
-    expect(MODULE_SHELL_PRIORITY_MIGRATED.length).toBeGreaterThanOrEqual(40);
+    expect(MODULE_SHELL_PRIORITY_MIGRATED.length).toBeGreaterThanOrEqual(41);
   });
 
   it("keeps remaining shell work explicit for resume", () => {
@@ -69,7 +70,8 @@ describe("DS Stage 5 checkpoint (2026-12-03)", () => {
     expect(MODULE_SHELL_HEADER_BACKLOG).not.toContain(
       "reports pivot toolbar / filter chrome (beyond PageHeader)"
     );
-    expect(CLIENT_BALANCES_DS_STATUS).toContain("deferred");
+    expect(CLIENT_BALANCES_DS_STATUS).toMatch(/migrated:.*DataTableSurface/);
+    expect(CLIENT_BALANCES_DS_STATUS).not.toContain("deferred");
   });
 
   it("keeps Stage 5 gate commands discoverable", () => {

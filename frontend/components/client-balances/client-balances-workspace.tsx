@@ -19,7 +19,13 @@ import {
   overdueBadgeClass
 } from "@/components/client-balances/client-balances-template-ui";
 import { TableColumnSettingsDialog } from "@/components/data-table/table-column-settings-dialog";
+import { PageHeader } from "@/components/dashboard/page-header";
 import { PageShell } from "@/components/dashboard/page-shell";
+import {
+  DataTableFrame,
+  DataTableSurface
+} from "@/components/design-system/data-table";
+import { ErrorState } from "@/components/design-system/error-state";
 import { useUserTablePrefs } from "@/hooks/use-user-table-prefs";
 import { branchLabelLookup, branchVisibleName, type BranchRefRow } from "@/lib/branch-options";
 import { api } from "@/lib/api";
@@ -993,6 +999,30 @@ export function ClientBalancesWorkspace() {
   const showColumnSettings =
     isClientLikeView || view === "clients_consignment" || view === "agents";
 
+  const surfaceLoading = isConsignmentView ? consignmentQ.isLoading : listQ.isLoading;
+  const surfaceRows = useMemo(() => {
+    if (isConsignmentView) return consignmentRows;
+    if (view === "agents") return agentRows;
+    if (view === "clients" && listQ.data?.view === "clients") {
+      return rowsMatchingSearch(listQ.data.data as ClientBalanceRow[], search);
+    }
+    if (view === "clients_delivery" && listQ.data?.view === "clients_delivery") {
+      return rowsMatchingSearch(listQ.data.data as ClientBalanceRow[], search);
+    }
+    if (view === "clients_legacy" && listQ.data?.view === "clients_legacy") {
+      return rowsMatchingSearch(listQ.data.data as ClientBalanceRow[], search);
+    }
+    return [];
+  }, [
+    isConsignmentView,
+    consignmentRows,
+    view,
+    agentRows,
+    listQ.data,
+    search
+  ]);
+  const surfaceEmpty = !surfaceLoading && !listErrorDetail && surfaceRows.length === 0;
+
   const onTabView = (v: string | null) => {
     const next = parseClientBalancesView(v);
     setView(next);
@@ -1315,6 +1345,10 @@ export function ClientBalancesWorkspace() {
 
   return (
     <PageShell>
+      <PageHeader
+        title="Балансы клиентов"
+        description="Долг и предоплата по клиентам, агентам, доставке и консигнации."
+      />
       <TableColumnSettingsDialog
         open={columnDialogOpen}
         onOpenChange={setColumnDialogOpen}
@@ -1422,7 +1456,7 @@ export function ClientBalancesWorkspace() {
               {isClientLikeView && selectedClients.size > 0 ? (
                 <button
                   type="button"
-                  className="flex h-10 shrink-0 items-center gap-2 rounded-lg bg-[#0e9180] px-4 text-[13.5px] font-medium text-white hover:bg-[#0c7d6f]"
+                  className="flex h-10 shrink-0 items-center gap-2 rounded-lg bg-[var(--salec-color-action-primary)] px-4 text-[13.5px] font-medium text-white hover:bg-[var(--salec-color-action-primary-hover)]"
                   onClick={openBulkPayModal}
                 >
                   Оплатить
@@ -1470,7 +1504,7 @@ export function ClientBalancesWorkspace() {
                 <RefreshCw
                   size={16}
                   className={cn(
-                    "text-[#0e9180]",
+                    "text-[var(--salec-color-action-primary)]",
                     (isConsignmentView ? consignmentQ.isFetching : listQ.isFetching) && "animate-spin"
                   )}
                 />
@@ -1478,102 +1512,104 @@ export function ClientBalancesWorkspace() {
             </div>
 
             {listErrorDetail ? (
-              <p className="px-4 pb-4 text-sm text-red-600">{listErrorDetail}</p>
-            ) : view === "clients" ? (
-              <ClientLikeTable
-                variant="clients"
-                statusFilter={applied.status}
-                visibleColumnOrder={clientsTablePrefs.visibleColumnOrder}
-                rowKey={(r, idx) => clientBalanceRowKey(view, r, idx)}
-                paymentColumnLabels={paymentColumnLabels}
-                sort={clientSort}
-                onSort={onClientSort}
-                loading={listQ.isLoading}
-                rows={
-                  listQ.data?.view === "clients"
-                    ? rowsMatchingSearch(listQ.data.data as ClientBalanceRow[], search)
-                    : []
+              <ErrorState
+                className="px-4 pb-4"
+                message={listErrorDetail}
+                onRetry={() =>
+                  void (isConsignmentView ? consignmentQ.refetch() : listQ.refetch())
                 }
-                selected={selectedClients}
-                onToggle={toggleSelect}
-                onToggleAll={toggleSelectAllPage}
-                onCopyId={(text) =>
-                  void copyToClipboard(text).then((ok) => {
-                    if (ok) {
-                      setCopyFlash(true);
-                      window.setTimeout(() => setCopyFlash(false), 1200);
-                    }
-                  })
-                }
-              />
-            ) : view === "clients_delivery" ? (
-              <ClientLikeTable
-                variant="delivery"
-                statusFilter={applied.status}
-                visibleColumnOrder={deliveryTablePrefs.visibleColumnOrder}
-                rowKey={(r, idx) => clientBalanceRowKey(view, r, idx)}
-                paymentColumnLabels={paymentColumnLabels}
-                sort={clientSort}
-                onSort={onClientSort}
-                loading={listQ.isLoading}
-                rows={
-                  listQ.data?.view === "clients_delivery"
-                    ? rowsMatchingSearch(listQ.data.data as ClientBalanceRow[], search)
-                    : []
-                }
-                selected={selectedClients}
-                onToggle={toggleSelect}
-                onToggleAll={toggleSelectAllPage}
-                onCopyId={(text) =>
-                  void copyToClipboard(text).then((ok) => {
-                    if (ok) {
-                      setCopyFlash(true);
-                      window.setTimeout(() => setCopyFlash(false), 1200);
-                    }
-                  })
-                }
-              />
-            ) : view === "clients_legacy" ? (
-              <ClientLikeTable
-                variant="legacy"
-                statusFilter={applied.status}
-                visibleColumnOrder={legacyTablePrefs.visibleColumnOrder}
-                rowKey={(r, idx) => clientBalanceRowKey(view, r, idx)}
-                paymentColumnLabels={paymentColumnLabels}
-                sort={clientSort}
-                onSort={onClientSort}
-                loading={listQ.isLoading}
-                rows={
-                  listQ.data?.view === "clients_legacy"
-                    ? rowsMatchingSearch(listQ.data.data as ClientBalanceRow[], search)
-                    : []
-                }
-                selected={selectedClients}
-                onToggle={toggleSelect}
-                onToggleAll={toggleSelectAllPage}
-                onCopyId={(text) =>
-                  void copyToClipboard(text).then((ok) => {
-                    if (ok) {
-                      setCopyFlash(true);
-                      window.setTimeout(() => setCopyFlash(false), 1200);
-                    }
-                  })
-                }
-              />
-            ) : view === "clients_consignment" ? (
-              <ConsignmentBalancesTable
-                loading={consignmentQ.isLoading}
-                rows={consignmentRows}
-                paymentColumnLabels={paymentColumnLabels}
-                visibleColumnOrder={consignmentTablePrefs.visibleColumnOrder}
-                statusFilter={applied.status}
               />
             ) : (
+              <DataTableSurface
+                className="px-0"
+                loading={surfaceLoading}
+                empty={surfaceEmpty}
+                emptyTitle="По заданным фильтрам данные не найдены"
+                table={
+                  view === "clients" ? (
+                    <ClientLikeTable
+                      variant="clients"
+                      statusFilter={applied.status}
+                      visibleColumnOrder={clientsTablePrefs.visibleColumnOrder}
+                      rowKey={(r, idx) => clientBalanceRowKey(view, r, idx)}
+                      paymentColumnLabels={paymentColumnLabels}
+                      sort={clientSort}
+                      onSort={onClientSort}
+                      loading={false}
+                      rows={surfaceRows as ClientBalanceRow[]}
+                      selected={selectedClients}
+                      onToggle={toggleSelect}
+                      onToggleAll={toggleSelectAllPage}
+                      onCopyId={(text) =>
+                        void copyToClipboard(text).then((ok) => {
+                          if (ok) {
+                            setCopyFlash(true);
+                            window.setTimeout(() => setCopyFlash(false), 1200);
+                          }
+                        })
+                      }
+                    />
+                  ) : view === "clients_delivery" ? (
+                    <ClientLikeTable
+                      variant="delivery"
+                      statusFilter={applied.status}
+                      visibleColumnOrder={deliveryTablePrefs.visibleColumnOrder}
+                      rowKey={(r, idx) => clientBalanceRowKey(view, r, idx)}
+                      paymentColumnLabels={paymentColumnLabels}
+                      sort={clientSort}
+                      onSort={onClientSort}
+                      loading={false}
+                      rows={surfaceRows as ClientBalanceRow[]}
+                      selected={selectedClients}
+                      onToggle={toggleSelect}
+                      onToggleAll={toggleSelectAllPage}
+                      onCopyId={(text) =>
+                        void copyToClipboard(text).then((ok) => {
+                          if (ok) {
+                            setCopyFlash(true);
+                            window.setTimeout(() => setCopyFlash(false), 1200);
+                          }
+                        })
+                      }
+                    />
+                  ) : view === "clients_legacy" ? (
+                    <ClientLikeTable
+                      variant="legacy"
+                      statusFilter={applied.status}
+                      visibleColumnOrder={legacyTablePrefs.visibleColumnOrder}
+                      rowKey={(r, idx) => clientBalanceRowKey(view, r, idx)}
+                      paymentColumnLabels={paymentColumnLabels}
+                      sort={clientSort}
+                      onSort={onClientSort}
+                      loading={false}
+                      rows={surfaceRows as ClientBalanceRow[]}
+                      selected={selectedClients}
+                      onToggle={toggleSelect}
+                      onToggleAll={toggleSelectAllPage}
+                      onCopyId={(text) =>
+                        void copyToClipboard(text).then((ok) => {
+                          if (ok) {
+                            setCopyFlash(true);
+                            window.setTimeout(() => setCopyFlash(false), 1200);
+                          }
+                        })
+                      }
+                    />
+                  ) : view === "clients_consignment" ? (
+                    <ConsignmentBalancesTable
+                      loading={false}
+                      rows={consignmentRows}
+                      paymentColumnLabels={paymentColumnLabels}
+                      visibleColumnOrder={consignmentTablePrefs.visibleColumnOrder}
+                      statusFilter={applied.status}
+                    />
+                  ) : (
               <div className="space-y-2">
-                <p className="px-4 text-xs text-slate-500">
+                <p className="px-4 text-xs text-[var(--salec-color-text-secondary)]">
                   Только активные агенты на рабочем месте. Долг текущего агента — его заказы и остаток
                   уволенных агентов; долг старого агента — только ещё активных предыдущих агентов.
                 </p>
+                <DataTableFrame density="compact" className="rounded-none border-0">
                 <div className="scrollbar-none overflow-x-auto">
                   <table
                     className="w-full min-w-0 border-collapse text-[13px]"
@@ -1773,11 +1809,18 @@ export function ClientBalancesWorkspace() {
                     </tbody>
                   </table>
                 </div>
+                </DataTableFrame>
               </div>
+                  )
+                }
+              />
             )}
 
             {copyFlash ? (
-              <p className="px-4 pb-2 text-xs text-[#0c8f5a]" role="status">
+              <p
+                className="px-4 pb-2 text-xs text-[var(--salec-color-status-success)]"
+                role="status"
+              >
                 Скопировано
               </p>
             ) : null}
@@ -1929,7 +1972,7 @@ function ClientLikeTable({
           <td key={colId} className="max-w-[12rem] whitespace-nowrap px-3 py-3.5 text-xs">
             {orderLabel != null && oid != null ? (
               <Link
-                className="block truncate font-medium text-[#0e9180] underline-offset-2 hover:underline"
+                className="block truncate font-medium text-[var(--salec-color-action-primary)] underline-offset-2 hover:underline"
                 href={`/orders/${oid}`}
                 title={orderLabel}
               >
@@ -1946,7 +1989,7 @@ function ClientLikeTable({
           <td key={colId} className="whitespace-nowrap px-3 py-3.5 font-mono text-xs">
             <div className="flex items-center gap-1.5">
               <Link
-                className="shrink-0 font-medium text-[#0e9180] underline-offset-2 hover:underline"
+                className="shrink-0 font-medium text-[var(--salec-color-action-primary)] underline-offset-2 hover:underline"
                 href={`/clients/${r.client_id}/balances`}
               >
                 {clientDisplayId(r)}
@@ -1994,7 +2037,7 @@ function ClientLikeTable({
           <td key={colId} className="max-w-[16rem] whitespace-nowrap px-3 py-3.5">
             <div className="flex min-w-0 items-center gap-1">
               <span
-                className="min-w-0 truncate rounded-md bg-[#e6f4f2] px-2 py-1 text-[11.5px] font-medium uppercase text-[#0c7d6f]"
+                className="min-w-0 truncate rounded-md bg-[var(--salec-color-soft-success)] px-2 py-1 text-[11.5px] font-medium uppercase text-[var(--salec-color-soft-on-success)]"
                 title={first}
               >
                 {first}

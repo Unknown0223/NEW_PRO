@@ -35,7 +35,7 @@
 - `MODULE_SHELL_HEADER_BACKLOG` empty (shell/filter chrome samples burned).
 - Teal/emerald + `transition-all` allowlist — **0** paths (was 366 → fully burned 2026-12-03 session 6). Gate remains: do not reintroduce utilities; regenerate allowlist only if a regression forces a temporary exception (prefer fixing instead).
 - Flutter `flutterThemeBacklog`: only forever-deferred strangler rows (deep role widgets, per-role goldens, Flutter semantics suite beyond token WCAG). Soft status + cover chrome + AppTypography scale done.
-- Client Balances monolith DS adoption still deferred (see `CLIENT_BALANCES_DS_STATUS`).
+- Client Balances: PageHeader + DataTableSurface + salec action/soft status tokens migrated (queries untouched; see `CLIENT_BALANCES_DS_STATUS`).
 - Arbitrary hex / custom module skins (e.g. GPS `gps-brand`/`gps-deep`, timesheet wash hex) are outside the teal/emerald utility grep — leave unless a concrete screen migrates.
 - Grep gate still omits `shadow-(teal|emerald)-*` and directional `border-[trblxy]-(teal|emerald)-*` by design of `COLOR_HARDCODE_RE`; session 6 follow-up cleared remaining instances found in review.
 

@@ -44,7 +44,8 @@ export const MODULE_SHELL_PRIORITY_MIGRATED = [
   "reports/flat + photo + excel + client-sales + shipments headers",
   "reports/staff-attendance + builders headers",
   "reports/pivot toolbar strip → PivotToolbar (4 + builder)",
-  "reports/pivot filter chrome → PivotFilterPanel (FlatReport + dataset + WDR + FILTER_PANEL)"
+  "reports/pivot filter chrome → PivotFilterPanel (FlatReport + dataset + WDR + FILTER_PANEL)",
+  "clients/balances PageHeader + DataTableSurface chrome"
 ] as const;
 
 export const MODULE_SHELL_SMOKE_MODULES = [
