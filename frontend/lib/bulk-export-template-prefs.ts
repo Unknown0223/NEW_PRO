@@ -33,15 +33,6 @@ const DEFAULT_ENABLED_BY_CATEGORY: Partial<
   Record<BulkExportCategoryId, Record<string, boolean>>
 > = {
   invoices: {
-    "inv-macro": false,
-    "inv-vat": false,
-    "inv-2.1.0": true,
-    "inv-2.1.1": true,
-    "inv-2.1.2": false,
-    "inv-2.1.3": false,
-    "inv-2.1.4": false,
-    "inv-2.1.5": false,
-    "inv-2.1.6": false,
     "inv-2.1.7": true
   },
   expeditor: {

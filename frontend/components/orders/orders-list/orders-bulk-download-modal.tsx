@@ -26,6 +26,8 @@ type Props = {
   disabled?: boolean;
   pending?: boolean;
   errorMessage?: string | null;
+  /** Bo‘sh/undefined — barcha kategoriyalar; invoices floor da register yo‘q. */
+  categoryIds?: BulkExportCategoryId[];
   onDownload: (selectedKeys: Set<string>) => void | Promise<void>;
 };
 
@@ -36,16 +38,19 @@ export function OrdersBulkDownloadModal({
   disabled,
   pending,
   errorMessage,
+  categoryIds,
   onDownload
 }: Props) {
-  const columns = useMemo(
-    () =>
-      BULK_EXPORT_CATEGORIES.map((cat) => ({
-        ...cat,
-        visible: getVisibleTemplates(cat.id, prefsStore)
-      })),
-    [prefsStore]
-  );
+  const columns = useMemo(() => {
+    const cats =
+      categoryIds && categoryIds.length > 0
+        ? BULK_EXPORT_CATEGORIES.filter((c) => categoryIds.includes(c.id))
+        : BULK_EXPORT_CATEGORIES;
+    return cats.map((cat) => ({
+      ...cat,
+      visible: getVisibleTemplates(cat.id, prefsStore)
+    }));
+  }, [prefsStore, categoryIds]);
 
   const allVisibleKeys = useMemo(() => {
     const keys = new Set<string>();

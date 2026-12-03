@@ -86,17 +86,15 @@ const expeditorTemplates: BulkExportTemplateDef[] = [
   { id: "ex-5.2.0", label: "Загруз зав.склада 5.2.0", category: "expeditor", downloadKind: "nakladnoy", apiTemplate: "nakladnoy_expeditor", expeditorLoadingLayout: "ex-5.2.0" }
 ];
 
+/** Backendda faqat 2.1.7 consignment workbook bor — soxta 2.1.0–2.1.6 / macro / VAT yo‘q. */
 const invoiceTemplates: BulkExportTemplateDef[] = [
-  { id: "inv-macro", label: "Макро накладной", category: "invoices", downloadKind: "nakladnoy", apiTemplate: "nakladnoy_warehouse" },
-  { id: "inv-vat", label: "Счет фактура с НДС", category: "invoices", downloadKind: "nakladnoy", apiTemplate: "nakladnoy_warehouse" },
-  { id: "inv-2.1.0", label: "Накладные 2.1.0", category: "invoices", downloadKind: "nakladnoy", apiTemplate: "nakladnoy_expeditor" },
-  { id: "inv-2.1.1", label: "Накладные 2.1.1", category: "invoices", downloadKind: "nakladnoy", apiTemplate: "nakladnoy_expeditor" },
-  { id: "inv-2.1.2", label: "Накладные 2.1.2", category: "invoices", downloadKind: "nakladnoy", apiTemplate: "nakladnoy_expeditor" },
-  { id: "inv-2.1.3", label: "Накладные 2.1.3", category: "invoices", downloadKind: "nakladnoy", apiTemplate: "nakladnoy_expeditor" },
-  { id: "inv-2.1.4", label: "Накладные 2.1.4", category: "invoices", downloadKind: "nakladnoy", apiTemplate: "nakladnoy_expeditor" },
-  { id: "inv-2.1.5", label: "Накладные 2.1.5", category: "invoices", downloadKind: "nakladnoy", apiTemplate: "nakladnoy_expeditor" },
-  { id: "inv-2.1.6", label: "Накладные 2.1.6", category: "invoices", downloadKind: "nakladnoy", apiTemplate: "nakladnoy_expeditor" },
-  { id: "inv-2.1.7", label: "Накладные 2.1.7", category: "invoices", downloadKind: "nakladnoy", apiTemplate: "nakladnoy_expeditor" }
+  {
+    id: "inv-2.1.7",
+    label: "Накладные 2.1.7",
+    category: "invoices",
+    downloadKind: "nakladnoy",
+    apiTemplate: "nakladnoy_expeditor"
+  }
 ];
 
 const registerTemplates: BulkExportTemplateDef[] = [

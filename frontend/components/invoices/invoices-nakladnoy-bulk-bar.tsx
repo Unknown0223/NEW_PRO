@@ -7,13 +7,17 @@ import { downloadBulkExportSelection } from "@/lib/bulk-export-download";
 import type { BulkExportTemplateDef } from "@/lib/bulk-export-templates";
 import {
   bulkExportTemplateKey,
-  getAllVisibleTemplates,
   loadBulkExportPrefsStore,
   resolveNakladnoyPrefsForDownload,
   resolveWarehouseExportApiBody,
   type BulkExportPrefsStore
 } from "@/lib/bulk-export-template-prefs";
 import { invoicesDownloadPrefs } from "@/lib/invoices-nakladnoy-prefs";
+import {
+  INVOICES_BULK_CATEGORY_IDS,
+  listInvoicesFloorNakladnoyTemplates,
+  pickInvoicesPreviewTemplate
+} from "@/lib/invoices-nakladnoy-templates";
 import type { NakladnoyPreviewResponse } from "@/lib/nakladnoy-preview";
 import {
   downloadOrdersNakladnoyXlsx,
@@ -30,12 +34,6 @@ type Props = {
   selectedIds: number[];
   onClear: () => void;
 };
-
-function pickPreviewTemplate(store: BulkExportPrefsStore): BulkExportTemplateDef | null {
-  const all = getAllVisibleTemplates(store).filter((t) => t.downloadKind === "nakladnoy");
-  const inv = all.find((t) => t.category === "invoices");
-  return inv ?? all[0] ?? null;
-}
 
 export function InvoicesNakladnoyBulkBar({ tenantSlug, selectedIds, onClear }: Props) {
   const { has } = usePermissions();
@@ -63,7 +61,7 @@ export function InvoicesNakladnoyBulkBar({ tenantSlug, selectedIds, onClear }: P
       return;
     }
     const store = loadBulkExportPrefsStore();
-    if (getAllVisibleTemplates(store).filter((t) => t.downloadKind === "nakladnoy").length === 0) {
+    if (listInvoicesFloorNakladnoyTemplates(store).length === 0) {
       setFeedback("Нет шаблонов накладных. Включите их в настройках загрузки (Заявки).");
       return;
     }
@@ -83,7 +81,7 @@ export function InvoicesNakladnoyBulkBar({ tenantSlug, selectedIds, onClear }: P
       return;
     }
     const store = loadBulkExportPrefsStore();
-    const template = pickPreviewTemplate(store);
+    const template = pickInvoicesPreviewTemplate(store);
     if (!template) {
       setFeedback("Нет шаблонов накладных для просмотра.");
       return;
@@ -108,8 +106,8 @@ export function InvoicesNakladnoyBulkBar({ tenantSlug, selectedIds, onClear }: P
       return;
     }
     const basePrefs = invoicesDownloadPrefs(loadNakladnoyExportPrefs());
-    const items = getAllVisibleTemplates(prefsStore)
-      .filter((t) => selectedKeys.has(bulkExportTemplateKey(t)) && t.downloadKind === "nakladnoy")
+    const items = listInvoicesFloorNakladnoyTemplates(prefsStore)
+      .filter((t) => selectedKeys.has(bulkExportTemplateKey(t)))
       .map((template) => ({
         template,
         prefs: invoicesDownloadPrefs(resolveNakladnoyPrefsForDownload(prefsStore, template, basePrefs)),
@@ -181,6 +179,7 @@ export function InvoicesNakladnoyBulkBar({ tenantSlug, selectedIds, onClear }: P
         open={downloadOpen}
         onOpenChange={setDownloadOpen}
         prefsStore={prefsStore}
+        categoryIds={INVOICES_BULK_CATEGORY_IDS}
         pending={downloadPending}
         errorMessage={downloadError}
         onDownload={onDownload}
