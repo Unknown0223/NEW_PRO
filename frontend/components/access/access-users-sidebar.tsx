@@ -255,7 +255,7 @@ export function AccessUsersSidebar({
           <span>
             Выбрано: <b className="tabular-nums">{sel.size}</b>
           </span>
-          <Button type="button" size="sm" className="h-7 bg-[var(--salec-color-action-primary-hover)] text-xs text-white hover:bg-[var(--salec-color-action-primary)]" onClick={() => setBulkOpen(true)}>
+          <Button type="button" size="sm" className="h-7 bg-[var(--salec-color-action-primary)] text-xs text-white hover:bg-[var(--salec-color-action-primary-hover)]" onClick={() => setBulkOpen(true)}>
             Операции…
           </Button>
         </div>

@@ -1343,7 +1343,7 @@ export function AgentConfigurationsDialog({
             </Button>
             <Button
               type="button"
-              className="shrink-0 bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)] dark:bg-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-action-primary)]"
+              className="shrink-0 bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)] dark:bg-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-action-primary-hover)]"
               onClick={() => void handleSave("full")}
               disabled={saving}
               title="Записывает всю конфигурацию как на экране и заменяет остальные настройки"

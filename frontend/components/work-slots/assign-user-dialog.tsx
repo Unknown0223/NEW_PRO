@@ -356,7 +356,7 @@ export function AssignUserDialog({ open, onOpenChange, tenant, slotId, onAssigne
           </Button>
           <Button
             type="button"
-            className="bg-[var(--salec-color-action-primary-hover)] hover:bg-[var(--salec-color-action-primary)]"
+            className="bg-[var(--salec-color-action-primary)] hover:bg-[var(--salec-color-action-primary-hover)]"
             disabled={saving || loading || !selectedId || !allChecked}
             onClick={() => void submit()}
           >

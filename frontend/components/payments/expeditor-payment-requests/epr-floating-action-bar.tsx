@@ -78,7 +78,7 @@ export function EprFloatingActionBar({
             confirmHint ??
             (confirmDisabled ? "Доступно только для заявок «Ожидание подтверждения»" : "Подтвердить выбранные")
           }
-          className="inline-flex items-center gap-1.5 rounded-full bg-[var(--salec-color-action-primary-hover)] px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[var(--salec-color-action-primary)] disabled:cursor-not-allowed disabled:opacity-45"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[var(--salec-color-action-primary)] px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[var(--salec-color-action-primary-hover)] disabled:cursor-not-allowed disabled:opacity-45"
         >
           <Check className="size-4" />
           Подтверждение

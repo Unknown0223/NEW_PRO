@@ -499,7 +499,7 @@ export function PackagingStep({ form, update }: StepProps) {
                 type="button"
                 onClick={addPackaging}
                 disabled={!draft.name.trim()}
-                className="rounded-xl bg-[var(--salec-color-action-primary)] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[var(--salec-color-action-primary)] disabled:opacity-40"
+                className="rounded-xl bg-[var(--salec-color-action-primary)] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[var(--salec-color-action-primary-hover)] disabled:opacity-40"
               >
                 Добавить
               </button>

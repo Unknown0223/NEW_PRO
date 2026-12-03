@@ -160,7 +160,7 @@ export function SalesFiltersBar(props: {
         />
         <button
           type="button"
-          className="h-12 rounded-xl bg-[var(--salec-color-action-primary)]/50 px-3 text-sm font-bold text-white transition hover:bg-[var(--salec-color-action-primary)]"
+          className="h-12 rounded-xl bg-[var(--salec-color-action-primary)]/50 px-3 text-sm font-bold text-white transition hover:bg-[var(--salec-color-action-primary-hover)]"
           onClick={onReset}
           title="Сбросить"
           aria-label="Сбросить"
@@ -171,7 +171,7 @@ export function SalesFiltersBar(props: {
           {exportAction}
           <button
             type="button"
-            className="h-12 flex-1 rounded-xl bg-[var(--salec-color-action-primary)] px-4 text-sm font-bold text-white shadow-sm shadow-teal-200 transition hover:bg-[var(--salec-color-action-primary-hover)]"
+            className="h-12 flex-1 rounded-xl bg-[var(--salec-color-action-primary)] px-4 text-sm font-bold text-white shadow-sm transition hover:bg-[var(--salec-color-action-primary-hover)]"
             onClick={onApply}
           >
             Применить

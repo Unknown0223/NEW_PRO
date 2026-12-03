@@ -368,7 +368,7 @@ export function SupervisorPhotoGalleryLightbox({
             <button
               type="button"
               onClick={() => setGridMode((v) => !v)}
-              className="inline-flex h-9 items-center gap-2 rounded-xl bg-[var(--salec-color-action-primary)] px-3 text-sm font-medium text-white hover:bg-[var(--salec-color-action-primary)] sm:h-10 sm:px-4"
+              className="inline-flex h-9 items-center gap-2 rounded-xl bg-[var(--salec-color-action-primary)] px-3 text-sm font-medium text-white hover:bg-[var(--salec-color-action-primary-hover)] sm:h-10 sm:px-4"
             >
               {gridMode ? <Square className="h-4 w-4" /> : <LayoutGrid className="h-4 w-4" />}
               {gridMode ? "Просмотр" : "Все картинки"}

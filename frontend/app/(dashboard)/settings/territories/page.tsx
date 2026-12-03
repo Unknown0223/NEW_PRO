@@ -156,7 +156,7 @@ function TerritoryTreeRow({
       <div
         className={cn(
           "group flex min-h-8 items-stretch rounded-md py-0.5 pr-1",
-          "hover:bg-[var(--salec-color-action-primary)]/[0.08] dark:hover:bg-[var(--salec-color-action-primary)]/10"
+          "hover:bg-[var(--salec-color-action-primary)]/[0.08] dark:hover:bg-[var(--salec-color-action-primary-hover)]/10"
         )}
       >
         <TerritoryTreeGuides depth={depth} verticalMask={verticalMask} isLastChild={isLastChild} />
@@ -553,7 +553,7 @@ export default function TerritoriesSettingsPage() {
                   <Button
                     type="button"
                     size="icon-sm"
-                    className="bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)] dark:bg-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-action-primary)]"
+                    className="bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)] dark:bg-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-action-primary-hover)]"
                     title="Добавить (корень)"
                     disabled={saveMut.isPending}
                     onClick={() => {

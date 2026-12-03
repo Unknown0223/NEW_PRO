@@ -212,7 +212,7 @@ export function StaffPasswordChangeDialog({
             </Button>
             <Button
               type="submit"
-              className="min-w-[7.5rem] bg-[var(--salec-color-action-primary-hover)] hover:bg-[var(--salec-color-action-primary)] focus-visible:ring-[color-mix(in_srgb,var(--salec-color-soft-success)_40%,transparent)]"
+              className="min-w-[7.5rem] bg-[var(--salec-color-action-primary)] hover:bg-[var(--salec-color-action-primary-hover)] focus-visible:ring-[color-mix(in_srgb,var(--salec-color-soft-success)_40%,transparent)]"
               disabled={mut.isPending}
             >
               {mut.isPending ? (

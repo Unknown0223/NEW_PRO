@@ -339,7 +339,7 @@ export default function ReportGpsPage() {
           <Button
             type="button"
             size="sm"
-            className="h-8 bg-[var(--salec-color-action-primary-hover)] px-4 text-xs font-semibold hover:bg-[var(--salec-color-action-primary)]"
+            className="h-8 bg-[var(--salec-color-action-primary)] px-4 text-xs font-semibold hover:bg-[var(--salec-color-action-primary-hover)]"
             onClick={() => setApplied({ ...draft, page: 1 })}
           >
             Применить

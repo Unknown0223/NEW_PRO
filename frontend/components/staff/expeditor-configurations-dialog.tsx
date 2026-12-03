@@ -549,7 +549,7 @@ export function ExpeditorConfigurationsDialog({
           </Button>
           <Button
             type="button"
-            className="bg-[var(--salec-color-action-primary-hover)] text-white hover:bg-[var(--salec-color-action-primary)]"
+            className="bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)]"
             disabled={saving}
             onClick={() => void handleSave()}
           >

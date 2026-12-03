@@ -344,7 +344,7 @@ export function SupervisorFormModal({
             type="button"
             onClick={() => void handleSave()}
             disabled={loading}
-            className="rounded-lg bg-[var(--salec-color-action-primary-hover)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--salec-color-action-primary)] disabled:opacity-60"
+            className="rounded-lg bg-[var(--salec-color-action-primary)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--salec-color-action-primary-hover)] disabled:opacity-60"
           >
             {loading ? "Сохранение…" : "Сохранить"}
           </button>

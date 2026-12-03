@@ -223,7 +223,7 @@ export function AccessWorkspaceUserPickerModal({ ws }: { ws: UseAccessWorkspaceR
               </Button>
               <Button
                 type="button"
-                className="inline-flex min-w-[7.5rem] items-center justify-center gap-2 bg-[var(--salec-color-action-primary-hover)] text-white hover:bg-[var(--salec-color-action-primary)] disabled:opacity-60"
+                className="inline-flex min-w-[7.5rem] items-center justify-center gap-2 bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)] disabled:opacity-60"
                 disabled={
                   ws.operationAccessMut.isPending ||
                   ws.accessBulkSavePending ||

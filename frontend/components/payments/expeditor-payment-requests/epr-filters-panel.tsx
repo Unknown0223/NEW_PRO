@@ -142,7 +142,7 @@ export function EprFiltersPanel({
           <button
             type="button"
             onClick={onApply}
-            className="h-10 rounded-xl bg-[var(--salec-color-action-primary-hover)] px-6 text-sm font-semibold text-white hover:bg-[var(--salec-color-action-primary)]"
+            className="h-10 rounded-xl bg-[var(--salec-color-action-primary)] px-6 text-sm font-semibold text-white hover:bg-[var(--salec-color-action-primary-hover)]"
           >
             Применить
           </button>

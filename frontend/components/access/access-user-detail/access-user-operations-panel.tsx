@@ -238,7 +238,7 @@ export function AccessUserOperationsPanel({ vm, filter }: { vm: AccessUserDetail
           ))}
         </div>
         {!readOnly ? (
-          <Button type="button" size="sm" className="h-8 gap-1 bg-[var(--salec-color-action-primary-hover)] text-xs text-white hover:bg-[var(--salec-color-action-primary)]" onClick={() => setAttachOpen(true)}>
+          <Button type="button" size="sm" className="h-8 gap-1 bg-[var(--salec-color-action-primary)] text-xs text-white hover:bg-[var(--salec-color-action-primary-hover)]" onClick={() => setAttachOpen(true)}>
             <Plus className="h-3.5 w-3.5" aria-hidden />
             Прикрепить операции
           </Button>

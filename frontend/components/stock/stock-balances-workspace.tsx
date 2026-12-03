@@ -725,7 +725,7 @@ export function StockBalancesWorkspace({ tenantSlug }: Props) {
                 variant={purpose === t.value ? "default" : "outline"}
                 className={cn(
                   purpose === t.value &&
-                    "bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)] dark:bg-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-action-primary)]"
+                    "bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)] dark:bg-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-action-primary-hover)]"
                 )}
                 onClick={() => {
                   setPurpose(t.value);
@@ -861,7 +861,7 @@ export function StockBalancesWorkspace({ tenantSlug }: Props) {
             </Button>
             <Button
               type="button"
-              className="h-9 shrink-0 bg-[var(--salec-color-action-primary)] px-4 text-white hover:bg-[var(--salec-color-action-primary-hover)] dark:bg-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-action-primary)]"
+              className="h-9 shrink-0 bg-[var(--salec-color-action-primary)] px-4 text-white hover:bg-[var(--salec-color-action-primary-hover)] dark:bg-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-action-primary-hover)]"
               onClick={() => applyFilters()}
             >
               Применить

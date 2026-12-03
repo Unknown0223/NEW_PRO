@@ -308,7 +308,7 @@ export function AccessRoleDefaultsByOperation({
             <Button
               type="button"
               size="sm"
-              className="h-9 gap-1.5 bg-[var(--salec-color-action-primary-hover)] text-white hover:bg-[var(--salec-color-action-primary)]"
+              className="h-9 gap-1.5 bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)]"
               disabled={!canBind}
               onClick={() => void bindMut.mutateAsync("attach")}
             >

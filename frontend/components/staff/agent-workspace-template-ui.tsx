@@ -276,13 +276,13 @@ export const agentModalBtnCancel =
   "rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
 
 export const agentModalBtnPrimary =
-  "rounded-lg bg-[var(--salec-color-action-primary)] px-6 py-2.5 text-sm font-semibold text-white shadow-sm shadow-teal-600/20 transition hover:bg-[var(--salec-color-action-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50";
+  "rounded-lg bg-[var(--salec-color-action-primary)] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--salec-color-action-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50";
 
 export const agentModalBtnDanger =
   "rounded-lg bg-red-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50";
 
 export const agentModalBtnSaveGradient =
-  "rounded-lg bg-gradient-to-r from-[var(--salec-color-action-primary)] to-[var(--salec-color-action-primary)] px-6 py-2.5 text-sm font-semibold text-white shadow-md shadow-teal-600/25 transition hover:from-[var(--salec-color-action-primary-hover)] hover:to-[var(--salec-color-action-primary)] disabled:cursor-not-allowed disabled:opacity-50";
+  "rounded-lg bg-gradient-to-r from-[var(--salec-color-action-primary)] to-[var(--salec-color-action-primary)] px-6 py-2.5 text-sm font-semibold text-white shadow-md transition hover:from-[var(--salec-color-action-primary-hover)] hover:to-[var(--salec-color-action-primary)] disabled:cursor-not-allowed disabled:opacity-50";
 
 export function AgentTemplateModalHeader({
   title,

@@ -319,7 +319,7 @@ export function ClientsTableFilters({
             <Button
               type="button"
               size="sm"
-              className="bg-[var(--salec-color-action-primary-hover)] text-white hover:bg-[var(--salec-color-action-primary)]"
+              className="bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)]"
               onClick={() => onApplyToolbar()}
             >
               Применить

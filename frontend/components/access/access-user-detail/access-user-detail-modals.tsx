@@ -930,7 +930,7 @@ export function AccessUserDetailModals({ vm }: { vm: AccessUserDetailVm }) {
                 Отменить
               </Button>
               <Button
-                className="bg-[var(--salec-color-action-primary-hover)] text-white hover:bg-[var(--salec-color-action-primary)]"
+                className="bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)]"
                 type="button"
                 disabled={
                   patchMut.isPending ||

@@ -70,7 +70,7 @@ export function DailyReturnWaybillPrintView({
         </button>
         <button
           type="button"
-          className="rounded-md bg-[var(--salec-color-action-primary-hover)] px-3 py-1.5 text-sm text-white hover:bg-[var(--salec-color-action-primary)]"
+          className="rounded-md bg-[var(--salec-color-action-primary)] px-3 py-1.5 text-sm text-white hover:bg-[var(--salec-color-action-primary-hover)]"
           onClick={() => window.print()}
         >
           Печать / PDF

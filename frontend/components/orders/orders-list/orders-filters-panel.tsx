@@ -257,7 +257,7 @@ export function OrdersFiltersPanel(props: OrdersFiltersPanelProps) {
                 <Link
                   className={cn(
                     buttonVariants({ size: "sm" }),
-                    "h-9 shrink-0 border-0 bg-[var(--salec-color-action-primary-hover)] px-4 text-sm font-semibold text-white hover:bg-[var(--salec-color-action-primary)]"
+                    "h-9 shrink-0 border-0 bg-[var(--salec-color-action-primary)] px-4 text-sm font-semibold text-white hover:bg-[var(--salec-color-action-primary-hover)]"
                   )}
                   href="/orders/new"
                 >

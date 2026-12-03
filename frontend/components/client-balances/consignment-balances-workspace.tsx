@@ -286,7 +286,7 @@ function SummaryKpiCard({ title, value }: { title: string; value: string }) {
         "flex h-[6rem] w-[11.5rem] shrink-0 flex-col overflow-hidden bg-card shadow-sm sm:h-[6.5rem] sm:w-[13.5rem]",
         "border border-t-[4px]",
         positiveFrame &&
-          "border-[color-mix(in_srgb,var(--salec-color-status-success)_90%,transparent)] border-t-emerald-500 dark:border-t-emerald-500",
+          "border-[color-mix(in_srgb,var(--salec-color-status-success)_90%,transparent)] border-t-[var(--salec-color-status-success)] dark:border-t-[var(--salec-color-status-success)]",
         debt && "border border-t-[4px] border-red-200/90 border-t-red-500 ring-1 ring-destructive/20 dark:border-red-900/50 dark:border-t-red-500"
       )}
     >

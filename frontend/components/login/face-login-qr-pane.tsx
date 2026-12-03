@@ -31,7 +31,7 @@ export function FaceLoginQrPane({ qrDataUrl, bridgeUrl, qrPhase }: Props) {
       </p>
       {qrPhase === "entering" ? (
         <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-[var(--salec-color-soft-success)]">
-          <span className="h-6 w-6 animate-spin rounded-full border-2 border-[color-mix(in_srgb,var(--salec-color-status-success)_30%,transparent)] border-t-emerald-600" />
+          <span className="h-6 w-6 animate-spin rounded-full border-2 border-[color-mix(in_srgb,var(--salec-color-status-success)_30%,transparent)] border-t-[var(--salec-color-action-primary)]" />
         </div>
       ) : (
         <div className="mx-auto h-1.5 w-40 overflow-hidden rounded-full bg-slate-200">

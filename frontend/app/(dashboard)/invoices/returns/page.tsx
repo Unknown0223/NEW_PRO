@@ -200,7 +200,7 @@ export default function ReturnInvoicesPage() {
             <div className="flex items-center justify-end gap-2">
               <Button
                 size="sm"
-                className="h-8 bg-[var(--salec-color-action-primary-hover)] px-3 text-xs text-white hover:bg-[var(--salec-color-action-primary)]"
+                className="h-8 bg-[var(--salec-color-action-primary)] px-3 text-xs text-white hover:bg-[var(--salec-color-action-primary-hover)]"
                 onClick={applyFilters}
               >
                 Применить

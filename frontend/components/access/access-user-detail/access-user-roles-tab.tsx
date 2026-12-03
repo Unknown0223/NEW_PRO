@@ -86,7 +86,7 @@ export function AccessUserRolesTab({ vm, readOnly }: { vm: AccessUserDetailVm; r
             <p className="text-xs text-muted-foreground">Готовые группы операций, добавленные к основной роли пользователя.</p>
           </div>
           {!readOnly ? (
-            <Button type="button" size="sm" className="h-8 gap-1 bg-[var(--salec-color-action-primary-hover)] text-xs text-white hover:bg-[var(--salec-color-action-primary)]" onClick={() => vm.openModal("role_packs")}>
+            <Button type="button" size="sm" className="h-8 gap-1 bg-[var(--salec-color-action-primary)] text-xs text-white hover:bg-[var(--salec-color-action-primary-hover)]" onClick={() => vm.openModal("role_packs")}>
               <Plus className="h-3.5 w-3.5" aria-hidden />
               Прикрепить роли
             </Button>

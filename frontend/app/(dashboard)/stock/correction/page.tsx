@@ -1347,7 +1347,7 @@ export default function StockCorrectionPage() {
                 </div>
                 <Button
                   type="button"
-                  className="min-w-[8rem] bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)] dark:bg-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-action-primary)]"
+                  className="min-w-[8rem] bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)] dark:bg-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-action-primary-hover)]"
                   disabled={
                     bulkMutation.isPending ||
                     !wWarehouseId ||

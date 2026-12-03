@@ -42,7 +42,7 @@ test.describe("A11y smoke", () => {
     await expect(page).not.toHaveURL(/\/login/);
     const h1 = page.locator("h1").first();
     await h1.waitFor({ state: "visible", timeout: 30_000 });
-    await expect(h1).toContainText(/Оплаты|ловлар/i);
+    await expect(h1).toContainText(/Оплаты|To.?ловлар/i);
     await assertNoCriticalAxe(page);
   });
 });

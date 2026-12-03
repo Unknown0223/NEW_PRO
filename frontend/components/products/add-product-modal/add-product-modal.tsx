@@ -322,7 +322,7 @@ export function ProductAddModal({ open, onOpenChange, tenantSlug, onDone }: Prop
               <button
                 type="button"
                 onClick={next}
-                className="rounded-xl bg-[var(--salec-color-action-primary)] px-6 py-2.5 text-sm font-semibold text-white shadow-lg shadow-teal-500/25 transition-colors hover:bg-[var(--salec-color-action-primary)] active:scale-[0.98]"
+                className="rounded-xl bg-[var(--salec-color-action-primary)] px-6 py-2.5 text-sm font-semibold text-white shadow-lg transition-colors hover:bg-[var(--salec-color-action-primary-hover)] active:scale-[0.98]"
               >
                 Далее →
               </button>
@@ -331,7 +331,7 @@ export function ProductAddModal({ open, onOpenChange, tenantSlug, onDone }: Prop
                 type="button"
                 onClick={save}
                 disabled={saveMut.isPending}
-                className="rounded-xl bg-[var(--salec-color-action-primary)] px-6 py-2.5 text-sm font-semibold text-white shadow-lg shadow-teal-500/25 transition-colors hover:bg-[var(--salec-color-action-primary)] active:scale-[0.98] disabled:opacity-60"
+                className="rounded-xl bg-[var(--salec-color-action-primary)] px-6 py-2.5 text-sm font-semibold text-white shadow-lg transition-colors hover:bg-[var(--salec-color-action-primary-hover)] active:scale-[0.98] disabled:opacity-60"
               >
                 {saveMut.isPending ? "Сохранение…" : "Сохранить"}
               </button>

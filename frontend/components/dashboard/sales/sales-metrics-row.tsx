@@ -162,7 +162,7 @@ function MetricCard({
       <div
         className={cn(
           CARD_FACE,
-          "group transition duration-300 hover:-translate-y-1 hover:border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] hover:shadow-xl hover:shadow-teal-900/5"
+          "group transition duration-300 hover:-translate-y-1 hover:border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] hover:shadow-xl hover:"
         )}
       >
         {front}
@@ -195,7 +195,7 @@ function MetricCard({
         <div
           className={cn(
             CARD_FACE,
-            "h-full [backface-visibility:hidden] group-hover:border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] group-hover:shadow-xl group-hover:shadow-teal-900/5"
+            "h-full [backface-visibility:hidden] group-hover:border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] group-hover:shadow-xl group-hover:"
           )}
           aria-hidden={flipped}
         >

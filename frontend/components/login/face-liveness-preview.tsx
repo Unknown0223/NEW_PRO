@@ -108,7 +108,7 @@ export function FaceLivenessPreview({
                     ? "bg-[var(--salec-color-status-success)] ring-[color-mix(in_srgb,var(--salec-color-status-success)_50%,transparent)]"
                     : arrowWarm
                       ? "scale-110 bg-[var(--salec-color-action-primary)] ring-[color-mix(in_srgb,var(--salec-color-soft-success)_40%,transparent)]"
-                      : "animate-pulse bg-[var(--salec-color-action-primary)]/95 shadow-teal-900/40 ring-white/30"
+                      : "animate-pulse bg-[var(--salec-color-action-primary)]/95 ring-white/30"
                 }`}
               >
                 {arrowDone ? (

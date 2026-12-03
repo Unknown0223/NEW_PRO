@@ -251,7 +251,7 @@ export function BonusRuleTemplateButton({
       className={cn(
         "inline-flex h-10 items-center justify-center rounded-lg px-4 text-sm font-semibold shadow-sm transition disabled:opacity-60",
         variant === "primary"
-          ? "bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)] dark:bg-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-action-primary)]"
+          ? "bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)] dark:bg-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-action-primary-hover)]"
           : "border border-border bg-card text-foreground hover:bg-muted/50"
       )}
     >

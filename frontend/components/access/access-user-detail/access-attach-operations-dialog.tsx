@@ -341,7 +341,7 @@ export function AccessAttachOperationsDialog({ open, onOpenChange, vm, tree, sta
             <Button type="button" size="sm" variant="outline" disabled={saving} onClick={() => void requestClose()}>
               Отменить
             </Button>
-            <Button type="button" size="sm" className="bg-[var(--salec-color-action-primary-hover)] text-white hover:bg-[var(--salec-color-action-primary)]" disabled={!dirty || saving} onClick={() => void save()}>
+            <Button type="button" size="sm" className="bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)]" disabled={!dirty || saving} onClick={() => void save()}>
               {saving ? "Сохранение…" : "Сохранить"}
             </Button>
           </div>

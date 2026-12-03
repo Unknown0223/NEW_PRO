@@ -386,7 +386,7 @@ export function AccessWorkspaceLeftPanel({ ws }: { ws: UseAccessWorkspaceReturn 
                 <span>
                   Выбрано: <b className="tabular-nums">{picked.size}</b>
                 </span>
-                <Button type="button" size="sm" className="h-7 bg-[var(--salec-color-action-primary-hover)] px-2 text-[11px] text-white hover:bg-[var(--salec-color-action-primary)]" onClick={openUsersForPicked}>
+                <Button type="button" size="sm" className="h-7 bg-[var(--salec-color-action-primary)] px-2 text-[11px] text-white hover:bg-[var(--salec-color-action-primary-hover)]" onClick={openUsersForPicked}>
                   Пользователи…
                 </Button>
               </div>

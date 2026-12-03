@@ -85,7 +85,7 @@ function dataCellClass(i: number, c: ClientDedupePreview | null, masterId: numbe
   return cn(
     COL_W,
     "mx-1.5 shrink-0 border-x bg-card px-3",
-    isMasterColumn(i, c, masterId) ? "border-x-emerald-500 bg-[var(--salec-color-soft-success)]/25" : "border-border",
+    isMasterColumn(i, c, masterId) ? "border-x-[var(--salec-color-status-success)] bg-[var(--salec-color-soft-success)]/25" : "border-border",
     extra
   );
 }

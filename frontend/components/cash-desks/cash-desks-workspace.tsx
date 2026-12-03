@@ -1075,7 +1075,7 @@ function CashDeskFormDialog({
             </Button>
             <Button
               type="button"
-              className="min-h-10 min-w-[7rem] bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)] dark:bg-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-action-primary)]"
+              className="min-h-10 min-w-[7rem] bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)] dark:bg-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-action-primary-hover)]"
               disabled={!name.trim() || saveMut.isPending}
               onClick={() => saveMut.mutate()}
             >

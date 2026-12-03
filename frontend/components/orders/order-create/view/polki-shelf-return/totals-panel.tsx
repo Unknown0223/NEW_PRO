@@ -74,7 +74,7 @@ export const TotalsPanel = memo(function TotalsPanel({ vm }: { vm: OrderCreateVm
           </div>
           <div className="text-[11px] text-slate-500">К возврату на склад / баланс</div>
         </div>
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#0a8f7e] text-white shadow-md shadow-teal-900/10">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#0a8f7e] text-white shadow-md">
           <Wallet className="h-6 w-6" aria-hidden />
         </div>
       </div>

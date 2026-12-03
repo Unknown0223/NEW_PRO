@@ -32,7 +32,7 @@ export function EprTableActionBar({
         type="button"
         onClick={onConfirm}
         disabled={confirmDisabled}
-        className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[var(--salec-color-action-primary-hover)] px-6 text-sm font-semibold text-white shadow-sm hover:bg-[var(--salec-color-action-primary)] disabled:cursor-not-allowed disabled:opacity-45"
+        className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[var(--salec-color-action-primary)] px-6 text-sm font-semibold text-white shadow-sm hover:bg-[var(--salec-color-action-primary-hover)] disabled:cursor-not-allowed disabled:opacity-45"
       >
         <Check className="size-4" />
         Подтверждение

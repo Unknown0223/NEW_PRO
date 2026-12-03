@@ -296,7 +296,7 @@ export function WorkSlotsBulkDialog({
               className={
                 isDelete
                   ? "rounded-lg bg-red-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-50"
-                  : "rounded-lg bg-gradient-to-r from-[var(--salec-color-action-primary)] to-[var(--salec-color-action-primary)] px-6 py-2.5 text-sm font-semibold text-white shadow-md shadow-teal-600/25 transition hover:from-[var(--salec-color-action-primary-hover)] hover:to-[var(--salec-color-action-primary)] disabled:opacity-50"
+                  : "rounded-lg bg-gradient-to-r from-[var(--salec-color-action-primary)] to-[var(--salec-color-action-primary)] px-6 py-2.5 text-sm font-semibold text-white shadow-md transition hover:from-[var(--salec-color-action-primary-hover)] hover:to-[var(--salec-color-action-primary)] disabled:opacity-50"
               }
             >
               {submitLabel}

@@ -126,7 +126,7 @@ export function NeedWorkSlotDialog({
           </Button>
           <Link
             href="/work-slots"
-            className={cn(buttonVariants({ className: "bg-[var(--salec-color-action-primary-hover)] hover:bg-[var(--salec-color-action-primary)]" }))}
+            className={cn(buttonVariants({ className: "bg-[var(--salec-color-action-primary)] hover:bg-[var(--salec-color-action-primary-hover)]" }))}
             onClick={onClose}
           >
             Рабочее место
