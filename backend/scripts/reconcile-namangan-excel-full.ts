@@ -31,7 +31,7 @@ const APPLY = process.argv.includes("--apply");
 const NOTE = "sd-namangan-excel-full";
 const ALIGN = "sd-namangan-excel-align";
 const DEFAULT_XLSX =
-  "C:/Users/UNKNOWN_007/Downloads/Балансы клиентов ( Нет срока ) - 03.12.2026 00_45_17.xlsx";
+  "C:/Users/UNKNOWN_007/Downloads/Балансы клиентов ( Нет срока ) - 03.12.2026 02_38_25.xlsx";
 
 async function upsertAlign(
   clientId: number,
@@ -284,6 +284,27 @@ async function main() {
   if (!APPLY) return;
 
   // 6) card_net align: excel targets + outside → 0
+  // Outside: eski SD/Excel align qatorlari o‘zini qarzdorlik qilib qo‘ygan bo‘lsa
+  // upsert kind flip (+X) beradi — avval soft-delete, keyin qoldiqni tekislash.
+  const outsideIds = outsideClients.map((c) => c.id);
+  if (outsideIds.length) {
+    await prisma.payment.updateMany({
+      where: {
+        tenant_id: TENANT,
+        client_id: { in: outsideIds },
+        deleted_at: null,
+        OR: [
+          { number: { startsWith: `${ALIGN}-` } },
+          { number: { startsWith: "sd-namangan-align-" } }
+        ]
+      },
+      data: {
+        deleted_at: new Date(),
+        note: `${NOTE}: drop align (outside → 0)`
+      }
+    });
+  }
+
   const allIds = namClients.map((c) => c.id);
   const cardNet = await loadClientBalanceView(1, allIds, "card_net");
   const alignAt = new Date(`${coverage}T18:59:00.000Z`);

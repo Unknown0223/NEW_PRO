@@ -50,6 +50,29 @@ describe("salesdoc-excel-card-net-align.pure", () => {
     ).toEqual([]);
   });
 
+  it("plans outside Excel target 0 as payment when card_net is negative", () => {
+    const plan = planExcelCardNetAlignments(
+      [
+        {
+          clientId: 9,
+          clientCode: "j3_7629",
+          excel: 0,
+          cardNet: -19566984
+        }
+      ],
+      "sd-namangan-excel-align"
+    );
+    expect(plan).toEqual([
+      {
+        clientId: 9,
+        clientCode: "j3_7629",
+        number: "sd-namangan-excel-align-j3_7629",
+        entryKind: "payment",
+        amount: 19566984
+      }
+    ]);
+  });
+
   it("plans Namangan Excel 02_38_25 farqlar (prefix sd-namangan-excel-align)", () => {
     const prefix = "sd-namangan-excel-align";
     const plan = planExcelCardNetAlignments(
