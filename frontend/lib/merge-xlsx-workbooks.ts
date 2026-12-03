@@ -14,13 +14,16 @@ import type { Worksheet } from "exceljs";
 type ExcelJS = typeof import("exceljs");
 type ExcelWorkbook = import("exceljs").Workbook;
 
+/** Blob (fetch), ArrayBuffer, yoki ExcelJS writeBuffer (Node Buffer / Uint8Array). */
+export type XlsxBinary = Blob | ArrayBuffer | ArrayBufferView;
+
 export type XlsxSheetSource = {
   label: string;
   templateId: string;
   category: BulkExportCategoryId;
   separateSheets: boolean;
   groupBy: NakladnoyGroupBy;
-  data: Blob | ArrayBuffer;
+  data: XlsxBinary;
 };
 
 type LoadedSheet = {
@@ -83,9 +86,17 @@ function copyWorksheet(src: Worksheet, dest: Worksheet): void {
   };
 }
 
-async function toArrayBuffer(data: Blob | ArrayBuffer): Promise<ArrayBuffer> {
+async function toArrayBuffer(data: XlsxBinary): Promise<ArrayBuffer> {
   if (data instanceof ArrayBuffer) return data;
-  return data.arrayBuffer();
+  if (typeof Blob !== "undefined" && data instanceof Blob) {
+    return data.arrayBuffer();
+  }
+  if (ArrayBuffer.isView(data)) {
+    const copy = new Uint8Array(data.byteLength);
+    copy.set(new Uint8Array(data.buffer, data.byteOffset, data.byteLength));
+    return copy.buffer;
+  }
+  throw new Error("Неизвестный формат Excel-данных");
 }
 
 async function loadWorkbook(source: XlsxSheetSource): Promise<LoadedWorkbook> {
@@ -116,11 +127,14 @@ function appendSheet(
   sourceLabel: string,
   multiInSource: boolean
 ): void {
-  const suffix = isNumberedGroupSheetName(srcSheet.name)
-    ? srcSheet.name
-    : multiInSource && srcSheet.name
-      ? `${sourceLabel} - ${srcSheet.name}`
-      : sourceLabel;
+  // Bitta varaq = listdagi shablon nomi; ko‘p varaqda raqamli guruh yoki «label - sheet».
+  const suffix = !multiInSource
+    ? sourceLabel
+    : isNumberedGroupSheetName(srcSheet.name)
+      ? srcSheet.name
+      : srcSheet.name
+        ? `${sourceLabel} - ${srcSheet.name}`
+        : sourceLabel;
   const sheetName = uniqueExcelSheetName(suffix, usedSheetNames);
   const destSheet = outWb.addWorksheet(sheetName);
   copyWorksheet(srcSheet.worksheet, destSheet);
@@ -189,14 +203,14 @@ function appendWorkbooksInterleaved(
 
 function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
   return new Promise((resolve, reject) => {
-    const timer = window.setTimeout(() => reject(new Error(message)), ms);
+    const timer = setTimeout(() => reject(new Error(message)), ms);
     promise
       .then((v) => {
-        window.clearTimeout(timer);
+        clearTimeout(timer);
         resolve(v);
       })
       .catch((e) => {
-        window.clearTimeout(timer);
+        clearTimeout(timer);
         reject(e);
       });
   });

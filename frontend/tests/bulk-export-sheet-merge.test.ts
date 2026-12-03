@@ -21,6 +21,15 @@ async function workbook(names: string[]): Promise<ArrayBuffer> {
   return Uint8Array.from(raw as unknown as ArrayLike<number>).buffer;
 }
 
+async function workbookAsWriteBuffer(names: string[]) {
+  const wb = new ExcelJS.Workbook();
+  for (const name of names) {
+    const ws = wb.addWorksheet(name);
+    ws.getCell("A1").value = name;
+  }
+  return wb.xlsx.writeBuffer();
+}
+
 describe("bulk export one-file merge", () => {
   it("keeps numbered sheet names, styles and merges", async () => {
     const buf = await mergeXlsxSourcesToBuffer([
@@ -58,6 +67,43 @@ describe("bulk export one-file merge", () => {
     expect(ws.getRow(1).height).toBe(20);
     expect(ws.getColumn(4).width).toBeCloseTo(32.71);
     expect((ws as ExcelJS.Worksheet & { model: { merges: string[] } }).model.merges).toContain("A1:G1");
+  });
+
+  it("merges ExcelJS writeBuffer (Node Buffer) sources into one xlsx named by list labels", async () => {
+    const buf = await mergeXlsxSourcesToBuffer([
+      {
+        label: "Реестр 1.0",
+        templateId: "reg-1.0",
+        category: "register",
+        separateSheets: false,
+        groupBy: "agent",
+        data: await workbookAsWriteBuffer(["Реестр"])
+      },
+      {
+        label: "Накладные 2.1.7",
+        templateId: "inv-2.1.7",
+        category: "invoices",
+        separateSheets: false,
+        groupBy: "expeditor",
+        // Ichki varaq raqamli bo‘lsa ham list nomi saqlanadi (bitta varaq).
+        data: await workbookAsWriteBuffer(["1.217.Suraj Allamov"])
+      },
+      {
+        label: "Загруз зав.склада 5.1.8",
+        templateId: "ex-5.1.8",
+        category: "expeditor",
+        separateSheets: false,
+        groupBy: "expeditor",
+        data: await workbookAsWriteBuffer(["1.518.Все"])
+      }
+    ]);
+    const out = new ExcelJS.Workbook();
+    await out.xlsx.load(buf);
+    expect(out.worksheets.map((s) => s.name)).toEqual([
+      "Реестр 1.0",
+      "Накладные 2.1.7",
+      "Загруз зав.склада 5.1.8"
+    ]);
   });
 
   it("groups numbered sheets by their label", () => {
