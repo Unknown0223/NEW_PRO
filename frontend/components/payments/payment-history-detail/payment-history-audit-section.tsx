@@ -38,8 +38,8 @@ export function PaymentHistoryAuditSection({
           </div>
         </div>
         <div className="flex items-start gap-3">
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-950/40">
-            <Clock size={14} className="text-emerald-600 dark:text-emerald-400" aria-hidden />
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--salec-color-soft-success)] dark:bg-[var(--salec-color-soft-success)]/40">
+            <Clock size={14} className="text-[var(--salec-color-action-primary)] dark:text-[var(--salec-color-action-primary)]" aria-hidden />
           </div>
           <div className="min-w-0">
             <div className="text-xs text-muted-foreground">Последнее изменение</div>

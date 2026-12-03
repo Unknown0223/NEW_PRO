@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { AddClientExpenseDialog } from "@/components/client-expenses/add-client-expense-dialog";
 import { AddPaymentDialog } from "@/components/payments/add-payment-dialog";
@@ -742,7 +742,7 @@ export function ClientPaymentsWorkspace({ variant = "payments" }: { variant?: Cl
                       checked={allSelectableSelected}
                       onChange={toggleAllOnPage}
                       disabled={selectableOnPage.length === 0}
-                      className="size-4 cursor-pointer rounded border-border text-emerald-600 focus:ring-emerald-500 disabled:cursor-not-allowed disabled:opacity-40"
+                      className="size-4 cursor-pointer rounded border-border text-[var(--salec-color-action-primary)] focus:ring-[var(--salec-color-action-primary)] disabled:cursor-not-allowed disabled:opacity-40"
                       aria-label="Выбрать все на странице"
                     />
                   </th>
@@ -779,7 +779,7 @@ export function ClientPaymentsWorkspace({ variant = "payments" }: { variant?: Cl
                       key={p.id}
                       className={cn(
                         "group transition-colors hover:bg-muted/80",
-                        isSelected && "bg-emerald-50/70 hover:bg-emerald-50"
+                        isSelected && "bg-[var(--salec-color-soft-success)]/70 hover:bg-[var(--salec-color-soft-success)]"
                       )}
                     >
                       <Td className="!px-2">
@@ -788,7 +788,7 @@ export function ClientPaymentsWorkspace({ variant = "payments" }: { variant?: Cl
                             type="checkbox"
                             checked={isSelected}
                             onChange={() => toggleRowSelection(p.id)}
-                            className="size-4 cursor-pointer rounded border-border text-emerald-600 focus:ring-emerald-500"
+                            className="size-4 cursor-pointer rounded border-border text-[var(--salec-color-action-primary)] focus:ring-[var(--salec-color-action-primary)]"
                             aria-label={`Выбрать оплату ${p.id}`}
                           />
                         ) : null}
@@ -796,7 +796,7 @@ export function ClientPaymentsWorkspace({ variant = "payments" }: { variant?: Cl
                       <Td>
                         <Link
                           href={`/payments/${p.id}`}
-                          className="flex items-center gap-1 font-medium text-emerald-700 hover:underline"
+                          className="flex items-center gap-1 font-medium text-[var(--salec-color-status-success)] hover:underline"
                         >
                           {p.number?.trim() || p.id}
                           <ExternalLink className="h-3 w-3" />
@@ -807,10 +807,10 @@ export function ClientPaymentsWorkspace({ variant = "payments" }: { variant?: Cl
                       <Td>{formatPaymentDt(p.received_at)}</Td>
                       <Td>{formatPaymentDt(p.confirmed_at)}</Td>
                       <Td>
-                        <Link href={`/clients/${p.client_id}`} className="font-medium text-emerald-700 hover:underline">
+                        <Link href={`/clients/${p.client_id}`} className="font-medium text-[var(--salec-color-status-success)] hover:underline">
                           {p.client_name}
                         </Link>
-                        <ExternalLink className="ml-1 inline h-3 w-3 text-emerald-600" />
+                        <ExternalLink className="ml-1 inline h-3 w-3 text-[var(--salec-color-action-primary)]" />
                       </Td>
                       <Td>{p.client_legal_name ?? "—"}</Td>
                       <Td className="font-mono text-gray-500">{p.client_code ?? "—"}</Td>

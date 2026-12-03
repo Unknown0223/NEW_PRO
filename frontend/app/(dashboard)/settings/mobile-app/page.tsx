@@ -133,7 +133,7 @@ function StatTile({
 }) {
   const toneClass =
     tone === "ok"
-      ? "border-emerald-500/25 bg-emerald-500/[0.06]"
+      ? "border-[color-mix(in_srgb,var(--salec-color-status-success)_25%,transparent)] bg-[var(--salec-color-status-success)]/[0.06]"
       : tone === "warn"
         ? "border-amber-500/25 bg-amber-500/[0.06]"
         : tone === "bad"
@@ -448,12 +448,12 @@ export default function MobileAppSettingsPage() {
                 className={cn(
                   "flex items-start gap-3 rounded-lg border px-3.5 py-3 text-sm",
                   statusOk
-                    ? "border-emerald-500/30 bg-emerald-500/[0.07]"
+                    ? "border-[color-mix(in_srgb,var(--salec-color-status-success)_30%,transparent)] bg-[var(--salec-color-status-success)]/[0.07]"
                     : "border-amber-500/30 bg-amber-500/[0.07]"
                 )}
               >
                 {statusOk ? (
-                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[var(--salec-color-action-primary)] dark:text-[var(--salec-color-action-primary)]" />
                 ) : (
                   <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
                 )}
@@ -621,7 +621,7 @@ export default function MobileAppSettingsPage() {
                         className={cn(
                           "flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2.5 text-sm",
                           checked
-                            ? "border-emerald-500/30 bg-emerald-500/[0.06]"
+                            ? "border-[color-mix(in_srgb,var(--salec-color-status-success)_30%,transparent)] bg-[var(--salec-color-status-success)]/[0.06]"
                             : "border-border/70 bg-muted/15"
                         )}
                       >
@@ -653,7 +653,7 @@ export default function MobileAppSettingsPage() {
                 className={cn(
                   "flex cursor-pointer items-start gap-3 rounded-lg border px-3.5 py-3 transition-colors",
                   forceUpdate
-                    ? "border-emerald-500/30 bg-emerald-500/[0.06]"
+                    ? "border-[color-mix(in_srgb,var(--salec-color-status-success)_30%,transparent)] bg-[var(--salec-color-status-success)]/[0.06]"
                     : "border-border/70 bg-muted/15 hover:bg-muted/25"
                 )}
               >
@@ -774,7 +774,7 @@ export default function MobileAppSettingsPage() {
               <p
                 className={cn(
                   "max-w-xl text-sm",
-                  msgTone === "ok" ? "text-emerald-700 dark:text-emerald-400" : "text-destructive"
+                  msgTone === "ok" ? "text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]" : "text-destructive"
                 )}
               >
                 {msg}
@@ -873,7 +873,7 @@ export default function MobileAppSettingsPage() {
                     {mobileUsers.length === 0 ? (
                       <tr>
                         <td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
-                          <CheckCircle2 className="mx-auto mb-2 h-8 w-8 text-emerald-500/80" />
+                          <CheckCircle2 className="mx-auto mb-2 h-8 w-8 text-[var(--salec-color-status-success)]/80" />
                           Сотрудники с доступом к мобильному приложению не найдены
                         </td>
                       </tr>

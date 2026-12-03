@@ -263,7 +263,7 @@ export function TabelAgentNormWorkspace() {
           </Field>
           <Field label="Консигнация открыта">
             <div className="relative">
-              <LockOpen className="absolute left-2 top-2.5 size-3.5 text-emerald-600" />
+              <LockOpen className="absolute left-2 top-2.5 size-3.5 text-[var(--salec-color-action-primary)]" />
               <Input className="h-9 pl-7 pr-10 text-right font-mono font-bold" value={d.open} disabled={!canEdit} onChange={(e) => setD({ ...d, open: fmtNormSum(parseNormSum(e.target.value)) })} />
               <span className="absolute right-2 top-2 text-xs text-muted-foreground">сум</span>
             </div>

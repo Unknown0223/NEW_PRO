@@ -2,6 +2,8 @@
  * Checkpoint for 2026-12-02/03 DS strangler burn-down.
  * Resume from MODULE_SHELL_HEADER_BACKLOG + Flutter theme backlog.
  */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   CLIENT_BALANCES_DS_STATUS,
@@ -75,5 +77,17 @@ describe("DS Stage 5 checkpoint (2026-12-03)", () => {
     expect(STAGE5_GATE.allowlist).toBe("scripts/legacy-salec-color-hardcode.txt");
     expect(STAGE5_GATE.axeSmoke).toBe("frontend/e2e/a11y-smoke.spec.ts");
     expect(STAGE5_GATE.auditDoc).toContain("salec-ds-stage5-audit.md");
+  });
+
+  it("keeps teal/emerald allowlist empty after session 6 burn", () => {
+    const raw = readFileSync(
+      resolve(process.cwd(), "../scripts/legacy-salec-color-hardcode.txt"),
+      "utf8"
+    );
+    const entries = raw
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l && !l.startsWith("#"));
+    expect(entries).toEqual([]);
   });
 });

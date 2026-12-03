@@ -459,7 +459,7 @@ export function OperatorsWorkspace({ tenantSlug }: Props) {
               ) : null}
               {tab === "inactive" && perms.canActivate ? (
                 <AgentIconButton title="Активировать" onClick={() => deactivateMut.mutate(r)}>
-                  <UserRoundCheck className="h-4 w-4 text-teal-600" />
+                  <UserRoundCheck className="h-4 w-4 text-[var(--salec-color-action-primary)]" />
                 </AgentIconButton>
               ) : null}
             </div>
@@ -487,7 +487,7 @@ export function OperatorsWorkspace({ tenantSlug }: Props) {
       <p className="text-xs text-slate-500">
         <strong className="text-slate-700">Системная роль</strong> сейчас только{" "}
         <code className="text-slate-700">operator</code> (JWT). Код места, должность и сессии — в{" "}
-        <Link href="/work-slots" className="text-teal-700 underline">
+        <Link href="/work-slots" className="text-[var(--salec-color-status-success)] underline">
           Рабочее место
         </Link>
         .

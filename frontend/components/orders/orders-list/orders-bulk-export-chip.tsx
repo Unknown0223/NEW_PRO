@@ -38,14 +38,14 @@ export function OrdersBulkExportChip({
       <div
         ref={anchorRef}
         className={cn(
-          "flex shrink-0 overflow-hidden rounded-lg border border-teal-300 bg-card",
+          "flex shrink-0 overflow-hidden rounded-lg border border-[color-mix(in_srgb,var(--salec-color-status-success)_45%,white)] bg-card",
           disabled && "opacity-50"
         )}
       >
         <button
           type="button"
           disabled={disabled}
-          className="flex size-full min-h-[40px] w-10 shrink-0 items-center justify-center border-r border-teal-300/80 text-teal-600 transition-colors hover:bg-teal-50 disabled:pointer-events-none dark:border-teal-800 dark:text-teal-400 dark:hover:bg-teal-950/40"
+          className="flex size-full min-h-[40px] w-10 shrink-0 items-center justify-center border-r border-[color-mix(in_srgb,var(--salec-color-action-primary)_80%,transparent)] text-[var(--salec-color-action-primary)] transition-colors hover:bg-[var(--salec-color-soft-success)] disabled:pointer-events-none dark:border-[var(--salec-color-action-primary)] dark:text-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-soft-success)]/40"
           title="Настройки отчётов"
           onClick={() => onOpenSettings(categoryId)}
         >
@@ -55,7 +55,7 @@ export function OrdersBulkExportChip({
         <button
           type="button"
           disabled={disabled || visible.length === 0}
-          className="flex min-w-[150px] items-center gap-2 px-3 py-2 text-sm font-medium text-teal-700 transition-colors hover:bg-teal-50 disabled:pointer-events-none dark:text-teal-300 dark:hover:bg-teal-950/40"
+          className="flex min-w-[150px] items-center gap-2 px-3 py-2 text-sm font-medium text-[var(--salec-color-status-success)] transition-colors hover:bg-[var(--salec-color-soft-success)] disabled:pointer-events-none dark:text-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-soft-success)]/40"
           aria-expanded={menuOpen}
           aria-haspopup="menu"
           onClick={() => setMenuOpen((v) => !v)}

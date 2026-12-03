@@ -40,7 +40,7 @@ export function SheetLineCell({ row, col, onOpen }: { row: SheetRow; col: SheetC
 export function SheetAllowancesTotalCell({ row, onOpen }: { row: SheetRow; onOpen: OnOpen }) {
   return (
     <td
-      className={cn(TD, NUM, "cursor-pointer font-medium text-emerald-700 hover:underline dark:text-emerald-400")}
+      className={cn(TD, NUM, "cursor-pointer font-medium text-[var(--salec-color-status-success)] hover:underline dark:text-[var(--salec-color-action-primary)]")}
       title="Все надбавки — карточки"
       onClick={(e) => {
         e.stopPropagation();

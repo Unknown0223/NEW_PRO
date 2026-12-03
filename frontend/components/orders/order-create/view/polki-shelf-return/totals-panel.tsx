@@ -55,14 +55,14 @@ export const TotalsPanel = memo(function TotalsPanel({ vm }: { vm: OrderCreateVm
       />
       <SummaryCard
         icon={<Cuboid className="h-5 w-5 text-white" aria-hidden />}
-        iconBg="bg-emerald-500"
+        iconBg="bg-[var(--salec-color-status-success)]"
         value={`${formatNumberGrouped(polkiVolumeM3, { maxFractionDigits: 2 })} м³`}
         label="Общий объём"
       />
       <div
         className={cn(
           polkiCard,
-          "flex items-center justify-between gap-3 border-2 border-[#0a8f7e]/25 bg-gradient-to-br from-teal-50/80 to-white p-4"
+          "flex items-center justify-between gap-3 border-2 border-[#0a8f7e]/25 bg-gradient-to-br from-[var(--salec-color-soft-success)]/80 to-white p-4"
         )}
       >
         <div className="min-w-0">

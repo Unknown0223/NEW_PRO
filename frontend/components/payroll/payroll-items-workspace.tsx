@@ -190,7 +190,7 @@ export function PayrollItemsWorkspace() {
           onSearch={setQ}
         >
           <button type="button" className={PAYROLL_SECONDARY_BTN} onClick={() => void exportXlsx()}>
-            <FileSpreadsheet className="size-4 text-emerald-600" /> Excel
+            <FileSpreadsheet className="size-4 text-[var(--salec-color-action-primary)]" /> Excel
           </button>
           <button type="button" className={PAYROLL_ICON_BTN} title="Обновить" aria-label="Обновить" disabled={itemsQ.isFetching} onClick={invalidate}>
             <RefreshCw className={cn("size-4", itemsQ.isFetching && "animate-spin")} />
@@ -231,11 +231,11 @@ export function PayrollItemsWorkspace() {
                         className={cn(
                           "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-medium ring-1 ring-inset",
                           r.type === "allowance"
-                            ? "bg-emerald-50 text-emerald-700 ring-emerald-600/15 dark:bg-emerald-950/40 dark:text-emerald-400"
+                            ? "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-status-success)] ring-[color-mix(in_srgb,var(--salec-color-action-primary)_15%,transparent)] dark:bg-[var(--salec-color-soft-success)]/40 dark:text-[var(--salec-color-action-primary)]"
                             : "bg-rose-50 text-rose-600 ring-rose-500/15 dark:bg-rose-950/40 dark:text-rose-400"
                         )}
                       >
-                        <span className={cn("size-1.5 rounded-full", r.type === "allowance" ? "bg-emerald-500" : "bg-rose-400")} />
+                        <span className={cn("size-1.5 rounded-full", r.type === "allowance" ? "bg-[var(--salec-color-status-success)]" : "bg-rose-400")} />
                         {TYPE_LABEL[r.type]}
                       </span>
                     </td>

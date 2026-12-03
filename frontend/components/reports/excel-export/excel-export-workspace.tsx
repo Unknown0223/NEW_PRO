@@ -240,7 +240,7 @@ export function ExcelExportWorkspace() {
       <div className="flex flex-wrap gap-2">
         {canExport ? (
           <Button
-            className="h-8 bg-emerald-600 text-xs hover:bg-emerald-700"
+            className="h-8 bg-[var(--salec-color-action-primary)] text-xs hover:bg-[var(--salec-color-action-primary-hover)]"
             disabled={exporting || reportQ.isFetching}
             onClick={() => void exportXlsx()}
           >

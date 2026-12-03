@@ -89,7 +89,7 @@ export function WorkSlotsFilterBar({
         className={cn(
           "shrink-0 rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
           active
-            ? "bg-teal-600 text-white shadow-sm"
+            ? "bg-[var(--salec-color-action-primary)] text-white shadow-sm"
             : "text-slate-600 hover:bg-white hover:text-slate-900"
         )}
         onClick={() => applySlotType(o.value)}
@@ -228,7 +228,7 @@ export function WorkSlotsFilterBar({
               <button
                 type="button"
                 onClick={onApply}
-                className="flex h-8 items-center rounded-lg bg-teal-600 px-4 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-teal-700"
+                className="flex h-8 items-center rounded-lg bg-[var(--salec-color-action-primary)] px-4 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[var(--salec-color-action-primary-hover)]"
               >
                 Применить
               </button>

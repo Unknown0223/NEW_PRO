@@ -39,7 +39,7 @@ export function BonusRuleExtraClauseCard({
     value.grantsReward && !(value.onlyByAssortment && !value.onlyByCategory);
 
   return (
-    <BonusRuleSection className="border-teal-700/25 bg-teal-50/30 dark:bg-teal-950/20">
+    <BonusRuleSection className="border-[color-mix(in_srgb,var(--salec-color-action-primary)_25%,transparent)] bg-[var(--salec-color-soft-success)]/30 dark:bg-[var(--salec-color-soft-success)]/20">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h3 className="text-base font-semibold text-foreground">{title}</h3>
         <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={onRemove}>

@@ -136,7 +136,7 @@ export function PayrollFormulasWorkspace() {
         actions={
           canEdit ? (
             <Button variant="outline" disabled={preset.isPending} onClick={() => void applyPreset()}>
-              <FileSpreadsheet className="mr-1.5 size-4 text-emerald-600" /> Шаблон РЕС
+              <FileSpreadsheet className="mr-1.5 size-4 text-[var(--salec-color-action-primary)]" /> Шаблон РЕС
             </Button>
           ) : null
         }

@@ -290,7 +290,7 @@ export const OrderStatusDropdown = memo(function OrderStatusDropdown({
             type="button"
             role="menuitem"
             disabled={action.value === "return_from_shelf" && shelfReturnChecking}
-            className="w-full px-3 py-2.5 text-left text-sm text-foreground transition-colors hover:bg-teal-50 disabled:opacity-60 dark:hover:bg-teal-950/40"
+            className="w-full px-3 py-2.5 text-left text-sm text-foreground transition-colors hover:bg-[var(--salec-color-soft-success)] disabled:opacity-60 dark:hover:bg-[var(--salec-color-soft-success)]/40"
             onClick={() => {
               onSpecial(action.value);
               setOpen(false);
@@ -305,7 +305,7 @@ export const OrderStatusDropdown = memo(function OrderStatusDropdown({
             key={idx}
             type="button"
             role="menuitem"
-            className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-medium text-teal-800 transition-colors hover:bg-teal-50 dark:text-teal-200 dark:hover:bg-teal-950/40"
+            className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-medium text-[var(--salec-color-soft-on-success)] transition-colors hover:bg-[var(--salec-color-soft-success)] dark:text-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-soft-success)]/40"
             onClick={() => onPickStatus(action)}
           >
             <RotateCcw className="size-4 shrink-0" aria-hidden />

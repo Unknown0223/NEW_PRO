@@ -267,7 +267,7 @@ export function TabelMarksWorkspace({ onlyProblems = false }: { onlyProblems?: b
       </div>
 
       {notice ? (
-        <div className="rounded-lg border border-emerald-500/40 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-900">
+        <div className="rounded-lg border border-[color-mix(in_srgb,var(--salec-color-status-success)_40%,transparent)] bg-[var(--salec-color-soft-success)] px-3 py-2 text-xs font-medium text-[var(--salec-color-soft-on-success)]">
           {notice}
         </div>
       ) : null}

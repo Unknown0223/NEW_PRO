@@ -275,7 +275,7 @@ function renderSummaryDataCell(row: BalanceRow, colId: string): ReactNode {
       return formatQty(row.reserved_qty);
     case "available":
       return (
-        <span className="font-medium text-teal-800 dark:text-teal-300">
+        <span className="font-medium text-[var(--salec-color-soft-on-success)] dark:text-[var(--salec-color-action-primary)]">
           {formatQty(row.available_qty)}
         </span>
       );
@@ -306,7 +306,7 @@ function renderByWhDataCell(row: ByWarehouseRow, colId: string): ReactNode {
       return formatQty(row.reserved_qty);
     case "available":
       return (
-        <span className="font-medium text-teal-800 dark:text-teal-300">
+        <span className="font-medium text-[var(--salec-color-soft-on-success)] dark:text-[var(--salec-color-action-primary)]">
           {formatQty(row.available_qty)}
         </span>
       );
@@ -331,13 +331,13 @@ function renderValuationDataCell(row: ValuationRow, colId: string): ReactNode {
       return formatMoney(row.amount_reserved, row.currency);
     case "available_qty":
       return (
-        <span className="font-medium text-teal-800 dark:text-teal-300">
+        <span className="font-medium text-[var(--salec-color-soft-on-success)] dark:text-[var(--salec-color-action-primary)]">
           {formatQty(row.available_qty)}
         </span>
       );
     case "amount_available":
       return (
-        <span className="font-medium text-teal-800 dark:text-teal-300">
+        <span className="font-medium text-[var(--salec-color-soft-on-success)] dark:text-[var(--salec-color-action-primary)]">
           {formatMoney(row.amount_available, row.currency)}
         </span>
       );
@@ -356,7 +356,7 @@ function renderSummaryTotalCell(colId: string, totals: TotalsBase): ReactNode {
       return formatQty(totals.reserved_qty);
     case "available":
       return (
-        <span className="text-teal-800 dark:text-teal-300">{formatQty(totals.available_qty)}</span>
+        <span className="text-[var(--salec-color-soft-on-success)] dark:text-[var(--salec-color-action-primary)]">{formatQty(totals.available_qty)}</span>
       );
     default:
       return null;
@@ -371,7 +371,7 @@ function renderByWhTotalCell(colId: string, totals: TotalsBase): ReactNode {
       return formatQty(totals.reserved_qty);
     case "available":
       return (
-        <span className="text-teal-800 dark:text-teal-300">{formatQty(totals.available_qty)}</span>
+        <span className="text-[var(--salec-color-soft-on-success)] dark:text-[var(--salec-color-action-primary)]">{formatQty(totals.available_qty)}</span>
       );
     default:
       return null;
@@ -393,7 +393,7 @@ function renderValuationTotalCell(colId: string, totals: TotalsBase): ReactNode 
       return formatQty(totals.available_qty);
     case "amount_available":
       return (
-        <span className="text-teal-800 dark:text-teal-300">
+        <span className="text-[var(--salec-color-soft-on-success)] dark:text-[var(--salec-color-action-primary)]">
           {formatMoney(totals.amount_available ?? "0", cur)}
         </span>
       );
@@ -725,7 +725,7 @@ export function StockBalancesWorkspace({ tenantSlug }: Props) {
                 variant={purpose === t.value ? "default" : "outline"}
                 className={cn(
                   purpose === t.value &&
-                    "bg-teal-600 text-white hover:bg-teal-700 dark:bg-teal-600 dark:hover:bg-teal-500"
+                    "bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)] dark:bg-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-action-primary)]"
                 )}
                 onClick={() => {
                   setPurpose(t.value);
@@ -853,7 +853,7 @@ export function StockBalancesWorkspace({ tenantSlug }: Props) {
               type="button"
               variant="outline"
               size="icon"
-              className="h-9 w-9 shrink-0 border-teal-600/40 text-teal-700 hover:bg-teal-50 dark:hover:bg-teal-950/40"
+              className="h-9 w-9 shrink-0 border-[color-mix(in_srgb,var(--salec-color-action-primary)_40%,transparent)] text-[var(--salec-color-status-success)] hover:bg-[var(--salec-color-soft-success)] dark:hover:bg-[var(--salec-color-soft-success)]/40"
               title="Сбросить фильтры"
               onClick={() => resetFiltersToDefaults()}
             >
@@ -861,7 +861,7 @@ export function StockBalancesWorkspace({ tenantSlug }: Props) {
             </Button>
             <Button
               type="button"
-              className="h-9 shrink-0 bg-teal-600 px-4 text-white hover:bg-teal-700 dark:bg-teal-600 dark:hover:bg-teal-500"
+              className="h-9 shrink-0 bg-[var(--salec-color-action-primary)] px-4 text-white hover:bg-[var(--salec-color-action-primary-hover)] dark:bg-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-action-primary)]"
               onClick={() => applyFilters()}
             >
               Применить
@@ -896,7 +896,7 @@ export function StockBalancesWorkspace({ tenantSlug }: Props) {
                   className={cn(
                     "-mb-px border-b-2 px-3 py-2 text-sm font-medium transition-colors",
                     balanceView === t.value
-                      ? "border-teal-600 text-teal-700 dark:border-teal-500 dark:text-teal-400"
+                      ? "border-[var(--salec-color-action-primary)] text-[var(--salec-color-status-success)] dark:border-[var(--salec-color-action-primary)] dark:text-[var(--salec-color-action-primary)]"
                       : "border-transparent text-foreground/65 hover:text-foreground"
                   )}
                 >

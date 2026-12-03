@@ -271,7 +271,7 @@ function YearPairHeads({
       ) : null}
       {showYoy && group.cy ? (
         <th
-          className="border-b border-l border-border bg-emerald-100 px-1 py-1 text-center text-[10px] font-medium leading-tight text-emerald-800"
+          className="border-b border-l border-border bg-[var(--salec-color-soft-success)] px-1 py-1 text-center text-[10px] font-medium leading-tight text-[var(--salec-color-soft-on-success)]"
           title="Процент к прошлому году: (текущий ÷ прошлый) − 1"
         >
           % к<br />
@@ -289,7 +289,7 @@ function MetricHeads({ group, showYoy }: { group: PeriodGroup; showYoy: boolean 
       {group.cy ? <TripleMetricHeads tone="cy" /> : null}
       {showYoy && group.cy ? (
         <th
-          className="border-b border-l border-border bg-emerald-50 px-1 py-0.5 font-normal text-[10px] text-muted-foreground"
+          className="border-b border-l border-border bg-[var(--salec-color-soft-success)] px-1 py-0.5 font-normal text-[10px] text-muted-foreground"
           title="Динамика суммы к прошлому году"
         >
           %
@@ -317,7 +317,7 @@ function PeriodCells({ row, group, showYoy }: { row: P1Row; group: PeriodGroup; 
       {group.ly ? <MetricTriple cell={row.cells[group.ly.key]} tone="ly" /> : null}
       {group.cy ? <MetricTriple cell={row.cells[group.cy.key]} tone="cy" /> : null}
       {showYoy && group.cy ? (
-        <td className="border-b border-l border-border bg-emerald-50/80 px-1.5 py-1.5 text-right tabular-nums text-muted-foreground">
+        <td className="border-b border-l border-border bg-[var(--salec-color-soft-success)]/80 px-1.5 py-1.5 text-right tabular-nums text-muted-foreground">
           {pct(yoyKey ? (row.yoy[yoyKey]?.total ?? null) : null)}
         </td>
       ) : null}

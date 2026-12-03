@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { useTabelAudit, type TabelAuditModule, type TabelAuditRecord } from "@/lib/tabel/tabel-api";
 
 const MODULE_META: Record<TabelAuditModule, { label: string; icon: typeof ClipboardList; badge: string }> = {
-  timesheet: { label: "Табель", icon: ClipboardList, badge: "bg-emerald-100 text-emerald-700" },
+  timesheet: { label: "Табель", icon: ClipboardList, badge: "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-status-success)]" },
   workdays: { label: "Рабочие дни", icon: CalendarRange, badge: "bg-blue-100 text-blue-700" }
 };
 
@@ -173,7 +173,7 @@ export function AuditWorkspace() {
                       <div className="mt-1 flex flex-wrap items-center gap-1.5">
                         {a.oldValue && <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-mono font-bold">{a.oldValue}</span>}
                         {a.oldValue && a.newValue && <ArrowRight className="size-3 text-muted-foreground" />}
-                        {a.newValue && <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-mono font-bold text-emerald-700">{a.newValue}</span>}
+                        {a.newValue && <span className="rounded bg-[var(--salec-color-soft-success)] px-1.5 py-0.5 text-[10px] font-mono font-bold text-[var(--salec-color-status-success)]">{a.newValue}</span>}
                       </div>
                     )}
                   </div>

@@ -65,7 +65,7 @@ function FieldHint({ name, errors }: { name: string; errors: Record<string, stri
 }
 
 const tealPrimary =
-  "bg-teal-600 text-white shadow-sm hover:bg-teal-700 focus-visible:ring-teal-600/40 disabled:opacity-60";
+  "bg-[var(--salec-color-action-primary)] text-white shadow-sm hover:bg-[var(--salec-color-action-primary-hover)] focus-visible:ring-[color-mix(in_srgb,var(--salec-color-action-primary)_40%,transparent)] disabled:opacity-60";
 
 type WebStaffRow = {
   id: number;
@@ -510,7 +510,7 @@ export function SkladchikWorkspace({ tenantSlug }: Props) {
               ) : null}
               {tab === "inactive" && perms.canActivate ? (
                 <AgentIconButton title="Активировать" onClick={() => deactivateMut.mutate(r)}>
-                  <UserRoundCheck className="h-4 w-4 text-teal-600" />
+                  <UserRoundCheck className="h-4 w-4 text-[var(--salec-color-action-primary)]" />
                 </AgentIconButton>
               ) : null}
             </div>
@@ -704,14 +704,14 @@ function SkladchikCreateModal({
   });
 
   const tealPrimaryLocal =
-    "bg-teal-600 text-white shadow-sm hover:bg-teal-700 focus-visible:ring-teal-600/40 disabled:opacity-60";
+    "bg-[var(--salec-color-action-primary)] text-white shadow-sm hover:bg-[var(--salec-color-action-primary-hover)] focus-visible:ring-[color-mix(in_srgb,var(--salec-color-action-primary)_40%,transparent)] disabled:opacity-60";
 
   void filterOptions;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="scrollbar-none max-h-[90vh] max-w-lg overflow-y-auto border border-teal-800/25 shadow-xl sm:max-w-lg"
+        className="scrollbar-none max-h-[90vh] max-w-lg overflow-y-auto border border-[color-mix(in_srgb,var(--salec-color-action-primary)_25%,transparent)] shadow-xl sm:max-w-lg"
         showCloseButton
       >
         <DialogHeader>
@@ -897,7 +897,7 @@ function WebStaffEditDialog({
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent
-        className="scrollbar-none max-h-[90vh] max-w-md overflow-y-auto border border-teal-800/20 shadow-lg sm:max-w-lg"
+        className="scrollbar-none max-h-[90vh] max-w-md overflow-y-auto border border-[color-mix(in_srgb,var(--salec-color-action-primary)_20%,transparent)] shadow-lg sm:max-w-lg"
         showCloseButton
       >
         <DialogHeader>

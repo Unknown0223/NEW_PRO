@@ -127,7 +127,7 @@ export function OrdersBulkDownloadModal({
             >
               <input
                 type="checkbox"
-                className="size-4 rounded border-input accent-teal-600"
+                className="size-4 rounded border-input accent-[var(--salec-color-action-primary)]"
                 checked={allSelected}
                 ref={(el) => {
                   if (el) {
@@ -152,22 +152,22 @@ export function OrdersBulkDownloadModal({
               return (
                 <section
                   key={col.id}
-                  className="flex flex-col overflow-hidden rounded-lg border border-teal-300/90 bg-card dark:border-teal-800"
+                  className="flex flex-col overflow-hidden rounded-lg border border-[color-mix(in_srgb,var(--salec-color-action-primary)_90%,transparent)] bg-card dark:border-[var(--salec-color-action-primary)]"
                 >
-                  <div className="flex flex-col gap-1.5 border-b border-teal-300/60 bg-teal-50 px-3 py-2.5 dark:border-teal-800 dark:bg-teal-950/40">
-                    <span className="text-center text-xs font-semibold text-teal-800 dark:text-teal-300">
+                  <div className="flex flex-col gap-1.5 border-b border-[color-mix(in_srgb,var(--salec-color-action-primary)_60%,transparent)] bg-[var(--salec-color-soft-success)] px-3 py-2.5 dark:border-[var(--salec-color-action-primary)] dark:bg-[var(--salec-color-soft-success)]/40">
+                    <span className="text-center text-xs font-semibold text-[var(--salec-color-soft-on-success)] dark:text-[var(--salec-color-action-primary)]">
                       {col.title}
                     </span>
                     {col.visible.length > 0 ? (
                       <label
                         className={cn(
-                          "flex cursor-pointer items-center justify-center gap-1.5 text-xs text-teal-700 dark:text-teal-400",
+                          "flex cursor-pointer items-center justify-center gap-1.5 text-xs text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]",
                           (disabled || pending) && "pointer-events-none opacity-50"
                         )}
                       >
                         <input
                           type="checkbox"
-                          className="size-3.5 rounded border-input accent-teal-600"
+                          className="size-3.5 rounded border-input accent-[var(--salec-color-action-primary)]"
                           checked={colAll}
                           ref={(el) => {
                             if (el) {
@@ -195,14 +195,14 @@ export function OrdersBulkDownloadModal({
                             <li key={key} className="border-b border-border/50 last:border-b-0">
                               <label
                                 className={cn(
-                                  "flex cursor-pointer items-center gap-2 px-3 py-2.5 text-left transition-colors hover:bg-teal-50/80 dark:hover:bg-teal-950/30",
-                                  checked && "bg-teal-50/50 dark:bg-teal-950/20",
+                                  "flex cursor-pointer items-center gap-2 px-3 py-2.5 text-left transition-colors hover:bg-[var(--salec-color-soft-success)]/80 dark:hover:bg-[var(--salec-color-soft-success)]/30",
+                                  checked && "bg-[var(--salec-color-soft-success)]/50 dark:bg-[var(--salec-color-soft-success)]/20",
                                   (disabled || pending) && "pointer-events-none opacity-50"
                                 )}
                               >
                                 <input
                                   type="checkbox"
-                                  className="size-4 shrink-0 rounded border-input accent-teal-600"
+                                  className="size-4 shrink-0 rounded border-input accent-[var(--salec-color-action-primary)]"
                                   checked={checked}
                                   disabled={disabled || pending}
                                   onChange={() => toggle(key)}
@@ -255,7 +255,7 @@ export function OrdersBulkDownloadModal({
           </Button>
           <Button
             type="button"
-            className="min-w-[8rem] bg-teal-600 px-5 hover:bg-teal-700"
+            className="min-w-[8rem] bg-[var(--salec-color-action-primary)] px-5 hover:bg-[var(--salec-color-action-primary-hover)]"
             disabled={disabled || pending || selectedCount === 0 || totalVisible === 0}
             onClick={handleDownload}
           >

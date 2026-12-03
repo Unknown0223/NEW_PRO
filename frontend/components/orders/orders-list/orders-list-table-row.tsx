@@ -68,13 +68,13 @@ export const OrdersListTableRow = memo(function OrdersListTableRow({
         className={cn(
           "cursor-pointer transition-colors",
           expanded
-            ? "border-b-0 bg-[#e0f7f6] dark:bg-teal-950/35"
+            ? "border-b-0 bg-[#e0f7f6] dark:bg-[var(--salec-color-soft-success)]/35"
             : "border-b border-border/60 last:border-0",
           !expanded &&
             (selected
-              ? "bg-[#e0f7f6] dark:bg-teal-950/35"
+              ? "bg-[#e0f7f6] dark:bg-[var(--salec-color-soft-success)]/35"
               : hover
-                ? "bg-[#f0fdfc] dark:bg-teal-950/20"
+                ? "bg-[#f0fdfc] dark:bg-[var(--salec-color-soft-success)]/20"
                 : "hover:bg-muted/30")
         )}
         onMouseEnter={() => setHover(true)}
@@ -84,7 +84,7 @@ export const OrdersListTableRow = memo(function OrdersListTableRow({
         <td className="px-2 py-2.5" onClick={(e) => e.stopPropagation()}>
           <input
             type="checkbox"
-            className="size-4 rounded border-input accent-teal-600"
+            className="size-4 rounded border-input accent-[var(--salec-color-action-primary)]"
             checked={selected}
             onChange={() => onToggleSelect(order.id)}
             aria-label={`Заказ ${order.number}`}
@@ -126,7 +126,7 @@ export const OrdersListTableRow = memo(function OrdersListTableRow({
                   </span>
                   <Link
                     href={`/orders/${order.id}`}
-                    className="font-medium text-teal-700 underline-offset-2 hover:underline dark:text-teal-400"
+                    className="font-medium text-[var(--salec-color-status-success)] underline-offset-2 hover:underline dark:text-[var(--salec-color-action-primary)]"
                     onClick={(e) => e.stopPropagation()}
                   >
                     {order.number}
@@ -138,7 +138,7 @@ export const OrdersListTableRow = memo(function OrdersListTableRow({
                   />
                   <button
                     type="button"
-                    className="rounded p-0.5 text-teal-600 opacity-60 hover:bg-teal-100 hover:opacity-100"
+                    className="rounded p-0.5 text-[var(--salec-color-action-primary)] opacity-60 hover:bg-[var(--salec-color-soft-success)] hover:opacity-100"
                     title="Копировать номер"
                     aria-label="Копировать"
                     onClick={(e) => {
@@ -150,7 +150,7 @@ export const OrdersListTableRow = memo(function OrdersListTableRow({
                   </button>
                   <button
                     type="button"
-                    className="ml-0.5 rounded p-0.5 text-muted-foreground hover:bg-teal-100 hover:text-teal-700"
+                    className="ml-0.5 rounded p-0.5 text-muted-foreground hover:bg-[var(--salec-color-soft-success)] hover:text-[var(--salec-color-status-success)]"
                     title={expanded ? "Свернуть" : "Развернуть товары"}
                     aria-expanded={expanded}
                     onClick={(e) => {

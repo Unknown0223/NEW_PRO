@@ -395,8 +395,8 @@ export function GpsMonitoringWorkspace() {
               icon: CheckCircle2,
               label: "Посещено",
               value: selected ? vA : "—",
-              tone: "text-emerald-600",
-              bg: "bg-emerald-100"
+              tone: "text-[var(--salec-color-action-primary)]",
+              bg: "bg-[var(--salec-color-soft-success)]"
             },
             {
               icon: CircleDashed,
@@ -409,8 +409,8 @@ export function GpsMonitoringWorkspace() {
               icon: Layers3,
               label: "Всего",
               value: selected ? tA : "—",
-              tone: "text-teal-deep",
-              bg: "bg-teal-100"
+              tone: "text-gps-deep",
+              bg: "bg-[var(--salec-color-soft-success)]"
             }
           ].map((s) => (
             <div
@@ -434,14 +434,14 @@ export function GpsMonitoringWorkspace() {
           <button
             type="button"
             onClick={() => openReport("detail")}
-            className="flex items-center gap-1.5 rounded-lg bg-teal-deep px-3 py-2 text-[12px] font-bold text-white shadow-[0_6px_16px_-6px_rgba(11,124,112,0.8)] transition-all hover:-translate-y-0.5 hover:bg-teal-brand"
+            className="flex items-center gap-1.5 rounded-lg bg-gps-deep px-3 py-2 text-[12px] font-bold text-white shadow-[0_6px_16px_-6px_rgba(11,124,112,0.8)] transition-colors hover:-translate-y-0.5 hover:bg-gps-brand"
           >
             <FileBarChart2 className="h-3.5 w-3.5" /> Детальный отчёт
           </button>
           <button
             type="button"
             onClick={() => openReport("mini")}
-            className="flex items-center gap-1.5 rounded-lg border border-teal-deep/30 bg-gps-card px-3 py-2 text-[12px] font-bold text-teal-deep shadow-sm transition-all hover:-translate-y-0.5 hover:border-teal-deep hover:bg-teal-50"
+            className="flex items-center gap-1.5 rounded-lg border border-gps-deep/30 bg-gps-card px-3 py-2 text-[12px] font-bold text-gps-deep shadow-sm transition-colors hover:-translate-y-0.5 hover:border-gps-deep hover:bg-[var(--salec-color-soft-success)]"
           >
             <ReceiptText className="h-3.5 w-3.5" /> Мини отчёт
           </button>
@@ -471,8 +471,8 @@ export function GpsMonitoringWorkspace() {
             <div className="pointer-events-none absolute inset-x-0 top-16 z-[400] flex justify-center">
               <div className="rise flex items-center gap-2 rounded-full border border-slate-200 bg-white/95 px-4 py-2 text-[12.5px] font-bold text-ink shadow-lg backdrop-blur">
                 <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-teal-brand opacity-60" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-teal-deep" />
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-gps-brand opacity-60" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-gps-deep" />
                 </span>
                 Выберите сотрудника справа, чтобы построить маршрут
               </div>
@@ -534,12 +534,12 @@ export function GpsMonitoringWorkspace() {
 
       <div
         className={cn(
-          "pointer-events-none fixed bottom-6 left-1/2 z-[2000] -translate-x-1/2 transition-all duration-300",
+          "pointer-events-none fixed bottom-6 left-1/2 z-[2000] -translate-x-1/2 transition-colors duration-300",
           toastMsg ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
         )}
       >
         <div className="flex items-center gap-2 rounded-full bg-pine-950 px-4 py-2.5 text-[12.5px] font-bold text-white shadow-2xl">
-          <CheckCircle2 className="h-4 w-4 text-teal-300" />
+          <CheckCircle2 className="h-4 w-4 text-[var(--salec-color-action-primary)]" />
           {toastMsg}
         </div>
       </div>

@@ -123,7 +123,7 @@ export default function ExpeditorPartnersPage() {
 
       <button
         type="button"
-        className="rounded bg-emerald-800 px-3 py-2 text-sm text-white"
+        className="rounded bg-[var(--salec-color-action-primary-hover)] px-3 py-2 text-sm text-white"
         onClick={() => void load()}
         disabled={ownerId === ""}
       >
@@ -186,7 +186,7 @@ export default function ExpeditorPartnersPage() {
           </select>
           <button
             type="button"
-            className="rounded bg-emerald-800 px-3 py-2 text-sm text-white"
+            className="rounded bg-[var(--salec-color-action-primary-hover)] px-3 py-2 text-sm text-white"
             disabled={ownerId === "" || partnerId === ""}
             onClick={async () => {
               if (ownerId === "" || partnerId === "") return;

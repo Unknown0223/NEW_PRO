@@ -98,7 +98,7 @@ function ArticleCalcCard({
                   : s.value
               }
               valueClass={cn(
-                s.tone === "success" && "text-[13.5px] font-semibold text-emerald-500",
+                s.tone === "success" && "text-[13.5px] font-semibold text-[var(--salec-color-status-success)]",
                 s.tone === "strong" && "font-semibold"
               )}
             />

@@ -247,7 +247,7 @@ export function TabelVisitsWorkspace() {
                 className="flex h-full min-w-0 flex-1 flex-col justify-end gap-0.5"
                 title={`${row.day}: на работе ${row.present}, нет ${row.absent}`}
               >
-                <div className="rounded-sm bg-teal-500" style={{ height: `${Math.max(2, (row.present / maxBar) * 100)}%` }} />
+                <div className="rounded-sm bg-[var(--salec-color-action-primary)]" style={{ height: `${Math.max(2, (row.present / maxBar) * 100)}%` }} />
                 {row.absent > 0 ? (
                   <div className="rounded-sm bg-slate-200" style={{ height: `${Math.max(1, (row.absent / maxBar) * 100)}%` }} />
                 ) : null}
@@ -299,7 +299,7 @@ export function TabelVisitsWorkspace() {
                     {row.first_in_at ? ` · ${timeLabel(row.first_in_at, tz)}` : ""}
                   </div>
                 </div>
-                {row.has_photo ? <Camera className="size-4 text-teal-700" /> : null}
+                {row.has_photo ? <Camera className="size-4 text-[var(--salec-color-status-success)]" /> : null}
                 {href ? (
                   <Link href={href} className="text-xs text-sky-700 hover:underline">
                     Отметки
@@ -329,7 +329,7 @@ export function TabelVisitsWorkspace() {
                 </div>
                 <span className="text-xs tabular-nums text-slate-500">{timeLabel(row.at, tz)}</span>
                 {row.direction === "IN" ? (
-                  <LogIn className="size-4 text-teal-700" />
+                  <LogIn className="size-4 text-[var(--salec-color-status-success)]" />
                 ) : (
                   <LogOut className="size-4 text-amber-700" />
                 )}

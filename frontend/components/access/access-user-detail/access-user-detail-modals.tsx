@@ -140,7 +140,7 @@ export function AccessUserDetailModals({ vm }: { vm: AccessUserDetailVm }) {
               <div className="max-h-[min(52vh,440px)] min-h-[220px] overflow-auto rounded-lg border border-border/60 bg-muted/15 p-2">
                 {territoriesQ.isLoading ? (
                   <div className="flex flex-col items-center gap-3 py-12 text-sm text-muted-foreground">
-                    <Loader2 className="h-8 w-8 animate-spin text-teal-700" aria-hidden />
+                    <Loader2 className="h-8 w-8 animate-spin text-[var(--salec-color-status-success)]" aria-hidden />
                     <span>Загрузка территорий…</span>
                   </div>
                 ) : territoriesQ.isError ? (
@@ -271,7 +271,7 @@ export function AccessUserDetailModals({ vm }: { vm: AccessUserDetailVm }) {
                                         >
                                           <input
                                             type="checkbox"
-                                            className="mt-0.5 h-4 w-4 shrink-0 accent-teal-700"
+                                            className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--salec-color-action-primary)]"
                                             disabled={patchMut.isPending || territoriesQ.isLoading}
                                             checked={modalSel.has(String(r.id))}
                                             title={territoryLeafNameOnly(r)}
@@ -413,7 +413,7 @@ export function AccessUserDetailModals({ vm }: { vm: AccessUserDetailVm }) {
               <div className="max-h-[min(52vh,440px)] min-h-[220px] overflow-auto rounded-lg border border-border/60 bg-muted/15 p-2">
                 {staffPickBootstrapping ? (
                   <div className="flex flex-col items-center gap-3 py-12 text-sm text-muted-foreground">
-                    <Loader2 className="h-8 w-8 animate-spin text-teal-700" aria-hidden />
+                    <Loader2 className="h-8 w-8 animate-spin text-[var(--salec-color-status-success)]" aria-hidden />
                     <span>Загрузка пользователей…</span>
                   </div>
                 ) : staffPickByRole.length === 0 ? (
@@ -480,7 +480,7 @@ export function AccessUserDetailModals({ vm }: { vm: AccessUserDetailVm }) {
                                 >
                                   <input
                                     type="checkbox"
-                                    className="mt-0.5 h-4 w-4 shrink-0 accent-teal-700"
+                                    className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--salec-color-action-primary)]"
                                     disabled={patchMut.isPending || staffPickBootstrapping}
                                     checked={modalSel.has(String(u.id))}
                                     onChange={(e) => {
@@ -614,7 +614,7 @@ export function AccessUserDetailModals({ vm }: { vm: AccessUserDetailVm }) {
                             checked={groupAllSelected}
                             indeterminate={groupSomeSelected}
                             disabled={patchMut.isPending || leafKeys.length === 0}
-                            className="h-4 w-4 shrink-0 accent-teal-700"
+                            className="h-4 w-4 shrink-0 accent-[var(--salec-color-action-primary)]"
                             title={`Выбрать все операции раздела «${grp.label}»`}
                             aria-label={`Выбрать все операции раздела: ${grp.label}`}
                             onChange={(e) => toggleOpAttachTreeNode(grp, e.target.checked)}
@@ -662,7 +662,7 @@ export function AccessUserDetailModals({ vm }: { vm: AccessUserDetailVm }) {
                                       checked={childAll}
                                       indeterminate={childSome}
                                       disabled={patchMut.isPending || childKeys.length === 0}
-                                      className="h-4 w-4 shrink-0 accent-teal-700"
+                                      className="h-4 w-4 shrink-0 accent-[var(--salec-color-action-primary)]"
                                       title={`Выбрать все операции «${child.label}»`}
                                       aria-label={`Выбрать все операции: ${child.label}`}
                                       onChange={(e) => toggleOpAttachTreeNode(child, e.target.checked)}
@@ -677,7 +677,7 @@ export function AccessUserDetailModals({ vm }: { vm: AccessUserDetailVm }) {
                                         >
                                           <input
                                             type="checkbox"
-                                            className="mt-0.5 h-4 w-4 accent-teal-700"
+                                            className="mt-0.5 h-4 w-4 accent-[var(--salec-color-action-primary)]"
                                             disabled={patchMut.isPending}
                                             checked={modalSel.has(item.key)}
                                             title="Дополнительная операция только для этого пользователя"
@@ -703,7 +703,7 @@ export function AccessUserDetailModals({ vm }: { vm: AccessUserDetailVm }) {
                               >
                                 <input
                                   type="checkbox"
-                                  className="mt-0.5 h-4 w-4 accent-teal-700"
+                                  className="mt-0.5 h-4 w-4 accent-[var(--salec-color-action-primary)]"
                                   disabled={patchMut.isPending}
                                   checked={modalSel.has(item.key)}
                                   title="Дополнительная операция только для этого пользователя"
@@ -763,7 +763,7 @@ export function AccessUserDetailModals({ vm }: { vm: AccessUserDetailVm }) {
               <label className="flex cursor-pointer items-center gap-2 text-[11px] text-muted-foreground">
                 <input
                   type="checkbox"
-                  className="accent-teal-700"
+                  className="accent-[var(--salec-color-action-primary)]"
                   checked={showSelOnly}
                   onChange={(e) => setShowSelOnly(e.target.checked)}
                 />
@@ -772,7 +772,7 @@ export function AccessUserDetailModals({ vm }: { vm: AccessUserDetailVm }) {
               <div className="max-h-[min(52vh,440px)] min-h-[220px] overflow-auto rounded-lg border border-border/60 bg-muted/15 p-2">
                 {roleDefaultsQ.isLoading ? (
                   <div className="flex flex-col items-center gap-3 py-12 text-sm text-muted-foreground">
-                    <Loader2 className="h-8 w-8 animate-spin text-teal-700" aria-hidden />
+                    <Loader2 className="h-8 w-8 animate-spin text-[var(--salec-color-status-success)]" aria-hidden />
                     <span>Загрузка ролей…</span>
                   </div>
                 ) : filteredModalItems.length === 0 ? (
@@ -788,7 +788,7 @@ export function AccessUserDetailModals({ vm }: { vm: AccessUserDetailVm }) {
                         >
                           <input
                             type="checkbox"
-                            className="mt-0.5 h-4 w-4 shrink-0 accent-teal-700"
+                            className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--salec-color-action-primary)]"
                             disabled={patchMut.isPending}
                             checked={modalSel.has(item.key)}
                             onChange={(e) => {
@@ -848,7 +848,7 @@ export function AccessUserDetailModals({ vm }: { vm: AccessUserDetailVm }) {
               <label className="flex cursor-pointer items-center gap-2 text-[11px] text-muted-foreground">
                 <input
                   type="checkbox"
-                  className="accent-teal-700"
+                  className="accent-[var(--salec-color-action-primary)]"
                   checked={showSelOnly}
                   onChange={(e) => setShowSelOnly(e.target.checked)}
                 />
@@ -857,7 +857,7 @@ export function AccessUserDetailModals({ vm }: { vm: AccessUserDetailVm }) {
               <div className="max-h-[min(52vh,440px)] min-h-[220px] overflow-auto rounded-lg border border-border/60 bg-muted/15 p-2">
                 {dimQ.isLoading ? (
                   <div className="flex flex-col items-center gap-3 py-12 text-sm text-muted-foreground">
-                    <Loader2 className="h-8 w-8 animate-spin text-teal-700" aria-hidden />
+                    <Loader2 className="h-8 w-8 animate-spin text-[var(--salec-color-status-success)]" aria-hidden />
                     <span>Загрузка списка…</span>
                   </div>
                 ) : filteredModalItems.length === 0 ? (
@@ -873,7 +873,7 @@ export function AccessUserDetailModals({ vm }: { vm: AccessUserDetailVm }) {
                         >
                           <input
                             type="checkbox"
-                            className="mt-0.5 h-4 w-4 shrink-0 accent-teal-700"
+                            className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--salec-color-action-primary)]"
                             disabled={patchMut.isPending}
                             checked={modalSel.has(item.key)}
                             onChange={(e) => {
@@ -918,7 +918,7 @@ export function AccessUserDetailModals({ vm }: { vm: AccessUserDetailVm }) {
               <label className="flex cursor-pointer items-center gap-2 text-[11px] text-muted-foreground sm:mr-auto">
                 <input
                   type="checkbox"
-                  className="accent-teal-700"
+                  className="accent-[var(--salec-color-action-primary)]"
                   checked={showSelOnly}
                   onChange={(e) => setShowSelOnly(e.target.checked)}
                 />
@@ -930,7 +930,7 @@ export function AccessUserDetailModals({ vm }: { vm: AccessUserDetailVm }) {
                 Отменить
               </Button>
               <Button
-                className="bg-teal-700 text-white hover:bg-teal-800"
+                className="bg-[var(--salec-color-action-primary-hover)] text-white hover:bg-[var(--salec-color-action-primary)]"
                 type="button"
                 disabled={
                   patchMut.isPending ||

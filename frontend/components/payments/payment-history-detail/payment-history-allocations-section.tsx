@@ -29,7 +29,7 @@ export function PaymentHistoryAllocationsSection({ data }: { data: PaymentDetail
             <tr key={a.id} className="border-t border-slate-100">
               <td className="px-4 py-2">
                 <Link
-                  className="font-mono text-teal-700 underline-offset-2 hover:underline"
+                  className="font-mono text-[var(--salec-color-status-success)] underline-offset-2 hover:underline"
                   href={`/orders/${a.order_id}`}
                 >
                   {a.order_number}

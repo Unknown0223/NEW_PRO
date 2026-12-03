@@ -151,7 +151,7 @@ export function AssignUserDialog({ open, onOpenChange, tenant, slotId, onAssigne
       <DialogContent className="flex max-h-[92vh] max-w-xl flex-col gap-0 overflow-hidden p-0 sm:max-w-xl">
         <DialogHeader className="shrink-0 space-y-1 border-b border-border px-6 py-4 text-left">
           <DialogTitle className="flex flex-wrap items-center gap-2 text-lg">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-teal-50 text-teal-700 ring-1 ring-teal-100">
+            <span className="grid h-8 w-8 place-items-center rounded-lg bg-[var(--salec-color-soft-success)] text-[var(--salec-color-status-success)] ring-1 ring-[color-mix(in_srgb,var(--salec-color-status-success)_25%,white)]">
               <ArrowRightLeft className="h-4 w-4" />
             </span>
             Замена сотрудника
@@ -188,13 +188,13 @@ export function AssignUserDialog({ open, onOpenChange, tenant, slotId, onAssigne
                 </div>
               </div>
               <div className="hidden items-center justify-center sm:flex">
-                <ArrowRightLeft className="h-4 w-4 text-teal-600" />
+                <ArrowRightLeft className="h-4 w-4 text-[var(--salec-color-action-primary)]" />
               </div>
               <div
                 className={cn(
                   "rounded-xl border p-3",
                   selectedStaff
-                    ? "border-teal-200 bg-teal-50/70"
+                    ? "border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] bg-[var(--salec-color-soft-success)]/70"
                     : "border-dashed border-slate-200 bg-card"
                 )}
               >
@@ -239,14 +239,14 @@ export function AssignUserDialog({ open, onOpenChange, tenant, slotId, onAssigne
                         type="button"
                         className={cn(
                           "flex w-full items-center gap-3 border-b border-border/70 px-3 py-2.5 text-left text-sm last:border-0 transition",
-                          active ? "bg-teal-50" : "hover:bg-muted/50"
+                          active ? "bg-[var(--salec-color-soft-success)]" : "hover:bg-muted/50"
                         )}
                         onClick={() => setSelectedId(u.id)}
                       >
                         <span
                           className={cn(
                             "grid h-4 w-4 shrink-0 place-items-center rounded-full border-2",
-                            active ? "border-teal-600 bg-teal-600" : "border-slate-300"
+                            active ? "border-[var(--salec-color-action-primary)] bg-[var(--salec-color-action-primary)]" : "border-slate-300"
                           )}
                           aria-hidden
                         >
@@ -291,7 +291,7 @@ export function AssignUserDialog({ open, onOpenChange, tenant, slotId, onAssigne
                   <span className="text-slate-600">
                     Клиентов: ~{checklist.clients_affected_estimate}
                   </span>
-                  <span className="font-medium text-teal-700">
+                  <span className="font-medium text-[var(--salec-color-status-success)]">
                     {checkedCount}/{CHECK_ITEMS.length}
                   </span>
                 </div>
@@ -309,13 +309,13 @@ export function AssignUserDialog({ open, onOpenChange, tenant, slotId, onAssigne
                           className={cn(
                             "flex cursor-pointer items-start gap-2.5 rounded-lg border px-2.5 py-2 text-sm transition",
                             on
-                              ? "border-teal-200 bg-teal-50/80"
+                              ? "border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] bg-[var(--salec-color-soft-success)]/80"
                               : "border-transparent hover:bg-muted/50"
                           )}
                         >
                           <input
                             type="checkbox"
-                            className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-teal-600 focus:ring-teal-500/30"
+                            className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-[var(--salec-color-action-primary)] focus:ring-[color-mix(in_srgb,var(--salec-color-soft-success)_30%,transparent)]"
                             checked={on}
                             onChange={(e) =>
                               setChecks((prev) => ({ ...prev, [item.id]: e.target.checked }))
@@ -326,7 +326,7 @@ export function AssignUserDialog({ open, onOpenChange, tenant, slotId, onAssigne
                             {item.testOrderLink ? (
                               <Link
                                 href="/orders/new"
-                                className="ml-1.5 text-teal-700 underline"
+                                className="ml-1.5 text-[var(--salec-color-status-success)] underline"
                                 target="_blank"
                                 rel="noopener noreferrer"
                               >
@@ -356,7 +356,7 @@ export function AssignUserDialog({ open, onOpenChange, tenant, slotId, onAssigne
           </Button>
           <Button
             type="button"
-            className="bg-teal-700 hover:bg-teal-800"
+            className="bg-[var(--salec-color-action-primary-hover)] hover:bg-[var(--salec-color-action-primary)]"
             disabled={saving || loading || !selectedId || !allChecked}
             onClick={() => void submit()}
           >

@@ -132,8 +132,8 @@ function MetricCard({
 }) {
   const [flipped, setFlipped] = useState(false);
   const toneRing = {
-    teal: "bg-teal-100 text-teal-700 ring-teal-200",
-    green: "bg-emerald-100 text-emerald-700 ring-emerald-200",
+    teal: "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-status-success)] ring-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)]",
+    green: "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-status-success)] ring-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)]",
     blue: "bg-blue-100 text-blue-700 ring-blue-200",
     red: "bg-red-100 text-red-700 ring-red-200",
     amber: "bg-amber-100 text-amber-700 ring-amber-200"
@@ -146,7 +146,7 @@ function MetricCard({
           <Icon className="h-5 w-5" />
         </span>
         {trend ? (
-          <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">
+          <span className="rounded-full bg-[var(--salec-color-soft-success)] px-2.5 py-1 text-xs font-bold text-[var(--salec-color-status-success)]">
             {trend}
           </span>
         ) : null}
@@ -162,7 +162,7 @@ function MetricCard({
       <div
         className={cn(
           CARD_FACE,
-          "group transition duration-300 hover:-translate-y-1 hover:border-teal-200 hover:shadow-xl hover:shadow-teal-900/5"
+          "group transition duration-300 hover:-translate-y-1 hover:border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] hover:shadow-xl hover:shadow-teal-900/5"
         )}
       >
         {front}
@@ -184,7 +184,7 @@ function MetricCard({
           toggle();
         }
       }}
-      className="group min-w-0 cursor-pointer rounded-2xl transition duration-300 [perspective:1200px] hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400"
+      className="group min-w-0 cursor-pointer rounded-2xl transition duration-300 [perspective:1200px] hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--salec-color-action-primary)]"
     >
       <div
         className={cn(
@@ -195,7 +195,7 @@ function MetricCard({
         <div
           className={cn(
             CARD_FACE,
-            "h-full [backface-visibility:hidden] group-hover:border-teal-200 group-hover:shadow-xl group-hover:shadow-teal-900/5"
+            "h-full [backface-visibility:hidden] group-hover:border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] group-hover:shadow-xl group-hover:shadow-teal-900/5"
           )}
           aria-hidden={flipped}
         >
@@ -204,7 +204,7 @@ function MetricCard({
         <div
           className={cn(
             CARD_FACE,
-            "absolute inset-0 flex flex-col [backface-visibility:hidden] [transform:rotateY(180deg)] group-hover:border-teal-200"
+            "absolute inset-0 flex flex-col [backface-visibility:hidden] [transform:rotateY(180deg)] group-hover:border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)]"
           )}
           aria-hidden={!flipped}
         >
@@ -272,7 +272,7 @@ export function SalesMetricsRow({
         icon={CircleDollarSign}
         tone="teal"
         trend={`${coverage_pct.toFixed(1)}% ОКБ`}
-        back={<BreakdownBack title="По типам цен" rows={priceTypeRows} barClass="bg-teal-500" />}
+        back={<BreakdownBack title="По типам цен" rows={priceTypeRows} barClass="bg-[var(--salec-color-action-primary)]" />}
       />
       <MetricCard
         title="Оплаты по способам"

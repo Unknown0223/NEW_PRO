@@ -126,7 +126,7 @@ export function OrderCreateViewAlerts({ vm }: { vm: OrderCreateVm }) {
           )
         ) : (
           <div
-            className="rounded-lg border border-emerald-600/25 bg-emerald-600/5 px-4 py-2.5 text-[11px] leading-relaxed text-muted-foreground"
+            className="rounded-lg border border-[color-mix(in_srgb,var(--salec-color-action-primary)_25%,transparent)] bg-[var(--salec-color-action-primary)]/5 px-4 py-2.5 text-[11px] leading-relaxed text-muted-foreground"
             role="note"
           >
             <span className="font-medium text-foreground">Возврат с полки: </span>

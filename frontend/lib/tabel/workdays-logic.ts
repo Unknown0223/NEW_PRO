@@ -103,7 +103,7 @@ export const EXCEPTION_META: Record<
     label: "Обязательный рабочий день",
     desc: "Выходной → становится рабочим днём",
     color: "#0e8c7a",
-    badgeClass: "bg-emerald-600 text-white",
+    badgeClass: "bg-[var(--salec-color-action-primary)] text-white",
     makesWorkday: true
   },
   event: {

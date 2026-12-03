@@ -74,7 +74,7 @@ export function AccessUserRolesTab({ vm, readOnly }: { vm: AccessUserDetailVm; r
         <span className="text-xs text-muted-foreground">
           Из роли: <b className="tabular-nums text-foreground">{formatOpsCount(fromRole)}</b>
         </span>
-        <Link href="/access/role-defaults" className="text-xs font-medium text-teal-700 hover:underline dark:text-teal-300">
+        <Link href="/access/role-defaults" className="text-xs font-medium text-[var(--salec-color-status-success)] hover:underline dark:text-[var(--salec-color-action-primary)]">
           Состав роли
         </Link>
       </section>
@@ -86,7 +86,7 @@ export function AccessUserRolesTab({ vm, readOnly }: { vm: AccessUserDetailVm; r
             <p className="text-xs text-muted-foreground">Готовые группы операций, добавленные к основной роли пользователя.</p>
           </div>
           {!readOnly ? (
-            <Button type="button" size="sm" className="h-8 gap-1 bg-teal-700 text-xs text-white hover:bg-teal-800" onClick={() => vm.openModal("role_packs")}>
+            <Button type="button" size="sm" className="h-8 gap-1 bg-[var(--salec-color-action-primary-hover)] text-xs text-white hover:bg-[var(--salec-color-action-primary)]" onClick={() => vm.openModal("role_packs")}>
               <Plus className="h-3.5 w-3.5" aria-hidden />
               Прикрепить роли
             </Button>
@@ -107,14 +107,14 @@ export function AccessUserRolesTab({ vm, readOnly }: { vm: AccessUserDetailVm; r
                   {!readOnly ? (
                     <input
                       type="checkbox"
-                      className="h-4 w-4 shrink-0 accent-teal-700"
+                      className="h-4 w-4 shrink-0 accent-[var(--salec-color-action-primary)]"
                       checked
                       disabled={busyKey != null}
                       aria-label={`Открепить роль ${title}`}
                       onChange={() => void remove(key)}
                     />
                   ) : null}
-                  <Layers className="h-4 w-4 shrink-0 text-teal-700 dark:text-teal-300" aria-hidden />
+                  <Layers className="h-4 w-4 shrink-0 text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]" aria-hidden />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[13px] font-medium">{title}</p>
                     {r ? <p className="text-[11px] text-muted-foreground">{formatOpsCount(r.operations_count)}</p> : null}

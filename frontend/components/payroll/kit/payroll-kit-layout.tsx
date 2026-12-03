@@ -243,7 +243,7 @@ export function PayrollSegmentedTabs<T extends string>({
               <span
                 className={cn(
                   "h-1.5 w-1.5 rounded-full",
-                  status ? (active ? "bg-primary" : "bg-muted-foreground/40") : active ? "bg-current" : t.dot === "success" ? "bg-emerald-500" : "bg-muted-foreground/60"
+                  status ? (active ? "bg-primary" : "bg-muted-foreground/40") : active ? "bg-current" : t.dot === "success" ? "bg-[var(--salec-color-status-success)]" : "bg-muted-foreground/60"
                 )}
               />
             ) : null}

@@ -318,12 +318,12 @@ export function SlotEntitlementsEditor({
       onClose={onClose}
       width="max-w-3xl"
     >
-      <div className="mb-4 flex items-center gap-2.5 rounded-xl border border-teal-100 bg-gradient-to-r from-teal-50 to-emerald-50/60 px-3.5 py-2.5">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teal-600 text-sm text-white shadow-sm">
+      <div className="mb-4 flex items-center gap-2.5 rounded-xl border border-[color-mix(in_srgb,var(--salec-color-status-success)_25%,white)] bg-gradient-to-r from-[var(--salec-color-soft-success)] to-[var(--salec-color-soft-success)]/60 px-3.5 py-2.5">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--salec-color-action-primary)] text-sm text-white shadow-sm">
           {chipCount > 1 ? chipCount : "⚙"}
         </span>
         <div className="min-w-0">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-teal-600">
+          <p className="text-[11px] font-medium uppercase tracking-wide text-[var(--salec-color-action-primary)]">
             {bulkMode ? "Рабочие места" : "Место"}
           </p>
           <p className="truncate text-sm font-semibold text-slate-800">{chipLabel}</p>
@@ -359,7 +359,7 @@ export function SlotEntitlementsEditor({
               <label key={item} className="flex cursor-pointer items-center gap-2 px-2 py-1.5 text-sm">
                 <input
                   type="checkbox"
-                  className="accent-teal-600"
+                  className="accent-[var(--salec-color-action-primary)]"
                   checked={ptSel.includes(item)}
                   onChange={() =>
                     setPtSel((prev) =>
@@ -532,7 +532,7 @@ function CategoryRow({
     <div
       className={
         selected
-          ? "overflow-hidden rounded-lg border border-teal-200 bg-teal-50/40"
+          ? "overflow-hidden rounded-lg border border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] bg-[var(--salec-color-soft-success)]/40"
           : "overflow-hidden rounded-lg border border-slate-100"
       }
     >
@@ -543,16 +543,16 @@ function CategoryRow({
         <input
           ref={cbRef}
           type="checkbox"
-          className="accent-teal-600"
+          className="accent-[var(--salec-color-action-primary)]"
           checked={all}
           onClick={(e) => e.stopPropagation()}
           onChange={onToggleCategory}
         />
         <span className="flex-1 truncate text-sm font-medium">{category.name}</span>
         {all ? (
-          <span className="text-[10px] font-semibold uppercase text-teal-700">все</span>
+          <span className="text-[10px] font-semibold uppercase text-[var(--salec-color-status-success)]">все</span>
         ) : selCount > 0 ? (
-          <span className="text-[10px] font-semibold text-teal-700">{selCount}</span>
+          <span className="text-[10px] font-semibold text-[var(--salec-color-status-success)]">{selCount}</span>
         ) : null}
       </div>
       {isOpen ? (
@@ -561,7 +561,7 @@ function CategoryRow({
             <label key={item.id} className="flex cursor-pointer items-center gap-2 py-1 text-sm">
               <input
                 type="checkbox"
-                className="accent-teal-600"
+                className="accent-[var(--salec-color-action-primary)]"
                 checked={
                   categoryAll.has(category.id) ||
                   Boolean(prodChecked[productKey(category.id, item.id)])

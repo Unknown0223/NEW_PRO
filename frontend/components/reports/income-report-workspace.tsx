@@ -69,7 +69,7 @@ type ReportFilters = {
 const fmt = (n: number | string) => formatNumberGrouped(n, { minFractionDigits: 0, maxFractionDigits: 0 });
 const SUMMARY_CARD_TONES = [
   "border-rose-300 bg-rose-50/40",
-  "border-emerald-300 bg-emerald-50/40",
+  "border-[color-mix(in_srgb,var(--salec-color-status-success)_40%,white)] bg-[var(--salec-color-soft-success)]/40",
   "border-amber-300 bg-amber-50/40",
   "border-border bg-muted/40",
   "border-indigo-300 bg-indigo-50/40",
@@ -527,7 +527,7 @@ export function IncomeReportWorkspace() {
               "border-border bg-muted/40",
               "border-cyan-300 bg-cyan-50/30",
               "border-violet-300 bg-violet-50/30",
-              "border-emerald-300 bg-emerald-50/30"
+              "border-[color-mix(in_srgb,var(--salec-color-status-success)_40%,white)] bg-[var(--salec-color-soft-success)]/30"
             ][idx] ?? "border-muted";
             return (
               <Card key={section.key} className="overflow-hidden border">

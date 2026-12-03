@@ -645,7 +645,7 @@ export function ClientImportMappingDialog({
               ) : (
                 <>
                   {detectedTeamFromFile.length > 0 ? (
-                    <div className="rounded-md border border-emerald-200/80 bg-emerald-50/60 px-3 py-2 text-xs text-emerald-950 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-100">
+                    <div className="rounded-md border border-[color-mix(in_srgb,var(--salec-color-status-success)_80%,transparent)] bg-[var(--salec-color-soft-success)]/60 px-3 py-2 text-xs text-[var(--salec-color-soft-on-success)] dark:bg-[var(--salec-color-soft-success)]/30 dark:text-[var(--salec-color-action-primary)]">
                       <strong>Команда в файле:</strong> {detectedTeamFromFile.slice(0, 12).join(", ")}
                       {detectedTeamFromFile.length > 12
                         ? ` … (+${detectedTeamFromFile.length - 12})`

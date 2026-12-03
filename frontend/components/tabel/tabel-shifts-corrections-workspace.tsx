@@ -200,7 +200,7 @@ export function TabelShiftsWorkspace() {
             {(shiftsQ.data ?? []).map((s) => (
               <tr key={s.id}>
                 <td className="px-3 py-2.5 font-semibold">
-                  {s.name} {s.is_default ? <span className="ml-1 rounded bg-teal-100 px-1.5 py-0.5 text-[10px] text-teal-800">По умолчанию</span> : null}
+                  {s.name} {s.is_default ? <span className="ml-1 rounded bg-[var(--salec-color-soft-success)] px-1.5 py-0.5 text-[10px] text-[var(--salec-color-soft-on-success)]">По умолчанию</span> : null}
                 </td>
                 <td className="px-3 py-2.5 font-mono">
                   <Clock className="mr-1 inline size-3.5 text-muted-foreground" />
@@ -469,7 +469,7 @@ export function TabelCorrectionsWorkspace() {
                     </td>
                     <td className="px-3 py-2">
                       <span className="text-muted-foreground">{r.oldValue || "—"}</span> →{" "}
-                      <span className="font-semibold text-teal-700">{r.newValue || "—"}</span>
+                      <span className="font-semibold text-[var(--salec-color-status-success)]">{r.newValue || "—"}</span>
                     </td>
                     <td className="px-3 py-2 text-muted-foreground">{r.comment || "—"}</td>
                   </tr>

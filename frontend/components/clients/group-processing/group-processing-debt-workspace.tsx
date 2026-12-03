@@ -310,7 +310,7 @@ export function GroupProcessingDebtWorkspace() {
                     <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-normal text-slate-500">
                       <input
                         type="checkbox"
-                        className="size-3.5 accent-teal-600"
+                        className="size-3.5 accent-[var(--salec-color-action-primary)]"
                         checked={allChecked(col.field)}
                         onChange={(e) => setAllField(col.field, e.target.checked)}
                       />
@@ -338,7 +338,7 @@ export function GroupProcessingDebtWorkspace() {
                       <td key={col.field} className="px-3 py-2.5 text-center">
                         <input
                           type="checkbox"
-                          className="size-4 accent-teal-600"
+                          className="size-4 accent-[var(--salec-color-action-primary)]"
                           checked={draft[col.field]}
                           onChange={(e) => setField(c.id, col.field, e.target.checked)}
                           aria-label={`${col.label}: ${c.name}`}
@@ -357,7 +357,7 @@ export function GroupProcessingDebtWorkspace() {
         <div className="flex justify-end">
           <Button
             type="button"
-            className="bg-teal-600 px-8 hover:bg-teal-700"
+            className="bg-[var(--salec-color-action-primary)] px-8 hover:bg-[var(--salec-color-action-primary-hover)]"
             disabled={saveMut.isPending || dirtyCount === 0}
             onClick={() => saveMut.mutate()}
           >

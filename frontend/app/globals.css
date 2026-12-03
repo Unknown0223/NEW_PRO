@@ -1638,7 +1638,7 @@
   border: 1px solid var(--ai-line-strong);
   background: var(--ai-surface);
   color: var(--ai-muted);
-  transition: all 0.18s ease;
+  transition: colors 0.18s ease;
 }
 .assistant-workspace .ai-chip:hover {
   border-color: rgba(15, 157, 137, 0.55);

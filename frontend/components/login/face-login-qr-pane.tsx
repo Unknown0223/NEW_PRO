@@ -30,12 +30,12 @@ export function FaceLoginQrPane({ qrDataUrl, bridgeUrl, qrPhase }: Props) {
           : "Ожидаем подтверждение с телефона… проверка на сервере. TTL ~2 мин."}
       </p>
       {qrPhase === "entering" ? (
-        <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50">
-          <span className="h-6 w-6 animate-spin rounded-full border-2 border-emerald-500/30 border-t-emerald-600" />
+        <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-[var(--salec-color-soft-success)]">
+          <span className="h-6 w-6 animate-spin rounded-full border-2 border-[color-mix(in_srgb,var(--salec-color-status-success)_30%,transparent)] border-t-emerald-600" />
         </div>
       ) : (
         <div className="mx-auto h-1.5 w-40 overflow-hidden rounded-full bg-slate-200">
-          <div className="h-full w-1/2 animate-pulse rounded-full bg-teal-500" />
+          <div className="h-full w-1/2 animate-pulse rounded-full bg-[var(--salec-color-action-primary)]" />
         </div>
       )}
       {bridgeUrl ? (

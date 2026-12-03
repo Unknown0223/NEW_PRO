@@ -154,7 +154,7 @@ export function OrderInfoCard({
           <InfoRow icon={Banknote} label="Консигнация">
             <InfoValueBox>
               {data.is_consignment ? (
-                <span className="font-medium text-teal-600">
+                <span className="font-medium text-[var(--salec-color-action-primary)]">
                   Да
                   {data.consignment_due_date
                     ? ` · ${formatOrderDetailDateOnly(data.consignment_due_date)}`
@@ -177,7 +177,7 @@ export function OrderInfoCard({
                     href={mapHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-teal-600 hover:bg-teal-50 dark:hover:bg-teal-950/40"
+                    className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-[var(--salec-color-action-primary)] hover:bg-[var(--salec-color-soft-success)] dark:hover:bg-[var(--salec-color-soft-success)]/40"
                     title="Открыть на карте"
                   >
                     <MapPin className="size-3.5" aria-hidden />
@@ -197,7 +197,7 @@ export function OrderInfoCard({
             {canEditComment ? (
               <button
                 type="button"
-                className="inline-flex size-7 items-center justify-center rounded-md text-teal-600 hover:bg-teal-50 dark:hover:bg-teal-950/40"
+                className="inline-flex size-7 items-center justify-center rounded-md text-[var(--salec-color-action-primary)] hover:bg-[var(--salec-color-soft-success)] dark:hover:bg-[var(--salec-color-soft-success)]/40"
                 title="Редактировать комментарий"
                 onClick={() => {
                   const el = document.getElementById("order-detail-comment");
@@ -245,7 +245,7 @@ export function OrderInfoCard({
             <div className="space-y-1.5">
               <textarea
                 id="order-detail-comment"
-                className="min-h-[56px] w-full resize-none rounded-lg border border-input bg-background px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/40"
+                className="min-h-[56px] w-full resize-none rounded-lg border border-input bg-background px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--salec-color-soft-success)_40%,transparent)]"
                 value={commentDraft}
                 onChange={(e) => onCommentChange(e.target.value)}
                 maxLength={4000}
@@ -261,7 +261,7 @@ export function OrderInfoCard({
                 <Button
                   type="button"
                   size="sm"
-                  className="h-8 bg-teal-600 hover:bg-teal-700"
+                  className="h-8 bg-[var(--salec-color-action-primary)] hover:bg-[var(--salec-color-action-primary-hover)]"
                   disabled={commentSaving}
                   onClick={onCommentSave}
                 >

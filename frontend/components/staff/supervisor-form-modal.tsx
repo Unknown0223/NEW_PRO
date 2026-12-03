@@ -325,7 +325,7 @@ export function SupervisorFormModal({
               type="checkbox"
               checked={is_active}
               onChange={(e) => setIsActive(e.target.checked)}
-              className="accent-teal-600"
+              className="accent-[var(--salec-color-action-primary)]"
             />
             Активен
           </label>
@@ -344,7 +344,7 @@ export function SupervisorFormModal({
             type="button"
             onClick={() => void handleSave()}
             disabled={loading}
-            className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-60"
+            className="rounded-lg bg-[var(--salec-color-action-primary-hover)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--salec-color-action-primary)] disabled:opacity-60"
           >
             {loading ? "Сохранение…" : "Сохранить"}
           </button>

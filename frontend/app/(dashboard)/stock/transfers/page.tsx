@@ -617,7 +617,7 @@ export default function TransfersPage() {
               <Button
                 type="button"
                 size="sm"
-                className="min-w-[110px] bg-teal-600 text-white hover:bg-teal-700"
+                className="min-w-[110px] bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)]"
                 onClick={() => {
                   setStatusFilter(draftStatusFilter);
                   setSourceWarehouseId(draftSourceWarehouseId);

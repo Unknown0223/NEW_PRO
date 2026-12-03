@@ -32,23 +32,33 @@
 ## Open backlog (explicit)
 
 - `PIVOT_SAVED_CHROME_BACKLOG` empty (18 saved-chromes migrated); pivot toolbars use `PivotToolbar` strip; dataset filters use `PivotFilterPanel` + salec `FILTER_PANEL`.
-- `MODULE_SHELL_HEADER_BACKLOG` empty (shell/filter chrome samples burned; strangler continues only for allowlisted teal/emerald pages).
-- Replace allowlisted teal/emerald over time (strangler) — **366** paths remain after 2026-12-03 high-traffic prune (was 401).
+- `MODULE_SHELL_HEADER_BACKLOG` empty (shell/filter chrome samples burned).
+- Teal/emerald + `transition-all` allowlist — **0** paths (was 366 → fully burned 2026-12-03 session 6). Gate remains: do not reintroduce utilities; regenerate allowlist only if a regression forces a temporary exception (prefer fixing instead).
 - Flutter `flutterThemeBacklog`: only forever-deferred strangler rows (deep role widgets, per-role goldens, Flutter semantics suite beyond token WCAG). Soft status + cover chrome + AppTypography scale done.
-- Broader axe coverage beyond dashboard smoke; prune stale allowlist entries when files go clean.
+- Client Balances monolith DS adoption still deferred (see `CLIENT_BALANCES_DS_STATUS`).
+- Arbitrary hex / custom module skins (e.g. GPS `gps-brand`/`gps-deep`, timesheet wash hex) are outside the teal/emerald utility grep — leave unless a concrete screen migrates.
 
-## Resume checkpoint (2026-12-03 session 5)
+## Resume checkpoint (2026-12-03 session 6)
 
 Branch: `feat/tezyuk-expeditor-wave0-1`.
 
-Completed this pass:
-- Soft status tokens in `packages/design-tokens/tokens.json` (`soft.success|warning|danger|info` + `on*`); WCAG assertions; generated CSS/TS/Dart; Tezyuk + AppColors washes bridged.
-- Tezyuk cover-accent chrome (chips/steps/cards/spinners/queue) → `SalecTokens.roleTezyukCover`; `tezyuk_cover_chrome_test.dart`.
-- AppTypography clear roles → `SalecTokens.type*`; Dart generator emits rem→px type scale.
-- Allowlist strangler: Access / dashboard / face-bridge / orders status / tabel marks samples — teal/emerald **utilities** → `--salec-*` / `salec-action-fill` (arbitrary hex template chrome like access-history `#00897B` is outside the grep gate); allowlist **401 → 366**.
-- `flutterThemeBacklog` honesty: residual Tezyuk items removed; remaining rows marked `DEFERRED forever` with plan citations.
+### Prod-ready checklist (this branch / DS Stage 5)
 
-Next (only if continuing strangler): more allowlist burn (staff template, payments, reports pages); attendance/cover deep widgets when a concrete screen is in scope — not pixel-perfect sweep.
+- [x] `npm run audit:salec-hardcode` clean (allowlist **0**)
+- [x] `npm run tokens:check` + `tokens:wcag`
+- [x] Shell / pivot filter backlogs empty
+- [x] Broader axe smoke: `/dashboard`, `/orders`, `/payments` (`e2e/a11y-smoke.spec.ts`)
+- [x] Locked action primary `#0f766e` + theme IDs unchanged
+- [ ] Pixel-perfect migration of ~260 pages — **out of scope** (strangler gate met)
+- [ ] Flutter forever-deferred deep widgets/goldens/semantics — **not emptied**
+- [ ] Push / Hetzner deploy — **not requested**
+
+Completed this pass:
+- Allowlist strangler burn: staff templates, payments, reports, clients, dashboard, orders, access, tabel, payroll, products, plans, settings, GPS token rename (`teal-brand`→`gps-brand`), and remaining modules — teal/emerald utilities → `--salec-*` / soft status tokens; allowlist **366 → 0**.
+- Axe smoke expanded to orders + payments shells (same WCAG tags; color-contrast still disabled as before).
+- Stage 5 audit + checkpoint docs updated with honest residual (Flutter forever-deferred + Client Balances deferred).
+
+Next (only if needed): Client Balances DS slice when scheduled; Flutter deep widgets only with a concrete screen; keep hardcode gate green.
 
 ## Component usage (short)
 

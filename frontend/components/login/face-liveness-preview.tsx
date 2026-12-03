@@ -87,9 +87,9 @@ export function FaceLivenessPreview({
               outcome === "failure"
                 ? "border-red-400"
                 : outcome === "success" || showServer
-                  ? "border-emerald-400/90"
+                  ? "border-[color-mix(in_srgb,var(--salec-color-action-primary)_90%,transparent)]"
                   : facePresent
-                    ? "border-teal-300"
+                    ? "border-[color-mix(in_srgb,var(--salec-color-status-success)_45%,white)]"
                     : "border-white/80"
             }`}
             aria-hidden
@@ -101,14 +101,14 @@ export function FaceLivenessPreview({
               aria-hidden
             >
               <span
-                className={`flex items-center justify-center rounded-full text-white shadow-lg ring-4 transition-all duration-200 ${
+                className={`flex items-center justify-center rounded-full text-white shadow-lg ring-4 transition-colors duration-200 ${
                   compact ? "h-16 w-16" : "h-14 w-14"
                 } ${
                   arrowDone
-                    ? "bg-emerald-500 ring-emerald-200/50"
+                    ? "bg-[var(--salec-color-status-success)] ring-[color-mix(in_srgb,var(--salec-color-status-success)_50%,transparent)]"
                     : arrowWarm
-                      ? "scale-110 bg-teal-400 ring-teal-100/40"
-                      : "animate-pulse bg-teal-500/95 shadow-teal-900/40 ring-white/30"
+                      ? "scale-110 bg-[var(--salec-color-action-primary)] ring-[color-mix(in_srgb,var(--salec-color-soft-success)_40%,transparent)]"
+                      : "animate-pulse bg-[var(--salec-color-action-primary)]/95 shadow-teal-900/40 ring-white/30"
                 }`}
               >
                 {arrowDone ? (

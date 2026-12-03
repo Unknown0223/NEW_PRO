@@ -123,7 +123,7 @@ export function GoodsReceiptImportDialog({ open, onOpenChange, tenantSlug, wareh
             </Button>
           </ExcelDropTarget>
         </div>
-        {summary ? <p className="text-sm text-emerald-700">{summary}</p> : null}
+        {summary ? <p className="text-sm text-[var(--salec-color-status-success)]">{summary}</p> : null}
         {errors.length > 0 ? (
           <ul className="max-h-40 list-disc space-y-1 overflow-auto pl-4 text-xs text-destructive">
             {errors.slice(0, 30).map((line) => (

@@ -118,12 +118,12 @@ export function StaffPasswordChangeDialog({
   return (
     <Dialog open={open} onOpenChange={(o) => !o && !mut.isPending && onClose()}>
       <DialogContent
-        className="max-w-sm overflow-hidden border border-teal-800/15 shadow-xl overscroll-contain"
+        className="max-w-sm overflow-hidden border border-[color-mix(in_srgb,var(--salec-color-action-primary)_15%,transparent)] shadow-xl overscroll-contain"
         showCloseButton
       >
         <DialogHeader className="gap-3">
           <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-700/10 text-teal-800">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--salec-color-action-primary-hover)]/10 text-[var(--salec-color-soft-on-success)]">
               <KeyRound className="h-5 w-5" aria-hidden="true" />
             </span>
             <div className="min-w-0 space-y-1">
@@ -152,7 +152,7 @@ export function StaffPasswordChangeDialog({
             <div
               className={cn(
                 "relative rounded-lg transition-[box-shadow,border-color] duration-150",
-                "focus-within:ring-3 focus-within:ring-teal-500/20"
+                "focus-within:ring-3 focus-within:ring-[color-mix(in_srgb,var(--salec-color-soft-success)_20%,transparent)]"
               )}
             >
               <Input
@@ -180,7 +180,7 @@ export function StaffPasswordChangeDialog({
                   "absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md",
                   "text-slate-400 transition-colors duration-150",
                   "hover:bg-slate-100 hover:text-slate-700",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/40",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--salec-color-soft-success)_40%,transparent)]",
                   "touch-manipulation [-webkit-tap-highlight-color:transparent]",
                   "disabled:pointer-events-none disabled:opacity-50"
                 )}
@@ -212,7 +212,7 @@ export function StaffPasswordChangeDialog({
             </Button>
             <Button
               type="submit"
-              className="min-w-[7.5rem] bg-teal-700 hover:bg-teal-800 focus-visible:ring-teal-500/40"
+              className="min-w-[7.5rem] bg-[var(--salec-color-action-primary-hover)] hover:bg-[var(--salec-color-action-primary)] focus-visible:ring-[color-mix(in_srgb,var(--salec-color-soft-success)_40%,transparent)]"
               disabled={mut.isPending}
             >
               {mut.isPending ? (

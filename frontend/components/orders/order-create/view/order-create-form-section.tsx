@@ -161,7 +161,7 @@ export function OrderCreateFormSection({ vm }: { vm: OrderCreateVm }) {
         <section
           className={cn(
             "rounded-xl border bg-card p-4 shadow-sm sm:p-5 lg:p-6",
-            isPolkiSheet && "border-teal-800/20 dark:border-teal-800/35"
+            isPolkiSheet && "border-[color-mix(in_srgb,var(--salec-color-action-primary)_20%,transparent)] dark:border-[color-mix(in_srgb,var(--salec-color-action-primary)_35%,transparent)]"
           )}
         >
           {!isPolkiSheet ? (
@@ -682,12 +682,12 @@ export function OrderCreateFormSection({ vm }: { vm: OrderCreateVm }) {
           </>
           ) : (
           <>
-            <div className="mb-3 rounded-lg border border-teal-800/25 bg-gradient-to-br from-teal-50/90 via-card to-card p-3 dark:from-teal-950/35 dark:via-card">
+            <div className="mb-3 rounded-lg border border-[color-mix(in_srgb,var(--salec-color-action-primary)_25%,transparent)] bg-gradient-to-br from-[var(--salec-color-soft-success)]/90 via-card to-card p-3 dark:via-card">
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_minmax(0,16rem)] lg:items-end">
                 <div className="space-y-1.5">
                   <Label
                     htmlFor="oc-polki-doc-date"
-                    className="text-[11px] font-semibold uppercase tracking-wide text-teal-900 dark:text-teal-200/90"
+                    className="text-[11px] font-semibold uppercase tracking-wide text-[var(--salec-color-soft-on-success)] dark:text-[var(--salec-color-action-primary)]/90"
                   >
                     Дата заявки
                   </Label>
@@ -733,7 +733,7 @@ export function OrderCreateFormSection({ vm }: { vm: OrderCreateVm }) {
                         className={cn(
                           "inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
                           priceType === t
-                            ? "border-teal-600 bg-teal-600 text-white shadow-sm dark:border-teal-500 dark:bg-teal-600"
+                            ? "border-[var(--salec-color-action-primary)] bg-[var(--salec-color-action-primary)] text-white shadow-sm dark:border-[var(--salec-color-action-primary)] dark:bg-[var(--salec-color-action-primary)]"
                             : "border-border bg-card text-slate-700 hover:bg-muted dark:border-border dark:bg-muted dark:text-foreground dark:hover:bg-muted/80"
                         )}
                       >
@@ -764,7 +764,7 @@ export function OrderCreateFormSection({ vm }: { vm: OrderCreateVm }) {
                     {oldPricesEnabled && priceAsOf ? (
                       <button
                         type="button"
-                        className="text-teal-700 underline-offset-2 hover:underline"
+                        className="text-[var(--salec-color-status-success)] underline-offset-2 hover:underline"
                         onClick={() => oldPrices.openOldPricesModal()}
                       >
                         ({formatRuDateButton(priceAsOf)})
@@ -976,7 +976,7 @@ export function OrderCreateFormSection({ vm }: { vm: OrderCreateVm }) {
                                         className={cn(
                                           "border-b border-border/50 last:border-0 bg-transparent outline-none transition-[background-color,box-shadow] duration-150 select-none",
                                           rowSelected
-                                            ? "cursor-pointer bg-teal-100/85 shadow-[inset_0_0_0_1px_rgba(13,148,136,0.35)] hover:bg-teal-100 dark:bg-teal-950/50 dark:shadow-[inset_0_0_0_1px_rgba(45,212,191,0.28)] dark:hover:bg-teal-950/60"
+                                            ? "cursor-pointer bg-[var(--salec-color-soft-success)]/85 shadow-[inset_0_0_0_1px_rgba(13,148,136,0.35)] hover:bg-[var(--salec-color-soft-success)] dark:bg-[var(--salec-color-soft-success)]/50 dark:shadow-[inset_0_0_0_1px_rgba(45,212,191,0.28)] dark:hover:bg-[var(--salec-color-soft-success)]/60"
                                             : "cursor-pointer hover:bg-muted/50"
                                         )}
                                         onClick={() => selectPolkiOrder(o.id)}

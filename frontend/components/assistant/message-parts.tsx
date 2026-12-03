@@ -112,7 +112,7 @@ export function ExportButton({ data }: { data: AiExportLink }) {
     <a
       href={data.url}
       download
-      className="group mt-3 flex w-full items-center gap-3 rounded-2xl border border-[#bfe4dc] bg-[var(--ai-teal-soft)] p-3 text-left transition-all hover:border-[var(--ai-teal)]"
+      className="group mt-3 flex w-full items-center gap-3 rounded-2xl border border-[#bfe4dc] bg-[var(--ai-teal-soft)] p-3 text-left transition-colors hover:border-[var(--ai-teal)]"
     >
       <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#0f9d89] text-white">
         <FileSpreadsheet size={17} />
@@ -266,7 +266,7 @@ export function PromptCard({
     <button
       type="button"
       onClick={() => onClick(prompt.text)}
-      className="group flex items-center gap-2.5 rounded-2xl border border-[var(--ai-line)] bg-[var(--ai-surface)] p-3 text-left transition-all hover:-translate-y-0.5 hover:border-[#8fd6c9] hover:shadow-[var(--ai-shadow-sm)]"
+      className="group flex items-center gap-2.5 rounded-2xl border border-[var(--ai-line)] bg-[var(--ai-surface)] p-3 text-left transition-colors hover:-translate-y-0.5 hover:border-[#8fd6c9] hover:shadow-[var(--ai-shadow-sm)]"
     >
       <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-[var(--ai-teal-soft)] text-[var(--ai-teal)] transition group-hover:bg-[#0f9d89] group-hover:text-white">
         <Icon size={15} />

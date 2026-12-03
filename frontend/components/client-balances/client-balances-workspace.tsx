@@ -1457,7 +1457,7 @@ export function ClientBalancesWorkspace() {
                   onClick={() => void runExcelExport()}
                   className="flex h-10 items-center gap-2 rounded-lg border border-border bg-card px-4 text-[13.5px] font-medium text-slate-700 transition-colors hover:bg-muted disabled:opacity-60"
                 >
-                  <FileSpreadsheet size={16} className="text-emerald-600" />
+                  <FileSpreadsheet size={16} className="text-[var(--salec-color-action-primary)]" />
                   {excelBusy ? "Экспорт…" : "Excel"}
                 </button>
               ) : null}
@@ -1738,7 +1738,7 @@ export function ClientBalancesWorkspace() {
                                           Архив
                                         </span>
                                       ) : r.is_active === true ? (
-                                        <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-emerald-700">
+                                        <span className="rounded-md bg-[var(--salec-color-soft-success)] px-2 py-0.5 text-[var(--salec-color-status-success)]">
                                           Активен
                                         </span>
                                       ) : (

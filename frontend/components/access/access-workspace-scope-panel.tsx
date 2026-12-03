@@ -143,7 +143,7 @@ export function AccessWorkspaceScopePanel({ ws }: { ws: UseAccessWorkspaceReturn
                         role="status"
                         className={`shrink-0 rounded-md border px-2 py-1 text-xs ${
                           ws.scopeDimBulkFeedback.tone === "ok"
-                            ? "border-emerald-600/30 bg-emerald-500/10 text-emerald-900 dark:text-emerald-100"
+                            ? "border-[color-mix(in_srgb,var(--salec-color-action-primary)_30%,transparent)] bg-[var(--salec-color-status-success)]/10 text-[var(--salec-color-soft-on-success)] dark:text-[var(--salec-color-action-primary)]"
                             : "border-destructive/40 bg-destructive/10 text-destructive"
                         }`}
                       >
@@ -177,7 +177,7 @@ export function AccessWorkspaceScopePanel({ ws }: { ws: UseAccessWorkspaceReturn
                                   <input
                                     ref={ws.scopeDimBulkHeaderCheckboxRef}
                                     type="checkbox"
-                                    className="h-3.5 w-3.5 accent-teal-700"
+                                    className="h-3.5 w-3.5 accent-[var(--salec-color-action-primary)]"
                                     checked={ws.scopeDimBulkAllVisibleSelected}
                                     disabled={
                                       ws.filteredCashUsers.length === 0 ||
@@ -257,7 +257,7 @@ export function AccessWorkspaceScopePanel({ ws }: { ws: UseAccessWorkspaceReturn
                                     <td className="access-matrix-col-select py-1.5 text-center align-middle">
                                       <input
                                         type="checkbox"
-                                        className="h-3.5 w-3.5 accent-teal-700"
+                                        className="h-3.5 w-3.5 accent-[var(--salec-color-action-primary)]"
                                         checked={ws.scopeDimBulkSel.has(u.id)}
                                         disabled={scopeBusy}
                                         onChange={(e) => {
@@ -280,7 +280,7 @@ export function AccessWorkspaceScopePanel({ ws }: { ws: UseAccessWorkspaceReturn
                                       <span
                                         className={
                                           u.is_active
-                                            ? "inline-block rounded-md bg-emerald-600/15 px-1 py-0.5 text-[9px] font-medium text-emerald-800 dark:text-emerald-200"
+                                            ? "inline-block rounded-md bg-[var(--salec-color-action-primary)]/15 px-1 py-0.5 text-[9px] font-medium text-[var(--salec-color-soft-on-success)] dark:text-[var(--salec-color-action-primary)]"
                                             : "inline-block rounded-md bg-muted px-1 py-0.5 text-[9px] text-muted-foreground"
                                         }
                                       >

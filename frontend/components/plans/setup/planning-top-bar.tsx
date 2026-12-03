@@ -121,7 +121,7 @@ export function PlanningTopBar({
         actions={
           <Link
             href={dailyHref}
-            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-800"
+            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-[color-mix(in_srgb,var(--salec-color-status-success)_45%,white)] hover:bg-[var(--salec-color-soft-success)] hover:text-[var(--salec-color-soft-on-success)]"
           >
             Дневные KPI планы
             <ExternalLink className="h-3 w-3 opacity-60" />
@@ -138,7 +138,7 @@ export function PlanningTopBar({
               placeholder="Поиск по Ф.И.О"
               value={searchQuery}
               onChange={(e) => onSearch(e.target.value)}
-              className="h-9 w-52 rounded-lg border border-slate-200 bg-white pl-8 pr-3 text-sm text-slate-700 outline-none placeholder:text-slate-400 focus:border-teal-500"
+              className="h-9 w-52 rounded-lg border border-slate-200 bg-white pl-8 pr-3 text-sm text-slate-700 outline-none placeholder:text-slate-400 focus:border-[var(--salec-color-action-primary)]"
             />
           </div>
           <PlanningFilterDropdown
@@ -172,7 +172,7 @@ export function PlanningTopBar({
             type="button"
             onClick={onRefresh}
             disabled={loading}
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-teal-600 hover:bg-slate-50 disabled:opacity-50"
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-[var(--salec-color-action-primary)] hover:bg-slate-50 disabled:opacity-50"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
           </button>
@@ -185,12 +185,12 @@ export function PlanningTopBar({
                 className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                 title="Скачать Excel-шаблон"
               >
-                <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
+                <FileSpreadsheet className="h-3.5 w-3.5 text-[var(--salec-color-action-primary)]" />
                 Шаблон
               </button>
               <label
                 className={cn(
-                  "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-2.5 text-xs font-medium text-teal-800 hover:bg-teal-100",
+                  "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] bg-[var(--salec-color-soft-success)] px-2.5 text-xs font-medium text-[var(--salec-color-soft-on-success)] hover:bg-[var(--salec-color-soft-success)]",
                   (importBusy || loading) && "pointer-events-none opacity-50"
                 )}
               >

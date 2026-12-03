@@ -25,7 +25,7 @@ export function TimesheetExportDialog({
       <DialogContent className="tabel-theme sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <FileSpreadsheet className="size-4 text-emerald-600" /> Экспорт в Excel (.xlsx)
+            <FileSpreadsheet className="size-4 text-[var(--salec-color-action-primary)]" /> Экспорт в Excel (.xlsx)
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-4">

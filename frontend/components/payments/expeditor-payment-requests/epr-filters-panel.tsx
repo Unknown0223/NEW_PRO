@@ -74,7 +74,7 @@ export function EprFiltersPanel({
                 <input
                   type="radio"
                   name="epr_deal_type"
-                  className="size-3.5 accent-teal-700"
+                  className="size-3.5 accent-[var(--salec-color-action-primary)]"
                   checked={draft.dealType === value}
                   onChange={() => onDraftChange({ dealType: value as DealType })}
                 />
@@ -142,7 +142,7 @@ export function EprFiltersPanel({
           <button
             type="button"
             onClick={onApply}
-            className="h-10 rounded-xl bg-teal-700 px-6 text-sm font-semibold text-white hover:bg-teal-800"
+            className="h-10 rounded-xl bg-[var(--salec-color-action-primary-hover)] px-6 text-sm font-semibold text-white hover:bg-[var(--salec-color-action-primary)]"
           >
             Применить
           </button>

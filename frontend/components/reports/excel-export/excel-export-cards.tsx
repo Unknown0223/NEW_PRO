@@ -17,7 +17,7 @@ const TONE: Record<string, string> = {
   all: "border-sky-500/70 bg-sky-50/80",
   new: "border-pink-500/70 bg-pink-50/80",
   shipped: "border-orange-500/70 bg-orange-50/80",
-  delivered: "border-emerald-500/70 bg-emerald-50/80",
+  delivered: "border-[color-mix(in_srgb,var(--salec-color-status-success)_70%,transparent)] bg-[var(--salec-color-soft-success)]/80",
   returned: "border-red-500/70 bg-red-50/80",
   cancelled: "border-slate-400/70 bg-slate-50/80"
 };

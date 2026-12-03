@@ -7,21 +7,21 @@ import type { FinanceDashboardSnapshot } from "@/components/dashboard/finance/ty
 import { useMemo } from "react";
 
 const TONE_GRADIENT = [
-  "from-teal-500 to-cyan-400",
+  "from-[var(--salec-color-action-primary)] to-cyan-400",
   "from-sky-500 to-blue-400",
   "from-amber-500 to-orange-400",
   "from-violet-500 to-fuchsia-400",
-  "from-emerald-500 to-teal-400",
+  "from-[var(--salec-color-status-success)] to-[var(--salec-color-action-primary)]",
   "from-cyan-500 to-sky-400",
   "from-orange-500 to-amber-400"
 ] as const;
 
 const TONE_SOLID = [
-  "bg-teal-500",
+  "bg-[var(--salec-color-action-primary)]",
   "bg-sky-500",
   "bg-amber-500",
   "bg-violet-500",
-  "bg-emerald-500",
+  "bg-[var(--salec-color-status-success)]",
   "bg-cyan-500",
   "bg-orange-500"
 ] as const;

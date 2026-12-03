@@ -47,7 +47,7 @@ export function InfoRow({
         className
       )}
     >
-      <Icon className="size-4 shrink-0 text-teal-600 dark:text-teal-400" aria-hidden />
+      <Icon className="size-4 shrink-0 text-[var(--salec-color-action-primary)] dark:text-[var(--salec-color-action-primary)]" aria-hidden />
       <span className="truncate text-xs text-muted-foreground" title={label}>
         {label}
       </span>

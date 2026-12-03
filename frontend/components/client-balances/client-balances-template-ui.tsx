@@ -51,7 +51,7 @@ export function fmtCompactAmount(v: number): { value: string; suffix: string; si
 
 export function overdueBadgeClass(days?: number | null): string {
   if (days == null) return "bg-muted text-slate-500 ring-slate-200";
-  if (days <= 7) return "bg-emerald-50 text-emerald-700 ring-emerald-200";
+  if (days <= 7) return "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-status-success)] ring-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)]";
   if (days <= 30) return "bg-amber-50 text-amber-700 ring-amber-200";
   if (days <= 90) return "bg-red-50 text-red-700 ring-red-200";
   return "bg-red-600 text-white ring-red-700";
@@ -264,7 +264,7 @@ export function CbSummaryCard({ title, amount, iconIndex = 0 }: { title: string;
   return (
     <div
       className={cn(
-        "group relative flex min-h-[110px] flex-col overflow-hidden rounded-xl border border-border bg-card transition-all duration-200 dark:border-border",
+        "group relative flex min-h-[110px] flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors duration-200 dark:border-border",
         "hover:-translate-y-0.5 hover:shadow-[0_10px_28px_-6px_rgba(15,40,60,0.12),0_4px_8px_-2px_rgba(15,40,60,0.06)]",
         "shadow-[0_1px_3px_rgba(15,40,60,0.06),0_1px_2px_rgba(15,40,60,0.04)]"
       )}
@@ -285,7 +285,7 @@ export function CbSummaryCard({ title, amount, iconIndex = 0 }: { title: string;
           <div
             className={cn(
               "flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full",
-              negative ? "bg-red-50 text-red-500" : positive ? "bg-emerald-50 text-emerald-500" : "bg-muted text-slate-400"
+              negative ? "bg-red-50 text-red-500" : positive ? "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-status-success)]" : "bg-muted text-slate-400"
             )}
           >
             {negative ? (
@@ -303,7 +303,7 @@ export function CbSummaryCard({ title, amount, iconIndex = 0 }: { title: string;
               <span
                 className={cn(
                   "block truncate text-[18px] font-medium tabular-nums tracking-tight",
-                  negative ? "text-red-600" : positive ? "text-emerald-600" : "text-slate-700"
+                  negative ? "text-red-600" : positive ? "text-[var(--salec-color-action-primary)]" : "text-slate-700"
                 )}
               >
                 {formatted}

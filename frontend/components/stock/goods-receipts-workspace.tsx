@@ -449,7 +449,7 @@ export function GoodsReceiptsWorkspace({ tenantSlug }: Props) {
               </Button>
               <Link
                 href="/stock/receipts/new"
-                className={cn(buttonVariants({ size: "sm" }), "bg-teal-600 text-white hover:bg-teal-700")}
+                className={cn(buttonVariants({ size: "sm" }), "bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)]")}
               >
                 Добавить
               </Link>
@@ -482,7 +482,7 @@ export function GoodsReceiptsWorkspace({ tenantSlug }: Props) {
             "mb-3 flex items-start justify-between gap-3 rounded-md border px-3 py-2 text-sm",
             notice.kind === "error"
               ? "border-destructive/40 bg-destructive/10 text-destructive"
-              : "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+              : "border-[color-mix(in_srgb,var(--salec-color-status-success)_40%,transparent)] bg-[var(--salec-color-status-success)]/10 text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]"
           )}
         >
           <span>{notice.text}</span>
@@ -573,7 +573,7 @@ export function GoodsReceiptsWorkspace({ tenantSlug }: Props) {
             <div className="flex shrink-0 items-end">
             <Button
               type="button"
-              className="h-9 min-w-[7.5rem] shrink-0 bg-teal-600 px-4 text-white hover:bg-teal-700"
+              className="h-9 min-w-[7.5rem] shrink-0 bg-[var(--salec-color-action-primary)] px-4 text-white hover:bg-[var(--salec-color-action-primary-hover)]"
               onClick={() => applyFilters()}
             >
               Применить

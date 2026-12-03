@@ -200,7 +200,7 @@ export function OrderProductsTable({
             <Button
               type="button"
               size="sm"
-              className="h-9 bg-teal-600 text-xs hover:bg-teal-700"
+              className="h-9 bg-[var(--salec-color-action-primary)] text-xs hover:bg-[var(--salec-color-action-primary-hover)]"
               disabled={patchPending || loadingProducts || loadingStock}
               onClick={onSave}
             >

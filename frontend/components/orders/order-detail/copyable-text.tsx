@@ -51,16 +51,16 @@ export function CopyableText({
       }}
       className={cn(
         "group inline-flex max-w-full items-center gap-1 rounded-md px-1 py-0.5 text-left text-sm font-medium transition-colors",
-        "hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/40 dark:hover:bg-teal-950/40",
+        "hover:bg-[var(--salec-color-soft-success)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--salec-color-soft-success)_40%,transparent)] dark:hover:bg-[var(--salec-color-soft-success)]/40",
         mono && "font-mono",
-        accent === "teal" && "text-teal-700 dark:text-teal-300",
-        copied && "bg-teal-50 text-teal-700 dark:bg-teal-950/40 dark:text-teal-300",
+        accent === "teal" && "text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]",
+        copied && "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-status-success)] dark:bg-[var(--salec-color-soft-success)]/40 dark:text-[var(--salec-color-action-primary)]",
         className
       )}
     >
       <span className="min-w-0 break-words text-right [overflow-wrap:anywhere]">{children ?? value}</span>
       {copied ? (
-        <Check className="size-3.5 shrink-0 text-teal-600" aria-hidden />
+        <Check className="size-3.5 shrink-0 text-[var(--salec-color-action-primary)]" aria-hidden />
       ) : (
         <Copy className="size-3.5 shrink-0 opacity-0 transition-opacity group-hover:opacity-70" aria-hidden />
       )}

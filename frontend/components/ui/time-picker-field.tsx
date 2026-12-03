@@ -60,7 +60,7 @@ function TimeSpinnerColumn({
         type="button"
         variant="ghost"
         size="icon-sm"
-        className="h-7 w-9 text-teal-600 hover:bg-teal-500/10 hover:text-teal-700 dark:text-teal-400"
+        className="h-7 w-9 text-[var(--salec-color-action-primary)] hover:bg-[var(--salec-color-action-primary)]/10 hover:text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]"
         aria-label="Увеличить"
         onClick={() => bump(1)}
       >
@@ -73,7 +73,7 @@ function TimeSpinnerColumn({
         type="button"
         variant="ghost"
         size="icon-sm"
-        className="h-7 w-9 text-teal-600 hover:bg-teal-500/10 hover:text-teal-700 dark:text-teal-400"
+        className="h-7 w-9 text-[var(--salec-color-action-primary)] hover:bg-[var(--salec-color-action-primary)]/10 hover:text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]"
         aria-label="Уменьшить"
         onClick={() => bump(-1)}
       >

@@ -261,7 +261,7 @@ export function WorkSlotDetail({ slotId }: { slotId: number }) {
               : ""}{" "}
             <a
               href="/settings/spravochnik/consignment"
-              className="text-teal-700 underline underline-offset-2"
+              className="text-[var(--salec-color-status-success)] underline underline-offset-2"
             >
               изменить
             </a>
@@ -300,7 +300,7 @@ export function WorkSlotDetail({ slotId }: { slotId: number }) {
                 alt={slot.active_user_name}
                 size="lg"
                 hasPhoto={Boolean(slot.active_user_has_face_reference)}
-                className="border-[3px] border-teal-100 shadow-md"
+                className="border-[3px] border-[color-mix(in_srgb,var(--salec-color-status-success)_25%,white)] shadow-md"
               />
               <div className="min-w-0">
                 <p className="text-base font-semibold text-slate-900">{slot.active_user_name}</p>

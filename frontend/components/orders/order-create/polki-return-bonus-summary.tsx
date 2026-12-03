@@ -115,7 +115,7 @@ export function PolkiReturnBonusSummary({
                 ? "bg-violet-500/15 text-violet-900 dark:text-violet-100"
                 : display.allocationMode === "peresort"
                   ? "bg-sky-500/15 text-sky-900 dark:text-sky-100"
-                  : "bg-teal-500/15 text-teal-900 dark:text-teal-100"
+                  : "bg-[var(--salec-color-action-primary)]/15 text-[var(--salec-color-soft-on-success)] dark:text-[var(--salec-color-action-primary)]"
             )}
           >
             {display.allocationLabel}
@@ -137,7 +137,7 @@ export function PolkiReturnBonusSummary({
       ) : null}
 
       {goodsQty > 0 ? (
-        <p className="text-teal-900 dark:text-teal-100">
+        <p className="text-[var(--salec-color-soft-on-success)] dark:text-[var(--salec-color-action-primary)]">
           Бонус товаром:{" "}
           <span className="font-semibold tabular-nums">{goodsQty}</span> шт
           <span className="text-muted-foreground">
@@ -184,7 +184,7 @@ export function PolkiReturnBonusSummary({
         <button
           type="button"
           disabled={disabled}
-          className="mt-1 inline-flex rounded-md border border-teal-700/30 bg-teal-50 px-2 py-1 text-[10px] font-semibold text-teal-900 hover:bg-teal-100 disabled:opacity-50 dark:border-teal-600/40 dark:bg-teal-950/40 dark:text-teal-100"
+          className="mt-1 inline-flex rounded-md border border-[color-mix(in_srgb,var(--salec-color-action-primary)_30%,transparent)] bg-[var(--salec-color-soft-success)] px-2 py-1 text-[10px] font-semibold text-[var(--salec-color-soft-on-success)] hover:bg-[var(--salec-color-soft-success)] disabled:opacity-50 dark:border-[color-mix(in_srgb,var(--salec-color-action-primary)_40%,transparent)] dark:bg-[var(--salec-color-soft-success)]/40 dark:text-[var(--salec-color-action-primary)]"
           onClick={() => setDialogOpen(true)}
         >
           Расчет бонусов (товар / оплата)

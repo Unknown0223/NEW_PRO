@@ -293,7 +293,7 @@ export function AiAssistantSettingsWorkspace() {
           Проверить всех (по очереди)
         </Button>
       </div>
-      {msg ? <p className="text-sm text-emerald-700">{msg}</p> : null}
+      {msg ? <p className="text-sm text-[var(--salec-color-status-success)]">{msg}</p> : null}
       {err ? <p className="text-sm text-rose-700">{err}</p> : null}
       {query.isError ? <p className="text-sm text-rose-700">{getUserFacingError(query.error)}</p> : null}
     </div>

@@ -136,7 +136,7 @@ export function PayrollCompareWorkspace() {
 
   const signAction = r?.batch ? (
     r.batch.signed_off_at ? (
-      <span className="flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+      <span className="flex items-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] bg-[var(--salec-color-soft-success)] px-3 py-2 text-sm text-[var(--salec-color-soft-on-success)]">
         <CheckCircle2 className="size-4" /> Подписано {fmtDateTime(r.batch.signed_off_at)}
         {r.batch.sign_off_note ? ` — ${r.batch.sign_off_note}` : ""}
       </span>
@@ -214,7 +214,7 @@ export function PayrollCompareWorkspace() {
                       <td className={cn(TD, "text-muted-foreground")}>{row.code}</td>
                       <td className={cn(TD, "font-medium text-foreground")}>{row.fio ?? "—"}</td>
                       <td className={cn(TD, "text-right tabular-nums")}>{diffCells}</td>
-                      <td className={cn(TD, "text-right font-semibold tabular-nums", row.diff_total >= 0.01 ? "text-amber-700" : "text-emerald-700")}>{money(row.diff_total, 2)}</td>
+                      <td className={cn(TD, "text-right font-semibold tabular-nums", row.diff_total >= 0.01 ? "text-amber-700" : "text-[var(--salec-color-status-success)]")}>{money(row.diff_total, 2)}</td>
                       <td className={TD}>
                         <TonePill cls={state.cls} dot={state.dot}>{state.label}</TonePill>
                       </td>

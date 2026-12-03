@@ -79,12 +79,12 @@ export function PaymentHistoryVersionsTable({ versions }: { versions: PaymentHis
                     ) : row.isLink && hasValue && clientHref ? (
                       <Link
                         href={clientHref}
-                        className="text-teal-700 underline-offset-2 hover:underline"
+                        className="text-[var(--salec-color-status-success)] underline-offset-2 hover:underline"
                       >
                         {value}
                       </Link>
                     ) : row.isDate && hasValue ? (
-                      <span className="font-semibold text-teal-600">{value}</span>
+                      <span className="font-semibold text-[var(--salec-color-action-primary)]">{value}</span>
                     ) : hasValue ? (
                       value
                     ) : null}

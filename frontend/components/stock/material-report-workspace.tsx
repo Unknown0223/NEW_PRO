@@ -357,7 +357,7 @@ export function MaterialReportWorkspace({ tenantSlug }: { tenantSlug: string }) 
                   <th rowSpan={2} className="px-2 py-2 text-right">
                     <button type="button" className="inline-flex items-center" onClick={() => onSort("beginning_stock")}>Остаток на начало {sortIcon("beginning_stock")}</button>
                   </th>
-                  <th colSpan={6} className="bg-emerald-500/10 px-2 py-2 text-center text-emerald-700 dark:text-emerald-300">Приход</th>
+                  <th colSpan={6} className="bg-[var(--salec-color-status-success)]/10 px-2 py-2 text-center text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]">Приход</th>
                   <th colSpan={8} className="bg-rose-500/10 px-2 py-2 text-center text-rose-700 dark:text-rose-300">Расход</th>
                   <th rowSpan={2} className="px-2 py-2 text-right">
                     <button type="button" className="inline-flex items-center" onClick={() => onSort("ending_stock")}>Остаток на конец {sortIcon("ending_stock")}</button>
@@ -367,12 +367,12 @@ export function MaterialReportWorkspace({ tenantSlug }: { tenantSlug: string }) 
                   </th>
                 </tr>
                 <tr className="border-b">
-                  <th className="bg-emerald-500/5 px-2 py-2 text-right">Поступление</th>
-                  <th className="bg-emerald-500/5 px-2 py-2 text-right">Корректировка+</th>
-                  <th className="bg-emerald-500/5 px-2 py-2 text-right">Возврат с полки</th>
-                  <th className="bg-emerald-500/5 px-2 py-2 text-right">Инвентаризация+</th>
-                  <th className="bg-emerald-500/5 px-2 py-2 text-right">Перемещения+</th>
-                  <th className="bg-emerald-500/5 px-2 py-2 text-right">Частичный возврат</th>
+                  <th className="bg-[var(--salec-color-status-success)]/5 px-2 py-2 text-right">Поступление</th>
+                  <th className="bg-[var(--salec-color-status-success)]/5 px-2 py-2 text-right">Корректировка+</th>
+                  <th className="bg-[var(--salec-color-status-success)]/5 px-2 py-2 text-right">Возврат с полки</th>
+                  <th className="bg-[var(--salec-color-status-success)]/5 px-2 py-2 text-right">Инвентаризация+</th>
+                  <th className="bg-[var(--salec-color-status-success)]/5 px-2 py-2 text-right">Перемещения+</th>
+                  <th className="bg-[var(--salec-color-status-success)]/5 px-2 py-2 text-right">Частичный возврат</th>
                   <th className="border-l-2 border-rose-300 bg-rose-500/5 px-2 py-2 text-right">
                     <button type="button" className="inline-flex items-center" onClick={() => onSort("sale_out")}>Продажа {sortIcon("sale_out")}</button>
                   </th>

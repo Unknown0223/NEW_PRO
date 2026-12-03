@@ -503,7 +503,7 @@ export function PlanningWorkspace({ tenantSlug }: { tenantSlug: string }) {
             </Button>
             <Button
               type="button"
-              className="bg-teal-600 hover:bg-teal-700"
+              className="bg-[var(--salec-color-action-primary)] hover:bg-[var(--salec-color-action-primary-hover)]"
               disabled={!canWrite || confirmMut.isPending || hasPendingPlans || hasApprovedPlans}
               onClick={() => void confirmMut.mutateAsync()}
             >

@@ -457,7 +457,7 @@ export function GroupProcessingInlineDialog({
                     <span className="flex items-center gap-2">
                       <span className="text-sm font-medium text-foreground">{sec.label}</span>
                       {isApplied && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[var(--salec-color-soft-success)] px-2 py-0.5 text-[11px] font-medium text-[var(--salec-color-status-success)]">
                           <Check className="size-3" /> Применено
                         </span>
                       )}

@@ -175,7 +175,7 @@ export function DailyKpiWorkspace({
                     href="/plans/daily"
                     className={cn(
                       "rounded-md px-2 py-1",
-                      section === "month" ? "bg-teal-700 text-white" : "border border-slate-200 text-slate-600"
+                      section === "month" ? "bg-[var(--salec-color-action-primary-hover)] text-white" : "border border-slate-200 text-slate-600"
                     )}
                   >
                     Агенты
@@ -184,7 +184,7 @@ export function DailyKpiWorkspace({
                     href="/plans/daily/groups"
                     className={cn(
                       "rounded-md px-2 py-1",
-                      section === "groups" ? "bg-teal-700 text-white" : "border border-slate-200 text-slate-600"
+                      section === "groups" ? "bg-[var(--salec-color-action-primary-hover)] text-white" : "border border-slate-200 text-slate-600"
                     )}
                   >
                     KPI группы
@@ -235,7 +235,7 @@ export function DailyKpiWorkspace({
               <ChevronLeft className="h-4 w-4" />
             </button>
             <label className="flex items-center gap-1.5 border-x border-slate-200 px-2">
-              <Calendar className="h-3.5 w-3.5 text-teal-600" />
+              <Calendar className="h-3.5 w-3.5 text-[var(--salec-color-action-primary)]" />
               <input
                 type="date"
                 value={day}
@@ -270,7 +270,7 @@ export function DailyKpiWorkspace({
               const id = Number(e.target.value);
               setDirectionId(Number.isFinite(id) && id > 0 ? id : null);
             }}
-            className="h-9 min-w-[160px] rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-teal-500"
+            className="h-9 min-w-[160px] rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-[var(--salec-color-action-primary)]"
           >
             {tradeDirections.map((d) => (
               <option key={d.id} value={d.id}>
@@ -283,7 +283,7 @@ export function DailyKpiWorkspace({
             type="button"
             onClick={refetchAll}
             disabled={overviewQ.isFetching || matrixQ.isFetching}
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-teal-600 hover:bg-slate-50 disabled:opacity-50"
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-[var(--salec-color-action-primary)] hover:bg-slate-50 disabled:opacity-50"
           >
             <RefreshCw
               className={cn(
@@ -430,7 +430,7 @@ function RelatedLink({ href, label }: { href: string; label: string }) {
   return (
     <Link
       href={href}
-      className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-800"
+      className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-[color-mix(in_srgb,var(--salec-color-status-success)_45%,white)] hover:bg-[var(--salec-color-soft-success)] hover:text-[var(--salec-color-soft-on-success)]"
     >
       {label}
       <ExternalLink className="h-3 w-3 opacity-60" />

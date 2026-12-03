@@ -170,9 +170,9 @@ export const CLIENT_HISTORY_FILTER_META: Record<
   ALL: { label: "Все", color: "text-slate-700", bg: "bg-slate-50", ring: "ring-slate-200", icon: "list" },
   CREATE: {
     label: "Создание",
-    color: "text-emerald-700",
-    bg: "bg-emerald-50",
-    ring: "ring-emerald-200",
+    color: "text-[var(--salec-color-status-success)]",
+    bg: "bg-[var(--salec-color-soft-success)]",
+    ring: "ring-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)]",
     icon: "plus"
   },
   TEAM: { label: "Команда", color: "text-sky-700", bg: "bg-sky-50", ring: "ring-sky-200", icon: "users" },
@@ -186,9 +186,9 @@ export const CLIENT_HISTORY_FILTER_META: Record<
   },
   TERRITORY: {
     label: "Территория",
-    color: "text-teal-700",
-    bg: "bg-teal-50",
-    ring: "ring-teal-200",
+    color: "text-[var(--salec-color-status-success)]",
+    bg: "bg-[var(--salec-color-soft-success)]",
+    ring: "ring-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)]",
     icon: "map"
   },
   STATUS: { label: "Статус", color: "text-rose-700", bg: "bg-rose-50", ring: "ring-rose-200", icon: "toggle" },

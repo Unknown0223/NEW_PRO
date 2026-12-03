@@ -112,7 +112,7 @@ export function OrderCreateCatalogSection({ vm }: { vm: OrderCreateVm }) {
             (isPolkiSheet && !canPickProducts && !canShowPolkiGrid) || (!isPolkiSheet && !canShowOrderCatalog)
               ? "opacity-[0.88]"
               : undefined,
-            isPolkiSheet && "border-teal-800/15 dark:border-teal-800/30"
+            isPolkiSheet && "border-[color-mix(in_srgb,var(--salec-color-action-primary)_15%,transparent)] dark:border-[color-mix(in_srgb,var(--salec-color-action-primary)_30%,transparent)]"
           )}
           data-oc-error="catalog"
         >
@@ -160,7 +160,7 @@ export function OrderCreateCatalogSection({ vm }: { vm: OrderCreateVm }) {
                         className={cn(
                           "inline-flex items-center gap-0.5 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors",
                           !categoryFilterActive
-                            ? "border-teal-600 bg-teal-600 text-white"
+                            ? "border-[var(--salec-color-action-primary)] bg-[var(--salec-color-action-primary)] text-white"
                             : "border-border bg-background hover:bg-muted"
                         )}
                       >
@@ -182,7 +182,7 @@ export function OrderCreateCatalogSection({ vm }: { vm: OrderCreateVm }) {
                             className={cn(
                               "inline-flex max-w-[10rem] items-center gap-0.5 truncate rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors",
                               active
-                                ? "border-teal-600 bg-teal-600 text-white"
+                                ? "border-[var(--salec-color-action-primary)] bg-[var(--salec-color-action-primary)] text-white"
                                 : "border-border bg-background hover:bg-muted"
                             )}
                             title={c.name}
@@ -197,7 +197,7 @@ export function OrderCreateCatalogSection({ vm }: { vm: OrderCreateVm }) {
                 </div>
               </div>
               {canShowPolkiGrid && selectedCategoryIds.length > 0 ? (
-                <div className="mt-2 rounded-md border border-teal-800/20 bg-muted/15 px-1 pt-1 dark:border-teal-800/35">
+                <div className="mt-2 rounded-md border border-[color-mix(in_srgb,var(--salec-color-action-primary)_20%,transparent)] bg-muted/15 px-1 pt-1 dark:border-[color-mix(in_srgb,var(--salec-color-action-primary)_35%,transparent)]">
                   <p className="mb-0.5 px-1.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
                     Выбор категории
                   </p>
@@ -221,7 +221,7 @@ export function OrderCreateCatalogSection({ vm }: { vm: OrderCreateVm }) {
                           className={cn(
                             "relative -mb-px shrink-0 rounded-t-md border-b-2 py-2 pl-2.5 pr-10 text-left text-[12px] font-medium transition-colors",
                             active
-                              ? "border-teal-600 bg-background text-foreground dark:border-teal-500"
+                              ? "border-[var(--salec-color-action-primary)] bg-background text-foreground dark:border-[var(--salec-color-action-primary)]"
                               : "border-transparent text-muted-foreground hover:bg-muted/50 hover:text-foreground"
                           )}
                           onClick={() => setActiveCatalogCategoryId(cid)}
@@ -250,11 +250,11 @@ export function OrderCreateCatalogSection({ vm }: { vm: OrderCreateVm }) {
                 </p>
               </div>
               <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-3 lg:max-w-3xl lg:shrink-0">
-                <div className="rounded-lg border border-emerald-600/25 bg-emerald-600/8 px-3 py-3 text-sm shadow-sm dark:bg-emerald-950/30">
-                  <p className="text-xs font-medium text-emerald-800/90 dark:text-emerald-200/90">Общий объём</p>
-                  <p className="mt-1 text-lg font-semibold tabular-nums text-emerald-900 dark:text-emerald-100">
+                <div className="rounded-lg border border-[color-mix(in_srgb,var(--salec-color-action-primary)_25%,transparent)] bg-[var(--salec-color-action-primary)]/8 px-3 py-3 text-sm shadow-sm dark:bg-[var(--salec-color-soft-success)]/30">
+                  <p className="text-xs font-medium text-[var(--salec-color-soft-on-success)]/90 dark:text-[var(--salec-color-action-primary)]/90">Общий объём</p>
+                  <p className="mt-1 text-lg font-semibold tabular-nums text-[var(--salec-color-soft-on-success)] dark:text-[var(--salec-color-action-primary)]">
                     {formatNumberGrouped(totalVolumeM3, { maxFractionDigits: 3 })}{" "}
-                    <span className="text-sm font-normal text-emerald-800/80 dark:text-emerald-300/80">m³</span>
+                    <span className="text-sm font-normal text-[var(--salec-color-soft-on-success)]/80 dark:text-[var(--salec-color-action-primary)]/80">m³</span>
                   </p>
                 </div>
                 <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-3 text-sm shadow-sm dark:bg-amber-950/35">
@@ -264,9 +264,9 @@ export function OrderCreateCatalogSection({ vm }: { vm: OrderCreateVm }) {
                     <span className="text-sm font-normal text-amber-800/90 dark:text-amber-200/80">шт.</span>
                   </p>
                 </div>
-                <div className="rounded-lg border border-teal-600/25 bg-teal-600/10 px-3 py-3 text-sm shadow-sm dark:bg-teal-950/35">
-                  <p className="text-xs font-medium text-teal-900/90 dark:text-teal-100/90">Ориентировочная сумма</p>
-                  <p className="mt-1 text-lg font-semibold tabular-nums text-teal-900 dark:text-teal-100">
+                <div className="rounded-lg border border-[color-mix(in_srgb,var(--salec-color-action-primary)_25%,transparent)] bg-[var(--salec-color-action-primary)]/10 px-3 py-3 text-sm shadow-sm dark:bg-[var(--salec-color-soft-success)]/35">
+                  <p className="text-xs font-medium text-[var(--salec-color-soft-on-success)]/90 dark:text-[var(--salec-color-action-primary)]/90">Ориентировочная сумма</p>
+                  <p className="mt-1 text-lg font-semibold tabular-nums text-[var(--salec-color-soft-on-success)] dark:text-[var(--salec-color-action-primary)]">
                     {estimatedSum > 0
                       ? formatNumberGrouped(estimatedSum, { maxFractionDigits: 0 })
                       : "0"}
@@ -692,7 +692,7 @@ export function OrderCreateCatalogSection({ vm }: { vm: OrderCreateVm }) {
                       <td className="px-3 py-2.5 text-right text-muted-foreground">—</td>
                       <td className="px-3 py-2.5 text-right text-muted-foreground">—</td>
                       <td className="px-3 py-2.5 text-right text-muted-foreground">—</td>
-                      <td className="px-3 py-2.5 text-right tabular-nums text-teal-800 dark:text-teal-200">
+                      <td className="px-3 py-2.5 text-right tabular-nums text-[var(--salec-color-soft-on-success)] dark:text-[var(--salec-color-action-primary)]">
                         {estimatedSum > 0
                           ? formatNumberGrouped(estimatedSum, { maxFractionDigits: 0 })
                           : "—"}

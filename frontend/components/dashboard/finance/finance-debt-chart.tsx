@@ -42,7 +42,7 @@ export function FinanceDebtChart({ debtRatioPct }: { debtRatioPct: number }) {
           </div>
         </div>
         <div className="space-y-3">
-          <RatioLine label="Покрыто продажами" value={paid} color="bg-emerald-500" />
+          <RatioLine label="Покрыто продажами" value={paid} color="bg-[var(--salec-color-status-success)]" />
           <RatioLine label="Неоплаченный долг" value={debt} color="bg-red-500" />
         </div>
       </div>

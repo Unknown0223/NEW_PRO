@@ -40,7 +40,7 @@ export function KpiCardCollapsed({ card }: { card: KpiDetailCard }) {
         </p>
       </div>
       <div className="shrink-0 text-right">
-        <p className="text-[13px] font-semibold tabular-nums text-emerald-500">{fmt(card.salary)} UZS</p>
+        <p className="text-[13px] font-semibold tabular-nums text-[var(--salec-color-status-success)]">{fmt(card.salary)} UZS</p>
         <p className="text-[10.5px] text-muted-foreground">Расчётные KPI</p>
       </div>
     </div>
@@ -67,7 +67,7 @@ export function KpiCardExpanded({ card, baseSalary }: { card: KpiDetailCard; bas
         <FocusRow
           label="Выполнение"
           value={`${money(card.pct, 1)}%`}
-          valueClass={cn("font-semibold", card.pct >= 100 ? "text-emerald-500" : undefined)}
+          valueClass={cn("font-semibold", card.pct >= 100 ? "text-[var(--salec-color-status-success)]" : undefined)}
         />
       ) : null}
       {v.metrics.map((m) => (
@@ -75,7 +75,7 @@ export function KpiCardExpanded({ card, baseSalary }: { card: KpiDetailCard; bas
       ))}
       {v.showCalculated ? (
         <div className="mt-1 border-t border-border/60 pt-1.5">
-          <FocusRow label="Расчётные KPI" value={`${fmt(card.salary)} UZS`} valueClass="font-semibold text-emerald-500" />
+          <FocusRow label="Расчётные KPI" value={`${fmt(card.salary)} UZS`} valueClass="font-semibold text-[var(--salec-color-status-success)]" />
         </div>
       ) : null}
     </div>
@@ -92,7 +92,7 @@ export function ArticleCardCollapsed({ card }: { card: AllowanceArticleCard }) {
         </p>
       </div>
       <div className="shrink-0 text-right">
-        <p className="text-[13px] font-semibold tabular-nums text-emerald-500">{fmt(card.amount)} UZS</p>
+        <p className="text-[13px] font-semibold tabular-nums text-[var(--salec-color-status-success)]">{fmt(card.amount)} UZS</p>
       </div>
     </div>
   );
@@ -141,7 +141,7 @@ export function ArticleCardExpanded({
               : s.value
           }
           valueClass={cn(
-            s.tone === "success" && "font-semibold text-emerald-500",
+            s.tone === "success" && "font-semibold text-[var(--salec-color-status-success)]",
             s.tone === "strong" && "font-semibold"
           )}
         />

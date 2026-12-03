@@ -58,8 +58,8 @@ const config: Config = {
           700: "#11564d"
         },
 
-        "teal-brand": "#0f9e8e",
-        "teal-deep": "#0b7c70",
+        "gps-brand": "#0f9e8e",
+        "gps-deep": "#0b7c70",
         paper: "#eef2f0",
         "gps-card": "#fbfdfc",
         ink: "#122421",

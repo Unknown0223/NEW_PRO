@@ -54,7 +54,7 @@ function IndeterminateCheckbox({
       disabled={disabled}
       checked={checked}
       onChange={onChange}
-      className={cn("mt-0.5 h-4 w-4 shrink-0 accent-teal-700", className)}
+      className={cn("mt-0.5 h-4 w-4 shrink-0 accent-[var(--salec-color-action-primary)]", className)}
     />
   );
 }
@@ -239,7 +239,7 @@ export function RoleLinkUsersModal({
           <div className="max-h-[min(52vh,440px)] min-h-[220px] overflow-auto rounded-lg border border-border/60 bg-muted/15 p-2">
             {loading ? (
               <div className="flex flex-col items-center gap-3 py-12 text-sm text-muted-foreground">
-                <Loader2 className="h-8 w-8 animate-spin text-teal-700" aria-hidden />
+                <Loader2 className="h-8 w-8 animate-spin text-[var(--salec-color-status-success)]" aria-hidden />
                 <span>Загрузка пользователей…</span>
               </div>
             ) : groups.length === 0 ? (
@@ -317,7 +317,7 @@ export function RoleLinkUsersModal({
                             >
                               <input
                                 type="checkbox"
-                                className="mt-0.5 h-4 w-4 shrink-0 accent-teal-700"
+                                className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--salec-color-action-primary)]"
                                 disabled={donePending}
                                 checked={setForRole.has(u.id)}
                                 onChange={(e) => {
@@ -353,7 +353,7 @@ export function RoleLinkUsersModal({
           <label className="flex cursor-pointer items-center gap-2 text-[11px] text-muted-foreground sm:mr-auto">
             <input
               type="checkbox"
-              className="accent-teal-700"
+              className="accent-[var(--salec-color-action-primary)]"
               checked={showSelOnly}
               disabled={donePending}
               onChange={(e) => setShowSelOnly(e.target.checked)}
@@ -371,7 +371,7 @@ export function RoleLinkUsersModal({
             </Button>
             <Button
               type="button"
-              className="bg-teal-700 text-white hover:bg-teal-800"
+              className="bg-[var(--salec-color-action-primary-hover)] text-white hover:bg-[var(--salec-color-action-primary)]"
               disabled={donePending || loading}
               onClick={onDone}
             >

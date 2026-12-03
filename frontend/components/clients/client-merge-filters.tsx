@@ -118,7 +118,7 @@ function MergePopoverField({
       onClick={onClick}
       className={cn(
         "relative flex h-12 min-w-[220px] flex-1 items-center rounded-lg border border-border bg-card px-3 text-left transition hover:border-border",
-        open && "ring-2 ring-emerald-500/30"
+        open && "ring-2 ring-[color-mix(in_srgb,var(--salec-color-status-success)_30%,transparent)]"
       )}
     >
       <div className="min-w-0 flex-1">
@@ -407,7 +407,7 @@ export function ClientMergeFilterBar(props: {
             >
               <button
                 type="button"
-                className="mb-2 text-xs font-medium text-emerald-700 hover:underline"
+                className="mb-2 text-xs font-medium text-[var(--salec-color-status-success)] hover:underline"
                 onClick={() => selectAllSearchFields()}
               >
                 Выбрать все

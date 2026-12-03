@@ -91,12 +91,12 @@ export function OrderHistoryInfoSection({
                     ) : row.isLink && hasValue && clientHref ? (
                       <Link
                         href={clientHref}
-                        className="whitespace-pre-line break-words text-teal-600 hover:text-teal-700 hover:underline dark:text-teal-400"
+                        className="whitespace-pre-line break-words text-[var(--salec-color-action-primary)] hover:text-[var(--salec-color-status-success)] hover:underline dark:text-[var(--salec-color-action-primary)]"
                       >
                         {renderValue(value, row.isMultiLine)}
                       </Link>
                     ) : row.isDate && hasValue ? (
-                      <span className="font-semibold text-teal-600 dark:text-teal-400">{value}</span>
+                      <span className="font-semibold text-[var(--salec-color-action-primary)] dark:text-[var(--salec-color-action-primary)]">{value}</span>
                     ) : hasValue ? (
                       <span className="whitespace-pre-line break-words">
                         {renderValue(value, row.isMultiLine)}
@@ -143,7 +143,7 @@ export function OrderHistoryInfoSection({
                     {idx === 0 ? (
                       <>
                         <div className="text-[13px]">{product.name}</div>
-                        <div className="mt-0.5 text-xs font-semibold text-teal-600 dark:text-teal-400">
+                        <div className="mt-0.5 text-xs font-semibold text-[var(--salec-color-action-primary)] dark:text-[var(--salec-color-action-primary)]">
                           Заказ
                         </div>
                       </>

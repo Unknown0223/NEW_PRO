@@ -109,7 +109,7 @@ export function renderWorkSlotDataCell(
       return (
         <button
           type="button"
-          className="tabular-nums text-teal-700 hover:underline"
+          className="tabular-nums text-[var(--salec-color-status-success)] hover:underline"
           title="Активные сессии"
           onClick={() => opts.onOpenSessions?.(slot)}
         >
@@ -150,7 +150,7 @@ export function renderWorkSlotDataCell(
       return <span className="text-slate-600">{slotTypeLabel(slot.slot_type)}</span>;
     case "status":
       return slot.is_active ? (
-        <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-[10px] text-emerald-800">
+        <Badge variant="outline" className="border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] bg-[var(--salec-color-soft-success)] text-[10px] text-[var(--salec-color-soft-on-success)]">
           Активно
         </Badge>
       ) : (
@@ -201,7 +201,7 @@ export function WorkSlotRowActions({ slot, onOpenSection, onEdit, onAssign, onOp
             <Icon
               className={
                 s.id === "mobile"
-                  ? "h-4 w-4 text-teal-600"
+                  ? "h-4 w-4 text-[var(--salec-color-action-primary)]"
                   : s.id === "limits"
                     ? "h-4 w-4 text-slate-600"
                     : s.id === "prices"
@@ -214,7 +214,7 @@ export function WorkSlotRowActions({ slot, onOpenSection, onEdit, onAssign, onOp
       })}
       {slot.active_user_id && onOpenSessions ? (
         <AgentIconButton title="Активные сессии" onClick={onOpenSessions}>
-          <MonitorSmartphone className="h-4 w-4 text-teal-700" />
+          <MonitorSmartphone className="h-4 w-4 text-[var(--salec-color-status-success)]" />
         </AgentIconButton>
       ) : null}
       <AgentIconButton

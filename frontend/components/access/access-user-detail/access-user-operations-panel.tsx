@@ -29,7 +29,7 @@ import type { AccessUserDetailVm } from "./hooks/use-access-user-detail-panel";
 
 const STATE_BADGE: Record<ReturnType<typeof opStateLabel>, string> = {
   "Из роли": "border-slate-300 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200",
-  Лично: "border-teal-300 bg-teal-50 text-teal-800 dark:border-teal-800 dark:bg-teal-950 dark:text-teal-200",
+  Лично: "border-[color-mix(in_srgb,var(--salec-color-status-success)_45%,white)] bg-[var(--salec-color-soft-success)] text-[var(--salec-color-soft-on-success)] dark:border-[var(--salec-color-action-primary)] dark:bg-[var(--salec-color-soft-success)] dark:text-[var(--salec-color-action-primary)]",
   Запрещено: "border-red-300 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200",
   "Не назначено": "border-transparent text-muted-foreground"
 };
@@ -231,14 +231,14 @@ export function AccessUserOperationsPanel({ vm, filter }: { vm: AccessUserDetail
               type="button"
               aria-pressed={view === v}
               onClick={() => setView(v)}
-              className={cn("rounded px-2.5 py-1 text-xs", view === v ? "bg-teal-700 text-white" : "text-muted-foreground hover:bg-muted")}
+              className={cn("rounded px-2.5 py-1 text-xs", view === v ? "bg-[var(--salec-color-action-primary-hover)] text-white" : "text-muted-foreground hover:bg-muted")}
             >
               {v === "tree" ? "Дерево" : "Таблица"}
             </button>
           ))}
         </div>
         {!readOnly ? (
-          <Button type="button" size="sm" className="h-8 gap-1 bg-teal-700 text-xs text-white hover:bg-teal-800" onClick={() => setAttachOpen(true)}>
+          <Button type="button" size="sm" className="h-8 gap-1 bg-[var(--salec-color-action-primary-hover)] text-xs text-white hover:bg-[var(--salec-color-action-primary)]" onClick={() => setAttachOpen(true)}>
             <Plus className="h-3.5 w-3.5" aria-hidden />
             Прикрепить операции
           </Button>
@@ -263,7 +263,7 @@ export function AccessUserOperationsPanel({ vm, filter }: { vm: AccessUserDetail
         {view === "tree" && !search.trim() && visibleTree.length > 0 ? (
           <button
             type="button"
-            className="font-medium text-teal-700 hover:underline dark:text-teal-300"
+            className="font-medium text-[var(--salec-color-status-success)] hover:underline dark:text-[var(--salec-color-action-primary)]"
             onClick={() => {
               const all = visibleTree.every((m) => expanded.has(m.id));
               setExpanded(all ? new Set() : new Set(visibleTree.flatMap((m) => [m.id, ...m.sections.map((s) => s.id)])));
@@ -275,7 +275,7 @@ export function AccessUserOperationsPanel({ vm, filter }: { vm: AccessUserDetail
       </div>
 
       {selKeys.length > 0 && !readOnly ? (
-        <div className="flex shrink-0 flex-wrap items-center gap-2 rounded-lg border border-teal-300 bg-teal-50 px-3 py-1.5 text-xs dark:border-teal-800 dark:bg-teal-950/50">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 rounded-lg border border-[color-mix(in_srgb,var(--salec-color-status-success)_45%,white)] bg-[var(--salec-color-soft-success)] px-3 py-1.5 text-xs dark:border-[var(--salec-color-action-primary)] dark:bg-[var(--salec-color-soft-success)]/50">
           <span>
             Выбрано: <b className="tabular-nums">{selKeys.length}</b>
           </span>

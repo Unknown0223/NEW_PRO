@@ -70,7 +70,7 @@ export function TaskDetailDialog({ taskId, onClose, canEdit, canCancel, onEdit, 
               {t.cancelled_at ? <Row label="Отменена">{fmtTaskDate(t.cancelled_at)}</Row> : null}
             </div>
             {t.status === "done" ? (
-              <div className="space-y-2 rounded-lg border border-emerald-200 bg-emerald-50/50 p-3 dark:border-emerald-900 dark:bg-emerald-950/20">
+              <div className="space-y-2 rounded-lg border border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] bg-[var(--salec-color-soft-success)]/50 p-3 dark:bg-[var(--salec-color-soft-success)]/20">
                 <p className="text-sm font-medium">Результат</p>
                 <p className="whitespace-pre-wrap text-sm">{t.result_comment || "Без комментария"}</p>
                 {(t.result_photos ?? []).length > 0 ? (

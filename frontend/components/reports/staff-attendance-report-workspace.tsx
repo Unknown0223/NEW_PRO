@@ -149,7 +149,7 @@ export function StaffAttendanceReportWorkspace() {
                     <td className="px-3 py-2">{row.source}</td>
                     <td className="px-3 py-2">
                       {row.has_photo_front ? (
-                        <span className="inline-flex items-center gap-1 text-teal-700">
+                        <span className="inline-flex items-center gap-1 text-[var(--salec-color-status-success)]">
                           <Camera className="size-3.5" /> да
                         </span>
                       ) : (

@@ -356,7 +356,7 @@ export function SuppliersWorkspace() {
       className={cn(
         "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
         tab === key
-          ? "bg-teal-600 text-white shadow-sm dark:bg-teal-600"
+          ? "bg-[var(--salec-color-action-primary)] text-white shadow-sm dark:bg-[var(--salec-color-action-primary)]"
           : "bg-muted text-muted-foreground hover:bg-muted/80"
       )}
       onClick={() => setTab(key)}
@@ -468,7 +468,7 @@ export function SuppliersWorkspace() {
             >
               Поступления
             </Link>
-            <Button size="sm" className="bg-teal-600 hover:bg-teal-700" disabled={!isAdmin} onClick={openAdd}>
+            <Button size="sm" className="bg-[var(--salec-color-action-primary)] hover:bg-[var(--salec-color-action-primary-hover)]" disabled={!isAdmin} onClick={openAdd}>
               Добавить
             </Button>
           </div>
@@ -772,7 +772,7 @@ export function SuppliersWorkspace() {
             </div>
             <label className="flex items-center justify-between rounded-md border border-input px-3 py-2 text-sm">
               <span>Активный</span>
-              <input type="checkbox" className="size-4 accent-teal-600" checked={active} onChange={(e) => setActive(e.target.checked)} />
+              <input type="checkbox" className="size-4 accent-[var(--salec-color-action-primary)]" checked={active} onChange={(e) => setActive(e.target.checked)} />
             </label>
             <Button onClick={submitForm} disabled={saveMut.isPending || !isAdmin}>
               {editing ? "Сохранить" : "Добавить"}

@@ -178,7 +178,7 @@ export function AgentRouteWorkspace() {
               </div>
             ) : null}
 
-            {msg ? <p className={cn("text-sm", msg.ok ? "text-emerald-600" : "text-destructive")}>{msg.text}</p> : null}
+            {msg ? <p className={cn("text-sm", msg.ok ? "text-[var(--salec-color-action-primary)]" : "text-destructive")}>{msg.text}</p> : null}
 
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span>

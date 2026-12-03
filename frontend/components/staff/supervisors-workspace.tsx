@@ -147,7 +147,7 @@ function SuperviseeCell({ list }: { list: SuperviseeRow[] }) {
       {visibleActive.map((a) => (
         <span
           key={a.id}
-          className="rounded-md bg-teal-50 px-2 py-0.5 text-[11px] font-medium text-teal-700 ring-1 ring-teal-200"
+          className="rounded-md bg-[var(--salec-color-soft-success)] px-2 py-0.5 text-[11px] font-medium text-[var(--salec-color-status-success)] ring-1 ring-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)]"
         >
           {formatPersonDisplayName(a)}
         </span>

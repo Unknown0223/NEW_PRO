@@ -56,8 +56,8 @@ export function OrdersProductsByCategoryView({
                 className={cn(
                   "rounded-md px-3 py-1.5 text-left text-sm font-medium transition-colors",
                   active
-                    ? "bg-teal-600 text-white shadow-sm dark:bg-teal-700"
-                    : "bg-teal-100 text-teal-800 hover:bg-teal-200/80 dark:bg-teal-900/40 dark:text-teal-200"
+                    ? "bg-[var(--salec-color-action-primary)] text-white shadow-sm dark:bg-[var(--salec-color-action-primary-hover)]"
+                    : "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-soft-on-success)] hover:bg-[var(--salec-color-soft-success)]/80 dark:bg-[var(--salec-color-action-primary)]/40 dark:text-[var(--salec-color-action-primary)]"
                 )}
                 onClick={() => setActiveKey(g.key)}
               >
@@ -70,7 +70,7 @@ export function OrdersProductsByCategoryView({
           })}
         </div>
       ) : (
-        <div className="mb-3 inline-flex items-center rounded-md bg-teal-100 px-3 py-1.5 text-sm font-medium text-teal-800 dark:bg-teal-900/50 dark:text-teal-200">
+        <div className="mb-3 inline-flex items-center rounded-md bg-[var(--salec-color-soft-success)] px-3 py-1.5 text-sm font-medium text-[var(--salec-color-soft-on-success)] dark:bg-[var(--salec-color-action-primary)]/50 dark:text-[var(--salec-color-action-primary)]">
           {groups[0]?.name ?? "Товары"}
         </div>
       )}

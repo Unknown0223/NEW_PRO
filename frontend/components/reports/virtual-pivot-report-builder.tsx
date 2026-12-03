@@ -1378,7 +1378,7 @@ export function VirtualPivotReportBuilder() {
         </div>
 
         {notice ? (
-          <div className={`flex items-center justify-between rounded-md border px-3 py-2 text-xs ${notice.tone === "success" ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200" : "border-destructive/40 bg-destructive/10 text-destructive"}`}>
+          <div className={`flex items-center justify-between rounded-md border px-3 py-2 text-xs ${notice.tone === "success" ? "border-[color-mix(in_srgb,var(--salec-color-status-success)_40%,transparent)] bg-[var(--salec-color-status-success)]/10 text-[var(--salec-color-soft-on-success)] dark:text-[var(--salec-color-action-primary)]" : "border-destructive/40 bg-destructive/10 text-destructive"}`}>
             <span>{notice.message}</span>
             <button type="button" className="ml-3 underline" onClick={() => setNotice(null)}>Закрыть</button>
           </div>

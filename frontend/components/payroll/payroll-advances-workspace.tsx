@@ -181,7 +181,7 @@ export function PayrollAdvancesWorkspace() {
           <>
             {can("staff.avans.import") ? (
               <Button variant="outline" onClick={() => setImportOpen(true)}>
-                <FileUp className="mr-1.5 size-4 text-emerald-600" /> Из Excel
+                <FileUp className="mr-1.5 size-4 text-[var(--salec-color-action-primary)]" /> Из Excel
               </Button>
             ) : null}
             {can("staff.avans.create") && pane === "requests" ? (

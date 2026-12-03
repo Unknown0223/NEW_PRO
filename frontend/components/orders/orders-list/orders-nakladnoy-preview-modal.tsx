@@ -168,7 +168,7 @@ export function OrdersNakladnoyPreviewModal({
                   type="button"
                   disabled={safePage <= 0 || loading}
                   onClick={() => setPageIndex((i) => Math.max(0, i - 1))}
-                  className="absolute left-1 top-1/2 z-10 flex size-9 -translate-y-1/2 items-center justify-center rounded-full border bg-white/95 shadow-md transition hover:bg-teal-50 disabled:opacity-30 dark:bg-card"
+                  className="absolute left-1 top-1/2 z-10 flex size-9 -translate-y-1/2 items-center justify-center rounded-full border bg-white/95 shadow-md transition hover:bg-[var(--salec-color-soft-success)] disabled:opacity-30 dark:bg-card"
                   aria-label="Предыдущий лист"
                 >
                   <ChevronLeft className="size-5" />
@@ -177,7 +177,7 @@ export function OrdersNakladnoyPreviewModal({
                   type="button"
                   disabled={safePage >= pageCount - 1 || loading}
                   onClick={() => setPageIndex((i) => Math.min(pageCount - 1, i + 1))}
-                  className="absolute right-1 top-1/2 z-10 flex size-9 -translate-y-1/2 items-center justify-center rounded-full border bg-white/95 shadow-md transition hover:bg-teal-50 disabled:opacity-30 dark:bg-card"
+                  className="absolute right-1 top-1/2 z-10 flex size-9 -translate-y-1/2 items-center justify-center rounded-full border bg-white/95 shadow-md transition hover:bg-[var(--salec-color-soft-success)] disabled:opacity-30 dark:bg-card"
                   aria-label="Следующий лист"
                 >
                   <ChevronRight className="size-5" />

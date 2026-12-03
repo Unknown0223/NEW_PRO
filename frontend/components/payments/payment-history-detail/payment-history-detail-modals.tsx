@@ -71,7 +71,7 @@ export function PaymentHistoryRejectModal({
           onBlur={() => setTouched(true)}
           rows={4}
           placeholder="Укажите причину отклонения платежа (мин. 5 символов)…"
-          className="w-full resize-none rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+          className="w-full resize-none rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[var(--salec-color-action-primary)] focus:ring-2 focus:ring-[color-mix(in_srgb,var(--salec-color-action-primary)_15%,transparent)]"
         />
         {touched && invalid ? (
           <p className="text-xs text-red-600">Причина обязательна — минимум 5 символов.</p>

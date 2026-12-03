@@ -143,8 +143,8 @@ export function ApproverLeadersBar({
           type="button"
           onClick={onAdd}
           className={cn(
-            "flex items-center gap-1.5 rounded-lg border border-dashed border-teal-500/60 bg-card px-4 py-2.5",
-            "text-xs font-medium text-teal-600 transition-colors hover:bg-teal-50 dark:hover:bg-teal-500/10"
+            "flex items-center gap-1.5 rounded-lg border border-dashed border-[color-mix(in_srgb,var(--salec-color-soft-success)_60%,transparent)] bg-card px-4 py-2.5",
+            "text-xs font-medium text-[var(--salec-color-action-primary)] transition-colors hover:bg-[var(--salec-color-soft-success)] dark:hover:bg-[var(--salec-color-action-primary)]/10"
           )}
         >
           <Plus className="size-4" /> Добавить главный утверждающий

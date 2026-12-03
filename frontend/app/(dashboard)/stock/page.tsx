@@ -516,7 +516,7 @@ function StockPageContent() {
                   </ExcelDropTarget>
                 </div>
                 {importSummary && (
-                  <p className="text-sm text-emerald-700 dark:text-emerald-400">{importSummary}</p>
+                  <p className="text-sm text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]">{importSummary}</p>
                 )}
                 {importWarnings.length > 0 && (
                   <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs dark:border-amber-900 dark:bg-amber-950/40">
@@ -609,7 +609,7 @@ function StockPageContent() {
 
                 {receiptErr ? <p className="text-destructive text-sm">{receiptErr}</p> : null}
                 {receiptMutation.isSuccess && !receiptErr ? (
-                  <p className="text-sm text-emerald-600">Приход проведён.</p>
+                  <p className="text-sm text-[var(--salec-color-action-primary)]">Приход проведён.</p>
                 ) : null}
 
                 <Button

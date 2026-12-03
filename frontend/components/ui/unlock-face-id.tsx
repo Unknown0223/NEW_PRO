@@ -316,7 +316,7 @@ export function UnlockFaceId({
           className={cn(
             "text-center font-medium text-sm transition-colors duration-200",
             status === "error" && "text-destructive",
-            status === "success" && "text-emerald-600",
+            status === "success" && "text-[var(--salec-color-action-primary)]",
             (status === "idle" || status === "scanning") && "text-muted-foreground"
           )}
           id={statusMessageId}

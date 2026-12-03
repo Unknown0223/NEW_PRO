@@ -58,7 +58,7 @@ export function ClientHistoryModal({ open, onClose, model }: Props) {
       >
         <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-600">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--salec-color-soft-success)] text-[var(--salec-color-action-primary)]">
               <Clock className="h-5 w-5" />
             </div>
             <div>
@@ -89,7 +89,7 @@ export function ClientHistoryModal({ open, onClose, model }: Props) {
             <div>
               <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Территория</p>
               <p className="mt-0.5 flex items-center gap-1 text-sm font-medium text-slate-700">
-                <MapPin className="h-3.5 w-3.5 shrink-0 text-teal-500" />
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--salec-color-action-primary)]" />
                 <span className="line-clamp-2">{model.territory}</span>
               </p>
             </div>
@@ -99,12 +99,12 @@ export function ClientHistoryModal({ open, onClose, model }: Props) {
                 className={cn(
                   "mt-0.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1",
                   model.status === "ACTIVE"
-                    ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
+                    ? "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-status-success)] ring-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)]"
                     : "bg-slate-100 text-slate-600 ring-slate-200"
                 )}
               >
                 {model.status === "ACTIVE" ? (
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--salec-color-status-success)]" />
                 ) : null}
                 {model.status === "ACTIVE" ? "Активный" : "Неактивный"}
               </span>
@@ -131,7 +131,7 @@ export function ClientHistoryModal({ open, onClose, model }: Props) {
               className={cn(
                 "shrink-0 rounded-full px-3 py-1 text-xs font-medium transition",
                 filter === f.value
-                  ? "bg-teal-600 text-white shadow-sm"
+                  ? "bg-[var(--salec-color-action-primary)] text-white shadow-sm"
                   : "bg-slate-100 text-slate-500 hover:bg-slate-200"
               )}
             >
@@ -161,7 +161,7 @@ export function ClientHistoryModal({ open, onClose, model }: Props) {
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg bg-teal-600 px-5 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-teal-700 active:scale-[0.98]"
+            className="rounded-lg bg-[var(--salec-color-action-primary)] px-5 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-[var(--salec-color-action-primary-hover)] active:scale-[0.98]"
           >
             Закрыть
           </button>

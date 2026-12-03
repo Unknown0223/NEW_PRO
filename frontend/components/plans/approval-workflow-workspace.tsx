@@ -150,7 +150,7 @@ export function ApprovalWorkflowWorkspace({ tenantSlug }: { tenantSlug: string }
             className={cn(
               "whitespace-nowrap border-b-2 px-3.5 py-2.5 text-xs font-medium transition-colors",
               directionId === d.id
-                ? "border-teal-600 text-teal-600"
+                ? "border-[var(--salec-color-action-primary)] text-[var(--salec-color-action-primary)]"
                 : "border-transparent text-muted-foreground hover:text-foreground"
             )}
           >
@@ -181,7 +181,7 @@ export function ApprovalWorkflowWorkspace({ tenantSlug }: { tenantSlug: string }
             value={supQuery}
             onChange={(e) => setSupQuery(e.target.value)}
             placeholder="Поиск супервайзера…"
-            className="h-9 w-full rounded-lg border border-input bg-background pl-8 pr-3 text-xs outline-none focus:border-teal-500"
+            className="h-9 w-full rounded-lg border border-input bg-background pl-8 pr-3 text-xs outline-none focus:border-[var(--salec-color-action-primary)]"
           />
         </div>
         <span className="text-xs text-muted-foreground">{rows.length} супервайзеров</span>
@@ -223,7 +223,7 @@ export function ApprovalWorkflowWorkspace({ tenantSlug }: { tenantSlug: string }
           <Button
             onClick={handleSave}
             disabled={!dirty || saveMut.isPending}
-            className="bg-teal-600 text-white shadow-sm hover:bg-teal-700"
+            className="bg-[var(--salec-color-action-primary)] text-white shadow-sm hover:bg-[var(--salec-color-action-primary-hover)]"
           >
             {saveMut.isPending ? "Сохранение…" : "Сохранить"}
           </Button>

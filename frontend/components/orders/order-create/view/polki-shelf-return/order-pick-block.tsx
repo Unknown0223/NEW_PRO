@@ -96,7 +96,7 @@ export function OrderPickBlock({ vm }: { vm: OrderCreateVm }) {
                               className={cn(
                                 "border-b border-border/50 last:border-0 bg-transparent outline-none transition-[background-color,box-shadow] duration-150 select-none",
                                 rowSelected
-                                  ? "cursor-pointer bg-teal-100/85 shadow-[inset_0_0_0_1px_rgba(13,148,136,0.35)] hover:bg-teal-100 dark:bg-teal-950/50 dark:shadow-[inset_0_0_0_1px_rgba(45,212,191,0.28)] dark:hover:bg-teal-950/60"
+                                  ? "cursor-pointer bg-[var(--salec-color-soft-success)]/85 shadow-[inset_0_0_0_1px_rgba(13,148,136,0.35)] hover:bg-[var(--salec-color-soft-success)] dark:bg-[var(--salec-color-soft-success)]/50 dark:shadow-[inset_0_0_0_1px_rgba(45,212,191,0.28)] dark:hover:bg-[var(--salec-color-soft-success)]/60"
                                   : "cursor-pointer hover:bg-muted/50"
                               )}
                               onClick={() => selectPolkiOrder(o.id)}

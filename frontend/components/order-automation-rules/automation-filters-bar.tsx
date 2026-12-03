@@ -286,7 +286,7 @@ function FilterActions({ onApply, onReset }: { onApply: () => void; onReset: () 
       <button
         type="button"
         onClick={onApply}
-        className="flex items-center gap-1.5 rounded-lg bg-teal-600 px-4 py-2 text-sm text-white transition-colors hover:bg-teal-700"
+        className="flex items-center gap-1.5 rounded-lg bg-[var(--salec-color-action-primary)] px-4 py-2 text-sm text-white transition-colors hover:bg-[var(--salec-color-action-primary-hover)]"
       >
         <Filter size={14} />
         Применить

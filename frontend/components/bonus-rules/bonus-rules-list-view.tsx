@@ -467,7 +467,7 @@ export function BonusRulesListView({ activeOnly, variant = "bonuses" }: Props) {
                     type="button"
                     variant="outline"
                     size="icon"
-                    className="h-9 w-9 border-teal-600/40 text-teal-700 hover:bg-teal-50 dark:hover:bg-teal-950/40"
+                    className="h-9 w-9 border-[color-mix(in_srgb,var(--salec-color-action-primary)_40%,transparent)] text-[var(--salec-color-status-success)] hover:bg-[var(--salec-color-soft-success)] dark:hover:bg-[var(--salec-color-soft-success)]/40"
                     title={filtersVisible ? "Скрыть фильтры" : "Показать фильтры"}
                     aria-expanded={filtersVisible}
                     onClick={() => setFiltersVisible((v) => !v)}
@@ -478,7 +478,7 @@ export function BonusRulesListView({ activeOnly, variant = "bonuses" }: Props) {
                     type="button"
                     variant="outline"
                     size="icon"
-                    className="h-9 w-9 border-teal-600/40 text-teal-700 hover:bg-teal-50 dark:hover:bg-teal-950/40"
+                    className="h-9 w-9 border-[color-mix(in_srgb,var(--salec-color-action-primary)_40%,transparent)] text-[var(--salec-color-status-success)] hover:bg-[var(--salec-color-soft-success)] dark:hover:bg-[var(--salec-color-soft-success)]/40"
                     title="Сбросить фильтры"
                     onClick={resetListFilters}
                   >
@@ -765,7 +765,7 @@ export function BonusRulesListView({ activeOnly, variant = "bonuses" }: Props) {
                                   type="button"
                                   size="icon-sm"
                                   variant="ghost"
-                                  className="text-emerald-600 hover:bg-emerald-500/10 hover:text-emerald-700"
+                                  className="text-[var(--salec-color-action-primary)] hover:bg-[var(--salec-color-status-success)]/10 hover:text-[var(--salec-color-status-success)]"
                                   title="Активировать"
                                   aria-label="Активировать"
                                   disabled={toggleMut.isPending}

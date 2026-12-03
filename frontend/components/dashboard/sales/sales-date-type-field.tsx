@@ -36,7 +36,7 @@ export function SalesDateTypeFieldset({
             <input
               type="radio"
               name="sales-date-type"
-              className="h-4 w-4 shrink-0 accent-teal-600"
+              className="h-4 w-4 shrink-0 accent-[var(--salec-color-action-primary)]"
               checked={value === option.value}
               onChange={() => onChange(option.value)}
             />

@@ -104,7 +104,7 @@ export default function ReturnInvoicesPage() {
   }, [rows, search]);
 
   const statusBadgeClass = (v: string) => {
-    if (v === "posted") return "bg-emerald-100 text-emerald-700";
+    if (v === "posted") return "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-status-success)]";
     if (v === "pending") return "bg-amber-100 text-amber-700";
     if (v === "cancelled") return "bg-rose-100 text-rose-700";
     return "bg-muted text-foreground";
@@ -200,7 +200,7 @@ export default function ReturnInvoicesPage() {
             <div className="flex items-center justify-end gap-2">
               <Button
                 size="sm"
-                className="h-8 bg-teal-700 px-3 text-xs text-white hover:bg-teal-800"
+                className="h-8 bg-[var(--salec-color-action-primary-hover)] px-3 text-xs text-white hover:bg-[var(--salec-color-action-primary)]"
                 onClick={applyFilters}
               >
                 Применить
@@ -294,7 +294,7 @@ export default function ReturnInvoicesPage() {
                       </td>
                       <td className="px-3 py-2 text-xs">
                         {r.status === "posted" ? (
-                          <span className="text-emerald-700">
+                          <span className="text-[var(--salec-color-status-success)]">
                             Да{r.accepted_at ? ` · ${new Date(r.accepted_at).toLocaleString("ru-RU")}` : ""}
                           </span>
                         ) : r.status === "pending" ? (
@@ -329,7 +329,7 @@ export default function ReturnInvoicesPage() {
                               type="button"
                               title="Подтвердить приёмку"
                               aria-label="Подтвердить"
-                              className="inline-flex h-7 items-center gap-1 rounded border border-emerald-300 px-2 text-xs text-emerald-700 hover:bg-emerald-50"
+                              className="inline-flex h-7 items-center gap-1 rounded border border-[color-mix(in_srgb,var(--salec-color-status-success)_40%,white)] px-2 text-xs text-[var(--salec-color-status-success)] hover:bg-[var(--salec-color-soft-success)]"
                               onClick={() =>
                                 setOpenWaybill({
                                   ref: {

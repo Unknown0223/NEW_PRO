@@ -86,7 +86,7 @@ function SortTh({
     <th className="px-2 py-1.5">
       <button type="button" className="inline-flex items-center gap-1 whitespace-nowrap uppercase hover:text-foreground" onClick={onSort}>
         {label}
-        <Icon className={cn("size-3", active ? "text-teal-600" : "text-muted-foreground/50")} aria-hidden />
+        <Icon className={cn("size-3", active ? "text-[var(--salec-color-action-primary)]" : "text-muted-foreground/50")} aria-hidden />
       </button>
     </th>
   );
@@ -157,7 +157,7 @@ function RoleGroups({ people }: { people: Emp[] }) {
               {expanded ? <ChevronDown className="size-3.5 shrink-0" /> : <ChevronRight className="size-3.5 shrink-0" />}
               <span className="min-w-0 flex-1 truncate font-semibold">{group.label}</span>
               <span className="shrink-0 tabular-nums text-muted-foreground">{group.employees} сотр.</span>
-              <span className="shrink-0 tabular-nums text-emerald-700">{group.worked_days}</span>
+              <span className="shrink-0 tabular-nums text-[var(--salec-color-status-success)]">{group.worked_days}</span>
               <span className="shrink-0 tabular-nums text-rose-700">{group.absent_days} прог.</span>
             </button>
             {expanded ? (
@@ -232,7 +232,7 @@ function EmployeeTable({ rows, hideRole = false }: { rows: Emp[]; hideRole?: boo
               )}
               <td className="whitespace-nowrap px-2 py-1.5 font-mono">{e.code ?? "—"}</td>
               <td className="whitespace-nowrap px-2 py-1.5">{e.direction ?? "—"}</td>
-              <td className="whitespace-nowrap px-2 py-1.5 tabular-nums text-emerald-700">{e.worked_days}</td>
+              <td className="whitespace-nowrap px-2 py-1.5 tabular-nums text-[var(--salec-color-status-success)]">{e.worked_days}</td>
               <td className="whitespace-nowrap px-2 py-1.5 tabular-nums text-rose-700">{e.absent_days}</td>
               <td className="whitespace-nowrap px-2 py-1.5 tabular-nums">{e.vacation_days}</td>
               <td className="whitespace-nowrap px-2 py-1.5 tabular-nums">{e.sick_days}</td>
@@ -321,7 +321,7 @@ function ExpandGroupTable<T extends GroupRow>({
                     </button>
                   </td>
                   <td className="whitespace-nowrap px-2.5 py-2 tabular-nums">{row.employees}</td>
-                  <td className="whitespace-nowrap px-2.5 py-2 tabular-nums text-emerald-700">{row.worked_days}</td>
+                  <td className="whitespace-nowrap px-2.5 py-2 tabular-nums text-[var(--salec-color-status-success)]">{row.worked_days}</td>
                   <td className="whitespace-nowrap px-2.5 py-2 tabular-nums text-rose-700">{row.absent_days}</td>
                   <td className="whitespace-nowrap px-2.5 py-2 tabular-nums">
                     {row.vacation_days} / {row.sick_days}
@@ -487,14 +487,14 @@ export function TabelAnalyticsWorkspace() {
       </div>
 
       {exportNotice ? (
-        <div className="rounded-lg border border-emerald-500/40 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-900">
+        <div className="rounded-lg border border-[color-mix(in_srgb,var(--salec-color-status-success)_40%,transparent)] bg-[var(--salec-color-soft-success)] px-3 py-2 text-xs font-medium text-[var(--salec-color-soft-on-success)]">
           {exportNotice}
         </div>
       ) : null}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-6">
         <Card label="Сотрудников" value={people.length} />
-        <Card label="Отработано" value={totals.worked_days} color="text-emerald-700" />
+        <Card label="Отработано" value={totals.worked_days} color="text-[var(--salec-color-status-success)]" />
         <Card label="Прогулов" value={totals.absent_days} color="text-rose-700" />
         <Card label="Отпуск / больн." value={`${totals.vacation_days} / ${totals.sick_days}`} />
         <Card label="Опоздания" value={`${totals.late_minutes} мин`} color="text-amber-700" />

@@ -84,7 +84,7 @@ function CopyField({ label, value }: { label: string; value: string }) {
           })
         }
       >
-        {ok ? <Check className="size-3.5 text-emerald-600" /> : <Copy className="mr-1 size-3.5" />}
+        {ok ? <Check className="size-3.5 text-[var(--salec-color-action-primary)]" /> : <Copy className="mr-1 size-3.5" />}
         {ok ? "Скопировано" : "Копировать"}
       </Button>
     </div>
@@ -350,7 +350,7 @@ export function TabelDevicesWorkspace() {
           description="Сначала создайте точку и подключите терминал по коду привязки. Токен (X-Device-Token) создаётся отдельно — только после полного подключения."
         />
         {notice ? (
-          <div className="mt-3 space-y-2 rounded-lg border border-teal-500/40 bg-teal-50 p-3 text-teal-950">
+          <div className="mt-3 space-y-2 rounded-lg border border-[color-mix(in_srgb,var(--salec-color-soft-success)_40%,transparent)] bg-[var(--salec-color-soft-success)] p-3 text-[var(--salec-color-soft-on-success)]">
             <div className="text-xs font-bold">{notice.title}</div>
             {notice.pairing ? <CopyField label="Код привязки (Pairing Code)" value={notice.pairing} /> : null}
             {notice.token ? <CopyField label="X-Device-Token" value={notice.token} /> : null}
@@ -434,7 +434,7 @@ export function TabelDevicesWorkspace() {
               {open.pending_confirm ? (
                 <Button size="sm" disabled={!canUpdate || confirmMut.isPending} onClick={() => void confirmMut.mutateAsync(open.id)}>Подтвердить подключение</Button>
               ) : null}
-              <span className={`rounded px-2 py-1 text-[11px] font-semibold ${open.is_linked ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>
+              <span className={`rounded px-2 py-1 text-[11px] font-semibold ${open.is_linked ? "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-soft-on-success)]" : "bg-amber-100 text-amber-800"}`}>
                 {open.pending_confirm ? "Ждёт подтверждения" : open.is_linked ? "Подключён" : "Ожидает"}
               </span>
             </div>
@@ -467,7 +467,7 @@ export function TabelDevicesWorkspace() {
               <tr key={dev.id}>
                 <td className="px-3 py-2.5 font-semibold">
                   <button type="button" className="text-left hover:underline" onClick={() => setOpenId(dev.id)}>
-                    <Cpu className="mr-1.5 inline size-4 text-teal-700" />
+                    <Cpu className="mr-1.5 inline size-4 text-[var(--salec-color-status-success)]" />
                     {dev.name}
                   </button>
                 </td>
@@ -492,7 +492,7 @@ export function TabelDevicesWorkspace() {
                 <td className="px-3 py-2.5">
                   <span
                     className={`rounded px-2 py-0.5 text-[11px] font-semibold ${
-                      dev.is_linked ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
+                      dev.is_linked ? "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-soft-on-success)]" : "bg-amber-100 text-amber-800"
                     }`}
                   >
                     {dev.pending_confirm ? "Ждёт подтверждения" : dev.is_linked ? "Подключён" : "Ожидает"}
@@ -545,7 +545,7 @@ export function TabelDevicesWorkspace() {
           </DialogHeader>
           <div className="space-y-2">
             <div className="h-2 overflow-hidden rounded-full bg-muted">
-              <div className="h-full bg-teal-600 transition-all" style={{ width: `${syncJob && syncJob.total > 0 ? Math.round((syncJob.index / syncJob.total) * 100) : syncJob?.done ? 100 : 8}%` }} />
+              <div className="h-full bg-[var(--salec-color-action-primary)] transition-colors" style={{ width: `${syncJob && syncJob.total > 0 ? Math.round((syncJob.index / syncJob.total) * 100) : syncJob?.done ? 100 : 8}%` }} />
             </div>
             <div className="text-xs text-muted-foreground">
               {syncJob?.total ? `${syncJob.index} из ${syncJob.total}` : "…"} · загружено {syncJob?.ok ?? 0} · ошибок {syncJob?.fail ?? 0}

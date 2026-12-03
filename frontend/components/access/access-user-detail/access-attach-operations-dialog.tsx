@@ -163,7 +163,7 @@ export function AccessAttachOperationsDialog({ open, onOpenChange, vm, tree, sta
         >
           <input
             type="checkbox"
-            className="h-4 w-4 shrink-0 accent-teal-700"
+            className="h-4 w-4 shrink-0 accent-[var(--salec-color-action-primary)]"
             checked={isOn(op.key)}
             disabled={disabled}
             onChange={(e) => onToggle([op.key], e.target.checked)}
@@ -174,7 +174,7 @@ export function AccessAttachOperationsDialog({ open, onOpenChange, vm, tree, sta
               className={cn(
                 "shrink-0 rounded px-1.5 text-[10px] font-medium",
                 draft.get(op.key)
-                  ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
+                  ? "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-soft-on-success)] dark:bg-[var(--salec-color-soft-success)] dark:text-[var(--salec-color-action-primary)]"
                   : "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200"
               )}
             >
@@ -261,7 +261,7 @@ export function AccessAttachOperationsDialog({ open, onOpenChange, vm, tree, sta
                         {modOpen ? <ChevronDown className="h-4 w-4 shrink-0" aria-hidden /> : <ChevronRight className="h-4 w-4 shrink-0" aria-hidden />}
                         <span className="truncate">{mod.label}</span>
                         {mOn > 0 ? (
-                          <span className="shrink-0 rounded-full bg-teal-700/10 px-1.5 text-[10.5px] font-medium tabular-nums text-teal-800 dark:text-teal-200">
+                          <span className="shrink-0 rounded-full bg-[var(--salec-color-action-primary-hover)]/10 px-1.5 text-[10.5px] font-medium tabular-nums text-[var(--salec-color-soft-on-success)] dark:text-[var(--salec-color-action-primary)]">
                             {mOn} / {mKeys.length}
                           </span>
                         ) : null}
@@ -320,7 +320,7 @@ export function AccessAttachOperationsDialog({ open, onOpenChange, vm, tree, sta
           >
             <input
               type="checkbox"
-              className="h-4 w-4 accent-teal-700"
+              className="h-4 w-4 accent-[var(--salec-color-action-primary)]"
               checked={grantOthers}
               disabled={changes.added.length === 0}
               onChange={(e) => setGrantOthers(e.target.checked)}
@@ -341,7 +341,7 @@ export function AccessAttachOperationsDialog({ open, onOpenChange, vm, tree, sta
             <Button type="button" size="sm" variant="outline" disabled={saving} onClick={() => void requestClose()}>
               Отменить
             </Button>
-            <Button type="button" size="sm" className="bg-teal-700 text-white hover:bg-teal-800" disabled={!dirty || saving} onClick={() => void save()}>
+            <Button type="button" size="sm" className="bg-[var(--salec-color-action-primary-hover)] text-white hover:bg-[var(--salec-color-action-primary)]" disabled={!dirty || saving} onClick={() => void save()}>
               {saving ? "Сохранение…" : "Сохранить"}
             </Button>
           </div>

@@ -118,7 +118,7 @@ export function ProductCreateGridForm({
           <div
             className={cn(
               "mx-6 mb-3 rounded-lg px-4 py-3 text-sm",
-              message.type === "success" ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"
+              message.type === "success" ? "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-status-success)]" : "bg-red-50 text-red-700"
             )}
           >
             {message.text}

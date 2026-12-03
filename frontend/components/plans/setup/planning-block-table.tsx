@@ -202,7 +202,7 @@ export function PlanningBlockTable({
                                       type="checkbox"
                                       checked={config.metrics.includes(metric)}
                                       onChange={() => toggleMetric(group.id, metric)}
-                                      className="h-3.5 w-3.5 rounded border-slate-300 accent-teal-600"
+                                      className="h-3.5 w-3.5 rounded border-slate-300 accent-[var(--salec-color-action-primary)]"
                                     />
                                     <span className="text-xs text-slate-700">{metric}</span>
                                   </label>
@@ -241,7 +241,7 @@ export function PlanningBlockTable({
                       className="border-l border-slate-200 px-1 py-1 text-center"
                       style={{ minWidth: colW, width: colW }}
                     >
-                      <span className="inline-block whitespace-nowrap rounded border border-teal-200 bg-teal-50 px-1.5 py-0.5 text-[10px] font-medium text-teal-700">
+                      <span className="inline-block whitespace-nowrap rounded border border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] bg-[var(--salec-color-soft-success)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--salec-color-status-success)]">
                         {metric}
                       </span>
                     </th>

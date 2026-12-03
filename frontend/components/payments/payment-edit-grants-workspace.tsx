@@ -331,7 +331,7 @@ export function PaymentEditGrantsWorkspace() {
                 onClick={() => downloadEditGrantsExcel(rows, reasonLabel)}
                 className="flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-xs font-medium text-gray-800 transition-colors hover:border-border hover:bg-muted disabled:opacity-50"
               >
-                <Download className="h-4 w-4 text-emerald-600" />
+                <Download className="h-4 w-4 text-[var(--salec-color-action-primary)]" />
                 Excel
               </button>
             ) : null}
@@ -348,7 +348,7 @@ export function PaymentEditGrantsWorkspace() {
           <div className="text-right">
             <Link
               href="/payments"
-              className="text-sm font-medium text-emerald-600 hover:text-emerald-700 hover:underline"
+              className="text-sm font-medium text-[var(--salec-color-action-primary)] hover:text-[var(--salec-color-status-success)] hover:underline"
             >
               ← Оплаты клиентов
             </Link>
@@ -390,7 +390,7 @@ export function PaymentEditGrantsWorkspace() {
                     <Td>
                       <Link
                         href={`/payments/${c.payment_id}`}
-                        className="inline-flex items-center gap-1 font-medium text-emerald-700 hover:underline"
+                        className="inline-flex items-center gap-1 font-medium text-[var(--salec-color-status-success)] hover:underline"
                       >
                         {c.payment_id}
                         <ExternalLink className="h-3 w-3" />
@@ -409,14 +409,14 @@ export function PaymentEditGrantsWorkspace() {
                       )}
                     </Td>
                     <Td>
-                      <span className="font-medium text-emerald-700">{c.access_user_name}</span>
+                      <span className="font-medium text-[var(--salec-color-status-success)]">{c.access_user_name}</span>
                     </Td>
                     <Td className="max-w-[200px] truncate" title={reasonLabel(c.cancel_reason_ref)}>
                       {reasonLabel(c.cancel_reason_ref)}
                     </Td>
                     <Td>
                       {c.created_by_name ? (
-                        <span className="font-medium text-emerald-700">{c.created_by_name}</span>
+                        <span className="font-medium text-[var(--salec-color-status-success)]">{c.created_by_name}</span>
                       ) : (
                         "—"
                       )}
@@ -428,7 +428,7 @@ export function PaymentEditGrantsWorkspace() {
                           <button
                             type="button"
                             onClick={() => openRestore(c.payment_id)}
-                            className="rounded p-1.5 text-gray-400 transition-colors hover:bg-emerald-50 hover:text-emerald-600"
+                            className="rounded p-1.5 text-gray-400 transition-colors hover:bg-[var(--salec-color-soft-success)] hover:text-[var(--salec-color-action-primary)]"
                             title="Восстановить платёж"
                           >
                             <RotateCcw className="h-3.5 w-3.5" />

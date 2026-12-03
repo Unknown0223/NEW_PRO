@@ -36,7 +36,7 @@ export function ClientInfoCard({ data }: { data: OrderDetailRow }) {
       action={
         <Link
           href={clientHref}
-          className="inline-flex items-center gap-1 text-xs font-medium text-teal-600 transition-colors hover:text-teal-700"
+          className="inline-flex items-center gap-1 text-xs font-medium text-[var(--salec-color-action-primary)] transition-colors hover:text-[var(--salec-color-status-success)]"
         >
           Профиль
           <ExternalLink className="size-3.5" aria-hidden />
@@ -68,14 +68,14 @@ export function ClientInfoCard({ data }: { data: OrderDetailRow }) {
       <div className="mt-2 divide-y divide-border/50">
         <div className="flex items-center justify-between gap-3 py-2">
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Phone className="size-3.5 text-teal-600 dark:text-teal-400" aria-hidden />
+            <Phone className="size-3.5 text-[var(--salec-color-action-primary)] dark:text-[var(--salec-color-action-primary)]" aria-hidden />
             <span>Контактное лицо</span>
           </div>
           <span className="text-sm font-medium text-foreground">{contact}</span>
         </div>
         <div className="flex items-center justify-between gap-3 py-2">
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Store className="size-3.5 text-teal-600 dark:text-teal-400" aria-hidden />
+            <Store className="size-3.5 text-[var(--salec-color-action-primary)] dark:text-[var(--salec-color-action-primary)]" aria-hidden />
             <span>Территория</span>
           </div>
           <span className="rounded-full border border-border bg-card px-2 py-0.5 text-xs font-semibold">
@@ -84,7 +84,7 @@ export function ClientInfoCard({ data }: { data: OrderDetailRow }) {
         </div>
         <div className="flex items-center justify-between gap-3 py-2">
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <User className="size-3.5 text-teal-600 dark:text-teal-400" aria-hidden />
+            <User className="size-3.5 text-[var(--salec-color-action-primary)] dark:text-[var(--salec-color-action-primary)]" aria-hidden />
             <span>Категория</span>
           </div>
           <span className="rounded-full border border-border bg-card px-2 py-0.5 text-xs font-semibold">
@@ -93,7 +93,7 @@ export function ClientInfoCard({ data }: { data: OrderDetailRow }) {
         </div>
         <div className="flex items-center justify-between gap-3 py-2">
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Wallet className="size-3.5 text-teal-600 dark:text-teal-400" aria-hidden />
+            <Wallet className="size-3.5 text-[var(--salec-color-action-primary)] dark:text-[var(--salec-color-action-primary)]" aria-hidden />
             <span>Долг по заказу</span>
           </div>
           <span className="text-sm font-semibold tabular-nums text-sky-700 dark:text-sky-400">
@@ -102,7 +102,7 @@ export function ClientInfoCard({ data }: { data: OrderDetailRow }) {
         </div>
         <div className="flex items-center justify-between gap-3 py-2">
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <CreditCard className="size-3.5 text-teal-600 dark:text-teal-400" aria-hidden />
+            <CreditCard className="size-3.5 text-[var(--salec-color-action-primary)] dark:text-[var(--salec-color-action-primary)]" aria-hidden />
             <span>Баланс</span>
           </div>
           <span

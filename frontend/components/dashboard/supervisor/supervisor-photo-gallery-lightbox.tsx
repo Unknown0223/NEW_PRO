@@ -368,7 +368,7 @@ export function SupervisorPhotoGalleryLightbox({
             <button
               type="button"
               onClick={() => setGridMode((v) => !v)}
-              className="inline-flex h-9 items-center gap-2 rounded-xl bg-teal-600 px-3 text-sm font-medium text-white hover:bg-teal-500 sm:h-10 sm:px-4"
+              className="inline-flex h-9 items-center gap-2 rounded-xl bg-[var(--salec-color-action-primary)] px-3 text-sm font-medium text-white hover:bg-[var(--salec-color-action-primary)] sm:h-10 sm:px-4"
             >
               {gridMode ? <Square className="h-4 w-4" /> : <LayoutGrid className="h-4 w-4" />}
               {gridMode ? "Просмотр" : "Все картинки"}
@@ -397,7 +397,7 @@ export function SupervisorPhotoGalleryLightbox({
                         setGridMode(false);
                         setColumns(1);
                       }}
-                      className="group bg-muted/50 relative aspect-[3/4] overflow-hidden rounded-lg ring-1 ring-border transition hover:ring-teal-500/60"
+                      className="group bg-muted/50 relative aspect-[3/4] overflow-hidden rounded-lg ring-1 ring-border transition hover:ring-[color-mix(in_srgb,var(--salec-color-soft-success)_60%,transparent)]"
                     >
                       <GalleryPhoto
                         src={thumbSrc(p.image_url)}
@@ -478,7 +478,7 @@ export function SupervisorPhotoGalleryLightbox({
                             className={cn(
                               "relative h-14 w-11 shrink-0 overflow-hidden rounded-lg ring-2 transition sm:h-[60px] sm:w-[46px]",
                               inView
-                                ? "opacity-100 ring-teal-500"
+                                ? "opacity-100 ring-[var(--salec-color-action-primary)]"
                                 : "opacity-55 ring-transparent hover:opacity-90"
                             )}
                             title={`${i + 1}`}
@@ -506,7 +506,7 @@ export function SupervisorPhotoGalleryLightbox({
                     className={cn(
                       "flex h-10 w-10 items-center justify-center rounded-lg transition",
                       columns === cols
-                        ? "bg-teal-600 text-white"
+                        ? "bg-[var(--salec-color-action-primary)] text-white"
                         : "text-muted-foreground hover:bg-muted hover:text-foreground"
                     )}
                     aria-label={label}
@@ -532,7 +532,7 @@ export function SupervisorPhotoGalleryLightbox({
                 }}
                 className={cn(
                   "rounded-lg px-3 py-1.5 text-xs font-medium",
-                  columns === cols ? "bg-teal-600 text-white" : "text-muted-foreground hover:bg-muted"
+                  columns === cols ? "bg-[var(--salec-color-action-primary)] text-white" : "text-muted-foreground hover:bg-muted"
                 )}
               >
                 {label}

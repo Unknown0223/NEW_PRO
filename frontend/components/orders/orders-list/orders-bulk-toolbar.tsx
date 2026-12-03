@@ -466,7 +466,7 @@ export function OrdersBulkToolbar(props: OrdersBulkToolbarProps) {
     <>
       <div className="shrink-0 border-r border-border px-3 py-1.5 text-sm font-medium text-gray-700 dark:border-border dark:text-foreground">
         Выбрано:{" "}
-        <span className="text-base font-bold text-teal-700 tabular-nums dark:text-teal-400">
+        <span className="text-base font-bold text-[var(--salec-color-status-success)] tabular-nums dark:text-[var(--salec-color-action-primary)]">
           {formatGroupedInteger(count)}
         </span>
       </div>
@@ -571,7 +571,7 @@ export function OrdersBulkToolbar(props: OrdersBulkToolbarProps) {
           bulkBonusRefreshMut.mutate({ order_ids: newStatusOrderIds });
         }}
       >
-        <Gift className="size-4 shrink-0 text-teal-600 dark:text-teal-400" aria-hidden />
+        <Gift className="size-4 shrink-0 text-[var(--salec-color-action-primary)] dark:text-[var(--salec-color-action-primary)]" aria-hidden />
         {bulkBonusRefreshMut.isPending || bonusPicker.busy ? "Обновление…" : "Обновление бонуса"}
       </button>
       ) : null}
@@ -595,7 +595,7 @@ export function OrdersBulkToolbar(props: OrdersBulkToolbarProps) {
             href={paymentPrefill.href}
             className={cn(
               toolbarBtn,
-              "border-teal-300 bg-teal-50 text-teal-700 hover:bg-teal-100 dark:border-teal-800 dark:bg-teal-950/40 dark:text-teal-300 dark:hover:bg-teal-950/60"
+              "border-[color-mix(in_srgb,var(--salec-color-status-success)_45%,white)] bg-[var(--salec-color-soft-success)] text-[var(--salec-color-status-success)] hover:bg-[var(--salec-color-soft-success)] dark:border-[var(--salec-color-action-primary)] dark:bg-[var(--salec-color-soft-success)]/40 dark:text-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-soft-success)]/60"
             )}
           >
             <Wallet className="size-4 shrink-0" aria-hidden />
@@ -625,7 +625,7 @@ export function OrdersBulkToolbar(props: OrdersBulkToolbarProps) {
               feedbackTone === "error" &&
                 "border-red-200 bg-red-50 font-medium text-red-800 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200",
               feedbackTone === "success" &&
-                "border-emerald-200 bg-emerald-50 font-medium text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-200",
+                "border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] bg-[var(--salec-color-soft-success)] font-medium text-[var(--salec-color-soft-on-success)] dark:bg-[var(--salec-color-soft-success)]/40 dark:text-[var(--salec-color-action-primary)]",
               feedbackTone === "neutral" && "border-border bg-card text-muted-foreground"
             )}
           >

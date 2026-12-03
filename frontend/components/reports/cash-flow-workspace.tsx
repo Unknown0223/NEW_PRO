@@ -387,7 +387,7 @@ export function CashFlowWorkspace() {
               className={cn(
                 filterPanelSelectClassName,
                 "h-10 min-w-[min(100%,240px)] bg-card text-slate-900 shadow-sm dark:bg-background sm:min-w-[260px]",
-                "border-border focus:border-teal-500 focus:ring-teal-500/20 dark:border-input"
+                "border-border focus:border-[var(--salec-color-action-primary)] focus:ring-[color-mix(in_srgb,var(--salec-color-soft-success)_20%,transparent)] dark:border-input"
               )}
               value={deskDraft}
               onChange={(e) => setDeskDraft(e.target.value)}
@@ -460,7 +460,7 @@ export function CashFlowWorkspace() {
             <Button
               type="button"
               size="sm"
-              className="h-10 min-w-[7.5rem] bg-teal-600 font-medium text-white shadow-sm hover:bg-teal-700 dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90"
+              className="h-10 min-w-[7.5rem] bg-[var(--salec-color-action-primary)] font-medium text-white shadow-sm hover:bg-[var(--salec-color-action-primary-hover)] dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90"
               onClick={apply}
               disabled={!deskDraft}
             >
@@ -501,7 +501,7 @@ export function CashFlowWorkspace() {
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <div className="rounded-lg border border-border bg-muted/60 p-4 shadow-sm dark:border-border dark:bg-muted/20">
               <div className="flex items-start gap-3">
-                <div className="flex size-11 shrink-0 items-center justify-center rounded-md bg-teal-500 text-white shadow-sm dark:bg-teal-600">
+                <div className="flex size-11 shrink-0 items-center justify-center rounded-md bg-[var(--salec-color-action-primary)] text-white shadow-sm dark:bg-[var(--salec-color-action-primary)]">
                   <Wallet className="size-5" />
                 </div>
                 <div className="min-w-0 flex-1">
@@ -538,18 +538,18 @@ export function CashFlowWorkspace() {
                 </div>
               </div>
             </div>
-            <div className="rounded-lg border border-emerald-200/80 bg-emerald-50/90 p-4 shadow-sm dark:border-emerald-900/40 dark:bg-emerald-950/30">
+            <div className="rounded-lg border border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] bg-[var(--salec-color-soft-success)]/90 p-4 shadow-sm dark:bg-[var(--salec-color-soft-success)]/30">
               <div className="flex items-start gap-3">
-                <div className="flex size-11 shrink-0 items-center justify-center rounded-md bg-card text-emerald-600 shadow-sm ring-1 ring-emerald-200/80 dark:bg-background dark:text-emerald-400 dark:ring-emerald-800">
+                <div className="flex size-11 shrink-0 items-center justify-center rounded-md bg-card text-[var(--salec-color-action-primary)] shadow-sm ring-1 ring-[color-mix(in_srgb,var(--salec-color-status-success)_80%,transparent)] dark:bg-background dark:text-[var(--salec-color-action-primary)]">
                   <ArrowDownLeft className="size-5" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-medium text-emerald-900/80 dark:text-emerald-200/90">Приходы</p>
-                  <p className="text-xl font-semibold tabular-nums text-emerald-900 dark:text-emerald-100">
+                  <p className="text-xs font-medium text-[var(--salec-color-soft-on-success)]/80 dark:text-[var(--salec-color-action-primary)]/90">Приходы</p>
+                  <p className="text-xl font-semibold tabular-nums text-[var(--salec-color-soft-on-success)]">
                     {formatNumberGrouped(payload.summary.income.total, { minFractionDigits: 0, maxFractionDigits: 0 })}
                   </p>
-                  <div className="mt-2 space-y-0.5 border-t border-emerald-200/60 pt-2 text-[11px] dark:border-emerald-800/50">
-                    <div className="flex justify-between gap-2 text-emerald-900/75 dark:text-emerald-200/80">
+                  <div className="mt-2 space-y-0.5 border-t border-[color-mix(in_srgb,var(--salec-color-status-success)_30%,white)] pt-2 text-[11px]">
+                    <div className="flex justify-between gap-2 text-[var(--salec-color-soft-on-success)]/75 dark:text-[var(--salec-color-action-primary)]/80">
                       <span className="inline-flex items-center gap-1">
                         <CreditCard className="size-3 opacity-70" />
                         Терминал
@@ -558,7 +558,7 @@ export function CashFlowWorkspace() {
                         {formatNumberGrouped(payload.summary.income.terminal, { minFractionDigits: 0, maxFractionDigits: 0 })}
                       </span>
                     </div>
-                    <div className="flex justify-between gap-2 text-emerald-900/75 dark:text-emerald-200/80">
+                    <div className="flex justify-between gap-2 text-[var(--salec-color-soft-on-success)]/75 dark:text-[var(--salec-color-action-primary)]/80">
                       <span>Наличные</span>
                       <span className="tabular-nums">
                         {formatNumberGrouped(payload.summary.income.cash, { minFractionDigits: 0, maxFractionDigits: 0 })}
@@ -600,7 +600,7 @@ export function CashFlowWorkspace() {
             </div>
             <div className="rounded-lg border border-border bg-muted/60 p-4 shadow-sm dark:border-border dark:bg-muted/20">
               <div className="flex items-start gap-3">
-                <div className="flex size-11 shrink-0 items-center justify-center rounded-md bg-teal-500 text-white shadow-sm dark:bg-teal-600">
+                <div className="flex size-11 shrink-0 items-center justify-center rounded-md bg-[var(--salec-color-action-primary)] text-white shadow-sm dark:bg-[var(--salec-color-action-primary)]">
                   <Wallet className="size-5" />
                 </div>
                 <div className="min-w-0 flex-1">
@@ -660,7 +660,7 @@ export function CashFlowWorkspace() {
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-medium text-slate-800 dark:text-foreground">Наличные</span>
                   {payload.payment_type_breakdown.cash_share_pct != null ? (
-                    <span className="text-xs font-semibold tabular-nums text-teal-700 dark:text-teal-400">
+                    <span className="text-xs font-semibold tabular-nums text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]">
                       {payload.payment_type_breakdown.cash_share_pct}%
                     </span>
                   ) : (
@@ -690,7 +690,7 @@ export function CashFlowWorkspace() {
                     title={`Терминал ${wT.toFixed(1)}%`}
                   />
                   <div
-                    className="h-full bg-teal-500 transition-[width] dark:bg-teal-600"
+                    className="h-full bg-[var(--salec-color-action-primary)] transition-[width] dark:bg-[var(--salec-color-action-primary)]"
                     style={{ width: `${wC}%` }}
                     title={`Наличные ${wC.toFixed(1)}%`}
                   />
@@ -771,7 +771,7 @@ export function CashFlowWorkspace() {
                       const isIncome = row.kind === "income";
                       const isExpense = row.kind === "expense";
                       const rowBg =
-                        isIncome ? "bg-emerald-50 dark:bg-emerald-950/30" : isExpense ? "bg-rose-50 dark:bg-rose-950/30" : "bg-card dark:bg-background";
+                        isIncome ? "bg-[var(--salec-color-soft-success)] dark:bg-[var(--salec-color-soft-success)]/30" : isExpense ? "bg-rose-50 dark:bg-rose-950/30" : "bg-card dark:bg-background";
                       const hasChildren = row.children.length > 0;
                       const open = expanded.has(row.key);
                       return (
@@ -787,7 +787,7 @@ export function CashFlowWorkspace() {
                                     onClick={() => toggleExpand(row.key)}
                                   >
                                     {open ? (
-                                      <ChevronDown className={cn("size-4", isIncome && "text-emerald-700", isExpense && "text-red-700")} />
+                                      <ChevronDown className={cn("size-4", isIncome && "text-[var(--salec-color-status-success)]", isExpense && "text-red-700")} />
                                     ) : (
                                       <ChevronRight className="size-4 opacity-60" />
                                     )}

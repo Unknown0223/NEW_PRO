@@ -31,7 +31,7 @@ function AssortmentRow({
     <tr
       className={cn(
         "transition-colors hover:bg-muted/30",
-        item.is_bonus && "bg-emerald-500/[0.06]"
+        item.is_bonus && "bg-[var(--salec-color-status-success)]/[0.06]"
       )}
     >
       <td className="px-4 py-3">

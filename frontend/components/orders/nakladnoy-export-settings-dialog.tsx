@@ -138,7 +138,7 @@ export function NakladnoyExportSettingsDialog({ open, onOpenChange, prefs, onSav
           </Button>
           <Button
             type="button"
-            className="bg-teal-700 text-white hover:bg-teal-800"
+            className="bg-[var(--salec-color-action-primary-hover)] text-white hover:bg-[var(--salec-color-action-primary)]"
             onClick={() => {
               saveNakladnoyExportPrefs(draft);
               onSave(draft);

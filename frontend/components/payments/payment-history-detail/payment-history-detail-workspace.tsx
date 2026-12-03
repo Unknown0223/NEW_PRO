@@ -375,7 +375,7 @@ export function PaymentHistoryDetailWorkspace() {
                 type="button"
                 className={cn(
                   buttonVariants({ size: "sm" }),
-                  "inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700"
+                  "inline-flex items-center gap-1.5 bg-[var(--salec-color-action-primary)] hover:bg-[var(--salec-color-action-primary-hover)]"
                 )}
                 onClick={() => setRestoreOpen(true)}
               >
@@ -385,7 +385,7 @@ export function PaymentHistoryDetailWorkspace() {
 
             <Link
               href={`/clients/${p.client_id}`}
-              className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "ml-auto text-teal-700")}
+              className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "ml-auto text-[var(--salec-color-status-success)]")}
             >
               Клиент · {formatPaymentMoney(p.amount)}
             </Link>

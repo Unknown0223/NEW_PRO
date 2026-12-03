@@ -54,7 +54,7 @@ export function PolkiReturnLinesTable({
   };
 
   return (
-    <div className="overflow-hidden rounded-lg border border-teal-800/20 bg-card shadow-sm dark:border-teal-800/35">
+    <div className="overflow-hidden rounded-lg border border-[color-mix(in_srgb,var(--salec-color-action-primary)_20%,transparent)] bg-card shadow-sm dark:border-[color-mix(in_srgb,var(--salec-color-action-primary)_35%,transparent)]">
       <div className="max-h-[min(75vh,920px)] min-h-[220px] overflow-auto">
         <table className="w-full min-w-[860px] border-collapse text-sm">
           <thead className="app-table-thead sticky top-0 z-[1] backdrop-blur-sm">
@@ -289,8 +289,8 @@ export function PolkiReturnLinesTable({
                           tabIndex={0}
                           aria-expanded={isOpen}
                           className={cn(
-                            "border-b border-teal-800/20 bg-teal-950/10 dark:bg-teal-950/25",
-                            "cursor-pointer select-none transition-colors hover:bg-teal-950/20 dark:hover:bg-teal-950/40"
+                            "border-b border-[color-mix(in_srgb,var(--salec-color-action-primary)_20%,transparent)] bg-[var(--salec-color-soft-success)]/10 dark:bg-[var(--salec-color-soft-success)]/25",
+                            "cursor-pointer select-none transition-colors hover:bg-[var(--salec-color-soft-success)]/20 dark:hover:bg-[var(--salec-color-soft-success)]/40"
                           )}
                           onClick={() => toggleOrderGroup(g.orderId)}
                           onKeyDown={(e) => {
@@ -302,7 +302,7 @@ export function PolkiReturnLinesTable({
                         >
                           <td
                             colSpan={tableColCount}
-                            className="px-2 py-2 text-[11px] font-semibold uppercase tracking-wide text-teal-900 dark:text-teal-100/90"
+                            className="px-2 py-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--salec-color-soft-on-success)] dark:text-[var(--salec-color-action-primary)]/90"
                           >
                             <span className="inline-flex items-center gap-2">
                               {isOpen ? (
@@ -353,7 +353,7 @@ export function PolkiReturnLinesTable({
                 </td>
                 <td className="px-2 py-2 text-right tabular-nums text-foreground text-sm">
                   {formatNumberGrouped(polkiVolumeM3, { maxFractionDigits: 4 })}
-                  <span className="ml-3 inline-block tabular-nums text-teal-800 dark:text-teal-200">
+                  <span className="ml-3 inline-block tabular-nums text-[var(--salec-color-soft-on-success)] dark:text-[var(--salec-color-action-primary)]">
                     {polkiEstimatedSum > 0
                       ? formatNumberGrouped(polkiEstimatedSum, { maxFractionDigits: 0 })
                       : "—"}

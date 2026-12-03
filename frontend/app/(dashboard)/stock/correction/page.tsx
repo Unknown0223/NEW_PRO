@@ -827,7 +827,7 @@ export default function StockCorrectionPage() {
               <Button
                 type="button"
                 size="sm"
-                className="bg-emerald-600 text-white hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                className="bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)] dark:bg-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-status-success)]"
                 onClick={() => void refetchJournal()}
               >
                 Применить
@@ -1104,7 +1104,7 @@ export default function StockCorrectionPage() {
                             <span className="min-w-0 truncate">{c.name}</span>
                             {categoriesWithDraft.has(c.id) ? (
                               <span
-                                className="bg-teal-600 size-1.5 shrink-0 rounded-full"
+                                className="bg-[var(--salec-color-action-primary)] size-1.5 shrink-0 rounded-full"
                                 title="Есть несохранённые правки"
                                 aria-label="Есть несохранённые правки"
                               />
@@ -1311,7 +1311,7 @@ export default function StockCorrectionPage() {
                       className={cn(
                         "tabular-nums text-foreground",
                         workspaceTotals.sumDelta < 0 && "text-destructive",
-                        workspaceTotals.sumDelta > 0 && "text-emerald-700 dark:text-emerald-400"
+                        workspaceTotals.sumDelta > 0 && "text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]"
                       )}
                     >
                       {formatNumberGrouped(workspaceTotals.sumDelta, { maxFractionDigits: 3 })}
@@ -1347,7 +1347,7 @@ export default function StockCorrectionPage() {
                 </div>
                 <Button
                   type="button"
-                  className="min-w-[8rem] bg-teal-600 text-white hover:bg-teal-700 dark:bg-teal-600 dark:hover:bg-teal-500"
+                  className="min-w-[8rem] bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)] dark:bg-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-action-primary)]"
                   disabled={
                     bulkMutation.isPending ||
                     !wWarehouseId ||

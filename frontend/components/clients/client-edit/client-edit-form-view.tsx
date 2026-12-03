@@ -50,7 +50,7 @@ export function ClientEditForm(props: Parameters<typeof useClientEditForm>[0]) {
             <span className="text-blue-600 dark:text-blue-400">■</span> Ввод с клавиатуры
           </span>
           <span>
-            <span className="text-emerald-700 dark:text-emerald-400">■</span> Выбор из справочников (
+            <span className="text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]">■</span> Выбор из справочников (
             <Link href="/settings/spravochnik/client-lists" className="underline underline-offset-2">
               справочники клиента
             </Link>
@@ -94,7 +94,7 @@ export function ClientEditForm(props: Parameters<typeof useClientEditForm>[0]) {
       <ClientEditFormExtraTab vm={vm} />
 
       {vm.localError ? <p className="text-sm text-destructive">{vm.localError}</p> : null}
-      {vm.saveNotice ? <p className="text-sm text-emerald-700 dark:text-emerald-400">{vm.saveNotice}</p> : null}
+      {vm.saveNotice ? <p className="text-sm text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]">{vm.saveNotice}</p> : null}
 
       <div className="flex flex-wrap gap-2 border-t pt-4">
         <Button type="button" variant="outline" onClick={onCancel} disabled={vm.mutation.isPending}>

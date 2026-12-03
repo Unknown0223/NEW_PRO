@@ -92,7 +92,7 @@ export default function AssemblyInvoicesPage() {
   }, [rows]);
 
   const statusBadgeClass = (v: string) => {
-    if (v === "delivered") return "bg-emerald-100 text-emerald-700";
+    if (v === "delivered") return "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-status-success)]";
     if (v === "picking") return "bg-sky-100 text-sky-700";
     if (v === "delivering") return "bg-blue-100 text-blue-700";
     if (v === "cancelled") return "bg-rose-100 text-rose-700";
@@ -180,7 +180,7 @@ export default function AssemblyInvoicesPage() {
               </button>
               <Button
                 size="sm"
-                className="h-8 bg-teal-700 px-3 text-xs text-white hover:bg-teal-800"
+                className="h-8 bg-[var(--salec-color-action-primary-hover)] px-3 text-xs text-white hover:bg-[var(--salec-color-action-primary)]"
                 onClick={applyFilters}
               >
                 Применить

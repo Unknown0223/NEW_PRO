@@ -262,7 +262,7 @@ function MoneyCell({
         align === "center" && "block text-center",
         align === "left" && "block text-left",
         debt && "font-medium text-destructive",
-        credit && "font-medium text-emerald-700 dark:text-emerald-400",
+        credit && "font-medium text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]",
         !debt &&
           !credit &&
           (summaryKpi ? "font-semibold text-foreground" : "font-medium text-muted-foreground"),
@@ -286,7 +286,7 @@ function SummaryKpiCard({ title, value }: { title: string; value: string }) {
         "flex h-[6rem] w-[11.5rem] shrink-0 flex-col overflow-hidden bg-card shadow-sm sm:h-[6.5rem] sm:w-[13.5rem]",
         "border border-t-[4px]",
         positiveFrame &&
-          "border-emerald-200/90 border-t-emerald-500 dark:border-emerald-900/55 dark:border-t-emerald-500",
+          "border-[color-mix(in_srgb,var(--salec-color-status-success)_90%,transparent)] border-t-emerald-500 dark:border-t-emerald-500",
         debt && "border border-t-[4px] border-red-200/90 border-t-red-500 ring-1 ring-destructive/20 dark:border-red-900/50 dark:border-t-red-500"
       )}
     >
@@ -1048,8 +1048,8 @@ export function ConsignmentBalancesWorkspace() {
                   type="button"
                   className={cn(
                     "h-9 min-w-[9rem] rounded-md px-4 text-sm font-medium text-white shadow-sm transition-colors",
-                    "bg-emerald-600 hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50",
-                    "dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                    "bg-[var(--salec-color-action-primary)] hover:bg-[var(--salec-color-action-primary-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--salec-color-status-success)_50%,transparent)]",
+                    "dark:bg-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-status-success)]"
                   )}
                   onClick={applyFilters}
                 >
@@ -1127,7 +1127,7 @@ export function ConsignmentBalancesWorkspace() {
                     type="button"
                     className={cn(
                       buttonVariants({ variant: "outline", size: "sm" }),
-                      "gap-1.5 border-emerald-600/30 text-emerald-800 hover:bg-emerald-50 dark:border-emerald-500/30 dark:text-emerald-300 dark:hover:bg-emerald-950/40"
+                      "gap-1.5 border-[color-mix(in_srgb,var(--salec-color-action-primary)_30%,transparent)] text-[var(--salec-color-soft-on-success)] hover:bg-[var(--salec-color-soft-success)] dark:border-[color-mix(in_srgb,var(--salec-color-status-success)_30%,transparent)] dark:text-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-soft-success)]/40"
                     )}
                     disabled={excelBusy || rows.length === 0}
                     onClick={() => void runExcelExport()}

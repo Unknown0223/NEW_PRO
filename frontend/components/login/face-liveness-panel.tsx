@@ -275,7 +275,7 @@ export function FaceLivenessPanel({
               : "Поместите лицо в овал."
             : "Загружаем детектор лица…");
   const titleClass =
-    outcome === "failure" ? "text-red-600" : outcome === "success" ? "text-emerald-700" : "text-slate-900";
+    outcome === "failure" ? "text-red-600" : outcome === "success" ? "text-[var(--salec-color-status-success)]" : "text-slate-900";
 
   return (
     <div className={compact ? "space-y-3" : "space-y-4"}>

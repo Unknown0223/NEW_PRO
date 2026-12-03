@@ -123,7 +123,7 @@ export function ReturnOrdersListBlock({
                 "overflow-hidden rounded-lg border transition-colors",
                 variant === "strip" && "min-w-[220px] max-w-[280px] shrink-0",
                 isOpen
-                  ? "border-teal-600/35 bg-teal-50/60 dark:bg-teal-950/25"
+                  ? "border-[color-mix(in_srgb,var(--salec-color-action-primary)_35%,transparent)] bg-[var(--salec-color-soft-success)]/60 dark:bg-[var(--salec-color-soft-success)]/25"
                   : "border-border/80 bg-card dark:border-slate-700"
               )}
             >
@@ -152,7 +152,7 @@ export function ReturnOrdersListBlock({
                   onClick={() => openOrder(e.orderId)}
                 >
                   {isOpen ? (
-                    <ChevronDown className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" aria-hidden />
+                    <ChevronDown className="mt-0.5 h-4 w-4 shrink-0 text-[var(--salec-color-status-success)]" aria-hidden />
                   ) : (
                     <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden />
                   )}
@@ -183,7 +183,7 @@ export function ReturnOrdersListBlock({
               </div>
 
               {isOpen && variant === "card" ? (
-                <div className="border-t border-teal-800/15 bg-card/70 px-3 py-2 text-[11px] dark:bg-teal-950/15">
+                <div className="border-t border-[color-mix(in_srgb,var(--salec-color-action-primary)_15%,transparent)] bg-card/70 px-3 py-2 text-[11px] dark:bg-[var(--salec-color-soft-success)]/15">
                   <dl className="grid grid-cols-2 gap-x-3 gap-y-1">
                     <div>
                       <dt className="text-muted-foreground">Склад</dt>
@@ -212,9 +212,9 @@ export function ReturnOrdersListBlock({
                   </dl>
 
                   {e.composition ? (
-                    <div className="mt-2 border-t border-teal-800/10 pt-2">
+                    <div className="mt-2 border-t border-[color-mix(in_srgb,var(--salec-color-action-primary)_10%,transparent)] pt-2">
                       <PolkiOrderCompositionDetails composition={e.composition} dense />
-                      <p className="mt-2 tabular-nums text-[10px] font-medium text-teal-900 dark:text-teal-100">
+                      <p className="mt-2 tabular-nums text-[10px] font-medium text-[var(--salec-color-soft-on-success)] dark:text-[var(--salec-color-action-primary)]">
                         Итого: опл. {formatCompositionQty(e.composition.paidQtyTotal)} шт
                         {e.composition.paidSumTotal > 0
                           ? ` · ${formatCompositionSum(e.composition.paidSumTotal)} сум`
@@ -226,7 +226,7 @@ export function ReturnOrdersListBlock({
                     </div>
                   ) : null}
 
-                  <p className="mt-2 text-[10px] text-teal-800 dark:text-teal-200/90">
+                  <p className="mt-2 text-[10px] text-[var(--salec-color-soft-on-success)] dark:text-[var(--salec-color-action-primary)]/90">
                     Количества к возврату — в «Состав заявки» ниже.
                   </p>
                 </div>

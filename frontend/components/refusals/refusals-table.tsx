@@ -34,9 +34,9 @@ function SortTh({
         {label}
         {active ? (
           sortDir === "asc" ? (
-            <ArrowUp className="size-3 text-teal-600" aria-hidden />
+            <ArrowUp className="size-3 text-[var(--salec-color-action-primary)]" aria-hidden />
           ) : (
-            <ArrowDown className="size-3 text-teal-600" aria-hidden />
+            <ArrowDown className="size-3 text-[var(--salec-color-action-primary)]" aria-hidden />
           )
         ) : (
           <ArrowUpDown className="size-3 text-muted-foreground/40" aria-hidden />
@@ -123,7 +123,7 @@ export function RefusalsTable({
                   <tr
                     key={row.id}
                     className={cn(
-                      "border-b border-border/60 transition-colors hover:bg-teal-50/40 dark:hover:bg-teal-950/20",
+                      "border-b border-border/60 transition-colors hover:bg-[var(--salec-color-soft-success)]/40 dark:hover:bg-[var(--salec-color-soft-success)]/20",
                       idx % 2 === 1 && "bg-muted/20"
                     )}
                   >
@@ -134,7 +134,7 @@ export function RefusalsTable({
                       <div className="flex items-center gap-1.5">
                         <Link
                           href={`/clients/${row.client_id}`}
-                          className="text-left text-sm font-medium text-teal-700 hover:underline dark:text-teal-400"
+                          className="text-left text-sm font-medium text-[var(--salec-color-status-success)] hover:underline dark:text-[var(--salec-color-action-primary)]"
                         >
                           {row.client_name}
                         </Link>
@@ -182,7 +182,7 @@ export function RefusalsTable({
                 className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4 shadow-sm"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <Link href={`/clients/${row.client_id}`} className="font-semibold text-teal-700">
+                  <Link href={`/clients/${row.client_id}`} className="font-semibold text-[var(--salec-color-status-success)]">
                     {row.client_name}
                   </Link>
                   {row.territory ? (
