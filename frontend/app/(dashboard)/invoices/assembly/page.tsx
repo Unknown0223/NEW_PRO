@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { DateRangePopover, formatDateRangeButton } from "@/components/ui/date-range-popover";
+import { InvoicesNakladnoyBulkBar } from "@/components/invoices/invoices-nakladnoy-bulk-bar";
 import { InvoicesPager } from "@/components/invoices/invoices-pager";
 import { CalendarDays, RotateCcw, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -11,6 +12,7 @@ import { useAuthStore, useAuthStoreHydrated } from "@/lib/auth-store";
 import { api } from "@/lib/api";
 import { buildInvoiceOrdersQuery, invoiceStatusLabel } from "@/lib/invoices-list";
 import { useDebouncedSearchCommit } from "@/lib/use-debounced-search-commit";
+import { useInvoiceRowSelection } from "@/lib/use-invoice-row-selection";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 
@@ -82,6 +84,8 @@ export default function AssemblyInvoicesPage() {
   });
   const rows = useMemo(() => listQ.data?.data ?? [], [listQ.data]);
   const total = listQ.data?.total ?? 0;
+  const rowIds = useMemo(() => rows.map((r) => r.id), [rows]);
+  const selection = useInvoiceRowSelection(rowIds);
 
   const summaryRows = useMemo(() => {
     const m = new Map<string, { expeditor: string; docs: number; qty: number }>();
@@ -127,6 +131,11 @@ export default function AssemblyInvoicesPage() {
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-xl font-semibold">Сборочные накладные</h1>
       </div>
+      <InvoicesNakladnoyBulkBar
+        tenantSlug={tenantSlug}
+        selectedIds={selection.selectedIds}
+        onClear={selection.clear}
+      />
       <Card className="border-border/70 shadow-sm">
         <CardContent className="p-3">
           <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
@@ -294,6 +303,17 @@ export default function AssemblyInvoicesPage() {
               <table className="w-full min-w-[980px] border-collapse text-sm">
                 <thead className="app-table-thead text-left">
                   <tr>
+                    <th className="w-10 px-2 py-2">
+                      <input
+                        type="checkbox"
+                        aria-label="Выбрать все на странице"
+                        checked={selection.allOnPageSelected}
+                        ref={(el) => {
+                          if (el) el.indeterminate = selection.someOnPageSelected && !selection.allOnPageSelected;
+                        }}
+                        onChange={selection.toggleAllOnPage}
+                      />
+                    </th>
                     <th className="px-3 py-2">Время накладной</th>
                     <th className="px-3 py-2">№ накладной</th>
                     <th className="px-3 py-2">Клиент</th>
@@ -308,6 +328,14 @@ export default function AssemblyInvoicesPage() {
                 <tbody>
                   {rows.map((r) => (
                     <tr key={r.id} className="border-b border-border last:border-0">
+                      <td className="px-2 py-2">
+                        <input
+                          type="checkbox"
+                          aria-label={`Выбрать ${r.number}`}
+                          checked={selection.isSelected(r.id)}
+                          onChange={() => selection.toggle(r.id)}
+                        />
+                      </td>
                       <td className="px-3 py-2 text-xs text-muted-foreground">{new Date(r.created_at).toLocaleString()}</td>
                       <td className="px-3 py-2 font-mono text-xs">{r.number}</td>
                       <td className="px-3 py-2">{r.client_name}</td>

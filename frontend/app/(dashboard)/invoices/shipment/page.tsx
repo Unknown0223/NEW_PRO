@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { DateRangePopover, formatDateRangeButton } from "@/components/ui/date-range-popover";
+import { InvoicesNakladnoyBulkBar } from "@/components/invoices/invoices-nakladnoy-bulk-bar";
 import { InvoicesPager } from "@/components/invoices/invoices-pager";
 import { CalendarDays, RotateCcw, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -11,6 +12,7 @@ import { useAuthStore, useAuthStoreHydrated } from "@/lib/auth-store";
 import { api } from "@/lib/api";
 import { buildInvoiceOrdersQuery, invoiceStatusLabel } from "@/lib/invoices-list";
 import { useDebouncedSearchCommit } from "@/lib/use-debounced-search-commit";
+import { useInvoiceRowSelection } from "@/lib/use-invoice-row-selection";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 
@@ -80,6 +82,8 @@ export default function ShipmentInvoicesPage() {
   });
   const rows = useMemo(() => listQ.data?.data ?? [], [listQ.data]);
   const total = listQ.data?.total ?? 0;
+  const rowIds = useMemo(() => rows.map((r) => r.id), [rows]);
+  const selection = useInvoiceRowSelection(rowIds);
 
   const statusBadgeClass = (v: string) => {
     if (v === "delivered") return "bg-emerald-100 text-emerald-700";
@@ -127,6 +131,12 @@ export default function ShipmentInvoicesPage() {
           {formatDateRangeButton(dateFrom, dateTo)}
         </button>
       </div>
+
+      <InvoicesNakladnoyBulkBar
+        tenantSlug={tenantSlug}
+        selectedIds={selection.selectedIds}
+        onClear={selection.clear}
+      />
 
       <Card className="border-border/70 shadow-sm">
         <CardContent className="p-3">
@@ -240,6 +250,17 @@ export default function ShipmentInvoicesPage() {
               <table className="w-full min-w-[980px] border-collapse text-sm">
                 <thead className="app-table-thead text-left">
                   <tr>
+                    <th className="w-10 px-2 py-2">
+                      <input
+                        type="checkbox"
+                        aria-label="Выбрать все на странице"
+                        checked={selection.allOnPageSelected}
+                        ref={(el) => {
+                          if (el) el.indeterminate = selection.someOnPageSelected && !selection.allOnPageSelected;
+                        }}
+                        onChange={selection.toggleAllOnPage}
+                      />
+                    </th>
                     <th className="px-3 py-2">ID</th>
                     <th className="px-3 py-2">Клиент</th>
                     <th className="px-3 py-2">Дата создания</th>
@@ -254,6 +275,14 @@ export default function ShipmentInvoicesPage() {
                 <tbody>
                   {rows.map((r) => (
                     <tr key={r.id} className="border-b border-border last:border-0">
+                      <td className="px-2 py-2">
+                        <input
+                          type="checkbox"
+                          aria-label={`Выбрать ${r.number}`}
+                          checked={selection.isSelected(r.id)}
+                          onChange={() => selection.toggle(r.id)}
+                        />
+                      </td>
                       <td className="px-3 py-2 font-mono text-xs">{r.number}</td>
                       <td className="px-3 py-2">{r.client_name}</td>
                       <td className="px-3 py-2 text-xs text-muted-foreground">{r.created_at ? new Date(r.created_at).toLocaleString() : "—"}</td>
