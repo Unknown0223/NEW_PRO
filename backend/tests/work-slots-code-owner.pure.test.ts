@@ -36,6 +36,17 @@ describe("work-slots-code-owner", () => {
     ).not.toThrow();
   });
 
+  it("blocks codesiz assign onto vacant slot when code owner exists", () => {
+    expect(() =>
+      assertSlotCodeOwnerNotUsurped({
+        slotCode: "PMFAR003",
+        currentUserCode: null,
+        newUserCode: null,
+        codeOwnerExists: true
+      })
+    ).toThrow("SLOT_CODE_OWNER_CONFLICT");
+  });
+
   it("plans restores for Sultonov-style mismatches and empty owner slots", () => {
     const plan = planSlotOwnerRestores([
       {

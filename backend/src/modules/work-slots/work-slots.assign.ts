@@ -87,10 +87,17 @@ export async function assignUserToSlot(
           select: { code: true }
         })
       : null;
+    const codeOwner = slot.slot_code.trim()
+      ? await tx.user.findFirst({
+          where: { tenant_id: tenantId, code: slot.slot_code },
+          select: { id: true }
+        })
+      : null;
     assertSlotCodeOwnerNotUsurped({
       slotCode: slot.slot_code,
       currentUserCode: currentUser?.code,
       newUserCode: user.code,
+      codeOwnerExists: Boolean(codeOwner),
       force: opts?.force
     });
 

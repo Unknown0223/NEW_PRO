@@ -7,6 +7,8 @@ export function assertSlotCodeOwnerNotUsurped(opts: {
   slotCode: string;
   currentUserCode: string | null | undefined;
   newUserCode: string | null | undefined;
+  /** Slot smart-kodiga mos user bazada bor (bo‘sh slotga ham). */
+  codeOwnerExists?: boolean;
   force?: boolean;
 }): void {
   if (opts.force) return;
@@ -14,7 +16,13 @@ export function assertSlotCodeOwnerNotUsurped(opts: {
   if (!slot) return;
   const cur = (opts.currentUserCode ?? "").trim().toUpperCase();
   const neu = (opts.newUserCode ?? "").trim().toUpperCase();
-  if (cur && cur === slot && neu !== slot) {
+  if (neu === slot) return;
+  // Hozirgi egasi smart-kod bilan o‘tirgan — boshqa (yoki codesiz) user siqib chiqarmasin
+  if (cur && cur === slot) {
+    throw new Error("SLOT_CODE_OWNER_CONFLICT");
+  }
+  // Slot bo‘sh, lekin PMFAR003 egasi bor — codesiz/boshqa kod biriktirilmasin
+  if (opts.codeOwnerExists && neu !== slot) {
     throw new Error("SLOT_CODE_OWNER_CONFLICT");
   }
 }
