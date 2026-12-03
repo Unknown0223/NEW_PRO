@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { resolveNextWarehouseBlockId } from "../src/modules/stock/warehouse-block-assign.pure";
+import {
+  resolveNextWarehouseBlockId,
+  WAREHOUSE_BLOCK_GATHER_STATUSES
+} from "../src/modules/stock/warehouse-block-assign.pure";
+import { ORDER_STATUSES } from "../src/modules/orders/order-status";
 
 describe("resolveNextWarehouseBlockId", () => {
   it("explicit patch wins even when matching blocks exist", () => {
@@ -105,5 +109,17 @@ describe("resolveNextWarehouseBlockId", () => {
         matchingBlockIds: [1, 2]
       })
     ).toBeNull();
+  });
+});
+
+describe("WAREHOUSE_BLOCK_GATHER_STATUSES", () => {
+  it("only uses real ORDER_STATUSES (no assembled)", () => {
+    const allowed = new Set<string>(ORDER_STATUSES);
+    for (const s of WAREHOUSE_BLOCK_GATHER_STATUSES) {
+      expect(allowed.has(s), s).toBe(true);
+    }
+    expect((WAREHOUSE_BLOCK_GATHER_STATUSES as readonly string[]).includes("assembled")).toBe(
+      false
+    );
   });
 });

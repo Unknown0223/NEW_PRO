@@ -46,12 +46,11 @@ export function resolveNextWarehouseBlockId(
   return null;
 }
 
-/** Blok yangilanganda qaysi ochiq yuklarga blok yopishtirish mumkin. */
+/** Blok yangilanganda qaysi ochiq yuklarga blok yopishtirish mumkin (faqat ORDER_STATUSES). */
 export const WAREHOUSE_BLOCK_GATHER_STATUSES = [
   "new",
   "confirmed",
   "picking",
-  "assembled",
   "delivering"
 ] as const;
 
