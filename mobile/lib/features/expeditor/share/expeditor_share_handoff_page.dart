@@ -14,6 +14,7 @@ import '../../../core/camera/photo_service.dart'
     show PhotoCaptureException, photoServiceProvider;
 import '../../../core/config/app_product.dart';
 import '../../../core/navigation/pop_or_go_home.dart';
+import '../../../core/design_system/salec_button.dart';
 import '../../../core/theme/tezyuk_colors.dart';
 import '../shared/tezyuk_expeditor_chrome.dart';
 
@@ -156,14 +157,9 @@ class _ExpeditorShareHandoffPageState
             ),
           ],
           const SizedBox(height: 16),
-          FilledButton(
+          SalecButton(
+            expanded: true,
             onPressed: _busy ? null : _submit,
-            style: isTezyukProduct
-                ? FilledButton.styleFrom(
-                    backgroundColor: TezyukColors.primary,
-                    foregroundColor: TezyukColors.onPrimary,
-                  )
-                : null,
             child: Text(expeditorLabel('Отправить', 'Yuborish')),
           ),
           if (_error != null) ...[

@@ -6,6 +6,7 @@ import '../../../core/api/expeditor_share_api.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/config/app_product.dart';
 import '../../../core/navigation/pop_or_go_home.dart';
+import '../../../core/design_system/salec_button.dart';
 import '../../../core/theme/tezyuk_colors.dart';
 import '../shared/tezyuk_expeditor_chrome.dart';
 
@@ -149,14 +150,9 @@ class _ExpeditorShareCreatePageState
             onTap: _busy ? null : _pickReceiver,
           ),
           const SizedBox(height: 16),
-          FilledButton(
+          SalecButton(
+            expanded: true,
             onPressed: _busy ? null : _submit,
-            style: isTezyukProduct
-                ? FilledButton.styleFrom(
-                    backgroundColor: TezyukColors.primary,
-                    foregroundColor: TezyukColors.onPrimary,
-                  )
-                : null,
             child: Text(expeditorLabel('Отправить', 'Yuborish')),
           ),
           if (_error != null) ...[

@@ -23,6 +23,8 @@ export const MODULE_SHELL_PRIORITY_MIGRATED = [
   "clients/group-processing debt header",
   "clients/group-processing team header",
   "clients/group-processing misc header",
+  "clients/balance-detail + merge-compare + audit-snapshot chrome",
+  "clients/visit-planner shell header",
   "access/role-defaults page header",
   "stock/transfer-amaliyot workspace header",
   "stock/transfers journal page header",
@@ -40,7 +42,8 @@ export const MODULE_SHELL_PRIORITY_MIGRATED = [
   "assistant/workspace header",
   "reports/virtual-pivot shared PageHeader (19 workspaces)",
   "reports/flat + photo + excel + client-sales + shipments headers",
-  "reports/staff-attendance + builders headers"
+  "reports/staff-attendance + builders headers",
+  "reports/pivot toolbar strip → PivotToolbar (4 + builder)"
 ] as const;
 
 export const MODULE_SHELL_SMOKE_MODULES = [
@@ -60,11 +63,9 @@ export const MODULE_SHELL_SMOKE_MODULES = [
   "AI/Assistant"
 ] as const;
 
-/** Deeper PageHeader adoption still open (strangler). */
+/** Deeper PageHeader / filter chrome still open (strangler). */
 export const MODULE_SHELL_HEADER_BACKLOG = [
-  "clients balance-detail / merge-compare / audit-snapshot chrome",
-  "clients visit-planner shell chrome",
-  "reports pivot toolbar / filter chrome (beyond PageHeader)"
+  "reports pivot filter chrome (dataset filters beyond toolbar)"
 ] as const;
 
 /** Stage 5 gate landed — see docs/superpowers/specs/2026-12-02-salec-ds-stage5-audit.md */

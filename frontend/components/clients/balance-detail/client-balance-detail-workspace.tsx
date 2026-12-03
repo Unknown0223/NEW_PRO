@@ -414,7 +414,12 @@ export function ClientBalanceDetailWorkspace({
   }
 
   return (
-    <div className={cn("space-y-4", !embedded && "rounded-lg bg-[#eef1f4] p-4 sm:p-6")}>
+    <div
+      className={cn(
+        "space-y-4",
+        !embedded && "rounded-lg bg-[var(--salec-color-surface-canvas)] p-4 sm:p-6"
+      )}
+    >
       {customer ? (
         <BalanceDetailCustomerHeader
           customer={customer}
@@ -426,12 +431,12 @@ export function ClientBalanceDetailWorkspace({
 
       {embedded ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <label className="flex cursor-pointer items-center gap-2 text-[13px] text-gray-600">
+          <label className="flex cursor-pointer items-center gap-2 text-[13px] text-[var(--salec-color-text-secondary)]">
             <input
               type="checkbox"
               checked={showGeneralBlock}
               onChange={(e) => setShowGeneralBlock(e.target.checked)}
-              className="h-4 w-4 rounded border-gray-300 accent-[#1aa096]"
+              className="h-4 w-4 rounded border-border accent-[var(--salec-color-action-primary)]"
             />
             Показать общий блок
           </label>
@@ -459,8 +464,8 @@ export function ClientBalanceDetailWorkspace({
               className={cn(
                 "-mb-px h-10 rounded-t-lg border border-b-0 px-6 text-[13px] font-medium transition-colors",
                 tab === v
-                  ? "relative z-10 border-gray-200 bg-white text-[#1aa096]"
-                  : "border-transparent bg-transparent text-gray-500 hover:text-gray-700"
+                  ? "relative z-10 border-border bg-[var(--salec-color-surface-card)] text-[var(--salec-color-action-primary)]"
+                  : "border-transparent bg-transparent text-[var(--salec-color-text-muted)] hover:text-[var(--salec-color-text-primary)]"
               )}
             >
               {label}

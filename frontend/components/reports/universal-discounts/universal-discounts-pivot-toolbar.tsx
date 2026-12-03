@@ -13,6 +13,10 @@ import {
   TableProperties
 } from "lucide-react";
 import { getPivotStrings } from "@salec/pivot-engine";
+import {
+  PivotToolbar,
+  PIVOT_TOOLBAR_STRIP_CLASS
+} from "@/components/design-system";
 import { VirtualPivotToolbarButton as ToolbarButton } from "@/components/reports/virtual-pivot-toolbar-button";
 import { VirtualPivotFormatMenu } from "@/components/reports/virtual-pivot-format-menu";
 import {
@@ -96,7 +100,7 @@ export function UniversalDiscountsPivotToolbar({
   const busy = isComputing || isExporting;
 
   return (
-    <div className="flex min-h-14 flex-wrap items-stretch justify-between gap-2 border-b border-border bg-background px-1 pb-1">
+    <PivotToolbar className={PIVOT_TOOLBAR_STRIP_CLASS}>
       <div className="flex items-stretch">
         <div className="relative flex">
           {savedChrome}
@@ -235,6 +239,6 @@ export function UniversalDiscountsPivotToolbar({
           />
         </div>
       </div>
-    </div>
+    </PivotToolbar>
   );
 }

@@ -4,9 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/api/expeditor_share_api.dart';
 import '../../../core/auth/session.dart';
-import '../../../core/config/app_product.dart';
+import '../../../core/design_system/salec_button.dart';
 import '../../../core/navigation/pop_or_go_home.dart';
-import '../../../core/theme/tezyuk_colors.dart';
 import '../shared/tezyuk_expeditor_chrome.dart';
 import 'share_models.dart';
 
@@ -143,14 +142,9 @@ class _ExpeditorShareDetailPageState
                     ),
                     const SizedBox(height: 16),
                     if (status == 'korildi' || status == 'kutilmoqda')
-                      FilledButton(
+                      SalecButton(
+                        expanded: true,
                         onPressed: _busy ? null : _acceptAll,
-                        style: isTezyukProduct
-                            ? FilledButton.styleFrom(
-                                backgroundColor: TezyukColors.primary,
-                                foregroundColor: TezyukColors.onPrimary,
-                              )
-                            : null,
                         child: Text(
                           expeditorLabel(
                             'Принять все',
@@ -186,14 +180,9 @@ class _ExpeditorShareDetailPageState
                     ],
                     if (status == 'qaytarish_kutilmoqda') ...[
                       const SizedBox(height: 8),
-                      FilledButton(
+                      SalecButton(
+                        expanded: true,
                         onPressed: _busy ? null : _acceptReturn,
-                        style: isTezyukProduct
-                            ? FilledButton.styleFrom(
-                                backgroundColor: TezyukColors.primary,
-                                foregroundColor: TezyukColors.onPrimary,
-                              )
-                            : null,
                         child: Text(
                           expeditorLabel(
                             'Принять возврат',

@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/components/dashboard/page-header";
 import {
   CLIENT_AUDIT_FIELD_ROWS,
   snapshotFieldLabel,
@@ -10,14 +11,14 @@ import {
 function TeamBlock({ title, team }: { title: string; team: ClientTeamSnapshot }) {
   return (
     <div className="py-1">
-      <p className="text-slate-600">{title}:</p>
+      <p className="text-[var(--salec-color-text-secondary)]">{title}:</p>
       {team.empty ? (
-        <p className="text-slate-500">(Пусто)</p>
+        <p className="text-[var(--salec-color-text-muted)]">(Пусто)</p>
       ) : (
         <>
           {team.agent ? (
-            <p className="text-slate-600">
-              <span className="font-semibold text-slate-700">Агент:</span> {team.agent}
+            <p className="text-[var(--salec-color-text-secondary)]">
+              <span className="font-semibold text-[var(--salec-color-text-primary)]">Агент:</span> {team.agent}
               {team.agentDays ? (
                 <>
                   <br />
@@ -27,8 +28,9 @@ function TeamBlock({ title, team }: { title: string; team: ClientTeamSnapshot })
             </p>
           ) : null}
           {team.expeditor ? (
-            <p className="text-slate-600">
-              <span className="font-semibold text-slate-700">Экспедитор:</span> {team.expeditor}
+            <p className="text-[var(--salec-color-text-secondary)]">
+              <span className="font-semibold text-[var(--salec-color-text-primary)]">Экспедитор:</span>{" "}
+              {team.expeditor}
             </p>
           ) : null}
         </>
@@ -46,26 +48,26 @@ type Props = {
 
 export function ClientAuditSnapshotTable({ clientName, createdBy, createdAtShort, columns }: Props) {
   return (
-    <div className="min-w-0 rounded-2xl bg-white p-6 shadow-sm">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 px-1">
-        <h1 className="text-xl font-bold text-slate-800">История клиента: {clientName}</h1>
-        <p className="text-lg font-medium text-teal-600">
-          Создано: {createdBy} от {createdAtShort}
-        </p>
-      </div>
+    <div className="min-w-0 rounded-2xl bg-[var(--salec-color-surface-card)] p-6 shadow-sm">
+      <PageHeader
+        headingId="client-audit-snapshot-title"
+        className="mb-5 border-0 px-1 pb-0"
+        title={`История клиента: ${clientName}`}
+        description={`Создано: ${createdBy} от ${createdAtShort}`}
+      />
 
       <div className="audit-scroll min-w-0 overflow-x-auto pb-2">
         <table className="w-max min-w-full border-collapse text-sm">
           <thead>
             <tr>
-              <th className="sticky left-0 z-10 min-w-[260px] border border-slate-200 bg-white px-4 py-3 text-left font-normal text-slate-400">
+              <th className="sticky left-0 z-10 min-w-[260px] border border-border bg-[var(--salec-color-surface-card)] px-4 py-3 text-left font-normal text-[var(--salec-color-text-muted)]">
                 Дата
               </th>
-              <th className="w-8 border border-slate-200 bg-white" aria-hidden />
+              <th className="w-8 border border-border bg-[var(--salec-color-surface-card)]" aria-hidden />
               {columns.map((col) => (
                 <th
                   key={col.id}
-                  className="min-w-[240px] whitespace-nowrap border border-slate-200 bg-white px-4 py-3 text-left font-semibold text-teal-600"
+                  className="min-w-[240px] whitespace-nowrap border border-border bg-[var(--salec-color-surface-card)] px-4 py-3 text-left font-semibold text-[var(--salec-color-action-primary)]"
                 >
                   {col.date}
                 </th>
@@ -76,19 +78,22 @@ export function ClientAuditSnapshotTable({ clientName, createdBy, createdAtShort
             {CLIENT_AUDIT_FIELD_ROWS.map((row, idx) => {
               const striped = idx % 2 === 1;
               return (
-                <tr key={row.key} className={striped ? "bg-slate-50/70" : "bg-white"}>
+                <tr
+                  key={row.key}
+                  className={striped ? "bg-[var(--salec-color-surface-muted)]/70" : "bg-[var(--salec-color-surface-card)]"}
+                >
                   <td
-                    className={`sticky left-0 z-10 border border-slate-200 px-4 py-2.5 text-slate-400 ${
-                      striped ? "bg-slate-50" : "bg-white"
+                    className={`sticky left-0 z-10 border border-border px-4 py-2.5 text-[var(--salec-color-text-muted)] ${
+                      striped ? "bg-[var(--salec-color-surface-muted)]" : "bg-[var(--salec-color-surface-card)]"
                     }`}
                   >
                     {snapshotFieldLabel(row.key)}
                   </td>
-                  <td className="border border-slate-200" />
+                  <td className="border border-border" />
                   {columns.map((col) => (
                     <td
                       key={col.id}
-                      className="border border-slate-200 px-4 py-2.5 text-slate-600"
+                      className="border border-border px-4 py-2.5 text-[var(--salec-color-text-secondary)]"
                     >
                       {col.values[row.key] ?? ""}
                     </td>
@@ -98,16 +103,16 @@ export function ClientAuditSnapshotTable({ clientName, createdBy, createdAtShort
             })}
 
             <tr>
-              <td className="sticky left-0 z-10 border border-slate-200 bg-white px-4 py-2.5 align-top text-slate-400">
+              <td className="sticky left-0 z-10 border border-border bg-[var(--salec-color-surface-card)] px-4 py-2.5 align-top text-[var(--salec-color-text-muted)]">
                 Команда
               </td>
-              <td className="border border-slate-200" />
+              <td className="border border-border" />
               {columns.map((col) => (
-                <td key={col.id} className="border border-slate-200 px-4 py-2.5 align-top">
+                <td key={col.id} className="border border-border px-4 py-2.5 align-top">
                   {col.team1 || col.team2 ? (
                     <div className="space-y-3">
                       {col.team1 ? (
-                        <div className="border-b border-slate-100 pb-3">
+                        <div className="border-b border-border pb-3">
                           <TeamBlock title="Команда 1" team={col.team1} />
                         </div>
                       ) : null}

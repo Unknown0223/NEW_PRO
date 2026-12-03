@@ -31,11 +31,21 @@ describe("module shell backlog (Stage 3)", () => {
     expect(MODULE_SHELL_PRIORITY_MIGRATED).toContain(
       "reports/virtual-pivot shared PageHeader (19 workspaces)"
     );
-    expect(MODULE_SHELL_HEADER_BACKLOG).toContain(
-      "clients balance-detail / merge-compare / audit-snapshot chrome"
+    expect(MODULE_SHELL_PRIORITY_MIGRATED).toContain(
+      "clients/balance-detail + merge-compare + audit-snapshot chrome"
+    );
+    expect(MODULE_SHELL_PRIORITY_MIGRATED).toContain(
+      "clients/visit-planner shell header"
+    );
+    expect(MODULE_SHELL_PRIORITY_MIGRATED).toContain(
+      "reports/pivot toolbar strip → PivotToolbar (4 + builder)"
     );
     expect(MODULE_SHELL_HEADER_BACKLOG).toContain(
-      "reports pivot toolbar / filter chrome (beyond PageHeader)"
+      "reports pivot filter chrome (dataset filters beyond toolbar)"
+    );
+    expect(MODULE_SHELL_HEADER_BACKLOG).not.toContain(
+      "clients balance-detail / merge-compare / audit-snapshot chrome"
     );
   });
 });
+

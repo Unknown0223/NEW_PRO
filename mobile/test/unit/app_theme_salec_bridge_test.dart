@@ -89,11 +89,13 @@ void main() {
   });
 
   test('Flutter theme backlog starts with Tezyuk residual washes for resume', () {
-    expect(flutterThemeBacklog.first, contains('Tezyuk residual status/container washes'));
+    expect(flutterThemeBacklog.first, contains('Tezyuk residual status soft containers'));
     expect(
       flutterThemeBacklog,
       contains('Cashier / supervisor / attendance / cover deep widget migration'),
     );
+    expect(flutterShellMigrated, contains('Tezyuk share screens FilledButton → SalecButton'));
+
     expect(flutterRoleMigrationOrder, equals([
       'agent',
       'cashier',

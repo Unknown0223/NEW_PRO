@@ -8,8 +8,8 @@ import 'generated/salec_tokens.dart';
 /// global action primary. Prefer [SalecTokens.actionPrimary] for shared actions.
 abstract final class TezyukColors {
   static const Color primary = SalecTokens.roleTezyukCover;
-  /// Soft cover wash (not expeditor role accent).
-  static const Color primaryContainer = Color(0xFFD8F3E5);
+  /// Soft wash — bridged to [SalecTokens.softPrimaryMax] (was #D8F3E5).
+  static const Color primaryContainer = SalecTokens.softPrimaryMax;
   static const Color onPrimary = SalecTokens.actionOnPrimary;
   static const Color secondary = SalecTokens.actionPrimary;
   static const Color secondaryContainer = SalecTokens.actionPrimarySoft;
@@ -23,10 +23,11 @@ abstract final class TezyukColors {
   static const Color onBackground = SalecTokens.textPrimary;
   static const Color onSurface = SalecTokens.textPrimary;
   static const Color onSurfaceVariant = SalecTokens.textSecondary;
-  /// Slate outline — matches classic themeDecor muted until a top-level token lands.
-  static const Color outline = Color(0xFF64748B);
+  /// Slate outline bridged to secondary text (classic decor muted was #64748B).
+  static const Color outline = SalecTokens.textSecondary;
   static const Color outlineVariant = SalecTokens.borderStrong;
   static const Color error = SalecTokens.statusDanger;
+  /// Soft status washes — residual until soft status tokens land.
   static const Color errorContainer = Color(0xFFFEE2E2);
   static const Color warning = SalecTokens.statusWarning;
   static const Color warningContainer = Color(0xFFFFF7ED);

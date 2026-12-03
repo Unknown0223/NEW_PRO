@@ -15,7 +15,11 @@ export {
   DataTableCell,
   type DataTableDensity
 } from "./data-table";
-export { PivotToolbar, PivotSavedChromeFeedback } from "./pivot-toolbar";
+export {
+  PivotToolbar,
+  PivotSavedChromeFeedback,
+  PIVOT_TOOLBAR_STRIP_CLASS
+} from "./pivot-toolbar";
 export {
   PIVOT_SAVED_CHROME_MIGRATED,
   PIVOT_SAVED_CHROME_BACKLOG

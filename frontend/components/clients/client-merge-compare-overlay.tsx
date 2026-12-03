@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/components/dashboard/page-header";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, ChevronLeft, Loader2, Sparkles } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
@@ -67,40 +68,47 @@ export function CompareMergeOverlay(props: {
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-muted md:left-[15.5rem]">
-      <header className="z-30 flex shrink-0 items-center justify-between border-b border-border bg-card px-4 py-3 sm:px-6">
-        <div className="flex min-w-0 items-center gap-3">
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            className="h-9 w-9 shrink-0 rounded-lg"
-            onClick={onClose}
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
-          <div className="min-w-0">
-            <h1 className="truncate text-[19px] font-semibold text-slate-800">Объединение</h1>
-            <p className="truncate text-[13px] text-slate-400">/ {groupTitle}</p>
-          </div>
-        </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {onSave ? (
-            <Button type="button" variant="outline" onClick={onSave} disabled={saving || masterId == null}>
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Сохранить группу"}
-            </Button>
-          ) : null}
-          {onMerge ? (
-            <Button
-              type="button"
-              className="h-10 bg-emerald-600 px-6 text-[14px] font-medium text-white shadow-sm hover:bg-emerald-700"
-              disabled={merging || masterId == null || visiblePreviews.length < 2}
-              onClick={onMerge}
-            >
-              {merging ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-              Объединить
-            </Button>
-          ) : null}
-        </div>
+      <header className="z-30 shrink-0 border-b border-border bg-card px-4 py-3 sm:px-6">
+        <PageHeader
+          headingId="client-merge-compare-title"
+          className="border-0 pb-0"
+          title={
+            <span className="flex min-w-0 items-center gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="h-9 w-9 shrink-0 rounded-lg"
+                onClick={onClose}
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <span className="truncate">Объединение</span>
+            </span>
+          }
+          description={`/ ${groupTitle}`}
+          actions={
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              {onSave ? (
+                <Button type="button" variant="outline" onClick={onSave} disabled={saving || masterId == null}>
+                  {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Сохранить группу"}
+                </Button>
+              ) : null}
+              {onMerge ? (
+                <Button
+                  type="button"
+                  variant="salec"
+                  className="h-10 px-6 text-[14px] font-medium"
+                  disabled={merging || masterId == null || visiblePreviews.length < 2}
+                  onClick={onMerge}
+                >
+                  {merging ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                  Объединить
+                </Button>
+              ) : null}
+            </div>
+          }
+        />
       </header>
 
       {suggestedId != null && (masterId == null || masterId !== suggestedId) ? (
@@ -165,15 +173,15 @@ export function CompareMergeOverlay(props: {
             </ul>
           </div>
         </div>
-        <div className="flex flex-wrap gap-3 pb-1 text-[10px] text-slate-500">
+        <div className="flex flex-wrap gap-3 pb-1 text-[10px] text-[var(--salec-color-text-secondary)]">
           <span className="inline-flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-emerald-500/80" /> без конфликта
+            <span className="h-2 w-2 rounded-full bg-[var(--salec-color-status-success)]/80" /> без конфликта
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-amber-500/80" /> внимание
+            <span className="h-2 w-2 rounded-full bg-[var(--salec-color-status-warning)]/80" /> внимание
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-red-500/80" /> конфликт
+            <span className="h-2 w-2 rounded-full bg-[var(--salec-color-status-danger)]/80" /> конфликт
           </span>
         </div>
       </footer>

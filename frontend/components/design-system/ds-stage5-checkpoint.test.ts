@@ -38,31 +38,32 @@ describe("DS Stage 5 checkpoint (2026-12-03)", () => {
         "clients/group-processing debt header",
         "clients/group-processing team header",
         "clients/group-processing misc header",
+        "clients/balance-detail + merge-compare + audit-snapshot chrome",
+        "clients/visit-planner shell header",
         "stock/transfers journal page header",
         "tabel/shifts workspace header",
         "tabel/clearance workspace header",
         "tabel/agent-norm workspace header",
         "reports/virtual-pivot shared PageHeader (19 workspaces)",
+        "reports/pivot toolbar strip → PivotToolbar (4 + builder)",
         "assistant/workspace header",
         "plans/taklifiy-reja shell header",
         "payroll/kit PayrollPageTitle"
       ])
     );
-    expect(MODULE_SHELL_PRIORITY_MIGRATED.length).toBeGreaterThanOrEqual(36);
+    expect(MODULE_SHELL_PRIORITY_MIGRATED.length).toBeGreaterThanOrEqual(39);
   });
 
   it("keeps remaining shell work explicit for resume", () => {
     expect(MODULE_SHELL_HEADER_BACKLOG).toEqual([
-      "clients balance-detail / merge-compare / audit-snapshot chrome",
-      "clients visit-planner shell chrome",
-      "reports pivot toolbar / filter chrome (beyond PageHeader)"
+      "reports pivot filter chrome (dataset filters beyond toolbar)"
     ]);
     expect(MODULE_SHELL_HEADER_BACKLOG).not.toContain(
-      "clients/* remaining workspaces (attrs/debt/team/…)"
+      "clients balance-detail / merge-compare / audit-snapshot chrome"
     );
-    expect(MODULE_SHELL_HEADER_BACKLOG).not.toContain("stock/* remaining");
+    expect(MODULE_SHELL_HEADER_BACKLOG).not.toContain("clients visit-planner shell chrome");
     expect(MODULE_SHELL_HEADER_BACKLOG).not.toContain(
-      "tabel remaining workspaces (shifts/clearance/…)"
+      "reports pivot toolbar / filter chrome (beyond PageHeader)"
     );
     expect(CLIENT_BALANCES_DS_STATUS).toContain("deferred");
   });

@@ -18,6 +18,10 @@ import {
   TableProperties
 } from "lucide-react";
 import { PageHeader } from "@/components/dashboard/page-header";
+import {
+  PivotToolbar,
+  PIVOT_TOOLBAR_STRIP_CLASS
+} from "@/components/design-system";
 import { SavedPivotReportItem } from "@/components/reports/saved-pivot-report-item";
 import { SharePivotReportDialog } from "@/components/reports/share-pivot-report-dialog";
 import { PivotChart } from "@/components/pivot/PivotChart";
@@ -1211,7 +1215,7 @@ export function VirtualPivotReportBuilder() {
         ref={pivotContainerRef}
         className={`flex min-h-0 min-w-0 flex-1 flex-col gap-2 rounded-md border border-border bg-card p-3${isWorkspaceExpanded ? " fixed inset-0 z-50 h-screen w-screen overflow-auto rounded-none border-0 bg-background" : ""}`}
       >
-        <div className="flex min-h-14 flex-wrap items-stretch justify-between gap-2 border-b border-border bg-background px-1 pb-1">
+        <PivotToolbar className={PIVOT_TOOLBAR_STRIP_CLASS}>
           <div className="flex items-stretch">
             <div className="relative flex">
               <ToolbarButton icon={<FolderOpen />} label="Отчёты" onClick={() => setReportsDialogOpen(true)} />
@@ -1298,7 +1302,7 @@ export function VirtualPivotReportBuilder() {
               />
             </div>
           </div>
-        </div>
+        </PivotToolbar>
 
         {exportWarnings.length > 0 && (
           <div className="space-y-1">

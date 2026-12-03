@@ -73,7 +73,6 @@ frontend/components/client-balances/client-balances-workspace.tsx
 frontend/components/client-balances/consignment-balances-workspace.tsx
 frontend/components/clients/balance-detail/balance-detail-cards.tsx
 frontend/components/clients/balance-detail/balance-detail-modals.tsx
-frontend/components/clients/client-audit-snapshot-table.tsx
 frontend/components/clients/client-balance-ledger-view.tsx
 frontend/components/clients/client-edit/client-edit-form-ui.tsx
 frontend/components/clients/client-edit/client-edit-form-view.tsx
@@ -84,7 +83,6 @@ frontend/components/clients/client-import-launch-dialog.tsx
 frontend/components/clients/client-import-mapping-dialog.tsx
 frontend/components/clients/client-import-review-dialog.tsx
 frontend/components/clients/client-merge-compare-grid.tsx
-frontend/components/clients/client-merge-compare-overlay.tsx
 frontend/components/clients/client-merge-compare-shared.ts
 frontend/components/clients/client-merge-filters.tsx
 frontend/components/clients/client-merge-workspace.tsx

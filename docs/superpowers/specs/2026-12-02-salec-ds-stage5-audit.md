@@ -31,15 +31,15 @@
 
 ## Open backlog (explicit)
 
-- `PIVOT_SAVED_CHROME_BACKLOG` empty (18 saved-chromes migrated); remaining pivot work is toolbar/workspace chrome.
-- Remaining `MODULE_SHELL_HEADER_BACKLOG` (clients balance-detail / visit-planner; reports pivot toolbar beyond PageHeader).
+- `PIVOT_SAVED_CHROME_BACKLOG` empty (18 saved-chromes migrated); pivot toolbars use `PivotToolbar` strip.
+- Remaining `MODULE_SHELL_HEADER_BACKLOG`: reports pivot filter chrome (dataset filters beyond toolbar).
 - Replace allowlisted teal/emerald over time (strangler).
-- Flutter: cashier + supervisor done; expeditor/Tezyuk surfaces bridged to SalecTokens; residual status/container washes + SalecButton screen actions still open.
+- Flutter: Tezyuk primaryContainer/outline bridged; share screens → SalecButton; residual soft status containers + other TezyukColors.primary actions still open.
 - Broader axe coverage beyond dashboard smoke; prune stale allowlist entries when files go clean.
 
-## Resume checkpoint (2026-12-03 session 2)
+## Resume checkpoint (2026-12-03 session 3)
 
-Branch: `feat/tezyuk-expeditor-wave0-1`. Burned down prior shell rows: clients group-processing attrs/debt/team/misc; stock transfers journal; reports virtual-pivot + non-stub PageHeaders; tabel shifts/corrections/clearance/agent-norm; Flutter Tezyuk surfaces→SalecTokens. Tests: `ds-stage5-checkpoint.test.ts`, `module-shell-backlog.test.ts`, `app_theme_salec_bridge_test.dart`, `tezyuk_theme_test.dart`. Next: remaining `MODULE_SHELL_HEADER_BACKLOG` (balance-detail / visit-planner / pivot toolbar), then Flutter `flutterThemeBacklog` status washes + SalecButton actions.
+Branch: `feat/tezyuk-expeditor-wave0-1`. Burned clients balance-detail / merge-compare / audit-snapshot + visit-planner PageHeader chrome; wrapped pivot toolbars (universal-discounts/sales/bonuses/tasks + report-builder) in `PivotToolbar`; Flutter Tezyuk primaryContainer/outline → SalecTokens and share FilledButtons → SalecButton. Tests: `ds-stage5-checkpoint.test.ts`, `module-shell-backlog.test.ts`, `app_theme_salec_bridge_test.dart`, `tezyuk_theme_test.dart`. Next: reports pivot filter chrome; Flutter soft status container tokens + remaining TezyukColors.primary screen actions.
 
 ## Component usage (short)
 

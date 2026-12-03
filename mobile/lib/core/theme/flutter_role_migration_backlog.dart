@@ -9,6 +9,9 @@ const flutterShellMigrated = <String>[
   'AppColors.primary → SalecTokens.actionPrimary',
   'Tezyuk cover accent ≠ ColorScheme.primary (actions use actionPrimary)',
   'Golden infra: SalecButton',
+  'Tezyuk surfaces/outlineVariant → SalecTokens',
+  'Tezyuk primaryContainer + outline → softPrimaryMax / textSecondary',
+  'Tezyuk share screens FilledButton → SalecButton',
 ];
 
 const flutterRoleMigrationOrder = <String>[
@@ -25,16 +28,16 @@ const flutterRoleMigrationStatus = <String, String>{
   'cashier': 'migrated-theme (session role → SalecTheme + home accent)',
   'supervisor': 'migrated-theme (home/menu accent via SalecThemeExtension)',
   'expeditor/tezyuk':
-      'partial-theme (expeditor + Tezyuk home/sections/cards/report accents via SalecThemeExtension; surfaces→SalecTokens; residual status washes)',
+      'partial-theme (surfaces+primaryContainer/outline bridged; share SalecButton; residual status soft containers + other screens)',
   'attendance':
       'partial-theme (hub brand ≠ action primary; Tezyuk still TezyukColors)',
   'cover': 'partial-theme (cover home FAB via SalecThemeExtension)',
 };
 
 const flutterThemeBacklog = <String>[
-  // Resume — surfaces/outlineVariant bridged to SalecTokens; washes still open.
-  'Tezyuk residual status/container washes (primaryContainer, error/warning/success containers, outline slate)',
-  'Replace screen-level TezyukColors.primary actions with SalecButton',
+  // Resume — primaryContainer/outline bridged; soft status washes still open.
+  'Tezyuk residual status soft containers (error/warning/success washes — no soft status tokens yet)',
+  'Replace remaining TezyukColors.primary screen actions with SalecButton (payments/queue/returns/…)',
   'Cashier / supervisor / attendance / cover deep widget migration',
   'More goldens for StateView + migrated role screens (G-Agent…G-Attendance)',
   'Wire AppTypography scale to design-token type sizes',

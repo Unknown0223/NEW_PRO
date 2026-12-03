@@ -13,7 +13,10 @@ void main() {
     expect(TezyukColors.surfaceBright, SalecTokens.surfaceCard);
     expect(TezyukColors.surfaceContainerLow, SalecTokens.surfaceMuted);
     expect(TezyukColors.outlineVariant, SalecTokens.borderStrong);
+    expect(TezyukColors.primaryContainer, SalecTokens.softPrimaryMax);
+    expect(TezyukColors.outline, SalecTokens.textSecondary);
   });
+
 
   test('buildTezyukTheme keeps action primary separate from cover accent', () {
     final theme = buildTezyukTheme();

@@ -10,6 +10,10 @@ type ShellProps = {
   className?: string;
 };
 
+/** Shared strip classes for virtual-pivot report toolbars. */
+export const PIVOT_TOOLBAR_STRIP_CLASS =
+  "min-h-14 w-full items-stretch justify-between gap-2 border-b border-border bg-background px-1 pb-1";
+
 /** Layout strip for pivot/report toolbar actions (presentation only). */
 export function PivotToolbar({ children, className }: ShellProps) {
   return (
