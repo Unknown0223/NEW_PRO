@@ -35,19 +35,18 @@ export function AgentFilterSelect({
   emptyLabel?: string;
 }) {
   return (
-    <div className="relative min-w-0">
+    <div className="relative min-w-[9.5rem] w-full">
       <select
         value={value}
         aria-label={label}
         onChange={(e) => onChange(e.target.value)}
         className={cn(
-          "appearance-none rounded-lg border border-border bg-card px-4 py-2 pr-9 text-sm text-slate-800",
+          "h-[38px] w-full appearance-none rounded-lg border border-border bg-card px-4 py-2 pr-9 text-sm text-slate-800",
           "transition-[border-color,box-shadow] duration-150",
           "focus-visible:border-teal-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/20",
           "touch-manipulation [-webkit-tap-highlight-color:transparent]"
         )}
-      >
-        {emptyLabel ? <option value="">{emptyLabel}</option> : null}
+      >        {emptyLabel ? <option value="">{emptyLabel}</option> : null}
         {children}
       </select>
       <ChevronDown

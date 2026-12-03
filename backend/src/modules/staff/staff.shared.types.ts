@@ -198,6 +198,8 @@ export type ListStaffFilters = {
   branch?: string;
   trade_direction?: string;
   position?: string;
+  /** Operator-like ichida aniq rol (`operator`, `manager`, …) */
+  role?: string;
   /** To‘liq moslik (masalan «зона») */
   territory?: string;
   /** `territory` maydonida qator bo‘yicha qidiruv (область) */

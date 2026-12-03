@@ -27,12 +27,12 @@ import { AgentIconButton, AgentTemplateConfirmDialog } from "@/components/staff/
 import { StaffBulkFloatingBar } from "@/components/staff/staff-bulk-floating-bar";
 import { StaffPasswordChangeDialog } from "@/components/staff/staff-password-change-dialog";
 import {
-  StaffFilterSelect,
   StaffWorkspaceFilterPanel,
   StaffWorkspaceHeader,
   StaffWorkspaceLayout,
   StaffWorkspaceTable
 } from "@/components/staff/staff-workspace-shell";
+import { StaffListFiltersRow } from "@/components/staff/staff-list-filters-row";
 import { StaffImportDialog } from "@/components/staff/staff-import-dialog";
 import { useStaffExcelImport } from "@/components/staff/use-staff-excel-import";
 import { useStaffKomandaBulk } from "@/hooks/use-staff-komanda-bulk";
@@ -416,19 +416,13 @@ export function SupervisorsWorkspace({ tenantSlug, initialCreateOpen = false }: 
       />
 
       <StaffWorkspaceFilterPanel
+        filtersLayout="clients-row"
         filters={
-          <StaffFilterSelect
-            label="Филиал"
-            value={filterBranch}
-            onChange={setFilterBranch}
-            emptyLabel="Все филиалы"
-          >
-            {branchOptions.map((b) => (
-              <option key={`sv-br-${b}`} value={b}>
-                {b}
-              </option>
-            ))}
-          </StaffFilterSelect>
+          <StaffListFiltersRow
+            draftBranch={filterBranch}
+            onDraftBranch={setFilterBranch}
+            branchOptions={branchOptions}
+          />
         }
         onReset={() => {
           setFilterBranch("");
@@ -438,8 +432,7 @@ export function SupervisorsWorkspace({ tenantSlug, initialCreateOpen = false }: 
         onApply={() => {
           setAppliedBranch(filterBranch);
           setPage(1);
-        }}
-        tab={tab}
+        }}        tab={tab}
         onTabChange={setTab}
         pageSize={pageSize}
         onPageSizeChange={(n) => tablePrefs.setPageSize(n)}

@@ -546,6 +546,7 @@ export function ExpeditorsWorkspace({ tenantSlug }: Props) {
       />
 
       <StaffWorkspaceFilterPanel
+        filtersLayout="clients-row"
         filters={
           <ExpeditorsFiltersRow
             draftBranch={draftBranch}
@@ -563,8 +564,7 @@ export function ExpeditorsWorkspace({ tenantSlug }: Props) {
           />
         }
         onReset={resetFilters}
-        onApply={applyFilters}
-        tab={tab}
+        onApply={applyFilters}        tab={tab}
         onTabChange={setTab}
         pageSize={pageSize}
         onPageSizeChange={(n) => tablePrefs.setPageSize(n)}

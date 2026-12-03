@@ -35,8 +35,8 @@ import { useUserTablePrefs } from "@/hooks/use-user-table-prefs";
 import { DEFAULT_TABLE_PAGE_SIZES } from "@/lib/table-page-sizes";
 import { AgentIconButton, AgentTemplateConfirmDialog } from "@/components/staff/agent-workspace-template-ui";
 import { StaffBulkFloatingBar } from "@/components/staff/staff-bulk-floating-bar";
+import { StaffListFiltersRow } from "@/components/staff/staff-list-filters-row";
 import {
-  StaffFilterSelect,
   StaffWorkspaceFilterPanel,
   StaffWorkspaceHeader,
   StaffWorkspaceLayout,
@@ -391,40 +391,22 @@ export function SkladchikWorkspace({ tenantSlug }: Props) {
       />
 
       <StaffWorkspaceFilterPanel
+        filtersLayout="clients-row"
         filters={
-          <>
-            <StaffFilterSelect
-              label="Филиал"
-              value={filterBranch}
-              onChange={(v) => {
-                setFilterBranch(v);
-                setFilterWarehouseId("");
-              }}
-              emptyLabel="Все филиалы"
-            >
-              {(filterOptsQ.data?.branches ?? []).map((b) => (
-                <option key={b} value={b}>
-                  {b}
-                </option>
-              ))}
-            </StaffFilterSelect>
-            <StaffFilterSelect
-              label="Склад"
-              value={filterWarehouseId}
-              onChange={setFilterWarehouseId}
-              emptyLabel="Все склады"
-            >
-              {warehouseFilterOptions.map((w) => (
-                <option key={w.id} value={String(w.id)}>
-                  {w.name}
-                </option>
-              ))}
-            </StaffFilterSelect>
-          </>
+          <StaffListFiltersRow
+            draftBranch={filterBranch}
+            onDraftBranch={(v) => {
+              setFilterBranch(v);
+              setFilterWarehouseId("");
+            }}
+            branchOptions={filterOptsQ.data?.branches ?? []}
+            draftWarehouseId={filterWarehouseId}
+            onDraftWarehouseId={setFilterWarehouseId}
+            warehouseOptions={warehouseFilterOptions}
+          />
         }
         onReset={resetFilters}
-        onApply={applyFilters}
-        tab={tab}
+        onApply={applyFilters}        tab={tab}
         onTabChange={setTab}
         pageSize={pageSize}
         onPageSizeChange={(n) => tablePrefs.setPageSize(n)}

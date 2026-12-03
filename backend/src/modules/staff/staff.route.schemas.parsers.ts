@@ -40,6 +40,7 @@ export function parseSupervisorListFilters(q: Record<string, string | undefined>
 export function parseCollectorListFilters(q: Record<string, string | undefined>): ListStaffFilters {
   const filters: ListStaffFilters = {};
   applyActivityFilter(filters, q);
+  if (q.branch?.trim()) filters.branch = q.branch.trim();
   if (q.position?.trim()) filters.position = q.position.trim();
   if (q.territory?.trim()) filters.territory = q.territory.trim();
   if (q.territory_oblast?.trim()) filters.territory_oblast = q.territory_oblast.trim();
@@ -50,6 +51,7 @@ export function parseCollectorListFilters(q: Record<string, string | undefined>)
 export function parseAuditorListFilters(q: Record<string, string | undefined>): ListStaffFilters {
   const filters: ListStaffFilters = {};
   applyActivityFilter(filters, q);
+  if (q.branch?.trim()) filters.branch = q.branch.trim();
   if (q.position?.trim()) filters.position = q.position.trim();
   if (q.territory?.trim()) filters.territory = q.territory.trim();
   if (q.territory_oblast?.trim()) filters.territory_oblast = q.territory_oblast.trim();
@@ -62,6 +64,7 @@ export function parseOperatorListFilters(q: Record<string, string | undefined>):
   applyActivityFilter(filters, q);
   if (q.branch?.trim()) filters.branch = q.branch.trim();
   if (q.position?.trim()) filters.position = q.position.trim();
+  if (q.role?.trim()) filters.role = q.role.trim();
   return filters;
 }
 

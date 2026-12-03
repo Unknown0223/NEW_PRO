@@ -25,19 +25,22 @@ import { WorkplaceMovedNotice } from "@/components/staff/workplace-moved-notice"
 import { TableColumnSettingsDialog } from "@/components/data-table/table-column-settings-dialog";
 import { useUserTablePrefs } from "@/hooks/use-user-table-prefs";
 import { DEFAULT_TABLE_PAGE_SIZES } from "@/lib/table-page-sizes";
-import { WEB_ACCESS_ROLE_LABELS } from "@/lib/distribution-roles";
+import {
+  WEB_ACCESS_ROLE_LABELS,
+  WEB_PANEL_ACCESS_ROLE_OPTIONS
+} from "@/lib/distribution-roles";
 import { StaffFioCell } from "@/components/staff/staff-fio-cell";
 import { formatPersonDisplayName } from "@/lib/person-display";
 import { AgentIconButton } from "@/components/staff/agent-workspace-template-ui";
 import { StaffBulkFloatingBar } from "@/components/staff/staff-bulk-floating-bar";
 import { useStaffFilterVisible } from "@/hooks/use-staff-filter-visible";
 import {
-  StaffFilterSelect,
   StaffWorkspaceFilterPanel,
   StaffWorkspaceHeader,
   StaffWorkspaceLayout,
   StaffWorkspaceTable
 } from "@/components/staff/staff-workspace-shell";
+import { StaffListFiltersRow } from "@/components/staff/staff-list-filters-row";
 import { StaffImportDialog } from "@/components/staff/staff-import-dialog";
 import { useStaffExcelImport } from "@/components/staff/use-staff-excel-import";
 import { StaffFaceReferencePanel } from "@/components/staff/staff-face-reference-panel";
@@ -156,9 +159,11 @@ export function OperatorsWorkspace({ tenantSlug }: Props) {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [filterBranch, setFilterBranch] = useState("");
+  const [filterPosition, setFilterPosition] = useState("");
+  const [filterRole, setFilterRole] = useState("");
   const [appliedBranch, setAppliedBranch] = useState("");
-
-  const [selected, setSelected] = useState<Set<number>>(() => new Set());
+  const [appliedPosition, setAppliedPosition] = useState("");
+  const [appliedRole, setAppliedRole] = useState("");  const [selected, setSelected] = useState<Set<number>>(() => new Set());
   const filterVisibleMut = useStaffFilterVisible({
     tenantSlug,
     segment: "operators",
@@ -192,27 +197,45 @@ export function OperatorsWorkspace({ tenantSlug }: Props) {
     }
   });
 
-  const branchOptions = useMemo(
-    () => activeBranchNamesFromProfile(profileQ.data?.references.branches),
-    [profileQ.data]
+  const filterOptsQ = useQuery({
+    queryKey: ["operators-filter-options", tenantSlug],
+    enabled: Boolean(tenantSlug),
+    staleTime: STALE.reference,
+    queryFn: async () => {
+      const { data } = await api.get<{
+        data: { branches: string[]; positions: string[] };
+      }>(`/api/${tenantSlug}/operators/meta/filter-options`);
+      return data.data;
+    }
+  });
+
+  const branchOptions = useMemo(() => {
+    const fromApi = filterOptsQ.data?.branches ?? [];
+    if (fromApi.length > 0) return fromApi;
+    return activeBranchNamesFromProfile(profileQ.data?.references.branches);
+  }, [filterOptsQ.data, profileQ.data]);
+
+  const positionOptions = useMemo(
+    () => filterOptsQ.data?.positions ?? [],
+    [filterOptsQ.data]
   );
 
   const listQ = useQuery({
-    queryKey: ["operators", tenantSlug, tab, appliedBranch],
+    queryKey: ["operators", tenantSlug, tab, appliedBranch, appliedPosition, appliedRole],
     enabled: Boolean(tenantSlug),
     staleTime: STALE.live,
     queryFn: async () => {
       const params = new URLSearchParams();
       params.set("is_active", tab === "active" ? "true" : "false");
       if (appliedBranch.trim()) params.set("branch", appliedBranch.trim());
+      if (appliedPosition.trim()) params.set("position", appliedPosition.trim());
+      if (appliedRole.trim()) params.set("role", appliedRole.trim());
       const { data } = await api.get<{ data: WebStaffRow[] }>(
         `/api/${tenantSlug}/operators?${params.toString()}`
       );
       return data.data;
     }
-  });
-
-  const deactivateMut = useMutation({
+  });  const deactivateMut = useMutation({
     mutationFn: async (row: WebStaffRow) => {
       await api.patch(`/api/${tenantSlug}/operators/${row.id}`, {
         is_active: !row.is_active
@@ -247,7 +270,7 @@ export function OperatorsWorkspace({ tenantSlug }: Props) {
   useEffect(() => {
     setSelected(new Set());
     setPage(1);
-  }, [tab, search, appliedBranch]);
+  }, [tab, search, appliedBranch, appliedPosition, appliedRole]);
 
   const allOnPageSelected = pageRows.length > 0 && pageRows.every((r) => selected.has(r.id));
 
@@ -269,16 +292,20 @@ export function OperatorsWorkspace({ tenantSlug }: Props) {
 
   function resetFilters() {
     setFilterBranch("");
+    setFilterPosition("");
+    setFilterRole("");
     setAppliedBranch("");
+    setAppliedPosition("");
+    setAppliedRole("");
     setPage(1);
   }
 
   function applyFilters() {
     setAppliedBranch(filterBranch);
+    setAppliedPosition(filterPosition);
+    setAppliedRole(filterRole);
     setPage(1);
-  }
-
-  return (
+  }  return (
     <StaffWorkspaceLayout>
       <StaffWorkspaceHeader
         title="Сотрудники"
@@ -293,19 +320,19 @@ export function OperatorsWorkspace({ tenantSlug }: Props) {
       />
 
       <StaffWorkspaceFilterPanel
+        filtersLayout="clients-row"
         filters={
-          <StaffFilterSelect
-            label="Филиал"
-            value={filterBranch}
-            onChange={setFilterBranch}
-            emptyLabel="Все филиалы"
-          >
-            {branchOptions.map((b) => (
-              <option key={`op-br-${b}`} value={b}>
-                {b}
-              </option>
-            ))}
-          </StaffFilterSelect>
+          <StaffListFiltersRow
+            draftBranch={filterBranch}
+            onDraftBranch={setFilterBranch}
+            branchOptions={branchOptions}
+            draftRole={filterRole}
+            onDraftRole={setFilterRole}
+            roleOptions={[...WEB_PANEL_ACCESS_ROLE_OPTIONS]}
+            draftPosition={filterPosition}
+            onDraftPosition={setFilterPosition}
+            positionOptions={positionOptions}
+          />
         }
         onReset={resetFilters}
         onApply={applyFilters}
@@ -346,9 +373,7 @@ export function OperatorsWorkspace({ tenantSlug }: Props) {
         onImport={perms.canImport ? () => staffImport.setOpen(true) : undefined}
         onRefresh={() => void listQ.refetch()}
         isFetching={listQ.isFetching}
-      />
-
-      <TableColumnSettingsDialog
+      />      <TableColumnSettingsDialog
         open={columnDialogOpen}
         onOpenChange={setColumnDialogOpen}
         title="Управление столбцами"
