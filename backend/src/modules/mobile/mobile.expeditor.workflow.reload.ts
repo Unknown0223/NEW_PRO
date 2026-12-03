@@ -4,7 +4,6 @@
 import { prisma } from "../../config/database";
 import { Prisma } from "@prisma/client";
 import { loadTenantLedgerPaymentContext } from "../clients/client-balance-ledger.helpers";
-import { updateOrderStatus } from "../orders/domain/order.lifecycle";
 import { resolvePaymentMethodRefToLabel } from "../tenant-settings/finance-refs";
 
 const SHIPPING_STATUSES = ["picking", "delivering"] as const;
@@ -151,33 +150,6 @@ export async function getMobileExpeditorShipmentDocumentDetail(
       }
     ]
   };
-}
-
-/** Nakladnoy tasdiqlash — picking → delivering. */
-export async function confirmMobileExpeditorShipmentDocument(
-  tenantId: number,
-  expeditorUserId: number,
-  documentId: string
-) {
-  const detail = await getMobileExpeditorShipmentDocumentDetail(tenantId, expeditorUserId, documentId);
-  if (detail.doc_type !== "shipping") throw new Error("BAD_DOC_TYPE");
-  if (detail.status !== "waiting_confirmation") throw new Error("ALREADY_CONFIRMED");
-
-  const pickingIds = await prisma.order.findMany({
-    where: {
-      tenant_id: tenantId,
-      expeditor_user_id: expeditorUserId,
-      id: { in: detail.order_ids },
-      status: "picking"
-    },
-    select: { id: true }
-  });
-
-  for (const o of pickingIds) {
-    await updateOrderStatus(tenantId, o.id, "delivering", expeditorUserId, "expeditor");
-  }
-
-  return { id: documentId, confirmed_count: pickingIds.length };
 }
 
 /**

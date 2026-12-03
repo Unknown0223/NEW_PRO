@@ -27,6 +27,8 @@ class ExpeditorConfigPolicy {
   bool get returnReasonRequired => orders?.returnReasonRequired ?? false;
   bool get canChangeClientLocation => client?.canChangeClientLocation ?? false;
   bool get fingerprintRequired => config?.fingerprintRequiredForShipmentConfirm ?? false;
+  bool get photoRequiredForShipmentConfirm =>
+      config?.photoRequiredForShipmentConfirm ?? false;
   bool get requirePhotoReportBeforeVisit =>
       config?.requirePhotoReportBeforeVisit ?? false;
   String get currencySymbol => config?.currencySymbol ?? "so'm";

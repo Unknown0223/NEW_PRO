@@ -520,6 +520,18 @@ export function ExpeditorConfigurationsDialog({
                   }
                   label="Face ID / отпечаток при доставке, оплате, возврате и накладных"
                 />
+                <ConfigCheckRow
+                  checked={Boolean(draft.expeditor?.photo_required_for_shipment_confirm)}
+                  onChange={(v) =>
+                    setDraft((d) =>
+                      setDraftPath(d, "expeditor", (x) => ({
+                        ...x,
+                        photo_required_for_shipment_confirm: v
+                      }))
+                    )
+                  }
+                  label="Фотоотчёт при приёмке отгрузочной накладной (блок / груз)"
+                />
               </div>
             </div>
           </div>

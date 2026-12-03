@@ -92,6 +92,21 @@ export async function persistCreateOrderInTransaction(
     await assertExpeditorCanTakeNewWork(tenantId, expeditorUserId);
   }
 
+  const { resolveAutoWarehouseBlockId } = await import(
+    "../../stock/warehouse-block-assign.lookup"
+  );
+  const warehouseBlockId = await resolveAutoWarehouseBlockId({
+    tenantId,
+    prevBlockId: null,
+    warehouseId: input.warehouse_id ?? null,
+    expeditorUserId,
+    warehouseChanged: false,
+    expeditorChanged: true,
+    hasExplicitBlockPatch: false,
+    explicitBlockId: null,
+    tx
+  });
+
   const commentTrim =
     input.comment === undefined || input.comment === null ? null : input.comment.trim() || null;
 
@@ -137,6 +152,7 @@ export async function persistCreateOrderInTransaction(
       client_uuid: input.client_uuid?.trim() || null,
       creation_channel: p.creationChannel,
       expeditor_user_id: expeditorUserId,
+      warehouse_block_id: warehouseBlockId,
       order_type: orderType,
       status: statusForType,
       ...(createdAt ? { created_at: createdAt } : {}),

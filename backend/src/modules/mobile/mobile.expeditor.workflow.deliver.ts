@@ -201,7 +201,9 @@ export async function getMobileExpeditorDashboard(tenantId: number, expeditorUse
       accept_payment_on_delivery: cfg.expeditor?.accept_payment_on_delivery !== false,
       accept_payment_from_debtors: cfg.expeditor?.accept_payment_from_debtors === true,
       allow_return_from_shelf: cfg.orders?.allow_return_from_shelf === true,
-      fingerprint_required: cfg.expeditor?.fingerprint_required_for_shipment_confirm === true
+      fingerprint_required: cfg.expeditor?.fingerprint_required_for_shipment_confirm === true,
+      photo_required_for_shipment_confirm:
+        cfg.expeditor?.photo_required_for_shipment_confirm === true
     }
   };
 }

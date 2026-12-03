@@ -374,9 +374,37 @@ class ExpeditorApi {
     }
   }
 
-  Future<Map<String, dynamic>> confirmShipmentDocument(String slug, String docId) async {
+  Future<String> uploadShipmentConfirmPhoto(
+    String slug,
+    String docId, {
+    required String imageBase64,
+  }) async {
     try {
-      final r = await _dio.post('/api/$slug/mobile/expeditor/shipment-documents/$docId/confirm');
+      final r = await _dio.post(
+        '/api/$slug/mobile/expeditor/shipment-documents/$docId/confirm-photo',
+        data: {'image_base64': imageBase64},
+      );
+      final data = Map<String, dynamic>.from((r.data as Map)['data'] as Map);
+      return data['photo_key']?.toString() ?? '';
+    } on DioException catch (e) {
+      throw _map(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> confirmShipmentDocument(
+    String slug,
+    String docId, {
+    bool biometricConfirmed = false,
+    String? photoKey,
+  }) async {
+    try {
+      final r = await _dio.post(
+        '/api/$slug/mobile/expeditor/shipment-documents/$docId/confirm',
+        data: {
+          if (biometricConfirmed) 'biometric_confirmed': true,
+          if (photoKey != null && photoKey.isNotEmpty) 'photo_key': photoKey,
+        },
+      );
       return Map<String, dynamic>.from((r.data as Map)['data'] as Map);
     } on DioException catch (e) {
       throw _map(e);
