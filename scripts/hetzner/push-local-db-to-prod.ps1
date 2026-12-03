@@ -51,8 +51,10 @@ Write-Host "=== 4) Restore (DROP savdo_db) ===" -ForegroundColor Cyan
 # CRLF → LF (Windows checkout)
 Invoke-Remote "sed -i 's/\r$//' /tmp/remote-push-restore.sh && chmod +x /tmp/remote-push-restore.sh"
 $restoreOut = Invoke-Remote "DUMP_NAME='$LocalDumpName' bash /tmp/remote-push-restore.sh"
-Write-Host $restoreOut
-if ($restoreOut -notmatch "RESTORE_OK") {
+$restoreText = @($restoreOut | ForEach-Object { "$_" }) -join "`n"
+Write-Host $restoreText
+# Array -notmatch "partial" qatorlarni filterlaydi — RESTORE_OK bo'lsa ham throw bo'lmasin
+if ($restoreText -notmatch "RESTORE_OK") {
   throw "Prod restore failed (no RESTORE_OK)"
 }
 
