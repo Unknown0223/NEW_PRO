@@ -2,8 +2,11 @@
 
 import { useMemo } from "react";
 import { Filter, Loader2, CalendarDays } from "lucide-react";
+import {
+  PivotFilterPanel,
+  PIVOT_FILTER_PANEL_CLASS
+} from "@/components/design-system";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SearchableMultiSelectPanel } from "@/components/ui/searchable-multi-select-panel";
 import { cn } from "@/lib/utils";
 import { formatDateRangeButton } from "@/components/ui/date-range-popover";
@@ -83,9 +86,9 @@ export function WdrReportBuilderFiltersPanel(props: WdrFiltersPanelProps) {
   } = props;
 
   return (
-    <Card>
-        <CardHeader className="flex-row items-center justify-between py-3">
-          <CardTitle className="text-base">Фильтры</CardTitle>
+    <PivotFilterPanel className={PIVOT_FILTER_PANEL_CLASS}>
+        <div className="flex flex-row items-center justify-between py-1">
+          <h3 className="text-base font-semibold leading-none tracking-tight">Фильтры</h3>
           <Button
             type="button"
             size="sm"
@@ -95,8 +98,8 @@ export function WdrReportBuilderFiltersPanel(props: WdrFiltersPanelProps) {
           >
             {filtersCollapsed ? "Развернуть фильтры" : "Свернуть фильтры"}
           </Button>
-        </CardHeader>
-        {!filtersCollapsed ? <CardContent className="space-y-3 pt-0">
+        </div>
+        {!filtersCollapsed ? <div className="space-y-3 pt-0">
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-end">
             <div className="min-w-0 shrink-0">
               <span className="mb-1 block text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Дата применяется по</span>
@@ -604,7 +607,7 @@ export function WdrReportBuilderFiltersPanel(props: WdrFiltersPanelProps) {
               />
             </div>
           </div>
-        </CardContent> : null}
-      </Card>
+        </div> : null}
+      </PivotFilterPanel>
   );
 }

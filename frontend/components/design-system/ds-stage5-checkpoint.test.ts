@@ -46,18 +46,20 @@ describe("DS Stage 5 checkpoint (2026-12-03)", () => {
         "tabel/agent-norm workspace header",
         "reports/virtual-pivot shared PageHeader (19 workspaces)",
         "reports/pivot toolbar strip → PivotToolbar (4 + builder)",
+        "reports/pivot filter chrome → PivotFilterPanel (FlatReport + dataset + WDR + FILTER_PANEL)",
         "assistant/workspace header",
         "plans/taklifiy-reja shell header",
         "payroll/kit PayrollPageTitle"
       ])
     );
-    expect(MODULE_SHELL_PRIORITY_MIGRATED.length).toBeGreaterThanOrEqual(39);
+    expect(MODULE_SHELL_PRIORITY_MIGRATED.length).toBeGreaterThanOrEqual(40);
   });
 
   it("keeps remaining shell work explicit for resume", () => {
-    expect(MODULE_SHELL_HEADER_BACKLOG).toEqual([
+    expect(MODULE_SHELL_HEADER_BACKLOG).toEqual([]);
+    expect(MODULE_SHELL_HEADER_BACKLOG).not.toContain(
       "reports pivot filter chrome (dataset filters beyond toolbar)"
-    ]);
+    );
     expect(MODULE_SHELL_HEADER_BACKLOG).not.toContain(
       "clients balance-detail / merge-compare / audit-snapshot chrome"
     );

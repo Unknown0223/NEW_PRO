@@ -92,9 +92,18 @@ void main() {
     expect(flutterThemeBacklog.first, contains('Tezyuk residual status soft containers'));
     expect(
       flutterThemeBacklog,
+      contains('Tezyuk residual cover-accent chrome (chips/steps/cards/spinners — not SalecButton actions)'),
+    );
+    expect(
+      flutterThemeBacklog,
       contains('Cashier / supervisor / attendance / cover deep widget migration'),
     );
+    expect(
+      flutterThemeBacklog.any((e) => e.contains('payments/queue/returns')),
+      isFalse,
+    );
     expect(flutterShellMigrated, contains('Tezyuk share screens FilledButton → SalecButton'));
+    expect(flutterShellMigrated, contains('Tezyuk payments screen action → SalecButton'));
 
     expect(flutterRoleMigrationOrder, equals([
       'agent',

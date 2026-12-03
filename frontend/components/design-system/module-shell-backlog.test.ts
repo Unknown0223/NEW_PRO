@@ -8,7 +8,7 @@ import {
 describe("module shell backlog (Stage 3)", () => {
   it("keeps priority migrations and open backlog distinct", () => {
     expect(MODULE_SHELL_PRIORITY_MIGRATED.length).toBeGreaterThan(5);
-    expect(MODULE_SHELL_HEADER_BACKLOG.length).toBeGreaterThan(0);
+    expect(MODULE_SHELL_HEADER_BACKLOG).toEqual([]);
     expect(MODULE_SHELL_SMOKE_MODULES).toContain("Orders");
     expect(MODULE_SHELL_SMOKE_MODULES).toContain("Tabel");
     expect(MODULE_SHELL_PRIORITY_MIGRATED).toContain("forbidden page (presentation wrapper)");
@@ -40,7 +40,10 @@ describe("module shell backlog (Stage 3)", () => {
     expect(MODULE_SHELL_PRIORITY_MIGRATED).toContain(
       "reports/pivot toolbar strip → PivotToolbar (4 + builder)"
     );
-    expect(MODULE_SHELL_HEADER_BACKLOG).toContain(
+    expect(MODULE_SHELL_PRIORITY_MIGRATED).toContain(
+      "reports/pivot filter chrome → PivotFilterPanel (FlatReport + dataset + WDR + FILTER_PANEL)"
+    );
+    expect(MODULE_SHELL_HEADER_BACKLOG).not.toContain(
       "reports pivot filter chrome (dataset filters beyond toolbar)"
     );
     expect(MODULE_SHELL_HEADER_BACKLOG).not.toContain(

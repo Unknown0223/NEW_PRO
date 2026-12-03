@@ -12,6 +12,7 @@ const flutterShellMigrated = <String>[
   'Tezyuk surfaces/outlineVariant → SalecTokens',
   'Tezyuk primaryContainer + outline → softPrimaryMax / textSecondary',
   'Tezyuk share screens FilledButton → SalecButton',
+  'Tezyuk payments screen action → SalecButton',
 ];
 
 const flutterRoleMigrationOrder = <String>[
@@ -28,16 +29,16 @@ const flutterRoleMigrationStatus = <String, String>{
   'cashier': 'migrated-theme (session role → SalecTheme + home accent)',
   'supervisor': 'migrated-theme (home/menu accent via SalecThemeExtension)',
   'expeditor/tezyuk':
-      'partial-theme (surfaces+primaryContainer/outline bridged; share SalecButton; residual status soft containers + other screens)',
+      'partial-theme (surfaces+primaryContainer/outline bridged; share+payments SalecButton; residual soft status + cover chrome)',
   'attendance':
       'partial-theme (hub brand ≠ action primary; Tezyuk still TezyukColors)',
   'cover': 'partial-theme (cover home FAB via SalecThemeExtension)',
 };
 
 const flutterThemeBacklog = <String>[
-  // Resume — primaryContainer/outline bridged; soft status washes still open.
+  // Resume — payments SalecButton done; soft status washes blocked (no tokens yet).
   'Tezyuk residual status soft containers (error/warning/success washes — no soft status tokens yet)',
-  'Replace remaining TezyukColors.primary screen actions with SalecButton (payments/queue/returns/…)',
+  'Tezyuk residual cover-accent chrome (chips/steps/cards/spinners — not SalecButton actions)',
   'Cashier / supervisor / attendance / cover deep widget migration',
   'More goldens for StateView + migrated role screens (G-Agent…G-Attendance)',
   'Wire AppTypography scale to design-token type sizes',
@@ -50,9 +51,10 @@ const flutterStage5Regression = <String>[
   'test/unit/salec_role_smoke_test.dart',
   'test/unit/app_theme_salec_bridge_test.dart',
   'test/unit/tezyuk_theme_test.dart',
+  'test/unit/tezyuk_payments_salec_button_test.dart',
   'test/widget/salec_design_system_test.dart',
   'test/golden/salec_button_golden_test.dart',
   'test/golden/salec_state_view_golden_test.dart',
 ];
 
-bool get flutterStage5RegressionReady => flutterStage5Regression.length >= 7;
+bool get flutterStage5RegressionReady => flutterStage5Regression.length >= 8;

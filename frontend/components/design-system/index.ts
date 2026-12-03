@@ -21,6 +21,10 @@ export {
   PIVOT_TOOLBAR_STRIP_CLASS
 } from "./pivot-toolbar";
 export {
+  PivotFilterPanel,
+  PIVOT_FILTER_PANEL_CLASS
+} from "./pivot-filter-panel";
+export {
   PIVOT_SAVED_CHROME_MIGRATED,
   PIVOT_SAVED_CHROME_BACKLOG
 } from "./data-surfaces-backlog";

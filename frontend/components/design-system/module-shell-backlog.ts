@@ -43,7 +43,8 @@ export const MODULE_SHELL_PRIORITY_MIGRATED = [
   "reports/virtual-pivot shared PageHeader (19 workspaces)",
   "reports/flat + photo + excel + client-sales + shipments headers",
   "reports/staff-attendance + builders headers",
-  "reports/pivot toolbar strip → PivotToolbar (4 + builder)"
+  "reports/pivot toolbar strip → PivotToolbar (4 + builder)",
+  "reports/pivot filter chrome → PivotFilterPanel (FlatReport + dataset + WDR + FILTER_PANEL)"
 ] as const;
 
 export const MODULE_SHELL_SMOKE_MODULES = [
@@ -64,9 +65,7 @@ export const MODULE_SHELL_SMOKE_MODULES = [
 ] as const;
 
 /** Deeper PageHeader / filter chrome still open (strangler). */
-export const MODULE_SHELL_HEADER_BACKLOG = [
-  "reports pivot filter chrome (dataset filters beyond toolbar)"
-] as const;
+export const MODULE_SHELL_HEADER_BACKLOG = [] as const;
 
 /** Stage 5 gate landed — see docs/superpowers/specs/2026-12-02-salec-ds-stage5-audit.md */
 export const STAGE5_GATE = {

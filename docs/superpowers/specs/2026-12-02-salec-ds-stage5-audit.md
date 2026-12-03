@@ -31,15 +31,15 @@
 
 ## Open backlog (explicit)
 
-- `PIVOT_SAVED_CHROME_BACKLOG` empty (18 saved-chromes migrated); pivot toolbars use `PivotToolbar` strip.
-- Remaining `MODULE_SHELL_HEADER_BACKLOG`: reports pivot filter chrome (dataset filters beyond toolbar).
+- `PIVOT_SAVED_CHROME_BACKLOG` empty (18 saved-chromes migrated); pivot toolbars use `PivotToolbar` strip; dataset filters use `PivotFilterPanel` + salec `FILTER_PANEL`.
+- `MODULE_SHELL_HEADER_BACKLOG` empty (shell/filter chrome samples burned; strangler continues only for allowlisted teal/emerald pages).
 - Replace allowlisted teal/emerald over time (strangler).
-- Flutter: Tezyuk primaryContainer/outline bridged; share screens → SalecButton; residual soft status containers + other TezyukColors.primary actions still open.
+- Flutter: Tezyuk primaryContainer/outline + share/payments SalecButton bridged; residual soft status containers blocked (no soft status tokens yet); cover-accent chrome (chips/steps/cards/spinners) still open.
 - Broader axe coverage beyond dashboard smoke; prune stale allowlist entries when files go clean.
 
-## Resume checkpoint (2026-12-03 session 3)
+## Resume checkpoint (2026-12-03 session 4)
 
-Branch: `feat/tezyuk-expeditor-wave0-1`. Burned clients balance-detail / merge-compare / audit-snapshot + visit-planner PageHeader chrome; wrapped pivot toolbars (universal-discounts/sales/bonuses/tasks + report-builder) in `PivotToolbar`; Flutter Tezyuk primaryContainer/outline → SalecTokens and share FilledButtons → SalecButton. Tests: `ds-stage5-checkpoint.test.ts`, `module-shell-backlog.test.ts`, `app_theme_salec_bridge_test.dart`, `tezyuk_theme_test.dart`. Next: reports pivot filter chrome; Flutter soft status container tokens + remaining TezyukColors.primary screen actions.
+Branch: `feat/tezyuk-expeditor-wave0-1`. Wrapped FlatReport + report-builder dataset filters in `PivotFilterPanel`, mapped pivot `FILTER_PANEL` hex → `--salec-color-*`, migrated expeditor payments submit → `SalecButton`. Tests: `pivot-filter-panel.test.tsx`, `ds-stage5-checkpoint.test.ts`, `module-shell-backlog.test.ts`, `tezyuk_payments_salec_button_test.dart`, `app_theme_salec_bridge_test.dart`. Next: Flutter soft status containers (blocked until tokens exist); residual Tezyuk cover-accent chrome; allowlist strangler.
 
 ## Component usage (short)
 

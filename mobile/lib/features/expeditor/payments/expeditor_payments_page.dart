@@ -8,9 +8,10 @@ import '../../../core/auth/session.dart';
 import '../../../core/config/app_product.dart';
 import '../../../core/face/face_verification_flow.dart';
 import '../../../core/navigation/pop_or_go_home.dart';
+import '../../../core/design_system/salec_button.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
-import '../../../core/theme/tezyuk_colors.dart';
+import '../../../core/theme/generated/salec_tokens.dart';
 import '../../../core/ui/agent_ui_extended.dart';
 import '../../agent/orders/order_create_models.dart' show formatMoneySpaced;
 import '../config/expeditor_config_enforcement.dart';
@@ -138,8 +139,6 @@ class _ExpeditorPaymentsPageState extends ConsumerState<ExpeditorPaymentsPage> {
 
     final ctxAsync = ref.watch(expeditorPaymentContextProvider(orderId));
 
-    final accent = expeditorChromeAccent();
-
     return Scaffold(
       backgroundColor: expeditorPageBackground(),
       drawer: const ExpeditorDrawer(),
@@ -222,21 +221,18 @@ class _ExpeditorPaymentsPageState extends ConsumerState<ExpeditorPaymentsPage> {
                   );
                 }),
                 const SizedBox(height: 24),
-                ElevatedButton(
-                  style: isTezyukProduct
-                      ? ElevatedButton.styleFrom(
-                          backgroundColor: TezyukColors.primary,
-                          foregroundColor: TezyukColors.onPrimary,
-                        )
-                      : null,
-                  onPressed: _submitting || !canSubmit ? null : () => _submit(orderId, slug),
+                SalecButton(
+                  expanded: true,
+                  onPressed: _submitting || !canSubmit
+                      ? null
+                      : () => _submit(orderId, slug),
                   child: _submitting
-                      ? SizedBox(
+                      ? const SizedBox(
                           height: 20,
                           width: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: isTezyukProduct ? TezyukColors.onPrimary : accent,
+                            color: SalecTokens.actionOnPrimary,
                           ),
                         )
                       : const Text('ARIZA YUBORISH'),

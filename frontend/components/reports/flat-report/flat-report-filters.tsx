@@ -2,6 +2,10 @@
 
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { FileSpreadsheet, RotateCcw, Search } from "lucide-react";
+import {
+  PivotFilterPanel,
+  PIVOT_FILTER_PANEL_CLASS
+} from "@/components/design-system";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { filterSelectClassName } from "@/components/ui/filter-select";
@@ -184,7 +188,7 @@ export function FlatReportFilters({
   );
 
   return (
-    <div className="space-y-2 rounded border bg-card p-3">
+    <PivotFilterPanel className={PIVOT_FILTER_PANEL_CLASS}>
       <div className="flex flex-wrap items-center justify-end gap-3">
         {dateTypeAsRadio && dateTypeField ? (
           <div className="flex flex-wrap items-center gap-3 text-xs">
@@ -261,6 +265,6 @@ export function FlatReportFilters({
           </div>
         )
       ) : null}
-    </div>
+    </PivotFilterPanel>
   );
 }

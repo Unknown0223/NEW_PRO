@@ -2,8 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, Filter } from "lucide-react";
+import {
+  PivotFilterPanel,
+  PIVOT_FILTER_PANEL_CLASS
+} from "@/components/design-system";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DateRangePopover, formatDateRangeButton } from "@/components/ui/date-range-popover";
 import { SearchableMultiSelectPanel } from "@/components/ui/searchable-multi-select-panel";
 import { cn } from "@/lib/utils";
@@ -215,9 +218,9 @@ export function ReportBuilderDatasetFiltersPanel({
   const periodBtn = formatDateRangeButton(filters.dateFrom, filters.dateTo);
 
   return (
-    <Card>
-      <CardHeader className="flex-row items-center justify-between py-3">
-        <CardTitle className="text-sm">{title}</CardTitle>
+    <PivotFilterPanel className={PIVOT_FILTER_PANEL_CLASS}>
+      <div className="flex flex-row items-center justify-between py-1">
+        <h3 className="text-sm font-semibold leading-none tracking-tight">{title}</h3>
         {collapsible ? (
           <Button
             type="button"
@@ -229,9 +232,9 @@ export function ReportBuilderDatasetFiltersPanel({
             {collapsed ? "Развернуть фильтры" : "Свернуть фильтры"}
           </Button>
         ) : null}
-      </CardHeader>
+      </div>
       {!collapsed ? (
-        <CardContent className="space-y-3 pt-0">
+        <div className="space-y-3 pt-0">
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-end">
             <div className="min-w-0 shrink-0">
               <span className="mb-1 block text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
@@ -455,9 +458,9 @@ export function ReportBuilderDatasetFiltersPanel({
               onChange={(ids) => onFiltersChange((f) => ({ ...f, territoryLevel3Values: Array.from(ids) }))}
             />
           </div>
-        </CardContent>
+        </div>
       ) : null}
-    </Card>
+    </PivotFilterPanel>
   );
 }
 
