@@ -4,6 +4,7 @@
  */
 import { PrismaClient } from "@prisma/client";
 import {
+  applyPlannedHomesToClientWh,
   planMarkedClientHomeRepairs,
   planOrdersAlignToClientWarehouse,
   planVacantAgentRemaps
@@ -12,6 +13,7 @@ import {
 const prisma = new PrismaClient();
 const TENANT = 1;
 const DRY = process.argv.includes("--dry");
+const BRANCH_WH = [2, 3, 4] as const;
 
 async function main() {
   const homes = [
@@ -19,24 +21,23 @@ async function main() {
     { warehouseId: 3, region: "NAMANGAN VILOYATI", agentPrefixes: ["PMNAM", "NAMEX", "NAMSV"] },
     { warehouseId: 4, region: "QOQON SHAXAR", agentPrefixes: ["PMQQ", "QQEX"] }
   ];
+  const agentPrefixes = [...new Set(homes.flatMap((h) => h.agentPrefixes))];
 
   const pmqq005 = await prisma.user.findFirst({
     where: { tenant_id: TENANT, code: "PMQQ005" },
     select: { id: true }
   });
   if (!pmqq005) throw new Error("PMQQ005 topilmadi");
+  const pmnam007 = await prisma.user.findFirst({
+    where: { tenant_id: TENANT, code: "PMNAM007" },
+    select: { id: true }
+  });
+  if (!pmnam007) throw new Error("PMNAM007 topilmadi");
 
   const agents = await prisma.user.findMany({
     where: {
       tenant_id: TENANT,
-      OR: [
-        { code: { startsWith: "PMAND" } },
-        { code: { startsWith: "PMNAM" } },
-        { code: { startsWith: "PMQQ" } },
-        { code: { startsWith: "ANDEX" } },
-        { code: { startsWith: "NAMEX" } },
-        { code: { startsWith: "QQEX" } }
-      ]
+      OR: agentPrefixes.map((p) => ({ code: { startsWith: p } }))
     },
     select: { id: true, code: true }
   });
@@ -48,7 +49,7 @@ async function main() {
       merged_into_client_id: null,
       agent_id: { in: agents.map((a) => a.id) }
     },
-    select: { id: true, warehouse_id: true, region: true, agent_id: true, client_code: true }
+    select: { id: true, warehouse_id: true, region: true, agent_id: true }
   });
 
   const rows = clients.map((c) => ({
@@ -64,53 +65,105 @@ async function main() {
     homeWarehouseId: 4,
     homeRegion: "QOQON SHAXAR"
   });
+  const remapIds = new Set(remaps.map((r) => r.id));
 
-  // Remapdan keyin home repair — yangilangan agent kodlari bilan
-  const afterRemap = rows.map((r) => {
-    const hit = remaps.find((x) => x.id === r.id);
-    return hit ? { ...r, agentCode: "PMQQ005" } : r;
-  });
+  const afterRemap = rows.map((r) =>
+    remapIds.has(r.id) ? { ...r, agentCode: "PMQQ005" } : r
+  );
   const homesFix = planMarkedClientHomeRepairs(afterRemap, homes);
+  const homeById = new Map(homesFix.map((h) => [h.id, h]));
 
   const orders = await prisma.order.findMany({
-    where: { tenant_id: TENANT, warehouse_id: { in: [2, 3, 4] } },
+    where: { tenant_id: TENANT, warehouse_id: { in: [...BRANCH_WH] } },
     select: { id: true, warehouse_id: true, client_id: true }
   });
+  const orderClientIds = [
+    ...new Set(orders.map((o) => o.client_id).filter((id): id is number => id != null))
+  ];
   const clientWh = new Map(
     (
       await prisma.client.findMany({
-        where: {
-          id: { in: [...new Set(orders.map((o) => o.client_id).filter(Boolean) as number[])] }
-        },
+        where: { tenant_id: TENANT, id: { in: orderClientIds } },
         select: { id: true, warehouse_id: true }
       })
     ).map((c) => [c.id, c.warehouse_id])
   );
+  // Buyurtma rejasini home tuzatishidan KEYINGI ombor bilan hisobla
+  const clientWhAfterHomes = applyPlannedHomesToClientWh(clientWh, homesFix);
   const orderFix = planOrdersAlignToClientWarehouse(
     orders.map((o) => ({
       orderId: o.id,
       orderWh: o.warehouse_id,
-      clientWh: o.client_id ? clientWh.get(o.client_id) ?? null : null
+      clientWh: o.client_id != null ? clientWhAfterHomes.get(o.client_id) ?? null : null
     })),
-    [2, 3, 4]
+    [...BRANCH_WH]
   );
+  const orderById = new Map(orders.map((o) => [o.id, o]));
 
   if (!DRY) {
-    for (const r of remaps) {
-      await prisma.client.update({ where: { id: r.id }, data: { agent_id: r.toAgentId } });
-    }
-    for (const h of homesFix) {
-      await prisma.client.update({
-        where: { id: h.id },
-        data: { warehouse_id: h.warehouseId, region: h.region }
-      });
-    }
-    for (const o of orderFix) {
-      await prisma.order.update({
-        where: { id: o.orderId },
-        data: { warehouse_id: o.toWarehouseId }
-      });
-    }
+    await prisma.$transaction(async (tx) => {
+      for (const r of remaps) {
+        const updated = await tx.client.updateMany({
+          where: {
+            id: r.id,
+            tenant_id: TENANT,
+            agent_id: pmnam007.id
+          },
+          data: { agent_id: r.toAgentId }
+        });
+        if (updated.count === 0) {
+          const cur = await tx.client.findFirst({
+            where: { id: r.id, tenant_id: TENANT },
+            select: { agent_id: true }
+          });
+          if (cur?.agent_id !== r.toAgentId) {
+            throw new Error(`remap conflict client=${r.id}`);
+          }
+        }
+      }
+      for (const h of homesFix) {
+        const prev = rows.find((x) => x.id === h.id);
+        const updated = await tx.client.updateMany({
+          where: {
+            id: h.id,
+            tenant_id: TENANT,
+            warehouse_id: prev?.warehouseId ?? null,
+            region: prev?.region ?? null
+          },
+          data: { warehouse_id: h.warehouseId, region: h.region }
+        });
+        if (updated.count === 0) {
+          const cur = await tx.client.findFirst({
+            where: { id: h.id, tenant_id: TENANT },
+            select: { warehouse_id: true, region: true }
+          });
+          if (cur?.warehouse_id !== h.warehouseId || cur?.region !== h.region) {
+            throw new Error(`home conflict client=${h.id}`);
+          }
+        }
+      }
+      for (const o of orderFix) {
+        const prev = orderById.get(o.orderId);
+        if (!prev) throw new Error(`order missing ${o.orderId}`);
+        const updated = await tx.order.updateMany({
+          where: {
+            id: o.orderId,
+            tenant_id: TENANT,
+            warehouse_id: prev.warehouse_id
+          },
+          data: { warehouse_id: o.toWarehouseId }
+        });
+        if (updated.count === 0) {
+          const cur = await tx.order.findFirst({
+            where: { id: o.orderId, tenant_id: TENANT },
+            select: { warehouse_id: true }
+          });
+          if (cur?.warehouse_id !== o.toWarehouseId) {
+            throw new Error(`order conflict order=${o.orderId}`);
+          }
+        }
+      }
+    });
   }
 
   console.log(
@@ -120,9 +173,11 @@ async function main() {
         remaps: remaps.length,
         homesFix: homesFix.length,
         orderFix: orderFix.length,
+        agentPrefixes,
         remapSample: remaps.slice(0, 5),
         homeSample: homesFix.slice(0, 10),
-        orderSample: orderFix.slice(0, 10)
+        orderSample: orderFix.slice(0, 10),
+        homePreview: [...homeById.values()].slice(0, 3)
       },
       null,
       2

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  applyPlannedHomesToClientWh,
   planMarkedClientHomeRepairs,
   planOrdersAlignToClientWarehouse,
   planVacantAgentRemaps
@@ -67,5 +68,44 @@ describe("marked-branch-home-mixup", () => {
         [2, 3, 4]
       )
     ).toEqual([{ orderId: 1, toWarehouseId: 3 }]);
+  });
+
+  it("plans orders against post-home warehouses so correct orders stay put", () => {
+    // PMQQ mijoz hozir WH2 da, lekin home WH4; zakaz allaqachon 4 da
+    const homesFix = planMarkedClientHomeRepairs(
+      [{ id: 10, warehouseId: 2, region: "ANDIJON VILOYATI", agentCode: "PMQQ002" }],
+      HOMES
+    );
+    expect(homesFix).toEqual([{ id: 10, warehouseId: 4, region: "QOQON SHAXAR" }]);
+
+    const before = new Map<number, number | null>([[10, 2]]);
+    const after = applyPlannedHomesToClientWh(before, homesFix);
+    expect(
+      planOrdersAlignToClientWarehouse(
+        [
+          { orderId: 1, orderWh: 4, clientWh: after.get(10) ?? null },
+          { orderId: 2, orderWh: 2, clientWh: after.get(10) ?? null }
+        ],
+        [2, 3, 4]
+      )
+    ).toEqual([{ orderId: 2, toWarehouseId: 4 }]);
+
+    // Birinchi qo‘llashdan keyin qayta hisob — bo‘sh
+    const settled = applyPlannedHomesToClientWh(
+      new Map([[10, 4]]),
+      planMarkedClientHomeRepairs(
+        [{ id: 10, warehouseId: 4, region: "QOQON SHAXAR", agentCode: "PMQQ002" }],
+        HOMES
+      )
+    );
+    expect(
+      planOrdersAlignToClientWarehouse(
+        [
+          { orderId: 1, orderWh: 4, clientWh: settled.get(10) ?? null },
+          { orderId: 2, orderWh: 4, clientWh: settled.get(10) ?? null }
+        ],
+        [2, 3, 4]
+      )
+    ).toEqual([]);
   });
 });

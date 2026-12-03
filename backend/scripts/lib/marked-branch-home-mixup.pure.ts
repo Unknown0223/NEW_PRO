@@ -103,3 +103,13 @@ export function planOrdersAlignToClientWarehouse(
   }
   return out;
 }
+
+/** Home rejasini client→warehouse xaritasiga qo‘llash (order rejasidan oldin). */
+export function applyPlannedHomesToClientWh(
+  clientWh: Map<number, number | null>,
+  homesFix: Array<{ id: number; warehouseId: number }>
+): Map<number, number | null> {
+  const out = new Map(clientWh);
+  for (const h of homesFix) out.set(h.id, h.warehouseId);
+  return out;
+}
