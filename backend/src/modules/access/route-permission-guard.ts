@@ -80,7 +80,16 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
   r(READ, /\/orders\/(create-context|create-catalog|prices-as-of)$/, "orders.zakaz.view", ...ORDER_CREATE_ANY_PERMISSIONS),
   r(READ, /\/orders\/exchange-source-availability$/, "orders.zakaz.view", ORDER_EXCHANGE_PERMISSION),
   // «По заказу» va «Обмен» — mijozning zakazlarini tanlash uchun ro'yxat.
-  r(READ, /\/orders$/, "orders.zakaz.view", RETURN_BY_ORDER_PERMISSION, ORDER_EXCHANGE_PERMISSION),
+  // «Накладные → Сборочные/Отгрузочные» ro‘yxatlari shu endpointdan o‘qiydi (UI navda ko‘rinadi → API ham ochiq).
+  r(
+    READ,
+    /\/orders$/,
+    "orders.zakaz.view",
+    RETURN_BY_ORDER_PERMISSION,
+    ORDER_EXCHANGE_PERMISSION,
+    "invoices.sborochnye.view",
+    "invoices.otgruzochnye.view"
+  ),
   r(READ, /\/orders(\/|$)/, "orders.zakaz.view"),
 
   // ─────────── Возвраты (returns) ───────────

@@ -139,8 +139,9 @@ export const dashboardInvoicesNav: {
       href: "/invoices/returns",
       label: "Возвратные накладные",
       showIfAnyPermission: [...NAV_PERM.invoicesReturns]
-    },
-    { href: "#", label: "Списания накладные", placeholder: true }
+    }
+    // «Списания накладные» (списание долга) — sahifa va API hali yo‘q: soxta band ko‘rsatilmaydi.
+    // Sahifa tayyor bo‘lganda shu yerga haqiqiy `href` + `NAV_PERM` bilan qaytariladi.
   ]
 };
 

@@ -1,6 +1,7 @@
 import { api } from "@/lib/api";
 import axios from "axios";
 import { getUserFacingError } from "@/lib/error-utils";
+import { nakladnoyApiErrorMessage } from "@/lib/nakladnoy-api-error";
 import type { WarehouseLayoutId } from "@/lib/bulk-export-templates";
 
 /** Backend `bulk/nakladnoy` `template` qiymatlari bilan mos. */
@@ -136,8 +137,7 @@ export async function fetchOrdersNakladnoyXlsxBlob(args: {
       const text = await (res.data as Blob).text();
       let msg = "Ошибка";
       try {
-        const j = JSON.parse(text) as { error?: string; message?: string };
-        msg = j.message ?? j.error ?? msg;
+        msg = nakladnoyApiErrorMessage(JSON.parse(text) as { error?: string; message?: string }, msg);
       } catch {
         msg = text.slice(0, 200) || msg;
       }
@@ -152,15 +152,13 @@ export async function fetchOrdersNakladnoyXlsxBlob(args: {
   } catch (e: unknown) {
     if (axios.isAxiosError(e) && e.response?.data instanceof Blob) {
       const text = await e.response.data.text();
-      let j: { error?: string };
+      let j: { error?: string; message?: string };
       try {
-        j = JSON.parse(text) as { error?: string };
+        j = JSON.parse(text) as { error?: string; message?: string };
       } catch {
         throw new Error(text.slice(0, 160) || "Ошибка запроса");
       }
-      if (j.error === "OrdersNotFound") throw new Error("Некоторые заказы не найдены.");
-      if (j.error) throw new Error(String(j.error));
-      throw new Error(text.slice(0, 160) || "Ошибка запроса");
+      throw new Error(nakladnoyApiErrorMessage(j, text.slice(0, 160) || "Ошибка запроса"));
     }
     throw new Error(getUserFacingError(e, "Не удалось скачать накладную."));
   }

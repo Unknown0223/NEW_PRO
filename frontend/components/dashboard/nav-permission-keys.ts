@@ -22,9 +22,10 @@ export const NAV_PERM = {
   clientsRetailStock: ["clients.ostatki_tt.view"],
   visitPlanner: ["clients.vizity.view"],
 
-  invoicesAssembly: ["invoices.sborochnye.view", "invoices.sborochnye_nakladnye.view"],
-  invoicesShipment: ["invoices.otgruzochnye.view", "invoices.otgruzochnye_nakladnye.view"],
-  invoicesReturns: ["invoices.vozvratnye.view", "invoices.vozvratnye_nakladnye.view"],
+  /** Structured `view` + haqiqiy legacy «Список» kaliti (eski Access «Дополнительно»). */
+  invoicesAssembly: ["invoices.sborochnye.view", "invoices.sborochnye_nakladnye.sborochnyy_nakladnoy_spisok"],
+  invoicesShipment: ["invoices.otgruzochnye.view", "invoices.otgruzochnye_nakladnye.otgruzochnyy_nakladnoy_spisok"],
+  invoicesReturns: ["invoices.vozvratnye.view", "invoices.vozvratnye_nakladnye.vozvrat_nakladnoy_spisok"],
 
   stockWarehouses: ["warehouse.sklady.view"],
   stockBlocks: ["warehouse.bloki.view"],

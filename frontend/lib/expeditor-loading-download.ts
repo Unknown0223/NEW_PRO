@@ -2,6 +2,7 @@ import { api } from "@/lib/api";
 import type { ExpeditorLoadingLayoutId } from "@/lib/bulk-export-templates";
 import axios from "axios";
 import { getUserFacingError } from "@/lib/error-utils";
+import { nakladnoyApiErrorMessage } from "@/lib/nakladnoy-api-error";
 import type { NakladnoyExportPrefs } from "@/lib/order-nakladnoy";
 import { nakladnoyPrefsToApiBody } from "@/lib/order-nakladnoy";
 
@@ -39,9 +40,7 @@ function triggerBlobDownload(blob: Blob, filename: string) {
 async function parseBlobError(blob: Blob): Promise<string> {
   const text = await blob.text();
   try {
-    const j = JSON.parse(text) as { error?: string; message?: string };
-    if (j.error === "OrdersNotFound") return "Некоторые заказы не найдены.";
-    return j.message ?? j.error ?? "Ошибка";
+    return nakladnoyApiErrorMessage(JSON.parse(text) as { error?: string; message?: string }, "Ошибка");
   } catch {
     return text.slice(0, 200) || "Ошибка";
   }

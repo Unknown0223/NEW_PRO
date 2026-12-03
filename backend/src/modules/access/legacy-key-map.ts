@@ -215,6 +215,13 @@ export const EXPLICIT_MAP: Record<string, string> = {
   "orders.status.izmenit_datu_vozvrata": "orders.status_date.update",
   "orders.status.izmenit_datu_dostavki": "orders.status_date.update",
   "finance.obzor.view": "dashboard.finansy.view",
+  // Nakladnoy chop/Excel: bulk `/orders/bulk/nakladnoy*` yagona `orders.zakaz.copy` bilan himoyalangan.
+  "orders.drugie_operytsii.pechat_nakladnyh": "orders.zakaz.copy",
+  "invoices.sborochnye_nakladnye.sborochnyy_nakladnoy_skachat_excel": "orders.zakaz.copy",
+  "invoices.otgruzochnye_nakladnye.otgruzochnyy_nakladnoy_skachat_excel_217": "orders.zakaz.copy",
+  "invoices.otgruzochnye_nakladnye.otgruzochnyy_nakladnoy_skachat_excel_520": "orders.zakaz.copy",
+  // Qaytarishni qabul qilish (`POST /returns/daily-waybills/.../accept`) — `invoices.vozvratnye.approve`.
+  "invoices.vozvratnye_nakladnye.vozvrat_nakladnoy_podtverzhdenie": "invoices.vozvratnye.approve",
   "orders.drugie_operytsii.prihod_v_kassu": "orders.drugie_operacii.update",
   "orders.drugie_operytsii.izmenit_konsignatsiyu": "orders.drugie_operacii.update",
   "clients.spisok_klientov": "clients.klient.view",
