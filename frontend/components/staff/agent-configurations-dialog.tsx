@@ -750,9 +750,10 @@ export function AgentConfigurationsDialog({
                 label="Включить функцию «Начало/Завершение визита»"
               />
               <ConfigCheckRow
-                checked={
+                  checked={
                   draft.misc?.require_within_outlet_radius_m != null &&
-                  draft.misc.require_within_outlet_radius_m > 0
+                  draft.misc.require_within_outlet_radius_m > 0 &&
+                  draft.misc.require_within_outlet_radius_m < 10_000_000
                 }
                 onChange={(v) =>
                   setDraft((d) =>
@@ -766,6 +767,7 @@ export function AgentConfigurationsDialog({
                 label={
                   draft.misc?.require_within_outlet_radius_m != null &&
                   draft.misc.require_within_outlet_radius_m > 0 &&
+                  draft.misc.require_within_outlet_radius_m < 10_000_000 &&
                   draft.misc.require_within_outlet_radius_m !== 250
                     ? `Обязательное нахождение на территории торговой точки в радиусе ${draft.misc.require_within_outlet_radius_m} метров`
                     : "Обязательное нахождение на территории торговой точки в радиусе 250 метров"
