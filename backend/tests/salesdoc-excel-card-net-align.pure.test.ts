@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   excelAlignPaymentNumber,
-  planExcelCardNetAlignments
+  planExcelCardNetAlignments,
+  summarizeExcelCardNetGaps
 } from "../scripts/lib/salesdoc-excel-card-net-align.pure";
 
 describe("salesdoc-excel-card-net-align.pure", () => {
@@ -71,6 +72,22 @@ describe("salesdoc-excel-card-net-align.pure", () => {
         amount: 19566984
       }
     ]);
+  });
+
+  it("summarizes excel vs card_net gaps for Namangan reconcile report", () => {
+    expect(
+      summarizeExcelCardNetGaps([
+        { clientId: 1, clientCode: "a", excel: -1000, cardNet: -1000 },
+        { clientId: 2, clientCode: "b", excel: -5000, cardNet: 0 },
+        { clientId: 3, clientCode: "c", excel: -200, cardNet: -250 }
+      ])
+    ).toEqual({
+      matched: 1,
+      mismatched: 2,
+      excelSum: -6200,
+      cardNetSum: -1250,
+      absGapSum: 5050
+    });
   });
 
   it("plans Namangan Excel 02_38_25 farqlar (prefix sd-namangan-excel-align)", () => {

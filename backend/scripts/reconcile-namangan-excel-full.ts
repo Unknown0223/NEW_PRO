@@ -1,10 +1,11 @@
 /**
  * Namangan Excel (Общий) = SA truth: balans, agent, dostavchik;
- * Excelda yo‘q Namangan mijozlarining qarzini 0 qiladi (filial jami Excelga teng).
+ * Excelda yo‘q Namangan mijozlarining qarzini 0 qiladi.
  *
  * npx tsx scripts/reconcile-namangan-excel-full.ts [xlsx] [--apply]
  */
 import fs from "node:fs";
+import path from "node:path";
 import { createRequire } from "node:module";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../src/config/database";
@@ -19,7 +20,14 @@ import {
   buildExpeditorNameToUserId,
   planExcelExpeditorRemaps
 } from "./lib/salesdoc-excel-expeditor-sync.pure";
-import { planExcelCardNetAlignments } from "./lib/salesdoc-excel-card-net-align.pure";
+import {
+  planExcelCardNetAlignments,
+  summarizeExcelCardNetGaps
+} from "./lib/salesdoc-excel-card-net-align.pure";
+import {
+  countExcelCodesMissingInSa,
+  planCancelOrdersNotInSaleLines
+} from "./lib/namangan-excel-reconcile-cancel.pure";
 import { loadSalesDoc } from "./lib/salesdoc-andijon-load";
 import { sdOrderNumber } from "./lib/salesdoc-andijon-dates";
 
@@ -31,7 +39,9 @@ const APPLY = process.argv.includes("--apply");
 const NOTE = "sd-namangan-excel-full";
 const ALIGN = "sd-namangan-excel-align";
 const DEFAULT_XLSX =
-  "C:/Users/UNKNOWN_007/Downloads/Балансы клиентов ( Нет срока ) - 03.12.2026 02_38_25.xlsx";
+  "C:/Users/UNKNOWN/Downloads/Балансы клиентов ( Нет срока ) - 04.12.2026 15_02_14.xlsx";
+const PULL_ROOT =
+  process.env.SALESDOC_PULL_NAMANGAN?.trim() || "D:/salesdoc-pull/namangan";
 
 async function upsertAlign(
   clientId: number,
@@ -63,6 +73,22 @@ async function upsertAlign(
   }
 }
 
+async function softDeleteAlignPayments(clientIds: number[]) {
+  if (!clientIds.length) return;
+  await prisma.payment.updateMany({
+    where: {
+      tenant_id: TENANT,
+      client_id: { in: clientIds },
+      deleted_at: null,
+      OR: [
+        { number: { startsWith: `${ALIGN}-` } },
+        { number: { startsWith: "sd-namangan-align-" } }
+      ]
+    },
+    data: { deleted_at: new Date(), note: `${NOTE}: drop prior align` }
+  });
+}
+
 async function main() {
   const file = process.argv.find((a) => a.endsWith(".xlsx")) ?? DEFAULT_XLSX;
   if (!fs.existsSync(file)) throw new Error(`missing ${file}`);
@@ -74,10 +100,7 @@ async function main() {
   const excel = mapSalesDocExcelBalanceRows(
     sheetRows,
     Object.keys(sheetRows[0] ?? {})
-  ).map((r) => ({
-    ...r,
-    agentCode: primaryExcelAgentCode(r.agentCode)
-  }));
+  ).map((r) => ({ ...r, agentCode: primaryExcelAgentCode(r.agentCode) }));
   const excelCodes = new Set(excel.map((r) => r.code.slice(0, 32)));
   const excelSum = Math.round(excel.reduce((s, r) => s + r.sd, 0) * 100) / 100;
 
@@ -99,12 +122,14 @@ async function main() {
     select: { id: true, client_code: true, agent_id: true }
   });
 
-  const excelClients = namClients.filter((c) =>
-    excelCodes.has(c.client_code ?? "")
-  );
+  const excelClients = namClients.filter((c) => excelCodes.has(c.client_code ?? ""));
   const outsideClients = namClients.filter(
     (c) => c.client_code && !excelCodes.has(c.client_code)
   );
+  const saCodes = new Set(
+    namClients.map((c) => c.client_code).filter((c): c is string => !!c)
+  );
+  const missingInSa = countExcelCodesMissingInSa(excelCodes, saCodes);
 
   const clientByCode = new Map<string, Array<{ id: number; agentId: number | null }>>();
   for (const c of excelClients) {
@@ -114,7 +139,6 @@ async function main() {
     clientByCode.set(code, list);
   }
 
-  // 1) balances for excel rows
   let balUpsert = 0;
   for (const row of excel) {
     const list = clientByCode.get(row.code.slice(0, 32));
@@ -123,9 +147,7 @@ async function main() {
     for (const c of list) {
       if (APPLY) {
         await prisma.clientBalance.upsert({
-          where: {
-            tenant_id_client_id: { tenant_id: TENANT, client_id: c.id }
-          },
+          where: { tenant_id_client_id: { tenant_id: TENANT, client_id: c.id } },
           create: { tenant_id: TENANT, client_id: c.id, balance: bal },
           update: { balance: bal, updated_at: new Date() }
         });
@@ -134,28 +156,17 @@ async function main() {
     }
   }
 
-  // 2) zero outside
-  let zeroed = 0;
+  let zeroed = outsideClients.length;
   if (APPLY) {
     for (const c of outsideClients) {
       await prisma.clientBalance.upsert({
-        where: {
-          tenant_id_client_id: { tenant_id: TENANT, client_id: c.id }
-        },
-        create: {
-          tenant_id: TENANT,
-          client_id: c.id,
-          balance: new Prisma.Decimal(0)
-        },
+        where: { tenant_id_client_id: { tenant_id: TENANT, client_id: c.id } },
+        create: { tenant_id: TENANT, client_id: c.id, balance: new Prisma.Decimal(0) },
         update: { balance: new Prisma.Decimal(0), updated_at: new Date() }
       });
-      zeroed += 1;
     }
-  } else {
-    zeroed = outsideClients.length;
   }
 
-  // 3) agents
   const users = await prisma.user.findMany({
     where: { tenant_id: TENANT },
     select: { id: true, code: true, name: true, role: true, is_active: true }
@@ -175,7 +186,6 @@ async function main() {
     }
   }
 
-  // 4) expeditors on assignment slot 1
   const assigns = await prisma.clientAgentAssignment.findMany({
     where: {
       tenant_id: TENANT,
@@ -184,15 +194,11 @@ async function main() {
     },
     select: { client_id: true, expeditor_user_id: true }
   });
-  const expCurrent = new Map(
-    assigns.map((a) => [a.client_id, a.expeditor_user_id])
-  );
+  const expCurrent = new Map(assigns.map((a) => [a.client_id, a.expeditor_user_id]));
   const expByName = buildExpeditorNameToUserId(users);
   const expPlan = planExcelExpeditorRemaps(
     excel.map((r) => ({ code: r.code, expeditor: r.expeditor })),
-    new Map(
-      [...clientByCode.entries()].map(([k, v]) => [k, v.map((x) => ({ id: x.id }))])
-    ),
+    new Map([...clientByCode.entries()].map(([k, v]) => [k, v.map((x) => ({ id: x.id }))])),
     expByName,
     expCurrent
   );
@@ -226,88 +232,51 @@ async function main() {
     }
   }
 
-  // 5) beyond/phantom cancel for excel clients
-  process.env.SALESDOC_ORDER_PREFIX = "f2-";
-  const data = loadSalesDoc("D:/salesdoc-pull/namangan", "Namangan");
-  const sdNums = new Set(
-    data.lines
-      .filter((l) => excelCodes.has(l.clientId.slice(0, 32)))
-      .map((l) => sdOrderNumber(l.orderId))
-  );
-  const coverage =
-    [...data.lines.map((l) => l.date.slice(0, 10)).filter(Boolean)].sort().at(
-      -1
-    ) ?? "2026-10-24";
-  const saOrders = await prisma.order.findMany({
-    where: {
-      tenant_id: TENANT,
-      client_id: { in: excelClients.map((c) => c.id) },
-      order_type: "order",
-      status: "delivered"
-    },
-    select: { id: true, number: true, created_at: true }
-  });
-  const cancelIds: number[] = [];
-  for (const o of saOrders) {
-    if (sdNums.has(o.number)) continue;
-    cancelIds.push(o.id);
-  }
-  if (APPLY && cancelIds.length) {
-    await prisma.order.updateMany({
-      where: { tenant_id: TENANT, id: { in: cancelIds } },
-      data: {
-        status: "cancelled",
-        comment: `${NOTE}: not in sale-lines`
+  let cancelIds: number[] = [];
+  let coverage = path.basename(file).match(/(\d{2})\.(\d{2})\.(\d{4})/);
+  let coverageIso = coverage
+    ? `${coverage[3]}-${coverage[2]}-${coverage[1]}`
+    : "2026-12-04";
+  let pullSkipped = true;
+  const saleLinesGlob = fs.existsSync(path.join(PULL_ROOT, "04-savdo"));
+  const productsJson = path.join(PULL_ROOT, "02-tovar", "products.json");
+  if (fs.existsSync(productsJson) && saleLinesGlob) {
+    process.env.SALESDOC_ORDER_PREFIX = "f2-";
+    const data = loadSalesDoc(PULL_ROOT, "Namangan");
+    if (data.lines.length > 0) {
+      pullSkipped = false;
+      const sdNums = new Set(
+        data.lines
+          .filter((l) => excelCodes.has(l.clientId.slice(0, 32)))
+          .map((l) => sdOrderNumber(l.orderId))
+      );
+      coverageIso =
+        [...data.lines.map((l) => l.date.slice(0, 10)).filter(Boolean)].sort().at(-1) ??
+        coverageIso;
+      const saOrders = await prisma.order.findMany({
+        where: {
+          tenant_id: TENANT,
+          client_id: { in: excelClients.map((c) => c.id) },
+          order_type: "order",
+          status: "delivered"
+        },
+        select: { id: true, number: true }
+      });
+      cancelIds = planCancelOrdersNotInSaleLines(saOrders, sdNums);
+      if (APPLY && cancelIds.length) {
+        await prisma.order.updateMany({
+          where: { tenant_id: TENANT, id: { in: cancelIds } },
+          data: { status: "cancelled", comment: `${NOTE}: not in sale-lines` }
+        });
       }
-    });
-  }
-
-  console.log(
-    JSON.stringify(
-      {
-        apply: APPLY,
-        excel_rows: excel.length,
-        excel_sum: excelSum,
-        bal_upsert: balUpsert,
-        zero_outside: zeroed,
-        agents_remap: agentPlan.length,
-        expeditor_remap: expPlan.length,
-        expeditor_missing: expMissing,
-        cancel_orders: cancelIds.length,
-        coverage
-      },
-      null,
-      2
-    )
-  );
-
-  if (!APPLY) return;
-
-  // 6) card_net align: excel targets + outside → 0
-  // Outside: eski SD/Excel align qatorlari o‘zini qarzdorlik qilib qo‘ygan bo‘lsa
-  // upsert kind flip (+X) beradi — avval soft-delete, keyin qoldiqni tekislash.
-  const outsideIds = outsideClients.map((c) => c.id);
-  if (outsideIds.length) {
-    await prisma.payment.updateMany({
-      where: {
-        tenant_id: TENANT,
-        client_id: { in: outsideIds },
-        deleted_at: null,
-        OR: [
-          { number: { startsWith: `${ALIGN}-` } },
-          { number: { startsWith: "sd-namangan-align-" } }
-        ]
-      },
-      data: {
-        deleted_at: new Date(),
-        note: `${NOTE}: drop align (outside → 0)`
-      }
-    });
+    }
   }
 
   const allIds = namClients.map((c) => c.id);
+  // Apply: avval eski align o‘chiriladi — reja toza card_net dan.
+  if (APPLY) await softDeleteAlignPayments(allIds);
+
   const cardNet = await loadClientBalanceView(1, allIds, "card_net");
-  const alignAt = new Date(`${coverage}T18:59:00.000Z`);
   const alignRows = [
     ...excelClients.map((c) => ({
       clientId: c.id,
@@ -322,12 +291,41 @@ async function main() {
       cardNet: Number(cardNet.get(c.id) ?? 0)
     }))
   ];
+  const gapsBefore = summarizeExcelCardNetGaps(alignRows);
   const alignPlan = planExcelCardNetAlignments(alignRows, ALIGN);
+
+  console.log(
+    JSON.stringify(
+      {
+        apply: APPLY,
+        excel_file: file,
+        excel_rows: excel.length,
+        excel_sum: excelSum,
+        matched_clients: excelClients.length,
+        missing_in_sa: missingInSa,
+        bal_upsert: balUpsert,
+        zero_outside: zeroed,
+        agents_remap: agentPlan.length,
+        expeditor_remap: expPlan.length,
+        expeditor_missing: expMissing,
+        cancel_orders: cancelIds.length,
+        pull_skipped: pullSkipped,
+        coverage: coverageIso,
+        gaps_before: gapsBefore,
+        align_plan: alignPlan.length
+      },
+      null,
+      2
+    )
+  );
+
+  if (!APPLY) return;
+
+  const alignAt = new Date(`${coverageIso}T18:59:00.000Z`);
   for (const a of alignPlan) {
     await upsertAlign(a.clientId, a.number, a.entryKind, a.amount, alignAt);
   }
 
-  // final audit
   const stored2 = await loadClientBalanceView(1, allIds, "stored_card");
   const net2 = await loadClientBalanceView(1, allIds, "card_net");
   let storedSum = 0;
@@ -342,21 +340,14 @@ async function main() {
     storedSum += st;
     netSum += net;
     const inExcel = excelCodes.has(c.client_code ?? "");
-    const target = inExcel
-      ? excel.find((r) => r.code === c.client_code)?.sd ?? 0
-      : 0;
+    const target = inExcel ? excel.find((r) => r.code === c.client_code)?.sd ?? 0 : 0;
     if (Math.abs(st - target) >= 1 || Math.abs(net - target) >= 1) {
       if (inExcel) {
         if (Math.abs(st - target) >= 1) excelStoredMis += 1;
         if (Math.abs(net - target) >= 1) excelNetMis += 1;
       } else outsideMis += 1;
       if (worst.length < 12) {
-        worst.push({
-          code: c.client_code,
-          target,
-          stored: st,
-          card_net: net
-        });
+        worst.push({ code: c.client_code, target, stored: st, card_net: net });
       }
     }
   }
