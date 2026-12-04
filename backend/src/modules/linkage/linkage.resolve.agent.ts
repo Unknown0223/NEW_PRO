@@ -3,6 +3,7 @@ import { prisma } from "../../config/database";
 import { env } from "../../config/env";
 import {
   collectAllTrueCategoryIds,
+  finalizeAgentProductScope,
   parseProductEntitlementRules
 } from "./linkage.shared";
 import { collectCashDeskIdsForUsers } from "./linkage.cash-desk-ids";
@@ -149,17 +150,21 @@ export async function resolveByAgent(
    * to‘liq belgilangan kategoriyalar yo‘qolardi).
    */
   if (product_ids.length === 0 && !parsedRules.restricted) {
-    /** Prisma `distinct` + join katta jadvallarda sekin; PG `GROUP BY` + indeks yaxshiroq. */
+    /** Prisma `distinct` + join katta jadvallarda sekin; PG `GROUP BY` + indeks yaxshiroq.
+     * Faqat faol mahsulotlar — noaktiv sold SKU bo‘sh katalogga olib kelmasin. */
     const sold = await prisma.$queryRaw<{ product_id: number }[]>(Prisma.sql`
       SELECT oi.product_id AS product_id
       FROM order_items oi
       INNER JOIN orders o ON o.id = oi.order_id
+      INNER JOIN products p ON p.id = oi.product_id AND p.tenant_id = ${tenantId}
       WHERE o.tenant_id = ${tenantId}
         AND o.agent_id = ${selectedAgentId}
         AND o.order_type = 'order'
         AND o.status <> 'cancelled'
         AND oi.is_bonus = false
         AND oi.product_id IS NOT NULL
+        AND p.is_active = true
+        AND COALESCE(p.is_blocked, false) = false
       GROUP BY oi.product_id
       LIMIT ${env.LINKAGE_AGENT_SOLD_PRODUCT_IDS_LIMIT}
     `);
@@ -171,15 +176,19 @@ export async function resolveByAgent(
     product_ids = [...uniq];
   }
 
+  const finalized = finalizeAgentProductScope({
+    rulesRestricted: parsedRules.restricted,
+    productIds: product_ids
+  });
+
   return {
     client_ids,
     agent_ids: new Set<number>([selectedAgentId]),
     warehouse_ids,
     cash_desk_ids,
     expeditor_ids,
-    product_ids: new Set<number>(product_ids),
-    /** Agent tanlangan bo‘lsa — mahsulot kesimi doim ishtirok etadi (bo‘sh = forma katalogi bo‘sh). */
-    product_restricted: true
+    product_ids: new Set<number>(finalized.product_ids),
+    product_restricted: finalized.product_restricted
   };
 }
 
