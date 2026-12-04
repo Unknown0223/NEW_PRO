@@ -74,8 +74,15 @@ async function upsertClient(
   return client;
 }
 
+const PROD_BLOCKED_SLUGS = new Set(["aksit", "production", "prod", "salec"]);
+
 async function main() {
   const slug = (process.env.SEED_TENANT_SLUG || "test1").trim();
+  if (PROD_BLOCKED_SLUGS.has(slug.toLowerCase()) && process.env.SEED_ALLOW_PROD !== "1") {
+    throw new Error(
+      `[seed:gps-monitoring] "${slug}" prod tenant — taqiqlangan. Faqat test tenant yoki SEED_ALLOW_PROD=1.`
+    );
+  }
   const tenant = await prisma.tenant.findUnique({ where: { slug } });
   if (!tenant) throw new Error(`Tenant "${slug}" topilmadi.`);
 
