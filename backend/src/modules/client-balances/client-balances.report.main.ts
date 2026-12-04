@@ -53,7 +53,8 @@ export async function listClientBalancesReportMain(
   });
   const ids = allClientsLedger.map((c) => c.id);
   perf("clients-all.ids-loaded", { ids: ids.length });
-  const balanceMode = q.view === "clients" ? "stored_card" : "ledger_merged";
+  // «По клиентам» = mijoz kartasidagi Общий (to‘lov − yetkazilgan zakaz), SD card emas.
+  const balanceMode = q.view === "clients" ? "card_net" : "ledger_merged";
   const balanceByClient =
     ids.length > 0
       ? await loadClientBalanceView(tenantId, ids, balanceMode, { asOfEnd })
@@ -401,7 +402,7 @@ export async function listClientBalancesReportMain(
     };
   }
 
-  /** «По клиентам» Общий = mijoz kartasi (`client_balances` + unpaid delivery), SD card bilan bir xil. */
+  /** «По клиентам» Общий = mijoz kartasidagi Общий (`card_net`). */
   const clientsSummaryBalance = totalBalanceStr;
 
   const sortBy = q.sort_by?.trim() ?? "";

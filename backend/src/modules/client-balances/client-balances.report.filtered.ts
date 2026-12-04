@@ -49,12 +49,13 @@ export async function listClientBalancesReportFiltered(
     });
     const baseIds = allMinimal.map((c) => c.id);
     perf("clients-balance-filter.base-loaded", { baseIds: baseIds.length, filter: bfEarly });
-    const storedByClient = await loadClientBalanceView(tenantId, baseIds, "stored_card", {
+    // debt/credit filtr ham kartochka Общий (`card_net`) bo‘yicha — stored SD card emas.
+    const cardNetByClient = await loadClientBalanceView(tenantId, baseIds, "card_net", {
       asOfEnd
     });
-    perf("clients-balance-filter.derived-loaded", { storedCard: storedByClient.size });
+    perf("clients-balance-filter.derived-loaded", { cardNet: cardNetByClient.size });
 
-    const netOf = (id: number) => storedByClient.get(id) ?? new Prisma.Decimal(0);
+    const netOf = (id: number) => cardNetByClient.get(id) ?? new Prisma.Decimal(0);
 
     const eligible = allMinimal.filter((row) => {
       const n = netOf(row.id);
