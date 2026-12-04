@@ -104,6 +104,9 @@ async function main() {
   ).map((r) => ({ ...r, agentCode: primaryExcelAgentCode(r.agentCode) }));
   const excelCodes = new Set(excel.map((r) => r.code.slice(0, 32)));
   const excelSum = Math.round(excel.reduce((s, r) => s + r.sd, 0) * 100) / 100;
+  if (excel.length < 10) {
+    throw new Error(`Excel juda kam qator (${excel.length}) — noto‘g‘ri fayl ehtimoli`);
+  }
 
   const namWh = await prisma.warehouse.findFirst({
     where: { tenant_id: TENANT, code: "f2-WH" },
