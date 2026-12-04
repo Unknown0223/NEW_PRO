@@ -32,7 +32,7 @@ export const EXCEL_SYNC_BRANCHES: Record<
     alignPrefix: "sd-namangan-excel-align",
     noteTag: "sd-namangan-excel-full",
     defaultXlsx:
-      "C:/Users/UNKNOWN_007/Downloads/Балансы клиентов ( Нет срока ) - 03.12.2026 02_38_25.xlsx"
+      "C:/Users/UNKNOWN/Downloads/Балансы клиентов ( Нет срока ) - 04.12.2026 15_02_14.xlsx"
   },
   qoqon: {
     folder: "qoqon",

@@ -26,7 +26,8 @@ import {
 } from "./lib/salesdoc-excel-card-net-align.pure";
 import {
   countExcelCodesMissingInSa,
-  planCancelOrdersNotInSaleLines
+  planCancelOrdersNotInSaleLines,
+  salesDocNamanganPullReady
 } from "./lib/namangan-excel-reconcile-cancel.pure";
 import { loadSalesDoc } from "./lib/salesdoc-andijon-load";
 import { sdOrderNumber } from "./lib/salesdoc-andijon-dates";
@@ -122,9 +123,12 @@ async function main() {
     select: { id: true, client_code: true, agent_id: true }
   });
 
-  const excelClients = namClients.filter((c) => excelCodes.has(c.client_code ?? ""));
+  const excelClients = namClients.filter(
+    (c) => !!c.client_code && excelCodes.has(c.client_code)
+  );
+  // Excelda yo‘q (shu jumladan codesiz) Namangan mijozlari → target 0
   const outsideClients = namClients.filter(
-    (c) => c.client_code && !excelCodes.has(c.client_code)
+    (c) => !c.client_code || !excelCodes.has(c.client_code)
   );
   const saCodes = new Set(
     namClients.map((c) => c.client_code).filter((c): c is string => !!c)
@@ -238,9 +242,7 @@ async function main() {
     ? `${coverage[3]}-${coverage[2]}-${coverage[1]}`
     : "2026-12-04";
   let pullSkipped = true;
-  const saleLinesGlob = fs.existsSync(path.join(PULL_ROOT, "04-savdo"));
-  const productsJson = path.join(PULL_ROOT, "02-tovar", "products.json");
-  if (fs.existsSync(productsJson) && saleLinesGlob) {
+  if (salesDocNamanganPullReady(PULL_ROOT, (p) => fs.existsSync(p))) {
     process.env.SALESDOC_ORDER_PREFIX = "f2-";
     const data = loadSalesDoc(PULL_ROOT, "Namangan");
     if (data.lines.length > 0) {
@@ -286,7 +288,7 @@ async function main() {
     })),
     ...outsideClients.map((c) => ({
       clientId: c.id,
-      clientCode: c.client_code!,
+      clientCode: c.client_code || `id-${c.id}`,
       excel: 0,
       cardNet: Number(cardNet.get(c.id) ?? 0)
     }))

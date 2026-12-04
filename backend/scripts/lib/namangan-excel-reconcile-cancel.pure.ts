@@ -21,3 +21,10 @@ export function countExcelCodesMissingInSa(
   for (const c of excelCodes) if (!saCodes.has(c)) n += 1;
   return n;
 }
+
+/** loadSalesDoc bilan bir xil: products + 05-buyurtma/sale-lines-*.json. */
+export function salesDocNamanganPullReady(root: string, exists: (p: string) => boolean): boolean {
+  if (!exists(`${root}/02-tovar/products.json`)) return false;
+  // sale-lines fayllari katalogda borligi yetarli (bo‘sh oy skip loadSalesDoc ichida)
+  return exists(`${root}/05-buyurtma`);
+}
