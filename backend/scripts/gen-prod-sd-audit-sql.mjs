@@ -20,6 +20,10 @@ parts.push("CREATE TEMP TABLE sd_bal(branch text, wh text, code text, bal numeri
 
 for (const b of BRANCHES) {
   const file = path.join(ROOT, b.dir, "06-pul", "client-balances.json");
+  if (!fs.existsSync(file)) {
+    parts.push(`-- SKIP ${b.branch}: missing ${file.replace(/\\/g, "/")}`);
+    continue;
+  }
   const rows = (JSON.parse(fs.readFileSync(file, "utf8")).clients || []).filter(
     (c) => c?.id && Number.isFinite(Number(c.balance))
   );
@@ -41,7 +45,7 @@ WITH wh AS (
   SELECT id, code, name FROM warehouses WHERE tenant_id=1 AND code IN ('001','f2-WH','f5-WH')
 ),
 db AS (
-  SELECT w.code AS wh, c.id, c.client_code AS code, c.name, c.agent_id,
+  SELECT w.code AS wh, c.id, LEFT(c.client_code, 32) AS code, c.name, c.agent_id,
          COALESCE(cb.balance,0)::numeric AS bal
   FROM clients c
   JOIN wh w ON w.id=c.warehouse_id
@@ -54,7 +58,7 @@ cmp AS (
               WHEN abs(s.bal-d.bal)<=0.02 THEN 'ok'
               ELSE 'mismatch' END AS st
   FROM sd_bal s
-  LEFT JOIN db d ON d.wh=s.wh AND d.code=s.code
+  LEFT JOIN db d ON d.wh=s.wh AND lower(d.code)=lower(s.code)
 )
 SELECT branch,
   COUNT(*) AS sd_n,
@@ -117,7 +121,8 @@ WITH wh AS (
   SELECT id, code FROM warehouses WHERE tenant_id=1 AND code IN ('001','f2-WH','f5-WH')
 ),
 db AS (
-  SELECT w.code AS wh, c.client_code AS code, c.name, COALESCE(cb.balance,0)::numeric AS bal
+  SELECT w.code AS wh, LEFT(c.client_code, 32) AS code, c.name,
+         COALESCE(cb.balance,0)::numeric AS bal
   FROM clients c
   JOIN wh w ON w.id=c.warehouse_id
   LEFT JOIN client_balances cb ON cb.client_id=c.id AND cb.tenant_id=1
@@ -126,7 +131,7 @@ db AS (
 cmp AS (
   SELECT s.branch, s.code, d.name, s.bal AS sd, d.bal AS db, (d.bal-s.bal) AS delta
   FROM sd_bal s
-  JOIN db d ON d.wh=s.wh AND d.code=s.code
+  JOIN db d ON d.wh=s.wh AND lower(d.code)=lower(s.code)
   WHERE abs(s.bal-d.bal)>0.02
 )
 SELECT * FROM cmp

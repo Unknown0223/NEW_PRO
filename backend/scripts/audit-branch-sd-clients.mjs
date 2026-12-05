@@ -65,7 +65,7 @@ async function auditBranch(client, b) {
 
   const byCode = new Map();
   for (const r of dbClients.rows) {
-    const code = String(r.client_code || "").slice(0, 32);
+    const code = String(r.client_code || "").slice(0, 32).toLowerCase();
     if (!code) continue;
     if (!byCode.has(code)) byCode.set(code, []);
     byCode.get(code).push(r);
@@ -80,7 +80,7 @@ async function auditBranch(client, b) {
   const missing = [];
 
   for (const row of sd.rows) {
-    const list = byCode.get(row.code) || [];
+    const list = byCode.get(row.code.toLowerCase()) || [];
     if (!list.length) {
       sdMissingInDb += 1;
       if (missing.length < 25) missing.push({ code: row.code, sd: row.balance });
@@ -107,7 +107,7 @@ async function auditBranch(client, b) {
   }
 
   const dbOnly = [];
-  const sdCodes = new Set(sd.rows.map((r) => r.code));
+  const sdCodes = new Set(sd.rows.map((r) => r.code.toLowerCase()));
   for (const [code, list] of byCode) {
     if (sdCodes.has(code)) continue;
     const bal = money(list[0].card_balance);
@@ -149,7 +149,12 @@ async function auditBranch(client, b) {
     `SELECT COUNT(*)::int AS n
      FROM users
      WHERE tenant_id=1 AND role='expeditor' AND is_active IS TRUE
-       AND branch ILIKE '%' || $1 || '%'`,
+       AND (
+         branch ILIKE '%' || $1 || '%'
+         OR ($1 = 'Qoqon' AND (
+           branch ILIKE '%Qo''qon%' OR branch ILIKE '%Kokand%'
+         ))
+       )`,
     [b.branch]
   );
 
