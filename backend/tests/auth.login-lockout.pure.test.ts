@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  accountLockedErrorCode,
   decideLoginLockout,
+  formatLoginLockoutMessageRu,
   nextLockedUntilMs,
+  parseAccountLockedErrorCode,
   resetLockoutFields
 } from "../src/modules/auth/login-lockout.pure";
 import {
@@ -39,6 +42,25 @@ describe("nextLockedUntilMs", () => {
 describe("resetLockoutFields", () => {
   it("clears counters", () => {
     expect(resetLockoutFields()).toEqual({ failed_login_count: 0, locked_until: null });
+  });
+});
+
+describe("accountLockedErrorCode / formatLoginLockoutMessageRu", () => {
+  it("round-trips retry ms in error code", () => {
+    expect(parseAccountLockedErrorCode(accountLockedErrorCode(90_500))).toBe(90_500);
+    expect(parseAccountLockedErrorCode("ACCOUNT_LOCKED")).toBeNull();
+  });
+
+  it("formats remaining wait in Russian", () => {
+    expect(formatLoginLockoutMessageRu(45_000)).toBe(
+      "Слишком много неудачных попыток. Повторите через 45 с."
+    );
+    expect(formatLoginLockoutMessageRu(125_000)).toBe(
+      "Слишком много неудачных попыток. Повторите через 2 мин 5 с."
+    );
+    expect(formatLoginLockoutMessageRu(3_600_000)).toBe(
+      "Слишком много неудачных попыток. Повторите через 1 ч."
+    );
   });
 });
 

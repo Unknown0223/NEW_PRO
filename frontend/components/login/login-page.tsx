@@ -9,6 +9,10 @@ import { useAuthStore } from "@/lib/auth-store";
 import { describeDevice, getOrCreateDeviceId } from "@/lib/device-id";
 import { getUserFacingError, withApiSupportLine } from "@/lib/error-utils";
 import {
+  formatLoginLockoutMessageRu,
+  remainingLockMs
+} from "@/lib/login-lockout-message";
+import {
   readRememberLoginPreference,
   clearWebSessionStarted,
   safePostLoginPath,
@@ -258,6 +262,8 @@ export function LoginPage() {
   const [showPass, setShowPass] = useState(false);
   const [remember, setRemember] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  /** Epoch ms — ACCOUNT_LOCKED tugaguncha countdown. */
+  const [lockUntilMs, setLockUntilMs] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [faceGate, setFaceGate] = useState<FaceLoginGateResponse | null>(null);
   /** SSR va client vaqti farq qilmasin — faqat mount dan keyin yangilanadi. */
@@ -313,9 +319,26 @@ export function LoginPage() {
     return () => clearInterval(timer);
   }, []);
 
+  useEffect(() => {
+    if (lockUntilMs == null) return;
+    const tick = () => {
+      const left = remainingLockMs(lockUntilMs);
+      if (left <= 0) {
+        setLockUntilMs(null);
+        setError(null);
+        return;
+      }
+      setError(formatLoginLockoutMessageRu(left));
+    };
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [lockUntilMs]);
+
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    setLockUntilMs(null);
     setLoading(true);
     try {
       const { data } = await api.post("/auth/login", {
@@ -338,7 +361,23 @@ export function LoginPage() {
     } catch (err: unknown) {
       if (isAxiosError(err)) {
         const st = err.response?.status;
-        const body = err.response?.data as { error?: string; message?: string } | undefined;
+        const body = err.response?.data as {
+          error?: string;
+          message?: string;
+          retry_after_ms?: number;
+          retry_after_seconds?: number;
+        } | undefined;
+        if (st === 429 || body?.error === "ACCOUNT_LOCKED") {
+          const ms =
+            typeof body?.retry_after_ms === "number" && body.retry_after_ms > 0
+              ? body.retry_after_ms
+              : typeof body?.retry_after_seconds === "number" && body.retry_after_seconds > 0
+                ? body.retry_after_seconds * 1000
+                : 30_000;
+          setLockUntilMs(Date.now() + ms);
+          setError(body?.message?.trim() || formatLoginLockoutMessageRu(ms));
+          return;
+        }
         if (st === 401 || body?.error === "INVALID_CREDENTIALS") {
           setError("Неверный логин или пароль. Проверьте данные и попробуйте снова.");
           return;

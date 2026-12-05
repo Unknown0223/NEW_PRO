@@ -1,11 +1,15 @@
 "use client";
 
-import { ArrowLeft, RotateCcw } from "lucide-react";
-import { useMemo } from "react";
+import { ArrowLeft, RotateCcw, Unlock } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { treeKeys } from "@/lib/access-operations-tree";
 import { accessRoleLabel } from "@/lib/access-role-label";
+import {
+  formatLockRemainingShortRu,
+  remainingLockMs
+} from "@/lib/login-lockout-message";
 import { useAccessOperationsTree } from "@/components/access/permission-tree/use-access-operations-tree";
 import type { AccessUserDetailVm } from "./hooks/use-access-user-detail-panel";
 
@@ -56,6 +60,23 @@ export function AccessUserDetailTabs({ tab, onTab }: { tab: AccessUserDetailTab;
   );
 }
 
+function useLoginLockRemainingLabel(lockedUntilIso: string | null | undefined, loginLocked: boolean | undefined) {
+  const untilMs = lockedUntilIso ? Date.parse(lockedUntilIso) : NaN;
+  const [tick, setTick] = useState(0);
+
+  useEffect(() => {
+    if (!loginLocked || !Number.isFinite(untilMs)) return;
+    const timer = setInterval(() => setTick((n) => n + 1), 1000);
+    return () => clearInterval(timer);
+  }, [loginLocked, untilMs]);
+
+  if (!loginLocked) return null;
+  void tick;
+  const leftMs = Number.isFinite(untilMs) ? remainingLockMs(untilMs) : 0;
+  if (leftMs <= 0) return "блокировка входа";
+  return `блокировка · осталось ${formatLockRemainingShortRu(leftMs)}`;
+}
+
 export function AccessUserDetailHeader({ vm, onBack }: { vm: AccessUserDetailVm; onBack?: () => void }) {
   const user = vm.user!;
   const controls = vm.userAccountControls;
@@ -67,6 +88,11 @@ export function AccessUserDetailHeader({ vm, onBack }: { vm: AccessUserDetailVm;
     return treeKeys(treeQ.data).filter((k) => eff.has(k)).length;
   }, [treeQ.data, matrix]);
   const active = user.status === "active";
+  const detailUser = vm.detailQ.data?.user;
+  const loginLocked = detailUser?.login_locked === true;
+  const lockLabel = useLoginLockRemainingLabel(detailUser?.locked_until, loginLocked);
+  const canUnlock =
+    loginLocked && (vm.detailQ.data?.actor?.can_edit_user !== false) && Boolean(controls || vm.detailQ.data?.actor?.is_admin);
 
   return (
     <div className="shrink-0 rounded-xl border border-border/70 bg-card">
@@ -109,32 +135,60 @@ export function AccessUserDetailHeader({ vm, onBack }: { vm: AccessUserDetailVm;
                   </span>
                 </dd>
               </div>
+              {lockLabel ? (
+                <div className="flex items-center gap-1">
+                  <dt className="sr-only">Блокировка входа</dt>
+                  <dd>
+                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-100">
+                      {lockLabel}
+                    </span>
+                  </dd>
+                </div>
+              ) : null}
             </dl>
           </div>
         </div>
-        {controls ? (
+        {controls || canUnlock ? (
           <div className="flex shrink-0 flex-wrap gap-2">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="h-8 gap-1 text-xs"
-              disabled={controls.resetPending}
-              onClick={() => void controls.onReset(user.id)}
-              title="Сбросить персональные права к роли по умолчанию"
-            >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden />
-              Сбросить к роли
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              className={cn("h-8 text-xs text-white", active ? "bg-rose-600 hover:bg-rose-700" : "bg-[var(--salec-color-status-success)] hover:bg-[color-mix(in_srgb,var(--salec-color-status-success)_85%,black)]")}
-              disabled={controls.togglePending}
-              onClick={controls.onToggle}
-            >
-              {active ? "Деактивировать" : "Активировать"}
-            </Button>
+            {canUnlock ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-8 gap-1 border-amber-300 text-xs text-amber-900 hover:bg-amber-50 dark:border-amber-700 dark:text-amber-100 dark:hover:bg-amber-950"
+                disabled={vm.unlockLoginMut.isPending}
+                onClick={() => void vm.unlockLoginMut.mutateAsync()}
+                title="Снять блокировку входа после неудачных попыток"
+              >
+                <Unlock className="h-3.5 w-3.5" aria-hidden />
+                Разблокировать вход
+              </Button>
+            ) : null}
+            {controls ? (
+              <>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-8 gap-1 text-xs"
+                  disabled={controls.resetPending}
+                  onClick={() => void controls.onReset(user.id)}
+                  title="Сбросить персональные права к роли по умолчанию"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden />
+                  Сбросить к роли
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  className={cn("h-8 text-xs text-white", active ? "bg-rose-600 hover:bg-rose-700" : "bg-[var(--salec-color-status-success)] hover:bg-[color-mix(in_srgb,var(--salec-color-status-success)_85%,black)]")}
+                  disabled={controls.togglePending}
+                  onClick={controls.onToggle}
+                >
+                  {active ? "Деактивировать" : "Активировать"}
+                </Button>
+              </>
+            ) : null}
           </div>
         ) : null}
       </div>
