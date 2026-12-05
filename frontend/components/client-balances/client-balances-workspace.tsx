@@ -142,7 +142,14 @@ const defaultForm = (): FilterForm => ({
   agent_payment_type: ""
 });
 
-const FILTER_VIEWS = ["clients", "agents", "clients_delivery", "clients_legacy", "clients_consignment"] as const;
+const FILTER_VIEWS = [
+  "clients",
+  "agents",
+  "directions",
+  "clients_delivery",
+  "clients_legacy",
+  "clients_consignment"
+] as const;
 
 function rememberedBalancesState(): {
   draft: FilterForm;
@@ -677,6 +684,7 @@ function filterAgentsForBalances(
 
 function parseClientBalancesView(raw: string | null | undefined): ClientBalanceViewMode {
   if (raw === "agents") return "agents";
+  if (raw === "directions") return "directions";
   if (raw === "clients_delivery") return "clients_delivery";
   if (raw === "clients_legacy") return "clients_legacy";
   if (raw === "clients_consignment" || raw === "consignment") return "clients_consignment";
@@ -761,13 +769,13 @@ export function ClientBalancesWorkspace() {
         ? legacyTablePrefs
         : view === "clients_consignment"
           ? consignmentTablePrefs
-          : view === "agents"
+          : view === "agents" || view === "directions"
             ? agentsTablePrefs
             : clientsTablePrefs;
   const limit = columnPrefs.pageSize;
 
   const isConsignmentView = view === "clients_consignment";
-  const activeSort = view === "agents" ? agentSort : clientSort;
+  const activeSort = view === "agents" || view === "directions" ? agentSort : clientSort;
   const mainView = view === "clients_consignment" ? "clients" : view;
   const queryString = useMemo(
     () =>
@@ -954,6 +962,30 @@ export function ClientBalancesWorkspace() {
           ? (listQ.data.data as ClientBalanceRow[])
           : [];
   const agentRows = (listQ.data?.view === "agents" ? listQ.data.data : []) as AgentBalanceRow[];
+  const directionRowsAsAgents: AgentBalanceRow[] =
+    listQ.data?.view === "directions"
+      ? (
+          listQ.data.data as Array<{
+            trade_direction_id: number | null;
+            direction_name: string;
+            clients_count: number;
+            balance: string;
+            legacy_debt?: string;
+            current_debt?: string;
+            payment_amounts: AgentBalanceRow["payment_amounts"];
+          }>
+        ).map((r) => ({
+          agent_id: r.trade_direction_id,
+          agent_name: r.direction_name,
+          agent_code: null,
+          clients_count: r.clients_count,
+          balance: r.balance,
+          legacy_debt: r.legacy_debt,
+          current_debt: r.current_debt,
+          is_active: null,
+          payment_amounts: r.payment_amounts
+        }))
+      : [];
   const consignmentRows = (consignmentQ.data?.data ?? []) as ConsignmentBalanceRow[];
   const summaryBalance = isConsignmentView
     ? consignmentQ.data?.summary.total_debt
@@ -997,12 +1029,16 @@ export function ClientBalancesWorkspace() {
   const isClientLikeView =
     view === "clients" || view === "clients_delivery" || view === "clients_legacy";
   const showColumnSettings =
-    isClientLikeView || view === "clients_consignment" || view === "agents";
+    isClientLikeView ||
+    view === "clients_consignment" ||
+    view === "agents" ||
+    view === "directions";
 
   const surfaceLoading = isConsignmentView ? consignmentQ.isLoading : listQ.isLoading;
   const surfaceRows = useMemo(() => {
     if (isConsignmentView) return consignmentRows;
     if (view === "agents") return agentRows;
+    if (view === "directions") return directionRowsAsAgents;
     if (view === "clients" && listQ.data?.view === "clients") {
       return rowsMatchingSearch(listQ.data.data as ClientBalanceRow[], search);
     }
@@ -1018,6 +1054,7 @@ export function ClientBalancesWorkspace() {
     consignmentRows,
     view,
     agentRows,
+    directionRowsAsAgents,
     listQ.data,
     search
   ]);
@@ -1102,12 +1139,32 @@ export function ClientBalancesWorkspace() {
         `/api/${tenantSlug}/client-balances?${qs}`
       );
       const payLabels = data.summary.payment_by_type.map((x) => x.label);
-      if (data.view === "agents") {
-        await downloadAgentsExcel(
-          data.data as AgentBalanceRow[],
-          payLabels,
-          agentsTablePrefs.visibleColumnOrder
-        );
+      if (data.view === "agents" || data.view === "directions") {
+        const excelRows =
+          data.view === "directions"
+            ? (
+                data.data as Array<{
+                  trade_direction_id: number | null;
+                  direction_name: string;
+                  clients_count: number;
+                  balance: string;
+                  legacy_debt?: string;
+                  current_debt?: string;
+                  payment_amounts: AgentBalanceRow["payment_amounts"];
+                }>
+              ).map((r) => ({
+                agent_id: r.trade_direction_id,
+                agent_name: r.direction_name,
+                agent_code: null,
+                clients_count: r.clients_count,
+                balance: r.balance,
+                legacy_debt: r.legacy_debt,
+                current_debt: r.current_debt,
+                is_active: null,
+                payment_amounts: r.payment_amounts
+              }))
+            : (data.data as AgentBalanceRow[]);
+        await downloadAgentsExcel(excelRows, payLabels, agentsTablePrefs.visibleColumnOrder);
       } else {
         const visible =
           data.view === "clients_delivery"
@@ -1361,7 +1418,7 @@ export function ClientBalancesWorkspace() {
               ? [...CLIENT_BALANCES_LEGACY_COLUMN_DEFS]
               : view === "clients_consignment"
                 ? [...CLIENT_BALANCES_CONSIGNMENT_COLUMN_DEFS]
-                : view === "agents"
+                : view === "agents" || view === "directions"
                   ? [...CLIENT_BALANCES_AGENTS_COLUMN_DEFS]
                   : [...CLIENT_BALANCES_COLUMN_DEFS]
         }
@@ -1421,6 +1478,9 @@ export function ClientBalancesWorkspace() {
             </CbTabButton>
             <CbTabButton active={view === "agents"} onClick={() => onTabView("agents")}>
               По агентам
+            </CbTabButton>
+            <CbTabButton active={view === "directions"} onClick={() => onTabView("directions")}>
+              По направлениям
             </CbTabButton>
             <CbTabButton active={view === "clients_delivery"} onClick={() => onTabView("clients_delivery")}>
               По доставке
@@ -1606,8 +1666,9 @@ export function ClientBalancesWorkspace() {
                   ) : (
               <div className="space-y-2">
                 <p className="px-4 text-xs text-[var(--salec-color-text-secondary)]">
-                  Только активные агенты на рабочем месте. Долг текущего агента — его заказы и остаток
-                  уволенных агентов; долг старого агента — только ещё активных предыдущих агентов.
+                  {view === "directions"
+                    ? "Группировка по направлению торговли рабочего агента клиента. Колонка «Агент» здесь — название направления."
+                    : "Только активные агенты на рабочем месте. Долг текущего агента — его заказы и остаток уволенных агентов; долг старого агента — только ещё активных предыдущих агентов."}
                 </p>
                 <DataTableFrame density="compact" className="rounded-none border-0">
                 <div className="scrollbar-none overflow-x-auto">

@@ -30,6 +30,7 @@ import { loadClientBalanceView } from "./client-balance-view";
 import { mapClientRow } from "./client-balances.mappers";
 import type { ClientBalancesReportContext } from "./client-balances.report.context";
 import { loadDebtSplitByClient, loadWorkplaceAgentByClient } from "./client-debt-by-agent";
+import { listClientBalancesByDirection } from "./client-balances.report.directions";
 
 export async function listClientBalancesReportMain(
   ctx: ClientBalancesReportContext
@@ -92,6 +93,16 @@ export async function listClientBalancesReportMain(
       unpaidNorm: unpaidByClientMethod.get(c.id)
     }))
   );
+
+  if (q.view === "directions") {
+    return listClientBalancesByDirection(
+      ctx,
+      allClientsLedger,
+      sprLabels,
+      payNormAllClients,
+      unpaidByClientMethod
+    );
+  }
 
   if (q.view === "agents") {
     const fallbackAgentByClient = new Map<number, number | null>(

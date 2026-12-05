@@ -56,11 +56,13 @@ function parseListQuery(q: Record<string, string | undefined>): ClientBalanceLis
   const view: ClientBalanceListQuery["view"] =
     viewRaw === "agents"
       ? "agents"
-      : viewRaw === "clients_delivery"
-        ? "clients_delivery"
-        : viewRaw === "clients_legacy"
-          ? "clients_legacy"
-          : "clients";
+      : viewRaw === "directions"
+        ? "directions"
+        : viewRaw === "clients_delivery"
+          ? "clients_delivery"
+          : viewRaw === "clients_legacy"
+            ? "clients_legacy"
+            : "clients";
 
   return {
     view,
