@@ -48,8 +48,10 @@ import type {
   ClientBalanceListResponse,
   ClientBalanceRow,
   ClientBalanceTerritoryOptions,
-  ClientBalanceViewMode
+  ClientBalanceViewMode,
+  DirectionBalanceListRow
 } from "@/lib/client-balances-types";
+import { mapDirectionRowsAsAgents } from "@/lib/client-balances-direction-rows";
 import {
   CLIENT_BALANCES_AGENTS_COLUMN_DEFS,
   CLIENT_BALANCES_AGENTS_COLUMN_IDS,
@@ -964,28 +966,10 @@ export function ClientBalancesWorkspace() {
   const agentRows = (listQ.data?.view === "agents" ? listQ.data.data : []) as AgentBalanceRow[];
   const directionRowsAsAgents: AgentBalanceRow[] =
     listQ.data?.view === "directions"
-      ? (
-          listQ.data.data as Array<{
-            trade_direction_id: number | null;
-            direction_name: string;
-            clients_count: number;
-            balance: string;
-            legacy_debt?: string;
-            current_debt?: string;
-            payment_amounts: AgentBalanceRow["payment_amounts"];
-          }>
-        ).map((r) => ({
-          agent_id: r.trade_direction_id,
-          agent_name: r.direction_name,
-          agent_code: null,
-          clients_count: r.clients_count,
-          balance: r.balance,
-          legacy_debt: r.legacy_debt,
-          current_debt: r.current_debt,
-          is_active: null,
-          payment_amounts: r.payment_amounts
-        }))
+      ? mapDirectionRowsAsAgents(listQ.data.data as DirectionBalanceListRow[])
       : [];
+  /** Agents jadvali «По агентам» va «По направлениям» uchun umumiy. */
+  const agentTableRows = view === "directions" ? directionRowsAsAgents : agentRows;
   const consignmentRows = (consignmentQ.data?.data ?? []) as ConsignmentBalanceRow[];
   const summaryBalance = isConsignmentView
     ? consignmentQ.data?.summary.total_debt
@@ -1142,27 +1126,7 @@ export function ClientBalancesWorkspace() {
       if (data.view === "agents" || data.view === "directions") {
         const excelRows =
           data.view === "directions"
-            ? (
-                data.data as Array<{
-                  trade_direction_id: number | null;
-                  direction_name: string;
-                  clients_count: number;
-                  balance: string;
-                  legacy_debt?: string;
-                  current_debt?: string;
-                  payment_amounts: AgentBalanceRow["payment_amounts"];
-                }>
-              ).map((r) => ({
-                agent_id: r.trade_direction_id,
-                agent_name: r.direction_name,
-                agent_code: null,
-                clients_count: r.clients_count,
-                balance: r.balance,
-                legacy_debt: r.legacy_debt,
-                current_debt: r.current_debt,
-                is_active: null,
-                payment_amounts: r.payment_amounts
-              }))
+            ? mapDirectionRowsAsAgents(data.data as DirectionBalanceListRow[])
             : (data.data as AgentBalanceRow[]);
         await downloadAgentsExcel(excelRows, payLabels, agentsTablePrefs.visibleColumnOrder);
       } else {
@@ -1667,7 +1631,7 @@ export function ClientBalancesWorkspace() {
               <div className="space-y-2">
                 <p className="px-4 text-xs text-[var(--salec-color-text-secondary)]">
                   {view === "directions"
-                    ? "Группировка по направлению торговли рабочего агента клиента. Колонка «Агент» здесь — название направления."
+                    ? "Группировка по направлению торговли. Колонка «Направление» — название направления (в т.ч. «Без направления»)."
                     : "Только активные агенты на рабочем месте. Долг текущего агента — его заказы и остаток уволенных агентов; долг старого агента — только ещё активных предыдущих агентов."}
                 </p>
                 <DataTableFrame density="compact" className="rounded-none border-0">
@@ -1686,12 +1650,17 @@ export function ClientBalancesWorkspace() {
                     <thead>
                       <tr className="border-y border-border text-left text-[12.5px] font-medium text-slate-500">
                         {agentsTablePrefs.visibleColumnOrder.map((colId) => {
-                          const label = clientBalancesColLabel(colId, "agents");
+                          const label = clientBalancesColLabel(
+                            colId,
+                            view === "directions" ? "directions" : "agents"
+                          );
                           const sortKey =
                             colId === "is_active"
                               ? undefined
                               : colId === "agent_name"
-                                ? "agent_name"
+                                ? view === "directions"
+                                  ? "direction_name"
+                                  : "agent_name"
                                 : colId;
                           const right =
                             colId === "clients_count" ||
@@ -1747,7 +1716,7 @@ export function ClientBalancesWorkspace() {
                             Загрузка…
                           </td>
                         </tr>
-                      ) : agentRows.length === 0 ? (
+                      ) : agentTableRows.length === 0 ? (
                         <tr>
                           <td
                             colSpan={
@@ -1760,7 +1729,7 @@ export function ClientBalancesWorkspace() {
                           </td>
                         </tr>
                       ) : (
-                        agentRows.map((r, idx) => (
+                        agentTableRows.map((r, idx) => (
                           <tr
                             key={`${r.agent_id ?? "none"}-${idx}`}
                             className="border-b border-slate-50 transition-colors hover:bg-muted/60"
@@ -1773,17 +1742,18 @@ export function ClientBalancesWorkspace() {
                                       key={colId}
                                       className="max-w-[14rem] truncate whitespace-nowrap px-4 py-3.5"
                                       title={
-                                        r.agent_id != null
-                                          ? (r.agent_name ?? undefined)
-                                          : "Без агента"
+                                        r.agent_name?.trim() ||
+                                        (view === "directions" ? "Без направления" : "Без агента")
                                       }
                                     >
-                                      {r.agent_id != null ? (
+                                      {r.agent_name?.trim() ? (
                                         <span className="font-medium text-slate-800">
-                                          {r.agent_name ?? "—"}
+                                          {r.agent_name}
                                         </span>
                                       ) : (
-                                        <span className="text-slate-400">Без агента</span>
+                                        <span className="text-slate-400">
+                                          {view === "directions" ? "Без направления" : "Без агента"}
+                                        </span>
                                       )}
                                     </td>
                                   );

@@ -127,8 +127,13 @@ export const CLIENT_BALANCES_SORT_KEY: Partial<Record<ClientBalancesColumnId, st
 
 export function clientBalancesColLabel(
   id: string,
-  variant: "clients" | "delivery" | "legacy" | "consignment" | "agents" = "clients"
+  variant: "clients" | "delivery" | "legacy" | "consignment" | "agents" | "directions" = "clients"
 ): string {
+  if (variant === "directions") {
+    if (id === "agent_name") return "Направление";
+    if (id === "agent_code") return "—";
+    if (id === "is_active") return "—";
+  }
   const defs =
     variant === "delivery"
       ? CLIENT_BALANCES_DELIVERY_COLUMN_DEFS
@@ -136,7 +141,7 @@ export function clientBalancesColLabel(
         ? CLIENT_BALANCES_LEGACY_COLUMN_DEFS
         : variant === "consignment"
           ? CLIENT_BALANCES_CONSIGNMENT_COLUMN_DEFS
-          : variant === "agents"
+          : variant === "agents" || variant === "directions"
             ? CLIENT_BALANCES_AGENTS_COLUMN_DEFS
             : CLIENT_BALANCES_COLUMN_DEFS;
   return defs.find((c) => c.id === id)?.label ?? id;
