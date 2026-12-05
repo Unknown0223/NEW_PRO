@@ -7,6 +7,10 @@ import {
   packNakladnoyBlocksIntoPages
 } from "../src/modules/orders/order-nakladnoy-page-pack";
 import { buildConsignmentWorkbook } from "../src/modules/orders/order-nakladnoy-xlsx.consignment";
+import {
+  CONSIGNMENT_QR_PX,
+  consignmentQrNativeColOffPx
+} from "../src/modules/orders/order-nakladnoy-xlsx.consignment-qr";
 import type { NakladnoyLine, NakladnoyOrderPayload } from "../src/modules/orders/order-nakladnoy-xlsx.types";
 import { workbookBufferToNakladnoyPreview } from "../src/modules/orders/warehouse-templates/nakladnoy-xlsx-preview";
 
@@ -168,6 +172,12 @@ describe("buildConsignmentWorkbook pagination", () => {
     expect(preview.pages[0]!.grid!.pageBreakAfterRows).toEqual([]);
   });
 
+  it("centers QR cube inside F/M column width", () => {
+    const colPx = excelColumnWidthToPx(11.21);
+    expect(consignmentQrNativeColOffPx(11.21)).toBe(Math.floor((colPx - CONSIGNMENT_QR_PX) / 2));
+    expect(consignmentQrNativeColOffPx(5)).toBe(0);
+  });
+
   it("embeds compact Yandex QR beside client/balance (F1:F2 / M1:M2)", async () => {
     const withGps: NakladnoyOrderPayload = {
       ...order(1, 2),
@@ -185,8 +195,16 @@ describe("buildConsignmentWorkbook pagination", () => {
     const images = sheet.getImages();
     expect(images).toHaveLength(2);
     for (const img of images) {
-      expect([5, 12]).toContain(img.range.tl.nativeCol);
-      expect(img.range.tl.nativeRow).toBe(0);
+      const tl = img.range.tl as {
+        nativeCol?: number;
+        nativeColOff?: number;
+        nativeRow?: number;
+      };
+      expect([5, 12]).toContain(tl.nativeCol);
+      expect(tl.nativeRow).toBe(0);
+      // F/M «kub» markazi: (78-54)/2 = 12px → 114300 EMU (chetda emas).
+      expect(tl.nativeColOff ?? 0).toBeGreaterThan(100_000);
+      expect(tl.nativeColOff ?? 0).toBeLessThan(130_000);
     }
     // QR vertikal merge faqat 1–2-qator; 3-qatordan matn yana to‘liq eni (A:F).
     expect(sheet.getCell(1, 6).master.address).toBe("F1");
@@ -212,6 +230,10 @@ describe("buildConsignmentWorkbook pagination", () => {
     expect(imgs.length).toBe(2);
     expect(imgs[0]?.dataUrl.startsWith("data:image/png;base64,")).toBe(true);
     expect(imgs.every((im) => im.col === 5 || im.col === 12)).toBe(true);
+    // Markaz: ~12/78 ≈ 0.154
+    expect(imgs.every((im) => (im.colOffsetFrac ?? 0) > 0.12 && (im.colOffsetFrac ?? 0) < 0.2)).toBe(
+      true
+    );
   });
 
   it("skips QR images when client GPS is missing", async () => {

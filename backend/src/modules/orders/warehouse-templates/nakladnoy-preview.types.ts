@@ -24,6 +24,8 @@ export type NakladnoyPreviewImage = {
   row: number;
   colSpan: number;
   rowSpan: number;
+  /** Ustun ichidagi chap offset (0..1 ulush); QR kub markazi uchun. */
+  colOffsetFrac?: number;
   dataUrl: string;
 };
 

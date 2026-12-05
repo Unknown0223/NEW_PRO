@@ -3,11 +3,21 @@ import QRCode from "qrcode";
 import type { NakladnoyOrderPayload } from "./order-nakladnoy-xlsx.types";
 import { yandexClientRouteUrl } from "./order-nakladnoy-client-route-qr.pure";
 import { applyBorderRange } from "./order-nakladnoy-xlsx.format";
+import { excelColumnWidthToPx } from "./order-nakladnoy-page-pack";
 
 /** Namunadagi kabi: QR faqat Клиент + Баланс yonida (2 qator). */
 export const CONSIGNMENT_QR_ROW_SPAN = 2;
 /** Excelda ~54 px QR. */
 export const CONSIGNMENT_QR_PX = 54;
+/** 96 dpi: 1 px = 9525 EMU (ExcelJS fractional col buzilgan — to‘g‘ridan EMU). */
+const PX_TO_EMU = 9525;
+
+/** F/M «kub» ichida QR ni gorizontal markazga (px). */
+export function consignmentQrNativeColOffPx(colWidthChars: number): number {
+  const colPx = excelColumnWidthToPx(colWidthChars);
+  if (colPx <= CONSIGNMENT_QR_PX) return 0;
+  return Math.floor((colPx - CONSIGNMENT_QR_PX) / 2);
+}
 
 export async function addConsignmentClientRouteQr(
   wb: ExcelJS.Workbook,
@@ -28,10 +38,18 @@ export async function addConsignmentClientRouteQr(
     base64: Buffer.from(png).toString("base64"),
     extension: "png"
   });
+  const colWidth = sheet.getColumn(qrCol).width ?? 11.21;
+  const offPx = consignmentQrNativeColOffPx(colWidth);
+  // ExcelJS ImagePosition tipi faqat {col,row}; runtime nativeCol/Off ni qo‘llab-quvvatlaydi.
   sheet.addImage(imageId, {
-    tl: { col: qrCol - 1, row: qrTopRow - 1 },
+    tl: {
+      nativeCol: qrCol - 1,
+      nativeColOff: Math.round(offPx * PX_TO_EMU),
+      nativeRow: qrTopRow - 1,
+      nativeRowOff: 0
+    },
     ext: { width: CONSIGNMENT_QR_PX, height: CONSIGNMENT_QR_PX }
-  });
+  } as unknown as ExcelJS.ImagePosition);
 }
 
 /** F1:F2 / M1:M2 — QR joyi; matn A:E / H:L. Pastida «Yandex» yozuvi (namuna). */

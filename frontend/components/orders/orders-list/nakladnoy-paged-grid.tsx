@@ -72,9 +72,12 @@ function PaperTable({ chunk, colWidthsPx }: { chunk: NakladnoyPaperChunk; colWid
         </tbody>
       </table>
       {(chunk.images ?? []).map((im, i) => {
-        const left = (colWidthsPx ?? []).slice(0, im.col).reduce((s, w) => s + w, 0);
+        const colStart = (colWidthsPx ?? []).slice(0, im.col).reduce((s, w) => s + w, 0);
         const topPt = (chunk.rowHeightsPt ?? []).slice(0, im.row).reduce((s, h) => s + h, 0);
-        const w = (colWidthsPx ?? []).slice(im.col, im.col + im.colSpan).reduce((s, x) => s + x, 54);
+        const colW = (colWidthsPx ?? []).slice(im.col, im.col + im.colSpan).reduce((s, x) => s + x, 54);
+        const imgW = Math.min(54, Math.max(40, colW - 2));
+        const frac = im.colOffsetFrac ?? Math.max(0, (colW - imgW) / 2 / Math.max(colW, 1));
+        const left = colStart + frac * colW;
         return (
           <img
             key={`img-${i}-${im.col}-${im.row}`}
@@ -84,7 +87,7 @@ function PaperTable({ chunk, colWidthsPx }: { chunk: NakladnoyPaperChunk; colWid
             style={{
               left,
               top: topPt * ptToPx,
-              width: Math.min(54, Math.max(40, w - 2)),
+              width: imgW,
               height: 54
             }}
           />

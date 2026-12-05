@@ -126,12 +126,26 @@ function sheetFloatingImages(
       dataUrl = `data:image/${ext};base64,${Buffer.from(media.buffer).toString("base64")}`;
     }
     if (!dataUrl) continue;
-    const tl = img.range.tl as { nativeCol?: number; nativeRow?: number; col?: number; row?: number };
+    const tl = img.range.tl as {
+      nativeCol?: number;
+      nativeColOff?: number;
+      nativeRow?: number;
+      col?: number;
+      row?: number;
+    };
     const br = img.range.br as
       | { nativeCol?: number; nativeRow?: number; col?: number; row?: number }
       | undefined;
+    // nativeCol ishonchli; ExcelJS `col` getteri width*10000 bilan buziladi (5.999 → G).
     const col = Math.max(0, Math.floor(tl.nativeCol ?? tl.col ?? 0));
     const row = Math.max(0, Math.floor(tl.nativeRow ?? tl.row ?? 0));
+    // ExcelJS fractional col → width*10000 (noto‘g‘ri); faqat nativeColOff (EMU) ishonchli.
+    let colOffsetFrac = 0;
+    if (tl.nativeColOff && tl.nativeColOff > 0) {
+      const colChars = sheet.getColumn(col + 1).width ?? 11.21;
+      const colPx = excelColumnWidthToPx(colChars);
+      colOffsetFrac = colPx > 0 ? Math.min(0.95, tl.nativeColOff / 9525 / colPx) : 0;
+    }
     // ext-only QR (tl+size): br bo‘lmasligi mumkin — 1×2 katak.
     const colSpan = br
       ? Math.max(1, Math.ceil((br.nativeCol ?? br.col ?? col + 1) - col))
@@ -139,7 +153,14 @@ function sheetFloatingImages(
     const rowSpan = br
       ? Math.max(1, Math.ceil((br.nativeRow ?? br.row ?? row + 1) - row))
       : 2;
-    out.push({ col, row, colSpan, rowSpan, dataUrl });
+    out.push({
+      col,
+      row,
+      colSpan,
+      rowSpan,
+      ...(colOffsetFrac > 0.001 ? { colOffsetFrac } : {}),
+      dataUrl
+    });
   }
   return out;
 }
