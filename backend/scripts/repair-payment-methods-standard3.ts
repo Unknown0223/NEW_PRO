@@ -3,6 +3,7 @@
  * To‘lov/zakazlar → Naxt; Qarzdorlik 2025 → Перечисление.
  * npx tsx scripts/repair-payment-methods-standard3.ts [--dry]
  */
+import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
 import {
   collapsePaymentMethodRefToStandard3,
@@ -17,6 +18,10 @@ import {
   STANDARD_SALE_PRICE_TYPE_NAMES
 } from "./lib/salesdoc-price-type-standard4.pure";
 import { SALESDOC_PERECHISLENIYE_PAYMENT_ID } from "../src/modules/payments/salesdoc-price-type-aliases.pure";
+import {
+  invalidatePriceTypesCache,
+  invalidateTenantSettingsCache
+} from "../src/lib/redis-cache";
 
 const prisma = new PrismaClient();
 const TENANT = 1;
@@ -220,6 +225,8 @@ async function main() {
       },
       { timeout: 120_000 }
     );
+    await invalidateTenantSettingsCache(TENANT).catch(() => undefined);
+    await invalidatePriceTypesCache(TENANT).catch(() => undefined);
   }
 
   console.log(

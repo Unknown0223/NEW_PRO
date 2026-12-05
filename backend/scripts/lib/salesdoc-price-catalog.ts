@@ -291,6 +291,15 @@ export async function applySalesDocPriceCatalog(prisma: PrismaClient, priceTypes
   references.price_type_entries = entries;
   settings.references = references;
   await prisma.tenant.update({ where: { id: TENANT }, data: { settings: settings as object } });
+  try {
+    const { invalidatePriceTypesCache, invalidateTenantSettingsCache } = await import(
+      "../../src/lib/redis-cache"
+    );
+    await invalidateTenantSettingsCache(TENANT);
+    await invalidatePriceTypesCache(TENANT);
+  } catch {
+    /* script muhitida redis bo‘lmasa ham DB yozilgan */
+  }
   return {
     created,
     updated,
