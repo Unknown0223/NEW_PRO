@@ -30,5 +30,6 @@ void main() {
   test('useTezyukExpeditorUi is on for SalesDoc OTA dastavchi', () {
     // Prod SalesDoc APK (APP_PRODUCT=salesdoc) ham ekspeditor TezYuk UI ko‘rsatadi.
     expect(useTezyukExpeditorUi, isTrue);
+    expect(isTezyukProduct, isFalse); // default test = salesdoc flavor
   });
 }

@@ -44,6 +44,7 @@ class ExpeditorHomePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // SalesDoc OTA: ekspeditor home har doim TezYuk (eski rus UI o‘lik).
     if (useTezyukExpeditorUi) {
       return const TezyukHomePage();
     }

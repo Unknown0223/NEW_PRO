@@ -734,29 +734,31 @@ class _NavShell extends ConsumerWidget {
 
     if (role == 'expeditor') {
       body = ExpeditorShell(child: child);
-      final tezyuk = useTezyukExpeditorUi;
-      color = tezyuk ? const Color(0xFF0A6B3D) : AppColors.expeditorAccent;
-      items = tezyuk
-          ? [
-              const _NavItem(Icons.home_outlined, Icons.home, 'Bosh sahifa', '/home'),
-              const _NavItem(
-                  Icons.location_on_outlined, Icons.location_on, 'Tashriflar', '/visits',),
-              const _NavItem(
-                  Icons.account_balance_wallet_outlined,
-                  Icons.account_balance_wallet,
-                  'Qarzdorlar',
-                  '/debtors',),
-              const _NavItem(Icons.description_outlined, Icons.description, 'Yukxatlar',
-                  '/invoices',),
-            ]
-          : [
-              const _NavItem(Icons.home_outlined, Icons.home, 'Главная', '/home'),
-              const _NavItem(
-                  Icons.location_on_outlined, Icons.location_on, 'Визиты', '/visits',),
-              const _NavItem(Icons.person_outline, Icons.person, 'Должники', '/debtors'),
-              const _NavItem(Icons.receipt_long_outlined, Icons.receipt_long, 'Накладные',
-                  '/invoices',),
-            ];
+      // TezYuk nav — useTezyukExpeditorUi default true (SalesDoc OTA).
+      color = useTezyukExpeditorUi
+          ? const Color(0xFF0A6B3D)
+          : AppColors.expeditorAccent;
+      items = const [
+        _NavItem(Icons.home_outlined, Icons.home, 'Bosh sahifa', '/home'),
+        _NavItem(
+          Icons.location_on_outlined,
+          Icons.location_on,
+          'Tashriflar',
+          '/visits',
+        ),
+        _NavItem(
+          Icons.account_balance_wallet_outlined,
+          Icons.account_balance_wallet,
+          'Qarzdorlar',
+          '/debtors',
+        ),
+        _NavItem(
+          Icons.description_outlined,
+          Icons.description,
+          'Yukxatlar',
+          '/invoices',
+        ),
+      ];
     } else if (role == 'supervisor') {
       // CACTUS uslubi: shell o‘zi pastki nav + QR FAB ni boshqaradi.
       return SupervisorShell(child: child);
