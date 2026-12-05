@@ -34,12 +34,16 @@ export async function addConsignmentClientRouteQr(
   });
 }
 
-/** F1:F2 / M1:M2 — QR joyi; matn A:E / H:L. */
+/** F1:F2 / M1:M2 — QR joyi; matn A:E / H:L. Pastida «Yandex» yozuvi (namuna). */
 export function reserveConsignmentQrColumn(
   sheet: ExcelJS.Worksheet,
   qrTopRow: number,
   qrCol: number
 ): void {
   sheet.mergeCells(qrTopRow, qrCol, qrTopRow + CONSIGNMENT_QR_ROW_SPAN - 1, qrCol);
+  const cell = sheet.getCell(qrTopRow, qrCol);
+  cell.value = "Yandex";
+  cell.font = { size: 6, bold: true, color: { argb: "FF5A6570" } };
+  cell.alignment = { vertical: "bottom", horizontal: "center", wrapText: false };
   applyBorderRange(sheet, qrTopRow, qrCol, qrTopRow + CONSIGNMENT_QR_ROW_SPAN - 1, qrCol);
 }

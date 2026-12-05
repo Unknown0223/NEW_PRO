@@ -48,6 +48,27 @@ export function consignment217MoneyWithPay(amount: number, pay: string): string 
   return `${fmtMoneyInt(amount)} ${pay}`.trim();
 }
 
+/** Dense HTML namuna (tmp-nakladnoy-qr-dense.html). */
+export function consignment217TotalGoodsLabel(): string {
+  return "Итог товары:";
+}
+
+export function consignment217TotalBonusLabel(): string {
+  return "Итог бонус:";
+}
+
+export function consignment217TotalGrandLabel(): string {
+  return "Общий итог:";
+}
+
+export function consignment217SignReleased(): string {
+  return "Отпустил: ______";
+}
+
+export function consignment217SignAccepted(): string {
+  return "Принял: __________";
+}
+
 export function consignment217SheetName(expeditorName: string | null | undefined): string {
   const raw = String(expeditorName ?? "").trim() || "Накладная";
   const rest = raw.replace(/[:\\/?*[\]]/g, " ").trim().slice(0, 24);

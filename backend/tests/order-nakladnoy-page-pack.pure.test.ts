@@ -194,8 +194,15 @@ describe("buildConsignmentWorkbook pagination", () => {
     expect(sheet.getCell(3, 6).master.address).not.toBe("F1");
     expect(sheet.getCell(1, 13).master.address).toBe("M1");
     expect(sheet.getCell(2, 13).master.address).toBe("M1");
+    expect(sheet.getCell(1, 6).value).toBe("Yandex");
+    expect(sheet.getCell(1, 13).value).toBe("Yandex");
     expect(sheet.getRow(1).height).toBeLessThanOrEqual(14);
     expect(sheet.getRow(3).height).toBeLessThanOrEqual(14);
+    const rows = sheet.getSheetValues() as unknown[];
+    const flat = JSON.stringify(rows);
+    expect(flat).toContain("Итог бонус:");
+    expect(flat).not.toContain("Итог бонус товары:");
+    expect(flat).toContain("Отпустил: ______");
   });
 
   it("skips QR images when client GPS is missing", async () => {
