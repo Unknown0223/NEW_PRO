@@ -59,8 +59,9 @@ export function mapBalanceCards(
   showGeneral: boolean
 ): BalanceDetailCard[] {
   const cards: BalanceDetailCard[] = [];
+  // Yangi API: direction_cards maydoni bor → agent kartochkalarga qaytmaymiz (bo‘sh bo‘lsa ham).
+  const useDirections = Array.isArray(data.direction_cards);
   const directionCards = data.direction_cards ?? [];
-  const useDirections = directionCards.length > 0;
   const sourceCards = useDirections
     ? directionCards.map((dc) => ({
         key: `dir:${dc.trade_direction_id ?? "null"}`,
