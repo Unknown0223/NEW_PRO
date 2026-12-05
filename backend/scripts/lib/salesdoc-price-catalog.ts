@@ -6,11 +6,18 @@ import type { PrismaClient } from "@prisma/client";
 import type { SdPriceType } from "./salesdoc-andijon-load";
 import {
   matchSalesDocPaymentMethodId,
-  resolveSalesDocPaymentTypeLabel,
   resolveSalesDocPriceTypePaymentOverride,
   SALESDOC_PERECHISLENIYE_PAYMENT_ID,
   SALESDOC_PERECHISLENIYE_PAYMENT_NAME
 } from "../../src/modules/payments/salesdoc-price-type-aliases.pure";
+import {
+  planStandard4SalePriceTypes,
+  STANDARD_SALE_PRICE_NAXT,
+  STANDARD_SALE_PRICE_PERECHISLENIYE,
+  STANDARD_SALE_PRICE_QARZDORLIK,
+  STANDARD_SALE_PRICE_TERMINAL,
+  type PriceTypeEntryLike
+} from "./salesdoc-price-type-standard4.pure";
 
 const TENANT = 1;
 
@@ -167,31 +174,34 @@ export async function applySalesDocPriceCatalog(prisma: PrismaClient, priceTypes
   const entries = asList(references.price_type_entries);
   let updated = 0;
   let created = 0;
-  priceTypes.forEach((pt, index) => {
-    const override =
-      resolveSalesDocPriceTypePaymentOverride(pt.id) ??
-      resolveSalesDocPriceTypePaymentOverride(pt.name);
-    const code = codeOf(pt.id);
-    const id = `pt-${pt.id}`;
-    const tipName = override?.priceTypeName ?? pt.name;
-    const payLabel =
-      override?.paymentMethodName ??
-      resolveSalesDocPaymentTypeLabel(tipName) ??
-      resolveSalesDocPaymentTypeLabel(pt.id) ??
-      "Naxt";
-    const paymentMethodId =
-      override?.paymentMethodId ?? idByCanonical.get(payLabel) ?? defaultPayId;
-    const at = entries.findIndex((e) => String(e.code ?? "").toUpperCase() === code || e.id === id);
+
+  /**
+   * SD tip/sena ro‘yxatini to‘liq katalogga yozmaymiz — shu sababdan 15+ nusxa ko‘paygan.
+   * Faqat Qarzdorlik 2025 (override) + 3 asosiy tip/sena saqlanadi.
+   */
+  const ensureSalePrice = (
+    id: string,
+    name: string,
+    code: string,
+    paymentMethodId: string,
+    comment: string | null
+  ) => {
+    const at = entries.findIndex(
+      (e) =>
+        e.id === id ||
+        String(e.code ?? "").toUpperCase() === code.toUpperCase() ||
+        String(e.name ?? "").trim().toLowerCase() === name.trim().toLowerCase()
+    );
     if (at >= 0) {
       const prev = entries[at];
       entries[at] = {
         ...prev,
         id: prev.id ?? id,
-        name: tipName || prev.name,
+        name,
         code: prev.code ?? code,
-        kind: prev.kind ?? pt.kind,
+        kind: "sale",
         payment_method_id: paymentMethodId,
-        comment: override?.comment ?? prev.comment ?? null,
+        comment: comment ?? prev.comment ?? null,
         active: true
       };
       updated += 1;
@@ -199,18 +209,83 @@ export async function applySalesDocPriceCatalog(prisma: PrismaClient, priceTypes
     }
     entries.push({
       id,
-      name: tipName,
+      name,
       code,
       payment_method_id: paymentMethodId,
-      kind: pt.kind,
-      sort_order: index + 1,
-      comment: override?.comment ?? null,
+      kind: "sale",
+      sort_order: entries.length + 1,
+      comment,
       active: true,
       manual: false,
       attached_clients_only: false
     });
     created += 1;
+  };
+
+  const terminalPayId = idByCanonical.get("Terminal") ?? defaultPayId;
+  const perePayId =
+    idByCanonical.get(SALESDOC_PERECHISLENIYE_PAYMENT_NAME) ?? SALESDOC_PERECHISLENIYE_PAYMENT_ID;
+
+  ensureSalePrice("pt-naxt", STANDARD_SALE_PRICE_NAXT, "NAXT", defaultPayId, null);
+  ensureSalePrice("pt-terminal", STANDARD_SALE_PRICE_TERMINAL, "TERM", terminalPayId, null);
+  ensureSalePrice(
+    "pt-perechisleniye",
+    STANDARD_SALE_PRICE_PERECHISLENIYE,
+    "PERECHIS",
+    perePayId,
+    null
+  );
+
+  const qarzPt =
+    priceTypes.find(
+      (pt) =>
+        !!resolveSalesDocPriceTypePaymentOverride(pt.id) ||
+        !!resolveSalesDocPriceTypePaymentOverride(pt.name)
+    ) ?? null;
+  const qarzOverride =
+    (qarzPt
+      ? resolveSalesDocPriceTypePaymentOverride(qarzPt.id) ??
+        resolveSalesDocPriceTypePaymentOverride(qarzPt.name)
+      : null) ?? resolveSalesDocPriceTypePaymentOverride("d0_2");
+  if (qarzOverride) {
+    ensureSalePrice(
+      qarzPt ? `pt-${qarzPt.id}` : "pt-d0_2",
+      qarzOverride.priceTypeName,
+      qarzPt ? codeOf(qarzPt.id) : "D0_2",
+      qarzOverride.paymentMethodId,
+      qarzOverride.comment
+    );
+  }
+
+  const entryLikes: PriceTypeEntryLike[] = entries.map((e) => ({
+    id: String(e.id ?? ""),
+    name: String(e.name ?? ""),
+    code: e.code == null ? null : String(e.code),
+    kind: e.kind == null ? "sale" : String(e.kind),
+    active: e.active !== false,
+    payment_method_id: e.payment_method_id == null ? null : String(e.payment_method_id)
+  }));
+  const plan = planStandard4SalePriceTypes(entryLikes, {
+    naxtId: defaultPayId,
+    terminalId: terminalPayId,
+    perechisleniyeId: perePayId
   });
+  const byId = new Map(entries.map((e) => [String(e.id ?? ""), e]));
+  for (const id of plan.deactivateIds) {
+    const row = byId.get(id);
+    if (row) row.active = false;
+  }
+  for (const n of plan.normalize) {
+    const row = byId.get(n.id);
+    if (!row) continue;
+    row.name = n.name;
+    row.active = true;
+    if (n.payment_method_id) row.payment_method_id = n.payment_method_id;
+    if (n.name === STANDARD_SALE_PRICE_QARZDORLIK) {
+      row.comment = qarzOverride?.comment ?? "Qarzdorlik 2025";
+    }
+  }
+
   references.payment_method_entries = methods;
   references.currency_entries = currencies;
   references.price_type_entries = entries;
@@ -219,6 +294,8 @@ export async function applySalesDocPriceCatalog(prisma: PrismaClient, priceTypes
   return {
     created,
     updated,
+    deactivated: plan.deactivateIds.length,
+    kept: plan.keepIds,
     total: entries.length,
     paymentMethods: methods.length,
     defaultPayId,

@@ -1,5 +1,6 @@
 /**
- * Katalogni 3 ta usulga qisqartirish + to‘lov/zakazlarni Naxt/Перечисление ga yig‘ish.
+ * Katalogni 3 ta usul + 4 tip/senaga qisqartirish.
+ * To‘lov/zakazlar → Naxt; Qarzdorlik 2025 → Перечисление.
  * npx tsx scripts/repair-payment-methods-standard3.ts [--dry]
  */
 import { PrismaClient } from "@prisma/client";
@@ -10,6 +11,11 @@ import {
   STANDARD_PAYMENT_NAXT,
   STANDARD_PAYMENT_PERECHISLENIYE
 } from "./lib/salesdoc-payment-standard3.pure";
+import {
+  planStandard4SalePriceTypes,
+  STANDARD_SALE_PRICE_QARZDORLIK,
+  STANDARD_SALE_PRICE_TYPE_NAMES
+} from "./lib/salesdoc-price-type-standard4.pure";
 import { SALESDOC_PERECHISLENIYE_PAYMENT_ID } from "../src/modules/payments/salesdoc-price-type-aliases.pure";
 
 const prisma = new PrismaClient();
@@ -116,21 +122,56 @@ async function main() {
     })
     .filter(Boolean) as Array<{ id: number; from: string | null; to: string }>;
 
-  // Tip/sena payment_method_id → Naxt (Перечисление dan tashqari)
+  // Tip/sena: faqat 4 ta sale + payment_method_id to‘g‘rilash
   const priceTypes = asList(references.price_type_entries);
-  let priceTypeRetarget = 0;
-  for (const pt of priceTypes) {
-    const payId = String(pt.payment_method_id ?? "");
-    if (!payId || payId === perechis.id || payId === naxt.id) continue;
-    if (collapseToNaxtIds.has(payId) || payId === "pm-konsignatsiya") {
-      pt.payment_method_id = naxt.id;
-      priceTypeRetarget += 1;
+  const terminalRow =
+    methodRows.find((m) => m.active && m.name.trim().toLowerCase() === "terminal") ??
+    methodRows.find((m) => m.name.trim().toLowerCase() === "terminal");
+  const pricePlan = planStandard4SalePriceTypes(
+    priceTypes.map((pt) => ({
+      id: String(pt.id ?? ""),
+      name: String(pt.name ?? ""),
+      code: pt.code == null ? null : String(pt.code),
+      kind: pt.kind == null ? "sale" : String(pt.kind),
+      active: pt.active !== false,
+      payment_method_id: pt.payment_method_id == null ? null : String(pt.payment_method_id)
+    })),
+    {
+      naxtId: naxt.id,
+      terminalId: terminalRow?.id ?? naxt.id,
+      perechisleniyeId: perechis.id
+    }
+  );
+  const priceById = new Map(priceTypes.map((pt) => [String(pt.id ?? ""), pt]));
+  for (const id of pricePlan.deactivateIds) {
+    const row = priceById.get(id);
+    if (row) row.active = false;
+  }
+  for (const n of pricePlan.normalize) {
+    const row = priceById.get(n.id);
+    if (!row) continue;
+    row.name = n.name;
+    row.active = true;
+    row.kind = "sale";
+    if (n.payment_method_id) row.payment_method_id = n.payment_method_id;
+    if (n.name === STANDARD_SALE_PRICE_QARZDORLIK) {
+      row.comment = "Qarzdorlik 2025";
     }
   }
+  let priceTypeRetarget = pricePlan.normalize.length;
 
   for (const d of deactivate) {
     const m = methods.find((x) => String(x.id) === d.id);
     if (m) m.active = false;
+  }
+  // Консигнация / Pereches / Naxt_B — EXTRA list; Terminal usuli katalogda qoladi
+  for (const m of methods) {
+    const n = String(m.name ?? "")
+      .trim()
+      .toLowerCase();
+    if (n === "консигнация" || n === "pereches" || n === "naxt_b" || n === "наличные" || n === "наличка") {
+      m.active = false;
+    }
   }
 
   if (!DRY) {
@@ -192,9 +233,16 @@ async function main() {
         openPlan: openPlan.length,
         orderPlan: orderPlan.length,
         priceTypeRetarget,
+        priceKeep: pricePlan.keepIds,
+        priceDeactivate: pricePlan.deactivateIds.length,
+        priceNormalize: pricePlan.normalize,
+        activeSaleNames: priceTypes
+          .filter((pt) => pt.active !== false && String(pt.kind ?? "sale") === "sale")
+          .map((pt) => String(pt.name ?? "")),
         paySample: payPlan.slice(0, 8),
         orderSample: orderPlan.slice(0, 8),
-        standards: [STANDARD_PAYMENT_NAXT, "Terminal", STANDARD_PAYMENT_PERECHISLENIYE]
+        standards: [STANDARD_PAYMENT_NAXT, "Terminal", STANDARD_PAYMENT_PERECHISLENIYE],
+        salePriceStandards: [...STANDARD_SALE_PRICE_TYPE_NAMES]
       },
       null,
       2
