@@ -19,7 +19,8 @@ export async function buildLedgerDirectionCards(
       WITH src AS (
         SELECT o.trade_direction_id AS trade_direction_id, td.name AS direction_name
         FROM orders o
-        LEFT JOIN trade_directions td ON td.id = o.trade_direction_id
+        LEFT JOIN trade_directions td
+          ON td.id = o.trade_direction_id AND td.tenant_id = ${tenantId}
         WHERE o.tenant_id = ${tenantId}
           AND o.client_id = ${clientId}
           AND o.status IN (${Prisma.join(receivableStatuses)})
@@ -27,7 +28,8 @@ export async function buildLedgerDirectionCards(
         UNION ALL
         SELECT p.trade_direction_id, td.name
         FROM client_payments p
-        LEFT JOIN trade_directions td ON td.id = p.trade_direction_id
+        LEFT JOIN trade_directions td
+          ON td.id = p.trade_direction_id AND td.tenant_id = ${tenantId}
         WHERE p.client_id = ${clientId}
           AND p.tenant_id = ${tenantId}
           AND p.deleted_at IS NULL

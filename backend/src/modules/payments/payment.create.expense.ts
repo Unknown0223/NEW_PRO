@@ -12,7 +12,7 @@ import {
 } from "./payment.create.helpers";
 import { postExpense } from "./payment-balance.adapters";
 import { resolveTradeDirectionIdForAgent } from "./payment-allocations.direction.pure";
-import { requireTradeDirectionId } from "./trade-direction-snapshot.pure";
+import { resolveRequiredTradeDirectionForTenant } from "./trade-direction-tenant";
 
 export async function createClientExpense(
   tenantId: number,
@@ -54,7 +54,10 @@ export async function createClientExpense(
 
   let tradeDirectionId: number | null;
   if (input.trade_direction_id !== undefined) {
-    tradeDirectionId = requireTradeDirectionId(input.trade_direction_id);
+    tradeDirectionId = await resolveRequiredTradeDirectionForTenant(
+      tenantId,
+      input.trade_direction_id
+    );
   } else if (ledgerAgentId != null) {
     const ledgerAgent = await prisma.user.findFirst({
       where: { id: ledgerAgentId, tenant_id: tenantId },

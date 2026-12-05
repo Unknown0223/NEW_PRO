@@ -95,7 +95,6 @@ export function OrderCreateFormSection({ vm }: { vm: OrderCreateVm }) {
     lockedAgentLabel,
     lockedWarehouseLabel,
     mutation,
-    orderClientPickerScopeIds,
     orderIsConsignment,
     orderNoteOptions,
     orderOpenedAt,
@@ -182,7 +181,6 @@ export function OrderCreateFormSection({ vm }: { vm: OrderCreateVm }) {
                 tenantSlug={tenantSlug}
                 value={clientId}
                 selectedLabel={polkiSelectedClientLabel}
-                eligibleClientIds={orderClientPickerScopeIds}
                 placeholder="Выберите клиента"
                 className="w-full"
                 disabled={mutation.isPending || loadingLists || headerClientAgentLocked}

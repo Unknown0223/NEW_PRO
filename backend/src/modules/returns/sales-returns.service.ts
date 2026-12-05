@@ -195,15 +195,18 @@ export async function createSalesReturn(
 ): Promise<SalesReturnListRow> {
   if (!input.lines.length) throw new Error("EMPTY_LINES");
 
-  const { requireTradeDirectionId } = await import(
-    "../payments/trade-direction-snapshot.pure"
+  const { resolveRequiredTradeDirectionForTenant } = await import(
+    "../payments/trade-direction-tenant"
   );
   const { resolveTradeDirectionIdForAgent } = await import(
     "../payments/payment-allocations.direction.pure"
   );
   let tradeDirectionId: number | null;
   if (input.trade_direction_id !== undefined) {
-    tradeDirectionId = requireTradeDirectionId(input.trade_direction_id);
+    tradeDirectionId = await resolveRequiredTradeDirectionForTenant(
+      tenantId,
+      input.trade_direction_id
+    );
   } else {
     tradeDirectionId = null; // filled after order/client resolve below
   }

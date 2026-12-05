@@ -14,6 +14,16 @@ export function requireTradeDirectionId(
   return id;
 }
 
+/** Tenant ichida yo‘nalish borligini tekshirish (id berilganda). */
+export function assertTradeDirectionOwnedByTenant(
+  row: { id: number } | null | undefined,
+  expectedId: number
+): void {
+  if (!row || row.id !== expectedId) {
+    throw new Error("BadTradeDirection");
+  }
+}
+
 export function resolveOrderTradeDirectionId(args: {
   explicit?: number | null;
   slotDirectionId?: number | null;

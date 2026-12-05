@@ -411,6 +411,9 @@ export async function registerSalesReturnWriteRoutes(app: FastifyInstance) {
         if (msg === "TradeDirectionRequired") {
           return sendApiError(reply, request, 400, "TradeDirectionRequired", "Выберите направление");
         }
+        if (msg === "BadTradeDirection") {
+          return sendApiError(reply, request, 400, "BadTradeDirection", "Направление не найдено");
+        }
         if (msg === "REFUND_NEEDS_CLIENT") return sendApiError(reply, request, 400, "RefundNeedsClient");
         if (msg === "RETURN_NOT_INTERCHANGEABLE") return sendReturnNotInterchangeable(reply, request, e);
         if (

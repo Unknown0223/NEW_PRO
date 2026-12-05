@@ -194,6 +194,9 @@ export async function registerPaymentReadRoutes(app: FastifyInstance) {
         if (msg === "TradeDirectionRequired") {
           return sendApiError(reply, request, 400, "TradeDirectionRequired", "Выберите направление");
         }
+        if (msg === "BadTradeDirection") {
+          return sendApiError(reply, request, 400, "BadTradeDirection", "Направление не найдено");
+        }
         if (msg === "BRANCH_SCOPE_VIOLATION") {
           return sendApiError(reply, request, 403, "BranchScopeViolation");
         }

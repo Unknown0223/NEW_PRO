@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  assertTradeDirectionOwnedByTenant,
   requireTradeDirectionId,
   resolveOrderTradeDirectionId
 } from "../src/modules/payments/trade-direction-snapshot.pure";
@@ -21,6 +22,17 @@ describe("requireTradeDirectionId", () => {
     expect(() => requireTradeDirectionId(0)).toThrow("TradeDirectionRequired");
     expect(() => requireTradeDirectionId(-1)).toThrow("TradeDirectionRequired");
     expect(() => requireTradeDirectionId(Number.NaN)).toThrow("TradeDirectionRequired");
+  });
+});
+
+describe("assertTradeDirectionOwnedByTenant", () => {
+  it("throws BadTradeDirection when missing or mismatched", () => {
+    expect(() => assertTradeDirectionOwnedByTenant(null, 3)).toThrow("BadTradeDirection");
+    expect(() => assertTradeDirectionOwnedByTenant({ id: 2 }, 3)).toThrow("BadTradeDirection");
+  });
+
+  it("accepts matching row", () => {
+    expect(() => assertTradeDirectionOwnedByTenant({ id: 3 }, 3)).not.toThrow();
   });
 });
 
