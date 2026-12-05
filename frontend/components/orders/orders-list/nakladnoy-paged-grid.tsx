@@ -24,51 +24,73 @@ function paperSizePx(orientation: "portrait" | "landscape") {
 
 function PaperTable({ chunk, colWidthsPx }: { chunk: NakladnoyPaperChunk; colWidthsPx?: number[] }) {
   const tableWidth = colWidthsPx?.reduce((s, w) => s + w, 0);
+  const ptToPx = 96 / 72;
   return (
-    <table
-      className="nakladnoy-paper-table"
-      style={tableWidth ? { width: tableWidth } : undefined}
-    >
-      {colWidthsPx ? (
-        <colgroup>
-          {colWidthsPx.map((w, i) => (
-            <col key={i} style={{ width: w }} />
-          ))}
-        </colgroup>
-      ) : null}
-      <tbody>
-        {chunk.rows.map((row, ri) => {
-          const hPt = chunk.rowHeightsPt?.[ri];
-          return (
-            <tr key={chunk.start + ri} style={hPt ? { height: `${hPt}pt` } : undefined}>
-              {row.map((cell, ci) => {
-                if (cell.skip) return null;
-                return (
-                  <td
-                    key={ci}
-                    colSpan={cell.colSpan}
-                    rowSpan={cell.rowSpan}
-                    className={cn(
-                      !cell.noBorder && "nakladnoy-paper-bordered",
-                      cell.wrap ? "nakladnoy-paper-wrap" : "nakladnoy-paper-nowrap",
-                      cell.bold && "font-bold",
-                      cell.align === "right" && "text-right tabular-nums",
-                      cell.align === "center" && "text-center"
-                    )}
-                    style={{
-                      ...(cell.bg ? { backgroundColor: cell.bg } : {}),
-                      ...(cell.fs ? { fontSize: `${cell.fs}pt` } : {})
-                    }}
-                  >
-                    {cell.v}
-                  </td>
-                );
-              })}
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+    <div className="relative" style={tableWidth ? { width: tableWidth } : undefined}>
+      <table
+        className="nakladnoy-paper-table"
+        style={tableWidth ? { width: tableWidth } : undefined}
+      >
+        {colWidthsPx ? (
+          <colgroup>
+            {colWidthsPx.map((w, i) => (
+              <col key={i} style={{ width: w }} />
+            ))}
+          </colgroup>
+        ) : null}
+        <tbody>
+          {chunk.rows.map((row, ri) => {
+            const hPt = chunk.rowHeightsPt?.[ri];
+            return (
+              <tr key={chunk.start + ri} style={hPt ? { height: `${hPt}pt` } : undefined}>
+                {row.map((cell, ci) => {
+                  if (cell.skip) return null;
+                  return (
+                    <td
+                      key={ci}
+                      colSpan={cell.colSpan}
+                      rowSpan={cell.rowSpan}
+                      className={cn(
+                        !cell.noBorder && "nakladnoy-paper-bordered",
+                        cell.wrap ? "nakladnoy-paper-wrap" : "nakladnoy-paper-nowrap",
+                        cell.bold && "font-bold",
+                        cell.align === "right" && "text-right tabular-nums",
+                        cell.align === "center" && "text-center"
+                      )}
+                      style={{
+                        ...(cell.bg ? { backgroundColor: cell.bg } : {}),
+                        ...(cell.fs ? { fontSize: `${cell.fs}pt` } : {})
+                      }}
+                    >
+                      {cell.v}
+                    </td>
+                  );
+                })}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {(chunk.images ?? []).map((im, i) => {
+        const left = (colWidthsPx ?? []).slice(0, im.col).reduce((s, w) => s + w, 0);
+        const topPt = (chunk.rowHeightsPt ?? []).slice(0, im.row).reduce((s, h) => s + h, 0);
+        const w = (colWidthsPx ?? []).slice(im.col, im.col + im.colSpan).reduce((s, x) => s + x, 54);
+        return (
+          <img
+            key={`img-${i}-${im.col}-${im.row}`}
+            src={im.dataUrl}
+            alt=""
+            className="pointer-events-none absolute"
+            style={{
+              left,
+              top: topPt * ptToPx,
+              width: Math.min(54, Math.max(40, w - 2)),
+              height: 54
+            }}
+          />
+        );
+      })}
+    </div>
   );
 }
 

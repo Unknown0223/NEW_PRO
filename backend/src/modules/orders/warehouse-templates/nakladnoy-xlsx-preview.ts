@@ -3,6 +3,7 @@ import JSZip from "jszip";
 import { excelColumnWidthToPx } from "../order-nakladnoy-page-pack";
 import type {
   NakladnoyPreviewCell,
+  NakladnoyPreviewImage,
   NakladnoyPreviewPage,
   NakladnoyPreviewResponse
 } from "./nakladnoy-preview.types";
@@ -99,6 +100,48 @@ function cellHasBorder(cell: ExcelJS.Cell): boolean {
   const b = cell.border;
   if (!b) return false;
   return Boolean(b.top?.style || b.bottom?.style || b.left?.style || b.right?.style);
+}
+
+function sheetFloatingImages(
+  wb: ExcelJS.Workbook,
+  sheet: ExcelJS.Worksheet
+): NakladnoyPreviewImage[] {
+  const out: NakladnoyPreviewImage[] = [];
+  for (const img of sheet.getImages()) {
+    let media: { buffer?: Buffer; base64?: string; extension?: string } | undefined;
+    try {
+      media = wb.getImage(Number(img.imageId)) as {
+        buffer?: Buffer;
+        base64?: string;
+        extension?: string;
+      };
+    } catch {
+      continue;
+    }
+    const ext = (media?.extension || "png").replace(/^\./, "");
+    let dataUrl: string | null = null;
+    if (media?.base64) {
+      dataUrl = `data:image/${ext};base64,${media.base64}`;
+    } else if (media?.buffer) {
+      dataUrl = `data:image/${ext};base64,${Buffer.from(media.buffer).toString("base64")}`;
+    }
+    if (!dataUrl) continue;
+    const tl = img.range.tl as { nativeCol?: number; nativeRow?: number; col?: number; row?: number };
+    const br = img.range.br as
+      | { nativeCol?: number; nativeRow?: number; col?: number; row?: number }
+      | undefined;
+    const col = Math.max(0, Math.floor(tl.nativeCol ?? tl.col ?? 0));
+    const row = Math.max(0, Math.floor(tl.nativeRow ?? tl.row ?? 0));
+    // ext-only QR (tl+size): br bo‘lmasligi mumkin — 1×2 katak.
+    const colSpan = br
+      ? Math.max(1, Math.ceil((br.nativeCol ?? br.col ?? col + 1) - col))
+      : 1;
+    const rowSpan = br
+      ? Math.max(1, Math.ceil((br.nativeRow ?? br.row ?? row + 1) - row))
+      : 2;
+    out.push({ col, row, colSpan, rowSpan, dataUrl });
+  }
+  return out;
 }
 
 /** ExcelJS `rowBreaks` ni o‘qimaydi — XML dan to‘g‘ridan-to‘g‘ri olamiz (varaq nomi → 1-based qatorlar). */
@@ -256,6 +299,7 @@ export async function workbookBufferToNakladnoyPreview(
     const breaks = breaksBySheet.get(sheet.name) ?? (CONSIGNMENT_SHEET_RE.test(sheet.name) ? [] : null);
     if (breaks) {
       const { colCount, rows, colWidthsPx, rowHeightsPt } = sheetToGrid(sheet, true);
+      const images = sheetFloatingImages(wb, sheet);
       pages.push({
         sheetName: sheet.name,
         kind: "grid",
@@ -264,7 +308,8 @@ export async function workbookBufferToNakladnoyPreview(
           rows,
           pageBreakAfterRows: breaks.map((r) => r - 1).filter((i) => i >= 0 && i < rows.length - 1),
           colWidthsPx,
-          rowHeightsPt
+          rowHeightsPt,
+          ...(images.length ? { images } : {})
         }
       });
       continue;

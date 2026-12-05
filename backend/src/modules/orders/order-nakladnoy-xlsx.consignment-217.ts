@@ -39,6 +39,10 @@ export function consignment217BonusTitle(number: string, isConsignment: boolean)
 export function consignment217PaymentLabel(ref: string | null | undefined): string {
   const t = String(ref ?? "").trim();
   if (!t) return "NAQD PUL";
+  // To‘lov usuli UUID — preview/Excelda xom id o‘rniga NAQD PUL.
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(t)) {
+    return "NAQD PUL";
+  }
   const low = t.toLowerCase();
   if (low === "cash" || low.includes("naqd") || low.includes("налич")) return "NAQD PUL";
   return t.toUpperCase();

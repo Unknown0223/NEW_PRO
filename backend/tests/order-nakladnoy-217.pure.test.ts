@@ -80,6 +80,7 @@ describe("nakladnoy 2.1.7 / 5.2.0 shablon matnlari", () => {
     expect(consignment217SignReleased()).toBe("Отпустил: ______");
     expect(consignment217SignAccepted()).toBe("Принял: __________");
     expect(consignment217MoneyWithPay(1442000, "NAQD PUL")).toMatch(/1\s442\s000 NAQD PUL/);
+    expect(consignment217PaymentLabel("ae09b57d-77ea-466a-b9ea-855eb836cc31")).toBe("NAQD PUL");
   });
 
   it("wraps long orient/comment without unbounded growth", () => {

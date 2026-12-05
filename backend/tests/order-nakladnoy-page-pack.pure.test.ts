@@ -203,6 +203,15 @@ describe("buildConsignmentWorkbook pagination", () => {
     expect(flat).toContain("Итог бонус:");
     expect(flat).not.toContain("Итог бонус товары:");
     expect(flat).toContain("Отпустил: ______");
+
+    const preview = await workbookBufferToNakladnoyPreview(buf, {
+      label: "2.1.7",
+      filename: "x.xlsx"
+    });
+    const imgs = preview.pages[0]?.grid?.images ?? [];
+    expect(imgs.length).toBe(2);
+    expect(imgs[0]?.dataUrl.startsWith("data:image/png;base64,")).toBe(true);
+    expect(imgs.every((im) => im.col === 5 || im.col === 12)).toBe(true);
   });
 
   it("skips QR images when client GPS is missing", async () => {
