@@ -61,7 +61,12 @@ ApiException mapDioException(DioException e, {Map<String, String>? extraCodes}) 
     'BadProduct': 'Mahsulot topilmadi yoki agent uchun ruxsat yo\'q',
     'BadClient': 'Mijoz topilmadi yoki bog\'lanmagan',
     'PhotoReportRequired': 'Buyurtma uchun bugungi fotoотчет kerak',
-    'BadWarehouse': 'Ombor topilmadi',
+    'StockSnapshotRequired': 'Buyurtma uchun bugungi ombor qoldig\'i ko\'rinishi kerak',
+    'ShipmentDateRequired': 'Yetkazib berish sanasi majburiy',
+    'StrategySelectionRequired':
+        'Strategiya bo\'yicha kamida 1 ta bonus/skidka tanlang',
+    'StrategySelectionTooMany': 'Strategiya shartidan ortiq qoida tanlangan',
+    'BadWarehouse': 'Ombor topilmadi yoki agent uchun ruxsat yo\'q',
     'BadAgent': 'Agent topilmadi',
     'OrderRestricted': 'Buyurtma cheklovi — administrator bilan bog\'laning',
     'AgentNotOnSlot':

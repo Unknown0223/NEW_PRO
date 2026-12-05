@@ -12,6 +12,7 @@ import '../../../core/config/tenant_refs_provider.dart';
 import '../../../core/config/mobile_order_guards.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/errors/error_reporter.dart';
+import '../../../core/errors/user_facing_error.dart';
 import '../../../core/gps/gps_tracker.dart';
 import '../../../core/l10n/app_strings_ru.dart';
 import '../../../core/theme/app_colors.dart';
@@ -87,10 +88,14 @@ class _VisitInProgressScreenState extends ConsumerState<VisitInProgressScreen> {
         const SnackBar(content: Text('Заказ отправлен'), backgroundColor: AppColors.success),
       );
       await _load();
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
+      final msg = UserFacingError.from(
+        e,
+        context: 'Не удалось отправить заказ',
+      ).snackbarText;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Не удалось отправить заказ'), backgroundColor: AppColors.error),
+        SnackBar(content: Text(msg), backgroundColor: AppColors.error),
       );
     } finally {
       if (mounted) setState(() => _sendingHeld = false);

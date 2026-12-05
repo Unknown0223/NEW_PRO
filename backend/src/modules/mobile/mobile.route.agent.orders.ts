@@ -137,7 +137,15 @@ export async function registerMobileAgentOrderRoutes(app: FastifyInstance) {
           );
         }
         if (msg === "BAD_CLIENT") return sendApiError(reply, request, 400, "BadClient");
-        if (msg === "BAD_WAREHOUSE") return sendApiError(reply, request, 400, "BadWarehouse");
+        if (msg === "BAD_WAREHOUSE" || msg === "WAREHOUSE_NOT_ALLOWED_FOR_AGENT") {
+          return sendApiError(
+            reply,
+            request,
+            400,
+            "BadWarehouse",
+            "Ombor topilmadi yoki agent uchun ruxsat yo‘q"
+          );
+        }
         if (msg === "BAD_AGENT") return sendApiError(reply, request, 400, "BadAgent");
         if (msg === "BAD_PRODUCT") return sendApiError(reply, request, 400, "BadProduct");
         if (msg === "BAD_QTY") return sendApiError(reply, request, 400, "BadQty");
@@ -210,6 +218,16 @@ export async function registerMobileAgentOrderRoutes(app: FastifyInstance) {
         }
         if (e instanceof OrderVisitError) return sendOrderVisitError(reply, request, e);
         const msg = getErrorCode(e) ?? "";
+        if (msg) {
+          request.log.warn(
+            {
+              errCode: msg,
+              actorUserId: userId,
+              clientId: parsed.data.client_id
+            },
+            "mobile_order_create_rejected"
+          );
+        }
         if (msg === "PHOTO_REPORT_REQUIRED") {
           return sendApiError(reply, request, 400, "PhotoReportRequired");
         }
@@ -229,7 +247,15 @@ export async function registerMobileAgentOrderRoutes(app: FastifyInstance) {
           );
         }
         if (msg === "BAD_CLIENT") return sendApiError(reply, request, 400, "BadClient");
-        if (msg === "BAD_WAREHOUSE") return sendApiError(reply, request, 400, "BadWarehouse");
+        if (msg === "BAD_WAREHOUSE" || msg === "WAREHOUSE_NOT_ALLOWED_FOR_AGENT") {
+          return sendApiError(
+            reply,
+            request,
+            400,
+            "BadWarehouse",
+            "Ombor topilmadi yoki agent uchun ruxsat yo‘q"
+          );
+        }
         if (msg === "BAD_AGENT") return sendApiError(reply, request, 400, "BadAgent");
         if (msg === "AGENT_NOT_ON_SLOT") {
           return sendApiError(
@@ -430,7 +456,15 @@ export async function registerMobileAgentOrderRoutes(app: FastifyInstance) {
           );
         }
         if (msg === "BAD_CLIENT") return sendApiError(reply, request, 400, "BadClient");
-        if (msg === "BAD_WAREHOUSE") return sendApiError(reply, request, 400, "BadWarehouse");
+        if (msg === "BAD_WAREHOUSE" || msg === "WAREHOUSE_NOT_ALLOWED_FOR_AGENT") {
+          return sendApiError(
+            reply,
+            request,
+            400,
+            "BadWarehouse",
+            "Ombor topilmadi yoki agent uchun ruxsat yo‘q"
+          );
+        }
         throw e;
       }
     },

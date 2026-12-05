@@ -12,6 +12,7 @@ import '../../../core/sync/sync_data_refresh.dart';
 import '../visits/visit_stats_helper.dart';
 import '../home/last_created_order_banner.dart';
 import 'held_order_model.dart';
+import 'held_order_price_type.dart';
 import 'held_order_repository.dart';
 import 'held_order_timing.dart';
 import 'order_create_models.dart';
@@ -122,7 +123,7 @@ class HeldOrderScheduler {
             clientId: order.clientId,
             warehouseId: order.warehouseId,
             items: order.items,
-            priceType: order.priceType,
+            priceType: normalizeHeldOrderPriceType(order.priceType),
             applyBonus: order.applyBonus,
             applyDiscount: order.applyDiscount,
             giftOverrides: order.giftOverrides,
