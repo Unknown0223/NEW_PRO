@@ -14,6 +14,8 @@ import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
 import android.provider.MediaStore
 import android.provider.Settings
 import androidx.core.content.FileProvider
@@ -22,6 +24,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.io.FileInputStream
+import java.util.concurrent.Executors
 
 class MainActivity : FlutterFragmentActivity() {
     private val channelName = "uz.salesdoc/app_update"
@@ -29,6 +32,8 @@ class MainActivity : FlutterFragmentActivity() {
     private val installAction: String
         get() = "$packageName.UPDATE_INSTALL_RESULT"
     private var installResultReceiver: BroadcastReceiver? = null
+    private val installExecutor = Executors.newSingleThreadExecutor()
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -77,10 +82,20 @@ class MainActivity : FlutterFragmentActivity() {
                                 )
                                 return@setMethodCallHandler
                             }
-                            installApkFromFile(path)
-                            result.success(true)
                         } catch (e: Exception) {
                             result.error("INSTALL_FAILED", e.message, null)
+                            return@setMethodCallHandler
+                        }
+                        // APK nusxalash UI threadni bloklamasin — ANR / oyna kechikishi.
+                        installExecutor.execute {
+                            try {
+                                installApkFromFile(path)
+                                mainHandler.post { result.success(true) }
+                            } catch (e: Exception) {
+                                mainHandler.post {
+                                    result.error("INSTALL_FAILED", e.message, null)
+                                }
+                            }
                         }
                     }
                     "exportApkToDownloads" -> {
@@ -353,8 +368,7 @@ class MainActivity : FlutterFragmentActivity() {
     private fun installApkFromFile(path: String) {
         val file = File(path)
         if (!file.exists()) throw IllegalStateException("APK file not found")
-        // Zamonaviy Android: ACTION_VIEW ko‘pincha tasdiq oynasini ochmaydi / yutib yuboradi.
-        // PackageInstaller session + STATUS_PENDING_USER_ACTION ishonchliroq.
+        // PackageInstaller → ACTION_VIEW zaxira.
         try {
             installWithPackageInstaller(file)
         } catch (_: Exception) {
@@ -363,7 +377,7 @@ class MainActivity : FlutterFragmentActivity() {
                 "$packageName.fileprovider",
                 file,
             )
-            installApkFromUri(uri)
+            mainHandler.post { installApkFromUri(uri) }
         }
     }
 
@@ -376,6 +390,16 @@ class MainActivity : FlutterFragmentActivity() {
             putExtra(Intent.EXTRA_RETURN_RESULT, true)
         }
         startActivity(intent)
+    }
+
+    private fun launchConfirmIntent(confirm: Intent) {
+        // Activity foreground bo‘lsa NEW_TASK siz ishonchliroq; aks holda NEW_TASK.
+        try {
+            startActivity(confirm)
+        } catch (_: Exception) {
+            confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(confirm)
+        }
     }
 
     private fun ensureInstallReceiver() {
@@ -395,8 +419,7 @@ class MainActivity : FlutterFragmentActivity() {
                             intent.getParcelableExtra(Intent.EXTRA_INTENT)
                         }
                         if (confirm != null) {
-                            confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            startActivity(confirm)
+                            mainHandler.post { launchConfirmIntent(confirm) }
                         }
                     }
                     else -> {
@@ -418,6 +441,11 @@ class MainActivity : FlutterFragmentActivity() {
         ensureInstallReceiver()
         val installer = packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+        try {
+            params.setAppPackageName(packageName)
+        } catch (_: Exception) {
+            // Ba’zi API larda yo‘q / ignored
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED)
         }
@@ -448,6 +476,7 @@ class MainActivity : FlutterFragmentActivity() {
             }
         }
         installResultReceiver = null
+        installExecutor.shutdownNow()
         super.onDestroy()
     }
 }

@@ -8,12 +8,13 @@ bool shouldRetryApkInstallAfterResume({
   if (!waitingInstall || !apkFileExists) return false;
   final latest = (latestVersion ?? '').trim();
   if (latest.isEmpty) return false;
-  return _compareSemver(currentVersion.trim(), latest) < 0;
+  return compareAppSemver(currentVersion.trim(), latest) < 0;
 }
 
-int _compareSemver(String a, String b) {
+int compareAppSemver(String a, String b) {
   List<int> parts(String v) {
-    final core = v.replaceFirst(RegExp(r'^v', caseSensitive: false), '').split(RegExp(r'[+-]')).first;
+    final core =
+        v.replaceFirst(RegExp(r'^v', caseSensitive: false), '').split(RegExp(r'[+-]')).first;
     return core.split('.').map((x) => int.tryParse(x) ?? 0).toList();
   }
 
