@@ -241,6 +241,11 @@ export type CreatePaymentInput = {
   number?: string | null;
   /** Offline/retry UUID */
   client_uuid?: string | null;
+  /**
+   * Snapshot yo‘nalish. HTTP create da majburiy (null = Без направления).
+   * Ichki chaqiriqlar omit qilsa — ledger agent direction ga fallback.
+   */
+  trade_direction_id?: number | null;
 };
 
 export async function resolveLedgerAgentId(

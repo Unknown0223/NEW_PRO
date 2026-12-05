@@ -216,7 +216,9 @@ export const createPaymentBodySchema = z.object({
   /** Ixtiyoriy: har qanday matnli to‘lov ID (ks_1652, PAY-9…) */
   number: z.string().trim().min(1).max(64).optional().nullable(),
   /** Offline/retry UUID — bir xil kalit → mavjud to‘lov */
-  client_uuid: z.string().trim().uuid().max(64).optional().nullable()
+  client_uuid: z.string().trim().uuid().max(64).optional().nullable(),
+  /** Snapshot yo‘nalish; null = Без направления (HTTP da majburiy) */
+  trade_direction_id: z.union([z.number().int().positive(), z.null()])
 });
 
 /** PATCH `/api/:slug/payments/:id` */

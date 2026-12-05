@@ -47,6 +47,8 @@ const createBody = z.object({
   number: z.string().trim().min(1).max(48).optional().nullable(),
   /** Offline/retry UUID — bir xil kalit → mavjud vazvrat */
   client_uuid: z.string().trim().uuid().max(64).optional().nullable(),
+  /** Snapshot yo‘nalish; null = Без направления */
+  trade_direction_id: z.union([z.number().int().positive(), z.null()]),
   lines: z
     .array(
       z.object({
@@ -406,6 +408,9 @@ export async function registerSalesReturnWriteRoutes(app: FastifyInstance) {
         if (msg === "BAD_PRODUCT") return sendApiError(reply, request, 400, "BadProduct");
         if (msg === "BAD_QTY") return sendApiError(reply, request, 400, "BadQty");
         if (msg === "EMPTY_LINES") return sendApiError(reply, request, 400, "EmptyLines");
+        if (msg === "TradeDirectionRequired") {
+          return sendApiError(reply, request, 400, "TradeDirectionRequired", "Выберите направление");
+        }
         if (msg === "REFUND_NEEDS_CLIENT") return sendApiError(reply, request, 400, "RefundNeedsClient");
         if (msg === "RETURN_NOT_INTERCHANGEABLE") return sendReturnNotInterchangeable(reply, request, e);
         if (

@@ -11,6 +11,8 @@ import {
   resolvePaymentDocNumber
 } from "./payment.create.helpers";
 import { postExpense } from "./payment-balance.adapters";
+import { resolveTradeDirectionIdForAgent } from "./payment-allocations.direction.pure";
+import { requireTradeDirectionId } from "./trade-direction-snapshot.pure";
 
 export async function createClientExpense(
   tenantId: number,
@@ -49,6 +51,26 @@ export async function createClientExpense(
   const ledgerAgentId = await resolveLedgerAgentId(tenantId, input.ledger_agent_id, undefined, {
     requireActive: input.ledger_agent_allow_inactive ? false : true
   });
+
+  let tradeDirectionId: number | null;
+  if (input.trade_direction_id !== undefined) {
+    tradeDirectionId = requireTradeDirectionId(input.trade_direction_id);
+  } else if (ledgerAgentId != null) {
+    const ledgerAgent = await prisma.user.findFirst({
+      where: { id: ledgerAgentId, tenant_id: tenantId },
+      select: { trade_direction_id: true }
+    });
+    tradeDirectionId = resolveTradeDirectionIdForAgent(ledgerAgent);
+  } else {
+    tradeDirectionId = resolveTradeDirectionIdForAgent(
+      client.agent_id != null
+        ? await prisma.user.findFirst({
+            where: { id: client.agent_id, tenant_id: tenantId },
+            select: { trade_direction_id: true }
+          })
+        : null
+    );
+  }
 
   const { assertFieldStaffBranchScopeForActor } = await import("../work-slots/work-slots.branch-scope");
   await assertFieldStaffBranchScopeForActor(tenantId, actorUserId, [
@@ -93,7 +115,8 @@ export async function createClientExpense(
           expeditor_user_id: expeditorId,
           ledger_agent_id: ledgerAgentId,
           number: requestedNumber,
-          client_uuid: expenseUuid
+          client_uuid: expenseUuid,
+          trade_direction_id: tradeDirectionId
         }
       });
 

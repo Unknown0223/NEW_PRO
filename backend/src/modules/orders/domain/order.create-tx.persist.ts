@@ -128,13 +128,33 @@ export async function persistCreateOrderInTransaction(
       : [];
 
   let workSlotId: number | null = null;
+  let slotDirectionId: number | null = null;
   if (input.agent_id != null && input.agent_id > 0) {
     const link = await tx.slotUserLink.findFirst({
       where: { tenant_id: tenantId, user_id: input.agent_id, ended_at: null },
-      select: { slot_id: true }
+      select: { slot_id: true, slot: { select: { direction_id: true } } }
     });
     workSlotId = link?.slot_id ?? null;
+    slotDirectionId = link?.slot?.direction_id ?? null;
   }
+
+  let agentDirectionId: number | null = null;
+  if (input.agent_id != null && input.agent_id > 0) {
+    const agentRow = await tx.user.findFirst({
+      where: { id: input.agent_id, tenant_id: tenantId },
+      select: { trade_direction_id: true }
+    });
+    agentDirectionId = agentRow?.trade_direction_id ?? null;
+  }
+
+  const { resolveOrderTradeDirectionId } = await import(
+    "../../payments/trade-direction-snapshot.pure"
+  );
+  const tradeDirectionId = resolveOrderTradeDirectionId({
+    explicit: (input as { trade_direction_id?: number | null }).trade_direction_id,
+    slotDirectionId,
+    agentDirectionId
+  });
 
   const createdAtRaw = (input.created_at ?? "").trim();
   const createdAtParsed = createdAtRaw ? new Date(createdAtRaw) : null;
@@ -149,6 +169,7 @@ export async function persistCreateOrderInTransaction(
       warehouse_id: input.warehouse_id,
       agent_id: input.agent_id ?? null,
       work_slot_id: workSlotId,
+      trade_direction_id: tradeDirectionId,
       client_uuid: input.client_uuid?.trim() || null,
       creation_channel: p.creationChannel,
       expeditor_user_id: expeditorUserId,

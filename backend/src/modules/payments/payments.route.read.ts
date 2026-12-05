@@ -191,6 +191,9 @@ export async function registerPaymentReadRoutes(app: FastifyInstance) {
         if (msg === "LEDGER_AGENT_REQUIRED") {
           return sendApiError(reply, request, 400, "LedgerAgentRequired", "Выберите агента");
         }
+        if (msg === "TradeDirectionRequired") {
+          return sendApiError(reply, request, 400, "TradeDirectionRequired", "Выберите направление");
+        }
         if (msg === "BRANCH_SCOPE_VIOLATION") {
           return sendApiError(reply, request, 403, "BranchScopeViolation");
         }

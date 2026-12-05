@@ -32,6 +32,8 @@ import {
 import { postConfirmedPaymentAmount } from "./payment-balance.adapters";
 export { createClientExpense } from "./payment.create.expense";
 import { createClientExpense } from "./payment.create.expense";
+import { resolveTradeDirectionIdForAgent } from "./payment-allocations.direction.pure";
+import { requireTradeDirectionId } from "./trade-direction-snapshot.pure";
 
 export async function createPayment(
   tenantId: number,
@@ -154,6 +156,17 @@ export async function createPayment(
     throw new Error("LEDGER_AGENT_REQUIRED");
   }
 
+  let tradeDirectionId: number | null;
+  if (input.trade_direction_id !== undefined) {
+    tradeDirectionId = requireTradeDirectionId(input.trade_direction_id);
+  } else {
+    const ledgerAgent = await prisma.user.findFirst({
+      where: { id: ledgerAgentId, tenant_id: tenantId },
+      select: { trade_direction_id: true }
+    });
+    tradeDirectionId = resolveTradeDirectionIdForAgent(ledgerAgent);
+  }
+
   const { assertFieldStaffBranchScopeForActor } = await import("../work-slots/work-slots.branch-scope");
   await assertFieldStaffBranchScopeForActor(tenantId, actorUserId, [
     client.agent_id,
@@ -203,7 +216,8 @@ export async function createPayment(
           ledger_agent_id: ledgerAgentId,
           expeditor_user_id: expeditorId,
           number: requestedNumber,
-          client_uuid: clientUuid
+          client_uuid: clientUuid,
+          trade_direction_id: tradeDirectionId
         }
       });
 
@@ -277,6 +291,7 @@ export async function createPayment(
       mode: allocationMode,
       agent_id: explicitAllocAgent ? allocationAgentId : useLegacyFirst ? null : (ledgerAgentId ?? null),
       order_ids: allocationOrderIds,
+      trade_direction_id: tradeDirectionId,
       ...(useLegacyFirst
         ? {
             priority: "legacy_first" as const,
