@@ -61,13 +61,59 @@ describe("mapBalanceCards direction", () => {
     expect(cards.some((c) => c.title.includes("Abdullayev"))).toBe(false);
   });
 
-  it("uses empty direction_cards instead of falling back to agents", () => {
+  it("falls back to agent cards when direction_cards is empty", () => {
     const cards = mapBalanceCards(baseLedger({ direction_cards: [] }), true);
-    expect(cards.map((c) => c.title)).toEqual(["Общий"]);
-    expect(cards.some((c) => c.title.includes("Abdullayev"))).toBe(false);
+    expect(cards.map((c) => c.title)).toEqual(["Общий", "Abdullayev Raxmatillo"]);
   });
 
-  it("falls back to agents only when direction_cards field is missing", () => {
+  it("falls back to agent cards when only Без направления (unlinked)", () => {
+    const cards = mapBalanceCards(
+      baseLedger({
+        direction_cards: [
+          {
+            trade_direction_id: null,
+            direction_name: "Без направления",
+            remaining_on_orders: "0",
+            payment_by_type: [{ label: "Наличные", amount: "-50" }],
+            ledger_general_debt_total: "50",
+            ledger_general_payment_total: "0"
+          }
+        ]
+      }),
+      true
+    );
+    expect(cards.map((c) => c.title)).toEqual(["Общий", "Abdullayev Raxmatillo"]);
+    expect(cards.some((c) => c.title === "Без направления")).toBe(false);
+  });
+
+  it("keeps linked directions and Без направления together when mixed", () => {
+    const cards = mapBalanceCards(
+      baseLedger({
+        direction_cards: [
+          {
+            trade_direction_id: 7,
+            direction_name: "Сут",
+            remaining_on_orders: "0",
+            payment_by_type: [{ label: "Наличные", amount: "0" }],
+            ledger_general_debt_total: "356000",
+            ledger_general_payment_total: "356000"
+          },
+          {
+            trade_direction_id: null,
+            direction_name: "Без направления",
+            remaining_on_orders: "0",
+            payment_by_type: [{ label: "Наличные", amount: "-10" }],
+            ledger_general_debt_total: "10",
+            ledger_general_payment_total: "0"
+          }
+        ]
+      }),
+      true
+    );
+    expect(cards.map((c) => c.title)).toEqual(["Общий", "Сут", "Без направления"]);
+  });
+
+  it("falls back to agents when direction_cards field is missing", () => {
     const { direction_cards: _omit, ...rest } = baseLedger();
     const cards = mapBalanceCards(rest as ClientBalanceLedgerResponse, false);
     expect(cards).toHaveLength(1);

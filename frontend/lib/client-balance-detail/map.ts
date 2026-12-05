@@ -54,33 +54,45 @@ function cardFromPaymentTypes(
   return { id, title, amount, oldDebtIncome: 0, cash, transfer, terminal, paymentSubLines, agentId, directionId };
 }
 
+function mapAgentSourceCards(data: ClientBalanceLedgerResponse) {
+  return data.agent_cards.map((ac) => ({
+    key: String(ac.agent_id ?? "null"),
+    title: ac.agent_name,
+    debt: ac.ledger_general_debt_total,
+    pay: ac.ledger_general_payment_total,
+    payment_by_type: ac.payment_by_type,
+    agentId: ac.agent_id,
+    directionId: null as number | null
+  }));
+}
+
+function mapDirectionSourceCards(
+  directionCards: NonNullable<ClientBalanceLedgerResponse["direction_cards"]>
+) {
+  return directionCards.map((dc) => ({
+    key: `dir:${dc.trade_direction_id ?? "null"}`,
+    title: dc.direction_name,
+    debt: dc.ledger_general_debt_total,
+    pay: dc.ledger_general_payment_total,
+    payment_by_type: dc.payment_by_type,
+    agentId: null as number | null,
+    directionId: dc.trade_direction_id
+  }));
+}
+
+/** Faqat bog‘langan направление (id != null) bo‘lsa direction cards; aks holda agent. */
 export function mapBalanceCards(
   data: ClientBalanceLedgerResponse,
   showGeneral: boolean
 ): BalanceDetailCard[] {
   const cards: BalanceDetailCard[] = [];
-  // Yangi API: direction_cards maydoni bor → agent kartochkalarga qaytmaymiz (bo‘sh bo‘lsa ham).
-  const useDirections = Array.isArray(data.direction_cards);
-  const directionCards = data.direction_cards ?? [];
-  const sourceCards = useDirections
-    ? directionCards.map((dc) => ({
-        key: `dir:${dc.trade_direction_id ?? "null"}`,
-        title: dc.direction_name,
-        debt: dc.ledger_general_debt_total,
-        pay: dc.ledger_general_payment_total,
-        payment_by_type: dc.payment_by_type,
-        agentId: null as number | null,
-        directionId: dc.trade_direction_id
-      }))
-    : data.agent_cards.map((ac) => ({
-        key: String(ac.agent_id ?? "null"),
-        title: ac.agent_name,
-        debt: ac.ledger_general_debt_total,
-        pay: ac.ledger_general_payment_total,
-        payment_by_type: ac.payment_by_type,
-        agentId: ac.agent_id,
-        directionId: null as number | null
-      }));
+  const directionCards = data.direction_cards;
+  const hasLinkedDirection =
+    Array.isArray(directionCards) &&
+    directionCards.some((dc) => dc.trade_direction_id != null);
+  const sourceCards = hasLinkedDirection
+    ? mapDirectionSourceCards(directionCards)
+    : mapAgentSourceCards(data);
 
   if (showGeneral) {
     const byType = new Map<string, number>();
