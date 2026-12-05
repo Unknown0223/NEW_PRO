@@ -278,6 +278,7 @@ export type WorkSlotsQueryFilters = {
   territory_cities?: string[];
   warehouse_ids?: number[];
   cash_desk_ids?: number[];
+  login_locked?: boolean;
   page?: number;
   limit?: number;
 };
@@ -305,6 +306,7 @@ export function buildWorkSlotsQuery(filters: WorkSlotsQueryFilters): string {
   appendCsv(p, "territory_cities", filters.territory_cities ?? []);
   appendCsvInts(p, "warehouse_ids", filters.warehouse_ids ?? []);
   appendCsvInts(p, "cash_desk_ids", filters.cash_desk_ids ?? []);
+  if (filters.login_locked === true) p.set("login_locked", "true");
   p.set("page", String(filters.page ?? 1));
   p.set("limit", String(filters.limit ?? 20));
   return p.toString();

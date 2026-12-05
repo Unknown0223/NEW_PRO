@@ -196,6 +196,7 @@ export async function registerWorkSlotListRoutes(app: FastifyInstance) {
         cashDeskIds.length === 0 && q.cash_desk_id ? Number.parseInt(q.cash_desk_id, 10) : undefined,
       cash_desk_ids: cashDeskIds.length ? cashDeskIds : undefined,
       access_scope: accessScope,
+      login_locked: q.login_locked === "true" ? true : undefined,
       page: q.page ? parseInt(q.page, 10) : 1,
       limit: q.limit ? parseInt(q.limit, 10) : 50
     });

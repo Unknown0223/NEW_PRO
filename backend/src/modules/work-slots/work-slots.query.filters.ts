@@ -23,6 +23,8 @@ export type ListWorkSlotsFilters = {
   cash_desk_ids?: number[];
   /** Dostup eng kichik chegara (admin emas). */
   access_scope?: Prisma.WorkSlotWhereInput | null;
+  /** Occupant ACCOUNT_LOCKED (locked_until > now). */
+  login_locked?: boolean;
   page?: number;
   limit?: number;
 };
@@ -228,6 +230,17 @@ export function buildListWhere(tenantId: number, filters: ListWorkSlotsFilters):
           }
         }
       ]
+    });
+  }
+
+  if (filters.login_locked === true) {
+    and.push({
+      user_links: {
+        some: {
+          ended_at: null,
+          user: { locked_until: { gt: new Date() } }
+        }
+      }
     });
   }
 

@@ -59,7 +59,6 @@ import {
   StaffFloatingToast,
   useStaffFloatingToast
 } from "@/components/staff/staff-floating-toast";
-import { LoginLockedUsersBanner } from "@/components/login/login-locked-users-banner";
 import {
   activeStatusListToQuery,
   bulkFloatingConfigActions,
@@ -92,7 +91,8 @@ const defaultFilterState = (): WorkSlotsFilterState => ({
   warehouseIdList: [],
   cashDeskIdList: [],
   slotType: "agent",
-  activeStatusList: ["active"]
+  activeStatusList: ["active"],
+  loginLockedOnly: false
 });
 
 export function WorkSlotsWorkspace() {
@@ -306,6 +306,7 @@ export function WorkSlotsWorkspace() {
         cash_desk_ids: filterApplied.cashDeskIdList
           .map((id) => Number.parseInt(id, 10))
           .filter((n) => Number.isFinite(n) && n > 0),
+        login_locked: filterApplied.loginLockedOnly ? true : undefined,
         page,
         limit
       });
@@ -536,23 +537,9 @@ export function WorkSlotsWorkspace() {
     );
   }
 
-  const lockedLoginRows = rows
-    .filter((r) => r.active_user_login_locked === true && r.active_user_id != null)
-    .map((r) => ({
-      id: r.active_user_id as number,
-      label: r.active_user_name || r.slot_code,
-      locked_until: r.active_user_locked_until ?? null
-    }));
-
   return (
     <StaffWorkspaceLayout>
       <StaffFloatingToast message={toast} tone={toastTone} />
-
-      <LoginLockedUsersBanner
-        tenantSlug={tenant}
-        rows={lockedLoginRows}
-        onRefresh={() => void load()}
-      />
 
       <StaffWorkspaceHeader
         title="Рабочие места"
@@ -613,7 +600,9 @@ export function WorkSlotsWorkspace() {
             draft={filterDraft}
             onDraftChange={setFilterDraft}
             appliedSlotType={filterApplied.slotType}
+            appliedLoginLockedOnly={filterApplied.loginLockedOnly}
             onSlotTypeChange={(slotType) => applyFilterPatch({ slotType })}
+            onLoginLockedOnlyChange={(loginLockedOnly) => applyFilterPatch({ loginLockedOnly })}
             onReset={clearFilters}
             onApply={applyFilters}
             branches={branchOptions}
@@ -780,7 +769,20 @@ export function WorkSlotsWorkspace() {
                 }
               })();
             },
-            tenantSlug: tenant
+            tenantSlug: tenant,
+            onLoginUnlocked: (s) => {
+              setRows((prev) =>
+                prev.map((r) =>
+                  r.id === s.id
+                    ? {
+                        ...r,
+                        active_user_login_locked: false,
+                        active_user_locked_until: null
+                      }
+                    : r
+                )
+              );
+            }
           });
         }}
         renderActions={(row) => {
