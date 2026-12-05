@@ -11,10 +11,24 @@ import { cn } from "@/lib/utils";
 import { accessRoleLabel } from "@/lib/access-role-label";
 import { formatOpsCount } from "@/lib/access-history-summary";
 import { useAccessToast } from "@/components/access/permission-tree/access-save-bar";
+import { useLoginLockRemainingLabel } from "@/components/login/login-lock-remaining-label";
 import { AccessUsersBulkOpsDialog } from "./access-users-bulk-ops-dialog";
 import { isExcludedFromAccessWebUsersList } from "@/lib/access-web-users";
 import type { AccessUserRow } from "./access-workspace.shared";
 import type { UseAccessWorkspaceReturn } from "./use-access-workspace";
+
+function AccessUserLoginLockChip({ row }: { row: AccessUserRow }) {
+  const label = useLoginLockRemainingLabel(row.locked_until, row.login_locked === true);
+  if (!label) return null;
+  return (
+    <span
+      className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-[10.5px] font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-100"
+      title="Слишком много неудачных попыток входа"
+    >
+      {label}
+    </span>
+  );
+}
 
 type ManageFilter = "all" | "yes" | "no";
 
@@ -241,6 +255,7 @@ export function AccessUsersSidebar({
                           Выдаёт доступ
                         </span>
                       ) : null}
+                      <AccessUserLoginLockChip row={r} />
                     </div>
                   </button>
                 </li>

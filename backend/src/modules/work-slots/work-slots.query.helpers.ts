@@ -1,4 +1,5 @@
 import { toFio } from "../staff/staff.shared.helpers";
+import { loginLockFieldsForApi } from "../auth/login-lockout.pure";
 import type { WorkSlotRow } from "./work-slots.types";
 import {
   effectiveCashDeskIds,
@@ -81,6 +82,8 @@ export type SlotRowSource = {
       app_access: boolean;
       max_sessions: number;
       require_face_login: boolean;
+      failed_login_count?: number | null;
+      locked_until?: Date | null;
       warehouse: { id: number; name: string } | null;
       warehouse_links: Array<{ warehouse: { id: number; name: string } }>;
       cash_desk_links: Array<{ cash_desk: { id: number; name: string } }>;
@@ -137,6 +140,12 @@ export function mapSlotRow(s: SlotRowSource, lookups?: SlotNameLookups): WorkSlo
   }
 
   const parts = summarizeTerritoriesForDisplay(territories, lookups?.territoryNodes ?? null);
+  const loginLock = u
+    ? loginLockFieldsForApi({
+        failedLoginCount: u.failed_login_count ?? 0,
+        lockedUntil: u.locked_until ?? null
+      })
+    : null;
 
   return {
     id: s.id,
@@ -156,6 +165,8 @@ export function mapSlotRow(s: SlotRowSource, lookups?: SlotNameLookups): WorkSlo
     active_user_app_access: u != null ? u.app_access : null,
     active_user_max_sessions: u != null ? u.max_sessions : null,
     active_user_require_face_login: u != null ? u.require_face_login === true : null,
+    active_user_login_locked: loginLock?.login_locked === true,
+    active_user_locked_until: loginLock?.locked_until ?? null,
     active_user_active_session_count: 0,
     active_territory_zone: parts.zone,
     active_territory_oblast: parts.oblast,
@@ -226,6 +237,8 @@ export const slotInclude = {
           app_access: true,
           max_sessions: true,
           require_face_login: true,
+          failed_login_count: true,
+          locked_until: true,
           warehouse: { select: { id: true, name: true } },
           warehouse_links: {
             select: { warehouse: { select: { id: true, name: true } } }

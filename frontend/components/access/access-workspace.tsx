@@ -14,6 +14,7 @@ import { AccessWorkspaceUserPickerModal } from "./access-workspace-user-picker-m
 import { AccessEntityRoleLinkModal } from "./access-entity-role-link-modal";
 import { AccessUserDetailPanel } from "@/components/access/access-user-detail-panel";
 import type { AccessLeaveGuard } from "@/components/access/access-user-detail/access-user-detail-panel-view";
+import { LoginLockedUsersBanner } from "@/components/login/login-locked-users-banner";
 import { AccessUsersSidebar } from "./access-users-sidebar";
 import { useAccessWorkspace } from "./use-access-workspace";
 import { isScopeDimensionTab } from "./access-workspace.shared";
@@ -51,9 +52,21 @@ export function AccessWorkspace({ tenantSlug }: { tenantSlug: string }) {
   };
   const selectedUserId =
     ws.tab === "users" && ws.selectedKey && Number.isFinite(Number(ws.selectedKey)) ? Number(ws.selectedKey) : null;
+  const lockedLoginRows = ws.rows
+    .filter((r) => r.login_locked === true)
+    .map((r) => ({
+      id: r.id,
+      label: r.full_name || r.login,
+      locked_until: r.locked_until ?? null
+    }));
 
   return (
     <div className="flex min-h-0 w-full max-w-full flex-1 flex-col gap-3">
+      <LoginLockedUsersBanner
+        tenantSlug={tenantSlug}
+        rows={lockedLoginRows}
+        invalidateKeys={[["access-users", tenantSlug]]}
+      />
       <header className="shrink-0 space-y-2.5 rounded-xl border border-border/70 bg-card px-4 py-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-lg font-semibold tracking-tight">Доступ</h1>

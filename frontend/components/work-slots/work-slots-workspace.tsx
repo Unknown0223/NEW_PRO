@@ -59,6 +59,7 @@ import {
   StaffFloatingToast,
   useStaffFloatingToast
 } from "@/components/staff/staff-floating-toast";
+import { LoginLockedUsersBanner } from "@/components/login/login-locked-users-banner";
 import {
   activeStatusListToQuery,
   bulkFloatingConfigActions,
@@ -535,9 +536,23 @@ export function WorkSlotsWorkspace() {
     );
   }
 
+  const lockedLoginRows = rows
+    .filter((r) => r.active_user_login_locked === true && r.active_user_id != null)
+    .map((r) => ({
+      id: r.active_user_id as number,
+      label: r.active_user_name || r.slot_code,
+      locked_until: r.active_user_locked_until ?? null
+    }));
+
   return (
     <StaffWorkspaceLayout>
       <StaffFloatingToast message={toast} tone={toastTone} />
+
+      <LoginLockedUsersBanner
+        tenantSlug={tenant}
+        rows={lockedLoginRows}
+        onRefresh={() => void load()}
+      />
 
       <StaffWorkspaceHeader
         title="Рабочие места"

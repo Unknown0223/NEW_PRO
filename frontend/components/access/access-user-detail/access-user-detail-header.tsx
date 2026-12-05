@@ -1,15 +1,12 @@
 "use client";
 
 import { ArrowLeft, RotateCcw, Unlock } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { treeKeys } from "@/lib/access-operations-tree";
 import { accessRoleLabel } from "@/lib/access-role-label";
-import {
-  formatLockRemainingShortRu,
-  remainingLockMs
-} from "@/lib/login-lockout-message";
+import { useLoginLockRemainingLabel } from "@/components/login/login-lock-remaining-label";
 import { useAccessOperationsTree } from "@/components/access/permission-tree/use-access-operations-tree";
 import type { AccessUserDetailVm } from "./hooks/use-access-user-detail-panel";
 
@@ -58,23 +55,6 @@ export function AccessUserDetailTabs({ tab, onTab }: { tab: AccessUserDetailTab;
       ))}
     </nav>
   );
-}
-
-function useLoginLockRemainingLabel(lockedUntilIso: string | null | undefined, loginLocked: boolean | undefined) {
-  const untilMs = lockedUntilIso ? Date.parse(lockedUntilIso) : NaN;
-  const [tick, setTick] = useState(0);
-
-  useEffect(() => {
-    if (!loginLocked || !Number.isFinite(untilMs)) return;
-    const timer = setInterval(() => setTick((n) => n + 1), 1000);
-    return () => clearInterval(timer);
-  }, [loginLocked, untilMs]);
-
-  if (!loginLocked) return null;
-  void tick;
-  const leftMs = Number.isFinite(untilMs) ? remainingLockMs(untilMs) : 0;
-  if (leftMs <= 0) return "блокировка входа";
-  return `блокировка · осталось ${formatLockRemainingShortRu(leftMs)}`;
 }
 
 export function AccessUserDetailHeader({ vm, onBack }: { vm: AccessUserDetailVm; onBack?: () => void }) {

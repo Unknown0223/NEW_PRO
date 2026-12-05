@@ -99,6 +99,9 @@ export type WorkSlotListItem = {
   active_user_app_access?: boolean | null;
   active_user_max_sessions?: number | null;
   active_user_require_face_login?: boolean | null;
+  /** Occupant ACCOUNT_LOCKED holati. */
+  active_user_login_locked?: boolean;
+  active_user_locked_until?: string | null;
   /** Occupant’s live (unrevoked, unexpired) session count. */
   active_user_active_session_count?: number;
   active_territory_zone: string | null;

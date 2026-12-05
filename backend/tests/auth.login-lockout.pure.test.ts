@@ -3,6 +3,7 @@ import {
   accountLockedErrorCode,
   decideLoginLockout,
   formatLoginLockoutMessageRu,
+  loginLockFieldsForApi,
   nextLockedUntilMs,
   parseAccountLockedErrorCode,
   resetLockoutFields
@@ -42,6 +43,32 @@ describe("nextLockedUntilMs", () => {
 describe("resetLockoutFields", () => {
   it("clears counters", () => {
     expect(resetLockoutFields()).toEqual({ failed_login_count: 0, locked_until: null });
+  });
+});
+
+describe("loginLockFieldsForApi", () => {
+  it("marks active lock with iso until", () => {
+    expect(
+      loginLockFieldsForApi({
+        failedLoginCount: 6,
+        lockedUntil: new Date("2026-12-05T12:00:00.000Z"),
+        nowMs: Date.parse("2026-12-05T11:59:00.000Z")
+      })
+    ).toEqual({
+      failed_login_count: 6,
+      locked_until: "2026-12-05T12:00:00.000Z",
+      login_locked: true
+    });
+  });
+
+  it("clears expired lock flag", () => {
+    expect(
+      loginLockFieldsForApi({
+        failedLoginCount: 4,
+        lockedUntil: new Date("2026-12-05T10:00:00.000Z"),
+        nowMs: Date.parse("2026-12-05T11:00:00.000Z")
+      }).login_locked
+    ).toBe(false);
   });
 });
 

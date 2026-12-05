@@ -28,8 +28,20 @@ import {
   type SlotWorkplaceConfigTabId,
   type WorkSlotsColumnId
 } from "./work-slots-utils";
+import { useLoginLockRemainingLabel } from "@/components/login/login-lock-remaining-label";
 import { SlotBadge } from "./slot-badge";
 import { WorkSlotsTerritoryOverflowCell } from "./work-slots-territory-overflow-cell";
+
+function WorkSlotLoginLockHint({ slot }: { slot: WorkSlotListItem }) {
+  const label = useLoginLockRemainingLabel(
+    slot.active_user_locked_until,
+    slot.active_user_login_locked === true
+  );
+  if (!label) return null;
+  return (
+    <div className="mt-0.5 text-[10px] font-medium text-amber-800 dark:text-amber-200">{label}</div>
+  );
+}
 
 /** Ustun qiymati — Agents/Expeditors jadval uslubida. */
 export function renderWorkSlotDataCell(
@@ -81,6 +93,7 @@ export function renderWorkSlotDataCell(
           ) : null}
           <div className="min-w-0">
             <div className="truncate font-medium text-slate-800">{slot.active_user_name}</div>
+            <WorkSlotLoginLockHint slot={slot} />
             {slot.active_since ? (
               <div className="text-[10px] text-muted-foreground">{formatSlotDate(slot.active_since)}</div>
             ) : null}

@@ -37,6 +37,27 @@ export function resetLockoutFields(): { failed_login_count: number; locked_until
   return { failed_login_count: 0, locked_until: null };
 }
 
+/** Access users list / detail — lock holati API maydonlari. */
+export function loginLockFieldsForApi(args: {
+  failedLoginCount: number;
+  lockedUntil: Date | null;
+  nowMs?: number;
+}): {
+  failed_login_count: number;
+  locked_until: string | null;
+  login_locked: boolean;
+} {
+  const nowMs = args.nowMs ?? Date.now();
+  const lockedUntilMs = args.lockedUntil ? args.lockedUntil.getTime() : null;
+  const locked =
+    decideLoginLockout({ nowMs, lockedUntilMs }).action === "reject_locked";
+  return {
+    failed_login_count: args.failedLoginCount,
+    locked_until: args.lockedUntil ? args.lockedUntil.toISOString() : null,
+    login_locked: locked
+  };
+}
+
 /** `throw new Error(accountLockedErrorCode(ms))` — route parse qiladi. */
 export function accountLockedErrorCode(retryAfterMs: number): string {
   return `ACCOUNT_LOCKED:${Math.max(0, Math.ceil(retryAfterMs))}`;
