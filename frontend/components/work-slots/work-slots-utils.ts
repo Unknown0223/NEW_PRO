@@ -312,24 +312,13 @@ export function buildWorkSlotsQuery(filters: WorkSlotsQueryFilters): string {
 
 export type ViewMode = "grid" | "list";
 
-/** v4: «Требовать Face ID» ustuni. */
-export const WORK_SLOTS_TABLE_ID = "work-slots.list.v4";
+/** v5: «Вход» login-qulf ustuni. */
+export const WORK_SLOTS_TABLE_ID = "work-slots.list.v5";
 
 export const WORK_SLOTS_COLUMN_IDS = [
-  "code",
-  "label",
-  "role",
-  "branch",
-  "employee",
-  "warehouse",
-  "territory_zone",
-  "territory_oblast",
-  "territory_city",
-  "cash_desk",
-  "active_sessions",
-  "max_sessions",
-  "require_face_login",
-  "status"
+  "code", "label", "role", "branch", "employee", "login_lock", "warehouse",
+  "territory_zone", "territory_oblast", "territory_city", "cash_desk",
+  "active_sessions", "max_sessions", "require_face_login", "status"
 ] as const;
 
 export type WorkSlotsColumnId = (typeof WORK_SLOTS_COLUMN_IDS)[number];
@@ -340,6 +329,7 @@ export const WORK_SLOTS_COLUMNS: { id: WorkSlotsColumnId; label: string }[] = [
   { id: "role", label: "Роль" },
   { id: "branch", label: "Филиал" },
   { id: "employee", label: "Сотрудник" },
+  { id: "login_lock", label: "Вход" },
   { id: "warehouse", label: "Склад" },
   { id: "territory_zone", label: "Зона" },
   { id: "territory_oblast", label: "Область" },
@@ -355,10 +345,7 @@ export const WORK_SLOTS_COLUMN_LABEL_BY_ID = new Map<string, string>(
   WORK_SLOTS_COLUMNS.map((c) => [c.id, c.label])
 );
 
-/**
- * Rolga mos boshlang‘ich yashirin ustunlar (Agents vs Expeditors farqi kabi).
- * Foydalanuvchi «Столбцы» orqali o‘zgartirishi mumkin.
- */
+/** Rolga mos default yashirin ustunlar; «Столбцы» bilan o‘zgartiriladi. */
 export function workSlotsDefaultHiddenColumns(slotType: WorkSlotType | string): string[] {
   switch (slotType) {
     case "agent":

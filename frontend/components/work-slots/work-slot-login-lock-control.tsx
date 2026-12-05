@@ -30,18 +30,14 @@ export function WorkSlotLoginLockControl({
 }: Props) {
   const perms = usePermissions();
   const canUnlock = perms.has(ACCESS_MODULE_VIEW_KEY);
-  const [locked, setLocked] = useState(loginLocked);
-  const [until, setUntil] = useState(lockedUntil ?? null);
+  const [freed, setFreed] = useState(false);
   const [pending, setPending] = useState(false);
   const [tick, setTick] = useState(0);
   const [err, setErr] = useState<string | null>(null);
 
-  useEffect(() => {
-    setLocked(loginLocked);
-    setUntil(lockedUntil ?? null);
-  }, [loginLocked, lockedUntil, userId]);
+  const locked = loginLocked && !freed;
+  const untilMs = !freed && lockedUntil ? Date.parse(lockedUntil) : NaN;
 
-  const untilMs = until ? Date.parse(until) : NaN;
   useEffect(() => {
     if (!locked || !Number.isFinite(untilMs)) return;
     const timer = setInterval(() => setTick((n) => n + 1), 1000);
@@ -58,8 +54,7 @@ export function WorkSlotLoginLockControl({
     setErr(null);
     try {
       await api.post(`/api/${tenantSlug}/access/users/${userId}/unlock-login`);
-      setLocked(false);
-      setUntil(null);
+      setFreed(true);
       onUnlocked?.();
     } catch (e: unknown) {
       if (isAxiosError(e) && e.response?.status === 403) setErr("Нет права");
@@ -70,11 +65,11 @@ export function WorkSlotLoginLockControl({
   };
 
   return (
-    <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-1.5">
       <button
         type="button"
         className={cn(
-          "inline-flex h-6 w-6 items-center justify-center rounded-md border transition-colors",
+          "inline-flex h-7 w-7 items-center justify-center rounded-md border transition-colors",
           locked
             ? "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100"
             : "border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,transparent)] bg-[var(--salec-color-soft-success)] text-[var(--salec-color-status-success)]"

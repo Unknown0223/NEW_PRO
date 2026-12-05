@@ -83,15 +83,6 @@ export function renderWorkSlotDataCell(
           ) : null}
           <div className="min-w-0">
             <div className="truncate font-medium text-slate-800">{slot.active_user_name}</div>
-            {opts.tenantSlug && slot.active_user_id ? (
-              <WorkSlotLoginLockControl
-                tenantSlug={opts.tenantSlug}
-                userId={slot.active_user_id}
-                loginLocked={slot.active_user_login_locked === true}
-                lockedUntil={slot.active_user_locked_until}
-                onUnlocked={() => opts.onLoginUnlocked?.(slot)}
-              />
-            ) : null}
             {slot.active_since ? (
               <div className="text-[10px] text-muted-foreground">{formatSlotDate(slot.active_since)}</div>
             ) : null}
@@ -99,6 +90,20 @@ export function renderWorkSlotDataCell(
         </div>
       ) : (
         <span className="italic text-muted-foreground">Пусто</span>
+      );
+    case "login_lock":
+      if (!opts.tenantSlug || !slot.active_user_id) {
+        return <span className="text-muted-foreground">—</span>;
+      }
+      return (
+        <WorkSlotLoginLockControl
+          key={`${slot.active_user_id}-${slot.active_user_login_locked}-${slot.active_user_locked_until ?? ""}`}
+          tenantSlug={opts.tenantSlug}
+          userId={slot.active_user_id}
+          loginLocked={slot.active_user_login_locked === true}
+          lockedUntil={slot.active_user_locked_until}
+          onUnlocked={() => opts.onLoginUnlocked?.(slot)}
+        />
       );
     case "territory_zone":
       return <WorkSlotsTerritoryOverflowCell raw={slot.active_territory_zone} resolve={resolve} />;
