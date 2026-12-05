@@ -25,8 +25,11 @@ cd /d "%BUILD_DIR%"
 call flutter pub get
 if errorlevel 1 exit /b 1
 
-echo APK yig'ilmoqda (APP_ENV=local)...
-call flutter build apk --release --flavor salesdoc --no-tree-shake-icons --dart-define=APP_ENV=local
+echo Clean + APK yig'ilmoqda (APP_ENV=local + API_BASE_URL)...
+call flutter clean
+call flutter pub get
+if errorlevel 1 exit /b 1
+call flutter build apk --release --flavor salesdoc --no-tree-shake-icons --dart-define=APP_ENV=local --dart-define=API_BASE_URL=http://127.0.0.1:18080
 if errorlevel 1 exit /b 1
 
 for /f "usebackq delims=" %%V in (`powershell -NoProfile -Command "(Get-Content '%MOBILE_SRC%\pubspec.yaml' | Select-String '^version:' | ForEach-Object { $_ -replace 'version:\s*','' -replace '\+.*','' }).ToString().Trim()"`) do set "APP_VER=%%V"
