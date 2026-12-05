@@ -138,8 +138,9 @@ Copy-Item $composeLocal $composeTmp -Force
 if ($LASTEXITCODE -ne 0) { throw "scp compose xato" }
 Remove-Item $composeTmp -Force -ErrorAction SilentlyContinue
 
-# 2) Build (downtime yo‘q) → rolling recreate (502 oynasi qisqa)
-# Eski usul: backend+frontend birga --force-recreate → Coolify/Traefik 502.
+# 2) Build (downtime yo‘q) → migrate oldindan → recreate (502 oynasi qisqa)
+# Sabab: --force-recreate + migrate-on-start = 10–40s 502.
+# Endi: migrate yangi image bilan oldindan; start SKIP_PRISMA_MIGRATE=1; up image o‘zgarsa recreate.
 Write-Host "[2/3] Docker build + rolling up..." -ForegroundColor Yellow
 $buildServices = @()
 if (-not $SkipBackend) { $buildServices += @("backend", "worker") }
@@ -159,7 +160,7 @@ $buildCmd = if ($buildFlag) {
 $doBackend = if (-not $SkipBackend) { "1" } else { "0" }
 $doFrontend = if (-not $SkipFrontend) { "1" } else { "0" }
 $doBot = if (-not $SkipBot) { "1" } else { "0" }
-Write-Host "  Eslatma: konteyner almashganda 10–40s 502 bo‘lishi mumkin — keyin avtomatik tiklanadi." -ForegroundColor DarkYellow
+Write-Host "  Eslatma: migrate recreate dan oldin; API start tezroq (502 odatda bir necha soniya)." -ForegroundColor DarkYellow
 Invoke-Remote @"
 set -euo pipefail
 cd $RemoteRoot/infrastructure
@@ -170,36 +171,38 @@ wait_http() {
   local url=`$1
   local name=`$2
   local n=0
-  while [ `$n -lt 36 ]; do
-    code=`$(curl -sS -o /dev/null -w '%{http_code}' --connect-timeout 3 --max-time 8 "`$url" || echo 000)
+  while [ `$n -lt 60 ]; do
+    code=`$(curl -sS -o /dev/null -w '%{http_code}' --connect-timeout 2 --max-time 5 "`$url" || echo 000)
     if [ "`$code" = "200" ] || [ "`$code" = "301" ] || [ "`$code" = "302" ]; then
       echo "WAIT_OK_`$name HTTP `$code"
       return 0
     fi
     n=`$((n+1))
-    sleep 5
+    sleep 2
   done
   echo "WAIT_FAIL_`$name last_http=`$code" >&2
   return 1
 }
 
 if [ '$doBackend' = '1' ]; then
-  echo 'Recreate backend...'
-  docker compose -f $composeFile --env-file $composeEnvFile up -d --force-recreate --no-deps backend
+  echo 'Pre-migrate (yangi image, eski API hali ishlaydi)...'
+  docker compose -f $composeFile --env-file $composeEnvFile run --rm --no-deps --entrypoint sh backend -c 'npx prisma migrate deploy'
+  echo 'Recreate backend (SKIP_PRISMA_MIGRATE=1)...'
+  SKIP_PRISMA_MIGRATE=1 docker compose -f $composeFile --env-file $composeEnvFile up -d --no-deps --force-recreate backend
   docker network connect coolify salec-backend-1 2>/dev/null || true
-  docker compose -f $composeFile --env-file $composeEnvFile up -d --force-recreate --no-deps worker
+  SKIP_PRISMA_MIGRATE=1 docker compose -f $composeFile --env-file $composeEnvFile up -d --no-deps --force-recreate worker
   wait_http 'http://127.0.0.1:4000/health' backend_local
 fi
 
 if [ '$doFrontend' = '1' ]; then
   echo 'Recreate frontend...'
-  docker compose -f $composeFile --env-file $composeEnvFile up -d --force-recreate --no-deps frontend
+  docker compose -f $composeFile --env-file $composeEnvFile up -d --no-deps --force-recreate frontend
   docker network connect coolify salec-frontend-1 2>/dev/null || true
   wait_http 'http://127.0.0.1:3000/login' frontend_local
 fi
 
 if [ '$doBot' = '1' ]; then
-  docker compose -f $composeFile --env-file $composeEnvFile up -d --force-recreate --no-deps telegram-bot
+  docker compose -f $composeFile --env-file $composeEnvFile up -d --no-deps --force-recreate telegram-bot
 fi
 
 docker compose -f $composeFile --env-file $composeEnvFile ps

@@ -90,6 +90,8 @@ services:
       PHOTO_CONTENT_RETENTION_DAYS: ${PHOTO_CONTENT_RETENTION_DAYS:-60}
       TENANT_SLUG_ALIASES: ${TENANT_SLUG_ALIASES:-test1:aksit}
       TELEGRAM_BOT_API_SECRET: ${TELEGRAM_BOT_API_SECRET:-}
+      # deploy.ps1 recreate oldidan migrate qilganda 1 — start tezroq
+      SKIP_PRISMA_MIGRATE: ${SKIP_PRISMA_MIGRATE:-0}
     volumes:
       - backend_uploads:/app/uploads
     depends_on:
@@ -99,10 +101,11 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
-      interval: 20s
+      interval: 5s
       timeout: 5s
-      retries: 8
-      start_period: 90s
+      retries: 12
+      # Migrate deploy paytida oldindan bo‘lsa API ~bir necha soniyada; crash-restartda migrate uchun zaxira
+      start_period: 45s
     networks:
       - salec
       # Traefik (Coolify proxy). coolify tarmog‘ida `postgres`/`redis` DNS
@@ -171,10 +174,10 @@ services:
           "-e",
           "fetch('http://127.0.0.1:3000/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
         ]
-      interval: 10s
+      interval: 5s
       timeout: 5s
-      retries: 12
-      start_period: 40s
+      retries: 18
+      start_period: 25s
     networks:
       - salec
       - coolify
