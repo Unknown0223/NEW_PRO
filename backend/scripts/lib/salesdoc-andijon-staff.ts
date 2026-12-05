@@ -189,7 +189,19 @@ export async function applyAndijonStaff(prisma: PrismaClient, data: Bundle) {
     await prisma.$executeRaw`UPDATE territory_user_links SET user_id = ${keepId} WHERE user_id = ${dropId}`;
     await prisma.$executeRaw`DELETE FROM slot_user_links a USING slot_user_links b WHERE a.user_id = ${dropId} AND b.user_id = ${keepId} AND a.slot_id = b.slot_id AND a.ended_at IS NULL AND b.ended_at IS NULL`;
     await prisma.$executeRaw`UPDATE slot_user_links SET user_id = ${keepId} WHERE user_id = ${dropId}`;
-    await prisma.user.delete({ where: { id: dropId } });
+    // Hard delete yo‘q — operator/agent qatorlari tiklab bo‘lmasin yo‘qolmasin.
+    await prisma.user.update({
+      where: { id: dropId },
+      data: {
+        is_active: false,
+        app_access: false,
+        can_authorize: false,
+        filter_visible: false,
+        dismissed_at: new Date(),
+        login: `deleted_merge_${dropId}_${Date.now()}`.slice(0, 64),
+        code: `DEL-${dropId}`.slice(0, 64)
+      }
+    });
     stats.usersUpdated += 1;
   }
 

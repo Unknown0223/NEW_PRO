@@ -1,7 +1,14 @@
 #!/bin/bash
 # Lokal dump ni /opt/salec/backups/$DUMP_NAME dan savdo_db ga tiklaydi (DROP).
+# XAVF: yangi operator/hodimlar dumpda bo‘lmasa yo‘qoladi.
+# Majburiy: CONFIRM_DROP_RESTORE=YES
 set -euo pipefail
 DUMP_NAME="${DUMP_NAME:?DUMP_NAME kerak}"
+if [[ "${CONFIRM_DROP_RESTORE:-}" != "YES" ]]; then
+  echo "REFUSED: to‘liq DROP restore uchun CONFIRM_DROP_RESTORE=YES kerak."
+  echo "Bu skript dumpda yo‘q yangi userlarni (masalan operator) o‘chirib yuboradi."
+  exit 2
+fi
 cd /opt/salec/infrastructure
 set -a
 # shellcheck disable=SC1091
@@ -11,6 +18,22 @@ set +a
 test -f "/opt/salec/backups/$DUMP_NAME"
 ln -sfn "$DUMP_NAME" /opt/salec/backups/salec_latest.dump
 ls -lh "/opt/salec/backups/$DUMP_NAME"
+
+LIVE_USERS=$(docker exec salec-postgres-1 psql -U postgres -d savdo_db -tAc "SELECT count(*) FROM users;" 2>/dev/null || echo 0)
+LIVE_ACTIVE=$(docker exec salec-postgres-1 psql -U postgres -d savdo_db -tAc "SELECT count(*) FROM users WHERE is_active;" 2>/dev/null || echo 0)
+STAMP=$(date -u +%Y%m%dT%H%M%SZ)
+SNAP="/opt/salec/backups/pre_push_users_${STAMP}.dump"
+echo "Pre-restore users snapshot (${LIVE_USERS} total / ${LIVE_ACTIVE} active)..."
+if [[ "${LIVE_USERS:-0}" -gt 0 ]]; then
+  docker exec salec-postgres-1 pg_dump -U postgres -d savdo_db -t users -t user_roles -t user_branches \
+    -t slot_user_links -t warehouse_user_links -t cash_desk_user_links \
+    -Fc -f "/tmp/pre_push_users_${STAMP}.dump"
+  docker cp "salec-postgres-1:/tmp/pre_push_users_${STAMP}.dump" "$SNAP"
+  test -s "$SNAP" || {
+    echo "REFUSED: pre-restore users snapshot yozilmadi ($SNAP)"
+    exit 3
+  }
+fi
 
 echo "Stopping app..."
 docker compose -f docker-compose.prod.yml --env-file .env.production stop backend frontend || true

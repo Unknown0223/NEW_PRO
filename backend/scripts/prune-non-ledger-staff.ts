@@ -138,7 +138,7 @@ async function main() {
     });
   }
 
-  // Tabel day_records operatorlarga bog‘langan — hard delete uchun tozalash
+  // Tabel day_records — orphan FK tozalash (user soft-clear qolinadi)
   const attDel = await prisma.$executeRaw`
     DELETE FROM attendance_day_records
     WHERE user_id = ANY(${dropIds}::int[])
@@ -148,17 +148,15 @@ async function main() {
     WHERE user_id = ANY(${dropIds}::int[])
   `.catch(() => 0);
 
-  let hardDeleted = 0;
-  for (const id of dropIds) {
-    try {
-      await prisma.user.delete({ where: { id } });
-      hardDeleted += 1;
-    } catch {
-      // FK — soft-remove yetarli; ism tarixda source_created_by da qoladi
-    }
-  }
+  // Hard DELETE qilmaymiz — operator/web akkauntlar tiklab bo‘lmaydigan darajada yo‘qoladi.
+  // Soft-clear yuqorida login/parolni o‘chirgan; FK tarix saqlanadi.
   console.log(
-    JSON.stringify({ attendance_day_deleted: Number(attDel), punch_deleted: Number(punchDel) })
+    JSON.stringify({
+      attendance_day_deleted: Number(attDel),
+      punch_deleted: Number(punchDel),
+      hard_deleted: 0,
+      note: "hard delete disabled; soft-clear only"
+    })
   );
 
   const remaining = await prisma.user.groupBy({
@@ -170,7 +168,7 @@ async function main() {
     JSON.stringify(
       {
         soft_cleared: dropIds.length,
-        hard_deleted: hardDeleted,
+        hard_deleted: 0,
         remaining_total: await prisma.user.count({
           where: { tenant_id: TENANT }
         }),

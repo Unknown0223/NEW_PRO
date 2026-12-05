@@ -48,9 +48,10 @@ if ($SkipRestore) {
 }
 
 Write-Host "=== 4) Restore (DROP savdo_db) ===" -ForegroundColor Cyan
+Write-Host "WARNING: dumpda yoq yangi operator/hodimlar o'chib ketadi. CONFIRM_DROP_RESTORE=YES." -ForegroundColor Yellow
 # CRLF → LF (Windows checkout)
 Invoke-Remote "sed -i 's/\r$//' /tmp/remote-push-restore.sh && chmod +x /tmp/remote-push-restore.sh"
-$restoreOut = Invoke-Remote "DUMP_NAME='$LocalDumpName' bash /tmp/remote-push-restore.sh"
+$restoreOut = Invoke-Remote "CONFIRM_DROP_RESTORE=YES DUMP_NAME='$LocalDumpName' bash /tmp/remote-push-restore.sh"
 $restoreText = @($restoreOut | ForEach-Object { "$_" }) -join "`n"
 Write-Host $restoreText
 # Array -notmatch "partial" qatorlarni filterlaydi — RESTORE_OK bo'lsa ham throw bo'lmasin
