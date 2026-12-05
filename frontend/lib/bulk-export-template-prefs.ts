@@ -26,29 +26,15 @@ export type BulkExportCategoryPrefs = {
 
 export type BulkExportPrefsStore = Record<BulkExportCategoryId, BulkExportCategoryPrefs>;
 
-const LS_KEY = "salesdoc.bulk-export-template-prefs-v2";
+/** v3: barcha «Загруз экспедитор» shablonlari default yoqilgan (eski mockup false’lar olib tashlandi). */
+const LS_KEY = "salesdoc.bulk-export-template-prefs-v3";
 
-/** Dastlabki ko‘rinish — mockup bo‘yicha. */
+/** Category override’lari (yo‘q = hammasi true). Kerak bo‘lsa false qo‘shiladi. */
 const DEFAULT_ENABLED_BY_CATEGORY: Partial<
   Record<BulkExportCategoryId, Record<string, boolean>>
 > = {
   invoices: {
     "inv-2.1.7": true
-  },
-  expeditor: {
-    "ex-2.0": false,
-    "ex-3.0": false,
-    "ex-4.0.1": false,
-    "ex-5.1.1": false,
-    "ex-5.1.2": false,
-    "ex-5.1.3": false,
-    "ex-5.1.4": false,
-    "ex-5.1.5": false,
-    "ex-5.1.6": true,
-    "ex-5.1.7": false,
-    "ex-5.1.8": true,
-    "ex-5.1.9": false,
-    "ex-5.2.0": true
   }
 };
 
