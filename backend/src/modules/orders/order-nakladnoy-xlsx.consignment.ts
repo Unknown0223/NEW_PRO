@@ -29,15 +29,24 @@ import {
   nakladnoyPrintScalePercent,
   packNakladnoyBlocksIntoPages
 } from "./order-nakladnoy-page-pack";
+import { yandexClientRouteUrl } from "./order-nakladnoy-client-route-qr.pure";
+import {
+  addConsignmentClientRouteQr,
+  CONSIGNMENT_QR_ROW_SPAN,
+  reserveConsignmentQrColumn
+} from "./order-nakladnoy-xlsx.consignment-qr";
 
 const MONEY_FMT = "#,##0";
-const ROW_PT = 15;
-/** 6 kolonkali merge (≈337px) da 10pt bold matn — bir qatordagi belgi soni. */
-const FULL_LINE_CHARS = 52;
-/** «Цена»+«Сумма» merge (≈139px) da 11pt bold summa matni. */
-const TOTAL_MONEY_CHARS = 19;
-/** «Наименование» kolonkasi (≈103px) da 11pt matn — bir qatordagi belgi soni. */
-const PRODUCT_NAME_CHARS = 14;
+/** Namunadagi ixcham qator (~12–13 pt). */
+const ROW_PT = 13;
+/** 6 kolonkali merge (≈337px) da 9pt bold matn — bir qatordagi belgi soni. */
+const FULL_LINE_CHARS = 56;
+/** QR yonida 5 kolonka (A:E / H:L). */
+const FULL_LINE_CHARS_NARROW = 46;
+/** «Цена»+«Сумма» merge (≈139px) da 9pt bold summa matni. */
+const TOTAL_MONEY_CHARS = 20;
+/** «Наименование» kolonkasi (≈103px) da 9pt matn — bir qatordagi belgi soni. */
+const PRODUCT_NAME_CHARS = 16;
 
 function wrappedLineCount(value: string, charsPerLine: number): number {
   return value
@@ -51,35 +60,33 @@ function writeFullLine(
   c0: number,
   cEnd: number,
   value: string,
-  opts?: { bold?: boolean; size?: number; align?: ExcelJS.Alignment["horizontal"] }
+  opts?: {
+    bold?: boolean;
+    size?: number;
+    align?: ExcelJS.Alignment["horizontal"];
+    charsPerLine?: number;
+    /** true: namunadagi kabi bitta qator (ellipsis/o‘ralmasin). */
+    singleLine?: boolean;
+  }
 ) {
   sheet.mergeCells(r, c0, r, cEnd);
   const cell = sheet.getCell(r, c0);
   cell.value = value;
-  cell.font = { bold: opts?.bold ?? true, size: opts?.size ?? 10 };
+  cell.font = { bold: opts?.bold ?? true, size: opts?.size ?? 9 };
   cell.alignment = {
     vertical: "middle",
     horizontal: opts?.align ?? "left",
-    wrapText: true
+    wrapText: !opts?.singleLine,
+    shrinkToFit: opts?.singleLine === true
   };
   applyBorderRange(sheet, r, c0, r, cEnd);
-  const lineCount = Math.min(4, wrappedLineCount(value, FULL_LINE_CHARS));
-  sheet.getRow(r).height = Math.max(ROW_PT, 14 * lineCount + 2);
-}
-
-/** Bo‘sh/null qatorlarni o‘tkazib yuboradi (nakladnoyda faqat bor maydonlar). */
-function writeOptionalFullLine(
-  sheet: ExcelJS.Worksheet,
-  r: number,
-  c0: number,
-  cEnd: number,
-  value: string | null | undefined,
-  opts?: { bold?: boolean; size?: number; align?: ExcelJS.Alignment["horizontal"] }
-): number {
-  const t = value?.trim();
-  if (!t) return r;
-  writeFullLine(sheet, r, c0, cEnd, t, opts);
-  return r + 1;
+  if (opts?.singleLine) {
+    sheet.getRow(r).height = ROW_PT;
+    return;
+  }
+  const cpl = opts?.charsPerLine ?? FULL_LINE_CHARS;
+  const lineCount = Math.min(3, wrappedLineCount(value, cpl));
+  sheet.getRow(r).height = Math.max(ROW_PT, 11 * lineCount + 1);
 }
 
 function writeColHeaders(sheet: ExcelJS.Worksheet, r: number, c0: number, cEnd: number) {
@@ -87,7 +94,7 @@ function writeColHeaders(sheet: ExcelJS.Worksheet, r: number, c0: number, cEnd: 
   hdr.forEach((h, i) => {
     const cell = sheet.getCell(r, c0 + i);
     cell.value = h;
-    cell.font = { bold: true, size: 9 };
+    cell.font = { bold: true, size: 8 };
     cell.fill = FILL_HEADER_GREY;
     cell.alignment = { horizontal: i === 1 ? "left" : "right", vertical: "middle" };
   });
@@ -112,13 +119,16 @@ function writeProductRow(
   sheet.getCell(r, c0 + 5).value = ln.sum;
   sheet.getCell(r, c0 + 5).numFmt = MONEY_FMT;
   for (let i = 0; i < 6; i++) {
-    sheet.getCell(r, c0 + i).alignment = {
+    const cell = sheet.getCell(r, c0 + i);
+    cell.font = { size: 9 };
+    cell.alignment = {
       horizontal: i === 1 ? "left" : "right",
       vertical: "middle",
       wrapText: i === 1
     };
   }
-  sheet.getRow(r).height = ROW_PT * Math.min(4, wrappedLineCount(ln.name ?? "", PRODUCT_NAME_CHARS));
+  const nameLines = Math.min(3, wrappedLineCount(ln.name ?? "", PRODUCT_NAME_CHARS));
+  sheet.getRow(r).height = Math.max(ROW_PT, 11 * nameLines + 1);
   applyBorderRange(sheet, r, c0, r, cEnd);
 }
 
@@ -151,57 +161,75 @@ function writeTotalRow(
     wrappedLineCount(label, PRODUCT_NAME_CHARS),
     wrappedLineCount(money, TOTAL_MONEY_CHARS)
   );
-  sheet.getRow(r).height = ROW_PT * Math.min(2, lines);
+  sheet.getRow(r).height = Math.max(ROW_PT, 11 * Math.min(2, lines) + 1);
   applyBorderRange(sheet, r, c0, r, cEnd);
 }
 
-/** «Накладные 2.1.7»: to‘liq qator sarlavhalar, 2 nusxa, yakunlarda to‘lov yozuvi. */
+type ConsignmentBlockResult = { endRow: number; qrTopRow: number; qrCol: number };
+
 function writeConsignmentBlock(
   sheet: ExcelJS.Worksheet,
   startRow: number,
   startCol: number,
   order: NakladnoyOrderPayload,
   printAt: Date
-): number {
+): ConsignmentBlockResult {
   const c0 = startCol;
   let r = startRow;
   const cEnd = startCol + 5;
+  const textEnd = cEnd - 1;
+  const qrCol = cEnd;
   const pay = consignment217PaymentLabel(order.paymentMethodRef);
   const cons = order.isConsignment === true;
   const bal =
     order.clientBalanceNum != null ? Number(order.clientBalanceNum.toString()) : 0;
 
-  writeFullLine(sheet, r++, c0, cEnd, consignment217ClientLine(order.clientName, order.clientPhone));
-  writeFullLine(sheet, r++, c0, cEnd, consignment217BalanceLine(bal));
-  r = writeOptionalFullLine(sheet, r, c0, cEnd, consignment217AddressLine(order.clientAddress));
-  r = writeOptionalFullLine(sheet, r, c0, cEnd, consignment217LandmarkLine(order.clientLandmark));
-  r = writeOptionalFullLine(
-    sheet,
-    r,
-    c0,
-    cEnd,
-    consignment217PersonBlock("Агент", order.agentName, order.agentPhone)
-  );
-  r = writeOptionalFullLine(
-    sheet,
-    r,
-    c0,
-    cEnd,
-    consignment217PersonBlock("Экспедитор", order.expeditorName, order.expeditorPhone)
-  );
-  r = writeOptionalFullLine(
-    sheet,
-    r,
-    c0,
-    cEnd,
-    consignment217TerritoryLine(order.invoiceTerritory || order.territory)
-  );
-  r = writeOptionalFullLine(sheet, r, c0, cEnd, consignment217DiscountLine(order.discountSum));
-  r = writeOptionalFullLine(sheet, r, c0, cEnd, consignment217CommentLine(order.orderComment));
-  writeFullLine(sheet, r++, c0, cEnd, consignment217DateLine(printAt));
+  const headerLines: string[] = [
+    consignment217ClientLine(order.clientName, order.clientPhone),
+    consignment217BalanceLine(bal)
+  ];
+  for (const v of [
+    consignment217AddressLine(order.clientAddress),
+    consignment217LandmarkLine(order.clientLandmark),
+    consignment217PersonBlock("Агент", order.agentName, order.agentPhone),
+    consignment217PersonBlock("Экспедитор", order.expeditorName, order.expeditorPhone),
+    consignment217TerritoryLine(order.invoiceTerritory || order.territory),
+    consignment217DiscountLine(order.discountSum),
+    consignment217CommentLine(order.orderComment)
+  ]) {
+    const t = v?.trim();
+    if (t) headerLines.push(t);
+  }
+  headerLines.push(consignment217DateLine(printAt));
+
+  const hasQr = yandexClientRouteUrl(order.clientLat, order.clientLng) != null;
+  const qrTopRow = r;
+  if (hasQr) {
+    for (let i = 0; i < CONSIGNMENT_QR_ROW_SPAN; i++) {
+      const line = headerLines[i];
+      if (line) {
+        writeFullLine(sheet, r, c0, textEnd, line, {
+          charsPerLine: FULL_LINE_CHARS_NARROW,
+          singleLine: true
+        });
+      } else {
+        applyBorderRange(sheet, r, c0, r, textEnd);
+        sheet.getRow(r).height = ROW_PT;
+      }
+      r++;
+    }
+    reserveConsignmentQrColumn(sheet, qrTopRow, qrCol);
+    for (let i = CONSIGNMENT_QR_ROW_SPAN; i < headerLines.length; i++) {
+      writeFullLine(sheet, r++, c0, cEnd, headerLines[i]!);
+    }
+  } else {
+    for (const line of headerLines) {
+      writeFullLine(sheet, r++, c0, cEnd, line);
+    }
+  }
 
   writeFullLine(sheet, r++, c0, cEnd, consignment217OrderTitle(order.number, cons), {
-    size: 11
+    size: 10
   });
   writeColHeaders(sheet, r++, c0, cEnd);
 
@@ -215,7 +243,7 @@ function writeConsignmentBlock(
   }
 
   writeFullLine(sheet, r++, c0, cEnd, consignment217BonusTitle(order.number, cons), {
-    size: 11
+    size: 10
   });
   writeColHeaders(sheet, r++, c0, cEnd);
 
@@ -265,10 +293,10 @@ function writeConsignmentBlock(
   sheet.getCell(r, c0 + 3).value = "Принял: _________________";
   sheet.getCell(r, c0).font = { bold: true };
   sheet.getCell(r, c0 + 3).font = { bold: true };
-  sheet.getRow(r).height = 30;
+  sheet.getRow(r).height = 22;
   applyBorderRange(sheet, r, c0, r, cEnd);
   r++;
-  return r;
+  return { endRow: r, qrTopRow, qrCol };
 }
 
 const CONSIGNMENT_STACK_GAP = 2;
@@ -318,8 +346,9 @@ export async function buildConsignmentWorkbook(
 
     const heights = group.map((order) => {
       const from = measureRow;
-      measureRow = writeConsignmentBlock(measureSheet, from, 1, order, printAt);
-      return sumRowHeightsPt(measureSheet, from, measureRow);
+      const measured = writeConsignmentBlock(measureSheet, from, 1, order, printAt);
+      measureRow = measured.endRow;
+      return sumRowHeightsPt(measureSheet, from, measured.endRow);
     });
     const pages = packNakladnoyBlocksIntoPages({
       heights,
@@ -328,16 +357,22 @@ export async function buildConsignmentWorkbook(
     });
 
     let row = 1;
+    const qrJobs: Array<Promise<void>> = [];
     pages.forEach((page, pi) => {
       page.forEach((idx, k) => {
         const order = group[idx]!;
-        const endL = writeConsignmentBlock(sheet, row, 1, order, printAt);
-        const endR = writeConsignmentBlock(sheet, row, 8, order, printAt);
-        row = Math.max(endL, endR);
+        const left = writeConsignmentBlock(sheet, row, 1, order, printAt);
+        const right = writeConsignmentBlock(sheet, row, 8, order, printAt);
+        qrJobs.push(
+          addConsignmentClientRouteQr(wb, sheet, order, left.qrTopRow, left.qrCol),
+          addConsignmentClientRouteQr(wb, sheet, order, right.qrTopRow, right.qrCol)
+        );
+        row = Math.max(left.endRow, right.endRow);
         if (k < page.length - 1) row += CONSIGNMENT_STACK_GAP;
       });
       if (pi < pages.length - 1) sheet.getRow(row - 1).addPageBreak();
     });
+    await Promise.all(qrJobs);
 
     sheet.pageSetup = {
       paperSize: 9,

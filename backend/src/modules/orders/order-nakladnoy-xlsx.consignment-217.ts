@@ -124,7 +124,7 @@ export function consignment217ExpeditorLine(name: string | null | undefined): st
   return t ? `Экспедитор: ${t}` : null;
 }
 
-/** 2.1.7: faqat ism; telefon keyingi qatorda. Ism bo‘lmasa null. */
+/** 2.1.7: ism + telefon bir qatorda (ixcham namuna). Ism bo‘lmasa null. */
 export function consignment217PersonBlock(
   label: string,
   name: string | null | undefined,
@@ -133,7 +133,7 @@ export function consignment217PersonBlock(
   const n = String(name ?? "").trim();
   if (!n || n === "—") return null;
   const tel = formatNakladnoyClientPhone(phone);
-  if (tel) return `${label}: ${n}\n${tel}`;
+  if (tel) return `${label}: ${n} · ${tel}`;
   return `${label}: ${n}`;
 }
 

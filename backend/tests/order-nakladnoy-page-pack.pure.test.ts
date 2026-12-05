@@ -1,3 +1,4 @@
+import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
 import {
   excelColumnWidthToPx,
@@ -85,6 +86,8 @@ function order(id: number, lineCount: number): NakladnoyOrderPayload {
     clientBalanceNum: null,
     clientAddress: "Toshkent",
     clientLandmark: null,
+    clientLat: null,
+    clientLng: null,
     orderComment: null,
     discountSum: 0,
     currencyLabel: "UZS",
@@ -163,5 +166,46 @@ describe("buildConsignmentWorkbook pagination", () => {
     });
     const preview = await workbookBufferToNakladnoyPreview(buf, { label: "2.1.7", filename: "x.xlsx" });
     expect(preview.pages[0]!.grid!.pageBreakAfterRows).toEqual([]);
+  });
+
+  it("embeds compact Yandex QR beside client/balance (F1:F2 / M1:M2)", async () => {
+    const withGps: NakladnoyOrderPayload = {
+      ...order(1, 2),
+      clientLat: 40.782145,
+      clientLng: 72.344215
+    };
+    const buf = await buildConsignmentWorkbook([withGps], {
+      codeColumn: "sku",
+      separateSheets: false,
+      groupBy: "agent"
+    });
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(Buffer.from(buf));
+    const sheet = wb.worksheets[0]!;
+    const images = sheet.getImages();
+    expect(images).toHaveLength(2);
+    for (const img of images) {
+      expect([5, 12]).toContain(img.range.tl.nativeCol);
+      expect(img.range.tl.nativeRow).toBe(0);
+    }
+    // QR vertikal merge faqat 1–2-qator; 3-qatordan matn yana to‘liq eni (A:F).
+    expect(sheet.getCell(1, 6).master.address).toBe("F1");
+    expect(sheet.getCell(2, 6).master.address).toBe("F1");
+    expect(sheet.getCell(3, 6).master.address).not.toBe("F1");
+    expect(sheet.getCell(1, 13).master.address).toBe("M1");
+    expect(sheet.getCell(2, 13).master.address).toBe("M1");
+    expect(sheet.getRow(1).height).toBeLessThanOrEqual(14);
+    expect(sheet.getRow(3).height).toBeLessThanOrEqual(14);
+  });
+
+  it("skips QR images when client GPS is missing", async () => {
+    const buf = await buildConsignmentWorkbook([order(1, 2)], {
+      codeColumn: "sku",
+      separateSheets: false,
+      groupBy: "agent"
+    });
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(Buffer.from(buf));
+    expect(wb.worksheets[0]!.getImages()).toHaveLength(0);
   });
 });

@@ -52,10 +52,10 @@ describe("nakladnoy 2.1.7 / 5.2.0 shablon matnlari", () => {
     );
     expect(consignment217ExpeditorLine("")).toBeNull();
     expect(consignment217PersonBlock("Агент", "Murodqulova Nargiza", "99899375125")).toBe(
-      "Агент: Murodqulova Nargiza\n99899375125"
+      "Агент: Murodqulova Nargiza · 99899375125"
     );
     expect(consignment217PersonBlock("Агент", "Murodqulova Nargiza", "998993751250")).toBe(
-      "Агент: Murodqulova Nargiza\n+998 (99) 375-12-50"
+      "Агент: Murodqulova Nargiza · +998 (99) 375-12-50"
     );
     expect(consignment217PersonBlock("Экспедитор", "ASQAROV AZIZBEK", null)).toBe(
       "Экспедитор: ASQAROV AZIZBEK"
