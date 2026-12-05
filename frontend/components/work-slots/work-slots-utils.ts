@@ -297,8 +297,9 @@ export function buildWorkSlotsQuery(filters: WorkSlotsQueryFilters): string {
   const p = new URLSearchParams();
   appendCsv(p, "branch_codes", filters.branch_codes ?? []);
   p.set("slot_types", filters.slot_type);
-  if (filters.is_active === true) p.set("is_active", "true");
-  if (filters.is_active === false) p.set("is_active", "false");
+  if (filters.is_active === true || filters.is_active === false) {
+    p.set("is_active", filters.is_active ? "true" : "false");
+  }
   if (filters.q?.trim()) p.set("q", filters.q.trim());
   appendCsvInts(p, "direction_ids", filters.direction_ids ?? []);
   appendCsv(p, "territory_zones", filters.territory_zones ?? []);
