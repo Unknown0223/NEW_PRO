@@ -1,9 +1,14 @@
 package uz.salesdoc.salesdoc_mobile
 
 import android.app.DownloadManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.ContentUris
 import android.content.ContentValues
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.media.MediaScannerConnection
 import android.net.Uri
@@ -16,10 +21,14 @@ import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.io.FileInputStream
 
 class MainActivity : FlutterFragmentActivity() {
     private val channelName = "uz.salesdoc/app_update"
     private val exportedApkName = "SalesArena-update.apk"
+    private val installAction: String
+        get() = "$packageName.UPDATE_INSTALL_RESULT"
+    private var installResultReceiver: BroadcastReceiver? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -344,12 +353,18 @@ class MainActivity : FlutterFragmentActivity() {
     private fun installApkFromFile(path: String) {
         val file = File(path)
         if (!file.exists()) throw IllegalStateException("APK file not found")
-        val uri = FileProvider.getUriForFile(
-            this,
-            "$packageName.fileprovider",
-            file,
-        )
-        installApkFromUri(uri)
+        // Zamonaviy Android: ACTION_VIEW ko‘pincha tasdiq oynasini ochmaydi / yutib yuboradi.
+        // PackageInstaller session + STATUS_PENDING_USER_ACTION ishonchliroq.
+        try {
+            installWithPackageInstaller(file)
+        } catch (_: Exception) {
+            val uri = FileProvider.getUriForFile(
+                this,
+                "$packageName.fileprovider",
+                file,
+            )
+            installApkFromUri(uri)
+        }
     }
 
     private fun installApkFromUri(uri: Uri) {
@@ -361,5 +376,78 @@ class MainActivity : FlutterFragmentActivity() {
             putExtra(Intent.EXTRA_RETURN_RESULT, true)
         }
         startActivity(intent)
+    }
+
+    private fun ensureInstallReceiver() {
+        if (installResultReceiver != null) return
+        installResultReceiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                val status = intent.getIntExtra(
+                    PackageInstaller.EXTRA_STATUS,
+                    PackageInstaller.STATUS_FAILURE,
+                )
+                when (status) {
+                    PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                        val confirm = if (Build.VERSION.SDK_INT >= 33) {
+                            intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
+                        } else {
+                            @Suppress("DEPRECATION")
+                            intent.getParcelableExtra(Intent.EXTRA_INTENT)
+                        }
+                        if (confirm != null) {
+                            confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            startActivity(confirm)
+                        }
+                    }
+                    else -> {
+                        // SUCCESS / FAILURE — Flutter resume versiyani tekshiradi.
+                    }
+                }
+            }
+        }
+        val filter = IntentFilter(installAction)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(installResultReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("UnspecifiedRegisterReceiverFlag")
+            registerReceiver(installResultReceiver, filter)
+        }
+    }
+
+    private fun installWithPackageInstaller(file: File) {
+        ensureInstallReceiver()
+        val installer = packageManager.packageInstaller
+        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED)
+        }
+        val sessionId = installer.createSession(params)
+        installer.openSession(sessionId).use { session ->
+            FileInputStream(file).use { input ->
+                session.openWrite("base.apk", 0, file.length()).use { out ->
+                    input.copyTo(out)
+                    session.fsync(out)
+                }
+            }
+            val callback = Intent(installAction).setPackage(packageName)
+            val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+            } else {
+                PendingIntent.FLAG_UPDATE_CURRENT
+            }
+            val pending = PendingIntent.getBroadcast(this, sessionId, callback, flags)
+            session.commit(pending.intentSender)
+        }
+    }
+
+    override fun onDestroy() {
+        installResultReceiver?.let { receiver ->
+            try {
+                unregisterReceiver(receiver)
+            } catch (_: Exception) {
+            }
+        }
+        installResultReceiver = null
+        super.onDestroy()
     }
 }

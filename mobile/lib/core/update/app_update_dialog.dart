@@ -11,6 +11,7 @@ import '../theme/app_typography.dart';
 import '../../routing/app_router.dart';
 import 'app_update_info.dart';
 import 'app_update_installer.dart';
+import 'app_update_resume.dart';
 
 int _compareSemver(String a, String b) {
   List<int> parts(String v) {
@@ -119,6 +120,8 @@ class _AppUpdateDialogState extends State<_AppUpdateDialog> with WidgetsBindingO
   bool _busy = false;
   bool _waitingInstall = false;
   bool _signatureRecovery = false;
+  /// Resume da PackageInstaller oynasini bir marta qayta ochamiz (spam bo‘lmasin).
+  bool _didAutoRetryInstall = false;
   double _progress = 0;
   String? _status;
   String? _recoveryMessage;
@@ -188,11 +191,48 @@ class _AppUpdateDialogState extends State<_AppUpdateDialog> with WidgetsBindingO
       Navigator.pop(context, true);
       return;
     }
+
+    // Android tasdiq oynasi yopilgan / yutib yuborilgan — fayl bo‘lsa bir marta qayta ochamiz.
+    final apkPath = await AppUpdateInstaller.resolveDownloadedApkPath();
+    final apkExists = apkPath != null;
+    if (!_didAutoRetryInstall &&
+        shouldRetryApkInstallAfterResume(
+          waitingInstall: true,
+          currentVersion: current,
+          latestVersion: latest,
+          apkFileExists: apkExists,
+        )) {
+      _didAutoRetryInstall = true;
+      if (!mounted) return;
+      setState(() {
+        _status =
+            'Android o‘rnatish oynasi qayta ochilmoqda… «Обновить» / «Установить» ni bosing.';
+      });
+      try {
+        final ok = await AppUpdateInstaller.installApk(apkPath!);
+        if (!mounted) return;
+        if (ok) {
+          setState(() {
+            _waitingInstall = true;
+            _busy = false;
+            _status =
+                'Android o‘rnatish oynasida «Обновить» ni tasdiqlang. '
+                'Oyna chiqmasa Sozlamalar → Noma’lum manbalar ruxsatini yoqing.';
+          });
+          return;
+        }
+      } catch (_) {
+        // pastga tushamiz — qo‘lda qayta urinish
+      }
+    }
+
     if (!mounted) return;
     setState(() {
       _waitingInstall = false;
+      _busy = false;
       _status =
-          'Hali o‘rnatilmadi (hozir: $current). «Обновить» ni qayta bosing va Android oynasida «Yangilash» ni tasdiqlang.';
+          'Ещё не установлено (сейчас: $current). '
+          '«Обновить» ni qayta bosing va Android oynasida «Обновить» ni tasdiqlang.';
     });
   }
 
@@ -308,6 +348,7 @@ class _AppUpdateDialogState extends State<_AppUpdateDialog> with WidgetsBindingO
       _busy = true;
       _progress = 0;
       _waitingInstall = false;
+      _didAutoRetryInstall = false;
       _status = widget.inApp ? 'Yuklanmoqda…' : null;
     });
 
@@ -329,8 +370,8 @@ class _AppUpdateDialogState extends State<_AppUpdateDialog> with WidgetsBindingO
             _busy = false;
             _waitingInstall = true;
             _status =
-                'Android o‘rnatish oynasi ochildi. «Yangilash» / «Установить» ni bosing. '
-                'O‘rnatilgach ilova qayta ochiladi — PIN va kesh saqlanadi.';
+                'Android o‘rnatish oynasi ochildi. «Обновить» / «Установить» ni bosing '
+                '(ilova emas — tizim oynasi). O‘rnatilgach ilova qayta ochiladi — PIN va kesh saqlanadi.';
           });
           if (!widget.blocking) {
             Navigator.pop(context, true);

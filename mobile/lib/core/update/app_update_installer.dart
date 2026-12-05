@@ -47,13 +47,35 @@ class AppUpdateInstaller {
     }
   }
 
+  /// Oxirgi muvaffaqiyatli yuklangan APK — resume da qayta o‘rnatish uchun.
+  static String? lastDownloadedApkPath;
+
+  static Future<String> _apkTargetPath() async {
+    final dir = await getApplicationSupportDirectory();
+    return '${dir.path}/salesdoc-update.apk';
+  }
+
+  /// Diskdagi APK (xotira yo‘li yo‘qolgan bo‘lsa ham).
+  static Future<String?> resolveDownloadedApkPath() async {
+    final remembered = lastDownloadedApkPath;
+    if (remembered != null && await File(remembered).exists()) {
+      return remembered;
+    }
+    final path = await _apkTargetPath();
+    if (await File(path).exists()) {
+      lastDownloadedApkPath = path;
+      return path;
+    }
+    return null;
+  }
+
   static Future<String?> downloadApk(
     String url, {
     void Function(double progress)? onProgress,
   }) async {
     if (!Platform.isAndroid) return null;
-    final dir = await getTemporaryDirectory();
-    final file = File('${dir.path}/salesdoc-update.apk');
+    // Temp emas — files dir: FileProvider + resume retry uchun barqaror.
+    final file = File(await _apkTargetPath());
     if (await file.exists()) {
       try {
         await file.delete();
@@ -90,6 +112,7 @@ class AppUpdateInstaller {
       await raf.close();
     }
 
+    lastDownloadedApkPath = file.path;
     return file.path;
   }
 
