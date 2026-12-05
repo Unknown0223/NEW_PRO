@@ -306,13 +306,13 @@ export function WorkSlotsWorkspace() {
         cash_desk_ids: filterApplied.cashDeskIdList
           .map((id) => Number.parseInt(id, 10))
           .filter((n) => Number.isFinite(n) && n > 0),
-        login_locked: filterApplied.loginLockedOnly ? true : undefined,
         page,
         limit
       });
+      const qsLocked = filterApplied.loginLockedOnly ? `${qs}&login_locked=true` : qs;
 
       const [list, pend, cnt, agentList] = await Promise.all([
-        apiFetch<WorkSlotListResponse>(`/api/${tenant}/work-slots?${qs}`),
+        apiFetch<WorkSlotListResponse>(`/api/${tenant}/work-slots?${qsLocked}`),
         apiFetch<{ data: PendingRow[] }>(`/api/${tenant}/client-agent-assignments/pending?limit=20`),
         apiFetch<{ count: number }>(`/api/${tenant}/work-slots/pending-count`),
         apiFetch<{ data: StaffPick[] }>(`/api/${tenant}/agents?limit=500`).catch(() => ({
