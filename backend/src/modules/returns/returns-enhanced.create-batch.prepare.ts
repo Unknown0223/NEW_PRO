@@ -103,7 +103,12 @@ export async function preparePeriodReturnBatch(
     effectiveReturnPriceType(input.price_type)
   );
 
-  const warehouseId = input.warehouse_id ?? await findReturnWarehouse(tenantId);
+  const firstOrderId = input.lines.map((l) => l.order_id).find((id) => id != null && id > 0) ?? null;
+  const warehouseId = await findReturnWarehouse(tenantId, {
+    warehouseId: input.warehouse_id,
+    sourceOrderId: firstOrderId,
+    clientId: input.client_id
+  });
 
   const batchExplicit = input.lines.every((l) => !(l.qty != null && l.qty > 0));
 

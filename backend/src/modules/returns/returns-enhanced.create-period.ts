@@ -96,7 +96,11 @@ export async function createPeriodReturn(
     }
   }
 
-  const warehouseId = input.warehouse_id ?? await findReturnWarehouse(tenantId);
+  const warehouseId = await findReturnWarehouse(tenantId, {
+    warehouseId: input.warehouse_id,
+    sourceOrderId: input.order_id,
+    clientId: input.client_id
+  });
 
   const orderScoped = input.order_id != null && input.order_id > 0;
   if (orderScoped) {

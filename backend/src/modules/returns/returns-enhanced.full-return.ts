@@ -71,7 +71,12 @@ export async function createFullReturnFromOrder(
     effectiveReturnPriceType(input.price_type)
   );
 
-  const warehouseId = input.warehouse_id ?? await findReturnWarehouse(tenantId);
+  const warehouseId = await findReturnWarehouse(tenantId, {
+    warehouseId: input.warehouse_id,
+    sourceOrderId: order.id,
+    clientId: order.client_id,
+    agentId: order.agent_id
+  });
   const number = `VR-${tenantId}-${randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase()}`;
   const uid = actorUserId != null && Number.isFinite(actorUserId) && actorUserId > 0 ? actorUserId : null;
   const refund =
