@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { capPolkiExplicitSplit, parsePolkiQty } from "../polki-bonus-balance.logic";
+import { polkiCategoryIdsForApi } from "../polki-policy/polki-return-categories.pure";
 import { polkiProductMaxReturnPool } from "../utils";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
@@ -174,8 +175,9 @@ export function usePolkiAutoBonus(input: UsePolkiAutoBonusInput) {
         if (input.polkiDateFrom.trim()) body.date_from = input.polkiDateFrom.trim();
         if (input.polkiDateTo.trim()) body.date_to = input.polkiDateTo.trim();
       }
-      if (input.selectedCategoryIds.length > 0) {
-        body.category_ids = input.selectedCategoryIds;
+      const categoryIds = polkiCategoryIdsForApi(input.selectedCategoryIds);
+      if (categoryIds != null) {
+        body.category_ids = categoryIds;
       }
       const { data } = await api.post<PolkiAutoBonusPreviewResult>(
         `/api/${input.tenantSlug}/returns/polki-auto-bonus/preview`,

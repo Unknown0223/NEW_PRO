@@ -64,6 +64,7 @@ export function OrderCreateCatalogSection({ vm }: { vm: OrderCreateVm }) {
     catalogProducts,
     catalogTabMode,
     categories,
+    polkiReturnCategories,
     categoriesWithWarehouseSellableStock,
     categoryFilterSet,
     displayProducts,
@@ -207,8 +208,11 @@ export function OrderCreateCatalogSection({ vm }: { vm: OrderCreateVm }) {
                     className="flex flex-wrap gap-x-0.5 overflow-x-auto border-b border-border/70"
                   >
                     {selectedCategoryIds.map((cid) => {
-                      const row = categories.find((c) => c.id === cid);
-                      const label = row?.name ?? `#${cid}`;
+                      const row =
+                        polkiReturnCategories?.find((c) => c.id === cid) ??
+                        categories.find((c) => c.id === cid);
+                      const label =
+                        row?.name?.trim() || (cid < 0 ? "Без категории" : "Категория");
                       const active = (activeCatalogCategoryId ?? selectedCategoryIds[0]) === cid;
                       const issueCount = lineProblemCountByCategoryId.get(cid) ?? 0;
                       return (
