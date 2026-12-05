@@ -198,6 +198,7 @@ function registerAuthAtBase(app: FastifyInstance, base: string) {
           select: {
             app_access: true,
             is_active: true,
+            dismissed_at: true,
             name: true,
             code: true,
             first_name: true,
@@ -207,7 +208,8 @@ function registerAuthAtBase(app: FastifyInstance, base: string) {
           }
         })
       ]);
-      if (!userRow?.is_active) {
+      const { isLoginAccountOpen } = await import("./login-account-open.pure");
+      if (!userRow || !isLoginAccountOpen(userRow)) {
         return sendApiError(reply, request, 401, "Unauthorized");
       }
       if (MOBILE_FIELD_ROLES.has(u.role) && userRow.app_access === false) {

@@ -22,6 +22,7 @@ import {
   syncSupervisorTeamToUsers
 } from "./work-slots.supervisor-team";
 import { assertSlotCodeOwnerNotUsurped } from "./work-slots-code-owner.pure";
+import { isTombstonedStaffIdentity } from "../staff/staff-tombstone.pure";
 
 /** Slotdan chiqarilganda shaxsiy ekstra ruxsatlar olib tashlanadi — rol standarti qoladi. */
 async function resetLeavingUserAccess(
@@ -60,11 +61,21 @@ export async function assignUserToSlot(
 
     const user = await tx.user.findFirst({
       where: { id: newUserId, tenant_id: tenantId },
-      select: { id: true, role: true, branch: true, is_active: true, hired_at: true, code: true }
+      select: {
+        id: true,
+        role: true,
+        branch: true,
+        is_active: true,
+        hired_at: true,
+        code: true,
+        login: true,
+        dismissed_at: true
+      }
     });
     if (!user) throw new Error("BAD_USER");
+    if (isTombstonedStaffIdentity(user)) throw new Error("TOMBSTONED_USER");
     assertUserMatchesSlotType(user.role, slot.slot_type);
-    const reactivated = !user.is_active;
+    const reactivated = !user.is_active || user.dismissed_at != null;
     if (reactivated) {
       await tx.user.update({
         where: { id: user.id },

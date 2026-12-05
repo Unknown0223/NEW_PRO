@@ -5,6 +5,9 @@ import {
   areSameSalesDocPersonName,
   normalizeSalesDocPersonName
 } from "../../src/modules/payments/salesdoc-staff-user-maps.pure";
+import { isTombstonedStaffIdentity } from "../../src/modules/staff/staff-tombstone.pure";
+
+export { isTombstonedStaffIdentity };
 
 /** «Xojiyev Xojiyev Akram» → «xojiyev akram» */
 export function collapseDuplicateNameTokens(name: string): string {
@@ -151,7 +154,10 @@ export function pickExistingStaffUserId(
     return r === want;
   };
   const matches = existing.filter(
-    (u) => roleOk(u.role) && areSameBranchStaffName(u.name, person.name)
+    (u) =>
+      roleOk(u.role) &&
+      areSameBranchStaffName(u.name, person.name) &&
+      !isTombstonedStaffIdentity(u)
   );
   if (!matches.length) return null;
   matches.sort(

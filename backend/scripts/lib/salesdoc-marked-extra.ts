@@ -8,6 +8,7 @@ import {
   isRosterStaffCode,
   pickExistingStaffUserId
 } from "./salesdoc-branch-staff-dedupe.pure";
+import { isTombstonedStaffIdentity } from "../../src/modules/staff/staff-tombstone.pure";
 
 const TENANT = 1;
 
@@ -185,7 +186,16 @@ export async function openActiveStaff(
         { branch: { contains: branch.slice(0, 4), mode: "insensitive" } }
       ]
     },
-    select: { id: true, name: true, role: true, code: true, phone: true }
+    select: {
+      id: true,
+      name: true,
+      role: true,
+      code: true,
+      login: true,
+      phone: true,
+      dismissed_at: true,
+      is_active: true
+    }
   });
 
   let users = 0;
@@ -201,7 +211,7 @@ export async function openActiveStaff(
       0,
       64
     );
-    const existingId =
+    let existingId =
       pickExistingStaffUserId(person, branchUsers) ??
       (
         await prisma.user.findFirst({
@@ -210,6 +220,29 @@ export async function openActiveStaff(
         })
       )?.id ??
       null;
+
+    if (existingId != null) {
+      const existingRow =
+        branchUsers.find((u) => u.id === existingId) ??
+        (await prisma.user.findFirst({
+          where: { id: existingId },
+          select: {
+            id: true,
+            code: true,
+            login: true,
+            dismissed_at: true,
+            is_active: true
+          }
+        }));
+      // DEL / dismissed hodimni SalesDoc qayta ochmasin
+      if (
+        existingRow &&
+        (isTombstonedStaffIdentity(existingRow) || existingRow.dismissed_at != null)
+      ) {
+        existingId = null;
+        continue;
+      }
+    }
 
     let user = existingId
       ? await prisma.user.update({

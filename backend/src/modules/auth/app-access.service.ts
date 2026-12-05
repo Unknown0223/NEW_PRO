@@ -49,9 +49,10 @@ export async function isMobileAppAccessAllowed(userId: number): Promise<boolean>
   if (!Number.isFinite(userId) || userId < 1) return false;
   const row = await prisma.user.findUnique({
     where: { id: userId },
-    select: { app_access: true, is_active: true }
+    select: { app_access: true, is_active: true, dismissed_at: true }
   });
-  return Boolean(row?.is_active && row.app_access !== false);
+  const { isLoginAccountOpen } = await import("./login-account-open.pure");
+  return Boolean(row && isLoginAccountOpen(row) && row.app_access !== false);
 }
 
 /** Alias: DB dagi app_access + is_active (JWT kill-switch uchun). */

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   isRosterStaffCode,
   isSalesDocImportStaffCode,
+  isTombstonedStaffIdentity,
   pickExistingStaffUserId,
   planBranchStaffKeeperScore,
   planBranchStaffMerges,
@@ -79,6 +80,25 @@ describe("salesdoc-branch-staff-dedupe", () => {
         ]
       )
     ).toBe(132);
+  });
+
+  it("does not reuse DEL-/deleted_ tombstone identities", () => {
+    expect(isTombstonedStaffIdentity({ code: "DEL-22", login: "deleted_nam_22" })).toBe(true);
+    expect(
+      pickExistingStaffUserId(
+        { name: "Исмоилов Икбол", role: "agent" },
+        [
+          { id: 22, name: "Исмоилов Икбол", role: "agent", code: "DEL-22" },
+          { id: 201, name: "Исмоилов Икбол", role: "agent", code: "SD-Nam-ag-d0_22" }
+        ]
+      )
+    ).toBe(201);
+    expect(
+      pickExistingStaffUserId(
+        { name: "Исмоилов Икбол", role: "agent" },
+        [{ id: 22, name: "Исмоилов Икбол", role: "agent", code: "DEL-22" }]
+      )
+    ).toBeNull();
   });
 
   it("merges duplicated surname token into roster keeper", () => {

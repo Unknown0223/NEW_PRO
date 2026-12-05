@@ -11,6 +11,7 @@ import {
   buildSalesDocAgentExpeditorMaps,
   majoritySalesDocStaffIds
 } from "../src/modules/payments/salesdoc-staff-user-maps.pure";
+import { isTombstonedStaffIdentity } from "../src/modules/staff/staff-tombstone.pure";
 
 const TENANT = 1;
 const ROOT = process.env.SALESDOC_PULL_ROOT?.trim() || "E:/salesdoc-pull";
@@ -34,7 +35,15 @@ async function main() {
   const hash = bcrypt.hashSync(PASSWORD, 8);
   const usersDb = await prisma.user.findMany({
     where: { tenant_id: TENANT },
-    select: { id: true, code: true, role: true, branch: true, name: true }
+    select: {
+      id: true,
+      code: true,
+      login: true,
+      role: true,
+      branch: true,
+      name: true,
+      dismissed_at: true
+    }
   });
 
   let activated = 0;
@@ -92,6 +101,17 @@ async function main() {
     }
 
     for (const uid of wantIds) {
+      const before = usersDb.find((x) => x.id === uid) ??
+        (await prisma.user.findFirst({
+          where: { id: uid },
+          select: { id: true, code: true, login: true, dismissed_at: true }
+        }));
+      if (
+        before &&
+        (isTombstonedStaffIdentity(before) || before.dismissed_at != null)
+      ) {
+        continue;
+      }
       const u = await prisma.user.update({
         where: { id: uid },
         data: {
@@ -101,7 +121,8 @@ async function main() {
           must_change_password: false,
           password_hash: hash,
           warehouse_id: wh.id,
-          branch: dealer.branch
+          branch: dealer.branch,
+          dismissed_at: null
         }
       });
       activated += 1;
