@@ -65,7 +65,7 @@ class _ExpeditorPaymentsPageState extends ConsumerState<ExpeditorPaymentsPage> {
         ref,
         context: context,
         required: policy.fingerprintRequired,
-        reason: isTezyukProduct ? 'To\'lovni tasdiqlang' : 'Подтвердите оплату',
+        reason: useTezyukExpeditorUi ? 'To\'lovni tasdiqlang' : 'Подтвердите оплату',
       );
       if (!confirmed) return;
       if (!await FaceVerificationFlow.ensure(
@@ -73,7 +73,7 @@ class _ExpeditorPaymentsPageState extends ConsumerState<ExpeditorPaymentsPage> {
         ref,
         verifyContext: 'payment_accept',
         orderId: orderId,
-        title: isTezyukProduct
+        title: useTezyukExpeditorUi
             ? 'To\'lovda yuzni tasdiqlash'
             : 'Подтверждение лица при оплате',
       )) {
@@ -188,7 +188,7 @@ class _ExpeditorPaymentsPageState extends ConsumerState<ExpeditorPaymentsPage> {
                       contentPadding: EdgeInsets.zero,
                       title: Text('${formatMoneySpaced((m['amount'] as num?)?.toDouble() ?? 0)} $currency — ${expeditorPaymentWorkflowLabel(m['workflow_status']?.toString() ?? '')}'),
                       subtitle: Text(
-                        isTezyukProduct
+                        useTezyukExpeditorUi
                             ? 'Veb panelda ekspeditor to\'lovlari orqali tasdiqlanadi'
                             : 'Web panelda «Заявки на оплату экспедиторов» orqali tasdiqlanadi',
                       ),

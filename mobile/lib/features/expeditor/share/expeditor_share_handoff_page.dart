@@ -130,7 +130,7 @@ class _ExpeditorShareHandoffPageState
             ),
             style: TextStyle(
               fontSize: 12,
-              color: isTezyukProduct
+              color: useTezyukExpeditorUi
                   ? TezyukColors.onSurfaceVariant
                   : Colors.black54,
             ),
@@ -167,7 +167,7 @@ class _ExpeditorShareHandoffPageState
             Text(
               _error!,
               style: TextStyle(
-                color: isTezyukProduct ? TezyukColors.error : Colors.red,
+                color: useTezyukExpeditorUi ? TezyukColors.error : Colors.red,
               ),
             ),
           ],

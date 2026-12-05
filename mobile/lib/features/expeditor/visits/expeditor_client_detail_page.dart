@@ -327,7 +327,7 @@ class _ExpeditorClientDetailPageState
 
   @override
   Widget build(BuildContext context) {
-    final tezyuk = isTezyukProduct;
+    final tezyuk = useTezyukExpeditorUi;
     return Scaffold(
       backgroundColor:
           tezyuk ? TezyukColors.background : AppColors.background,

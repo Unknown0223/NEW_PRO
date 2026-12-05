@@ -25,7 +25,7 @@ class ExpeditorDeliveriesPage extends ConsumerWidget {
     final stock = ref.watch(expeditorVehicleStockProvider);
     return Scaffold(
       appBar: AppBar(
-        title: Text(isTezyukProduct ? 'Qoldiq' : 'Остаток в машине'),
+        title: Text(useTezyukExpeditorUi ? 'Qoldiq' : 'Остаток в машине'),
       ),
       drawer: const ExpeditorDrawer(),
       body: stock.when(
@@ -120,7 +120,7 @@ class _SummaryHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (isTezyukProduct) {
+    if (useTezyukExpeditorUi) {
       final triad = stockTriadFromTotals(totals) ?? summarizeStock(products);
       return Card(
         margin: const EdgeInsets.only(bottom: 8),

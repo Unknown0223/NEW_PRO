@@ -158,7 +158,7 @@ class _ExpeditorReturnsPageState extends ConsumerState<ExpeditorReturnsPage> {
     final orderId = _orderIdFromRoute();
     final slug = session.tenantSlug ?? '';
 
-    final warnColor = isTezyukProduct ? TezyukColors.warning : AppColors.warning;
+    final warnColor = useTezyukExpeditorUi ? TezyukColors.warning : AppColors.warning;
     final accent = expeditorChromeAccent();
 
     if (!policy.returnsEnabled) {

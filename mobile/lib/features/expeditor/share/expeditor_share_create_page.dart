@@ -160,7 +160,7 @@ class _ExpeditorShareCreatePageState
             Text(
               _error!,
               style: TextStyle(
-                color: isTezyukProduct ? TezyukColors.error : Colors.red,
+                color: useTezyukExpeditorUi ? TezyukColors.error : Colors.red,
               ),
             ),
           ],

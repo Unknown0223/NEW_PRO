@@ -204,7 +204,7 @@ class ExpeditorSettingsPage extends ConsumerWidget {
                 ),
                 style: AppTypography.bodyMedium.copyWith(
                   fontSize: 13,
-                  color: isTezyukProduct
+                  color: useTezyukExpeditorUi
                       ? TezyukColors.onSurfaceVariant
                       : AppColors.textMuted,
                 ),

@@ -26,4 +26,9 @@ void main() {
     expect(productAllowsRole(AppProduct.tezyuk, 'expeditor'), isTrue);
     expect(productAllowsRole(AppProduct.tezyuk, 'agent'), isFalse);
   });
+
+  test('useTezyukExpeditorUi is on for SalesDoc OTA dastavchi', () {
+    // Prod SalesDoc APK (APP_PRODUCT=salesdoc) ham ekspeditor TezYuk UI ko‘rsatadi.
+    expect(useTezyukExpeditorUi, isTrue);
+  });
 }

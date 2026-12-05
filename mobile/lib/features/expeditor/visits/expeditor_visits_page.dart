@@ -33,7 +33,7 @@ class _ExpeditorVisitsPageState extends ConsumerState<ExpeditorVisitsPage>
 
   @override
   Widget build(BuildContext context) {
-    if (isTezyukProduct) {
+    if (useTezyukExpeditorUi) {
       return const ExpeditorVisitsTezyukView();
     }
 

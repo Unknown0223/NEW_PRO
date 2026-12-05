@@ -85,7 +85,7 @@ class _ExpeditorInvoicesPageState extends ConsumerState<ExpeditorInvoicesPage>
   Widget build(BuildContext context) {
     final docs = ref.watch(expeditorShipmentDocsProvider(_docType));
     final accent = expeditorChromeAccent();
-    final muted = isTezyukProduct
+    final muted = useTezyukExpeditorUi
         ? TezyukColors.onSurfaceVariant
         : AppColors.textSecondary;
 
@@ -186,7 +186,7 @@ class _ExpeditorInvoicesPageState extends ConsumerState<ExpeditorInvoicesPage>
                       style: OutlinedButton.styleFrom(
                         foregroundColor: accent,
                         side: BorderSide(
-                          color: isTezyukProduct
+                          color: useTezyukExpeditorUi
                               ? tezyukExpeditorCardBorder
                               : AppColors.borderLight,
                         ),
@@ -275,8 +275,8 @@ class _InvoiceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final id = doc['id']?.toString() ?? '—';
     final waiting = doc['status'] == 'waiting_confirmation';
-    final warn = isTezyukProduct ? TezyukColors.warning : AppColors.warning;
-    final ok = isTezyukProduct ? TezyukColors.success : AppColors.success;
+    final warn = useTezyukExpeditorUi ? TezyukColors.warning : AppColors.warning;
+    final ok = useTezyukExpeditorUi ? TezyukColors.success : AppColors.success;
     final (label, color) = waiting
         ? (
             expeditorLabel('Ожидание', 'Kutilmoqda'),
@@ -286,13 +286,13 @@ class _InvoiceCard extends StatelessWidget {
             expeditorLabel('Подтвержден', 'Tasdiqlangan'),
             ok,
           );
-    final dividerColor = isTezyukProduct
+    final dividerColor = useTezyukExpeditorUi
         ? TezyukColors.outlineVariant
         : AppColors.borderLight;
     final created = formatInvoiceDay(doc['created_at']?.toString());
     final shipped = formatInvoiceDay(doc['ship_date']?.toString());
 
-    final headline = isTezyukProduct
+    final headline = useTezyukExpeditorUi
         ? TezyukColors.onSurface
         : AppColors.textHeadline;
 
@@ -360,7 +360,7 @@ class _InvoiceCard extends StatelessWidget {
   }
 
   Widget _row(String label, String value) {
-    final muted = isTezyukProduct
+    final muted = useTezyukExpeditorUi
         ? TezyukColors.onSurfaceVariant
         : AppColors.textMuted;
     return Row(

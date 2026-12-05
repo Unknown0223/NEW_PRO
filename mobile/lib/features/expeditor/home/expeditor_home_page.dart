@@ -44,7 +44,7 @@ class ExpeditorHomePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (isTezyukProduct) {
+    if (useTezyukExpeditorUi) {
       return const TezyukHomePage();
     }
     final mobileConfig =
@@ -90,7 +90,7 @@ class ExpeditorHomePage extends ConsumerWidget {
             final paymentsSummary = pendingCount == 0
                 ? 'Tasdiqlanishni kutayotgan to\'lovlar yo\'q'
                 : 'Tasdiqlanishni kutmoqda: $pendingCount — ${_fmtMoney(pendingSum)}';
-            final otmetka = isTezyukProduct
+            final otmetka = useTezyukExpeditorUi
                 ? mapHomeOtmetkaChip(
                     d['attendance'] is Map
                         ? Map<String, dynamic>.from(d['attendance'] as Map)
@@ -99,7 +99,7 @@ class ExpeditorHomePage extends ConsumerWidget {
                             : null,
                   )
                 : null;
-            final nextStop = isTezyukProduct
+            final nextStop = useTezyukExpeditorUi
                 ? mapNextStop(
                     d['next_stop'] is Map
                         ? Map<String, dynamic>.from(d['next_stop'] as Map)
@@ -134,7 +134,7 @@ class ExpeditorHomePage extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          isTezyukProduct
+                          useTezyukExpeditorUi
                               ? 'Kunlik reja'
                               : 'Дневной отчёт на сегодня',
                           style: AppTypography.titleMedium,

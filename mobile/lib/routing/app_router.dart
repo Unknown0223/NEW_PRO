@@ -734,7 +734,7 @@ class _NavShell extends ConsumerWidget {
 
     if (role == 'expeditor') {
       body = ExpeditorShell(child: child);
-      final tezyuk = isTezyukProduct;
+      final tezyuk = useTezyukExpeditorUi;
       color = tezyuk ? const Color(0xFF0A6B3D) : AppColors.expeditorAccent;
       items = tezyuk
           ? [

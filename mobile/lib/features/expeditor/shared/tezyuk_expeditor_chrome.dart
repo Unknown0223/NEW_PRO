@@ -9,17 +9,17 @@ import '../../../core/theme/tezyuk_colors.dart';
 const Color tezyukExpeditorCardBorder = TezyukColors.surfaceContainerHigh;
 
 Color expeditorPageBackground() =>
-    isTezyukProduct ? TezyukColors.background : AppColors.background;
+    useTezyukExpeditorUi ? TezyukColors.background : AppColors.background;
 
 /// Cover / role accent for Tezyuk chrome — never [SalecTokens.actionPrimary].
 Color expeditorChromeAccent() =>
-    isTezyukProduct ? SalecTokens.roleTezyukCover : AppColors.expeditorAccent;
+    useTezyukExpeditorUi ? SalecTokens.roleTezyukCover : AppColors.expeditorAccent;
 
 Color expeditorChromeSurface() =>
-    isTezyukProduct ? TezyukColors.surfaceBright : AppColors.surface;
+    useTezyukExpeditorUi ? TezyukColors.surfaceBright : AppColors.surface;
 
 BoxDecoration expeditorListCardDecoration({double radius = 14}) {
-  if (isTezyukProduct) {
+  if (useTezyukExpeditorUi) {
     return BoxDecoration(
       color: TezyukColors.surfaceBright,
       borderRadius: BorderRadius.circular(radius),
@@ -32,4 +32,4 @@ BoxDecoration expeditorListCardDecoration({double radius = 14}) {
   );
 }
 
-String expeditorLabel(String ru, String uz) => isTezyukProduct ? uz : ru;
+String expeditorLabel(String ru, String uz) => useTezyukExpeditorUi ? uz : ru;

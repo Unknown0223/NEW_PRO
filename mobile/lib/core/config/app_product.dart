@@ -36,3 +36,8 @@ AppProduct get currentAppProduct {
 }
 
 bool get isTezyukProduct => currentAppProduct == AppProduct.tezyuk;
+
+/// SalesDoc OTA APK ichida ham ekspeditor TezYuk (Stitch) UI.
+/// `tezyuk` flavor ([isTezyukProduct]) — alohida package id + faqat ekspeditor login.
+/// Agent/SVR mavzusi [isTezyukProduct] bo‘yicha qoladi.
+bool get useTezyukExpeditorUi => true;

@@ -81,7 +81,7 @@ class _ReturnCard extends StatelessWidget {
         : null;
 
     final primaryColor =
-        isTezyukProduct ? SalecTokens.roleTezyukCover : AppColors.primary;
+        useTezyukExpeditorUi ? SalecTokens.roleTezyukCover : AppColors.primary;
     return Container(
       decoration: expeditorListCardDecoration(),
       child: Theme(

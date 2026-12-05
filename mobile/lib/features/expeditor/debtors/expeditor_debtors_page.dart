@@ -29,7 +29,7 @@ class ExpeditorDebtorsPage extends ConsumerWidget {
     final days = serverNowUtc().difference(dt.toUtc()).inDays;
     final fmt = DateFormat('dd.MM.yyyy').format(workRegionNow(dt));
     if (days > 0) {
-      return isTezyukProduct
+      return useTezyukExpeditorUi
           ? '$fmt  Muddati o\'tgan $days kun'
           : '$fmt  Просрочено $days дн';
     }
@@ -112,7 +112,7 @@ class ExpeditorDebtorsPage extends ConsumerWidget {
                         Text(
                           expeditorLabel('Общий баланс:', 'Umumiy balans:'),
                           style: AppTypography.bodyMedium.copyWith(
-                            color: isTezyukProduct
+                            color: useTezyukExpeditorUi
                                 ? TezyukColors.onSurfaceVariant
                                 : AppColors.textSecondary,
                           ),
@@ -121,7 +121,7 @@ class ExpeditorDebtorsPage extends ConsumerWidget {
                           '-${formatMoneyUz(total)} So\'m',
                           style: TextStyle(
                             fontWeight: FontWeight.w800,
-                            color: isTezyukProduct
+                            color: useTezyukExpeditorUi
                                 ? TezyukColors.error
                                 : AppColors.error,
                           ),
@@ -194,13 +194,13 @@ class _DebtorCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final avatarBg = isTezyukProduct
+    final avatarBg = useTezyukExpeditorUi
         ? TezyukColors.surfaceContainer
         : AppColors.surfaceVariant;
-    final muted = isTezyukProduct
+    final muted = useTezyukExpeditorUi
         ? TezyukColors.onSurfaceVariant
         : AppColors.textMuted;
-    final headline = isTezyukProduct
+    final headline = useTezyukExpeditorUi
         ? TezyukColors.onSurface
         : AppColors.textHeadline;
 
@@ -360,11 +360,11 @@ class _OverdueText extends StatelessWidget {
         ? 'Muddati o\'tgan'
         : 'Просрочено';
     final idx = raw.indexOf(marker);
-    final headline = isTezyukProduct
+    final headline = useTezyukExpeditorUi
         ? TezyukColors.onSurface
         : AppColors.textHeadline;
     final errorColor =
-        isTezyukProduct ? TezyukColors.error : AppColors.error;
+        useTezyukExpeditorUi ? TezyukColors.error : AppColors.error;
     if (idx < 0) {
       return Text(
         raw,

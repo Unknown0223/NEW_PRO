@@ -50,7 +50,7 @@ class _ExpeditorDeliveryQueuePageState
   @override
   void initState() {
     super.initState();
-    if (!isTezyukProduct) {
+    if (!useTezyukExpeditorUi) {
       _salesDocTabs = TabController(length: 4, vsync: this);
     }
   }
@@ -62,7 +62,7 @@ class _ExpeditorDeliveryQueuePageState
   }
 
   String get _tabKey {
-    if (isTezyukProduct) {
+    if (useTezyukExpeditorUi) {
       return _tabKeys[_tezyukChip.clamp(0, _tabKeys.length - 1)];
     }
     final idx = _salesDocTabs?.index ?? 0;
@@ -72,7 +72,7 @@ class _ExpeditorDeliveryQueuePageState
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(deliveriesProvider(null));
-    final tezyuk = isTezyukProduct;
+    final tezyuk = useTezyukExpeditorUi;
 
     return Scaffold(
       backgroundColor:

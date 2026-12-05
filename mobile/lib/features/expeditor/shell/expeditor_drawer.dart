@@ -182,7 +182,7 @@ class _ExpeditorDrawerState extends ConsumerState<ExpeditorDrawer> {
                           label: expeditorLabel('Мои возвраты', 'Mening qaytarishlarim'),
                           onTap: () => go('/my-returns', push: true),
                         ),
-                        if (isTezyukProduct)
+                        if (useTezyukExpeditorUi)
                           AgentMenuTile(
                             icon: Icons.local_shipping_outlined,
                             label: 'Yetkazish navbati',
@@ -190,7 +190,7 @@ class _ExpeditorDrawerState extends ConsumerState<ExpeditorDrawer> {
                           ),
                         AgentMenuTile(
                           icon: Icons.inventory_2_outlined,
-                          label: isTezyukProduct ? 'Qoldiq' : 'Остаток в машине',
+                          label: useTezyukExpeditorUi ? 'Qoldiq' : 'Остаток в машине',
                           onTap: () => go('/deliveries'),
                         ),
                         AgentMenuTile(
@@ -217,7 +217,7 @@ class _ExpeditorDrawerState extends ConsumerState<ExpeditorDrawer> {
                     padding: EdgeInsets.zero,
                     child: Column(
                       children: [
-                        if (isTezyukProduct)
+                        if (useTezyukExpeditorUi)
                           Builder(builder: (_) {
                             final share = ulashishShortcutWave1();
                             return AgentMenuTile(
@@ -255,7 +255,7 @@ class _ExpeditorDrawerState extends ConsumerState<ExpeditorDrawer> {
                             children: [
                               Icon(
                                 Icons.logout,
-                                color: isTezyukProduct
+                                color: useTezyukExpeditorUi
                                     ? TezyukColors.error
                                     : AppColors.error,
                                 size: 22,
@@ -269,7 +269,7 @@ class _ExpeditorDrawerState extends ConsumerState<ExpeditorDrawer> {
                                 style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w600,
-                                  color: isTezyukProduct
+                                  color: useTezyukExpeditorUi
                                       ? TezyukColors.error
                                       : AppColors.error,
                                 ),
