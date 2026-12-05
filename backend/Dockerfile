@@ -58,4 +58,6 @@ USER node
 
 EXPOSE 4000
 
-CMD ["./scripts/docker-start.sh"]
+# Absolute path + sh: node image docker-entrypoint otherwise prepends `node` for
+# relative CMD paths (command -v ./scripts/... is empty) and crashes on the .sh file.
+CMD ["sh", "/app/scripts/docker-start.sh"]
