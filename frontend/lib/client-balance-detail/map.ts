@@ -35,7 +35,8 @@ function cardFromPaymentTypes(
   title: string,
   amount: number,
   paymentByType: { label: string; amount: string }[],
-  agentId: number | null
+  agentId: number | null,
+  directionId: number | null = null
 ): BalanceDetailCard {
   const paymentSubLines = paymentByType
     .map((line) => ({ label: line.label.trim() || "—", amount: parseAmount(line.amount) }))
@@ -50,7 +51,7 @@ function cardFromPaymentTypes(
     else if (t.includes("terminal") || t.includes("термин") || t.includes("пласт") || t.includes("карт"))
       terminal += line.amount;
   }
-  return { id, title, amount, oldDebtIncome: 0, cash, transfer, terminal, paymentSubLines, agentId };
+  return { id, title, amount, oldDebtIncome: 0, cash, transfer, terminal, paymentSubLines, agentId, directionId };
 }
 
 export function mapBalanceCards(
@@ -58,9 +59,31 @@ export function mapBalanceCards(
   showGeneral: boolean
 ): BalanceDetailCard[] {
   const cards: BalanceDetailCard[] = [];
+  const directionCards = data.direction_cards ?? [];
+  const useDirections = directionCards.length > 0;
+  const sourceCards = useDirections
+    ? directionCards.map((dc) => ({
+        key: `dir:${dc.trade_direction_id ?? "null"}`,
+        title: dc.direction_name,
+        debt: dc.ledger_general_debt_total,
+        pay: dc.ledger_general_payment_total,
+        payment_by_type: dc.payment_by_type,
+        agentId: null as number | null,
+        directionId: dc.trade_direction_id
+      }))
+    : data.agent_cards.map((ac) => ({
+        key: String(ac.agent_id ?? "null"),
+        title: ac.agent_name,
+        debt: ac.ledger_general_debt_total,
+        pay: ac.ledger_general_payment_total,
+        payment_by_type: ac.payment_by_type,
+        agentId: ac.agent_id,
+        directionId: null as number | null
+      }));
+
   if (showGeneral) {
     const byType = new Map<string, number>();
-    for (const ac of data.agent_cards) {
+    for (const ac of sourceCards) {
       for (const line of ac.payment_by_type) {
         const label = line.label.trim() || "Naxt";
         byType.set(label, (byType.get(label) ?? 0) + parseAmount(line.amount));
@@ -73,15 +96,17 @@ export function mapBalanceCards(
         "Общий",
         parseAmount(data.ledger_net_balance ?? data.account_balance),
         typeLines.length ? typeLines : [{ label: "Naxt", amount: "0" }],
+        null,
         null
       )
     );
   }
-  for (const ac of data.agent_cards) {
-    const gd = parseAmount(ac.ledger_general_debt_total);
-    const gp = parseAmount(ac.ledger_general_payment_total);
-    const title = ac.agent_name;
-    cards.push(cardFromPaymentTypes(String(ac.agent_id ?? "null"), title, gp - gd, ac.payment_by_type, ac.agent_id));
+  for (const ac of sourceCards) {
+    const gd = parseAmount(ac.debt);
+    const gp = parseAmount(ac.pay);
+    cards.push(
+      cardFromPaymentTypes(ac.key, ac.title, gp - gd, ac.payment_by_type, ac.agentId, ac.directionId)
+    );
   }
   return cards;
 }

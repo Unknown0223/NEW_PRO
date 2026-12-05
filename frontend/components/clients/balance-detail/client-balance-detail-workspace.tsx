@@ -279,6 +279,11 @@ export function ClientBalanceDetailWorkspace({
       setOverallModalOpen(true);
       return;
     }
+    // Direction cards: `dir:12` / `dir:null` — jadval agent filtri o‘chiriladi (agent ustuni saqlanadi).
+    if (next.startsWith("dir:")) {
+      setAgentFilter({ agentIds: [], noAgent: false });
+      return;
+    }
     if (next === "null") {
       setAgentFilter({ agentIds: [], noAgent: true });
       return;
