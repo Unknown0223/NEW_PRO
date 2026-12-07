@@ -13,7 +13,7 @@ function norm(s: string | null | undefined): string {
   return (s ?? "").trim().toLowerCase();
 }
 
-function clientTerritoryBlob(c: {
+export function clientTerritoryBlob(c: {
   region: string | null;
   city: string | null;
   district: string | null;
