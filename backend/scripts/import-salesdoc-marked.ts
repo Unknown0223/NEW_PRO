@@ -17,6 +17,7 @@ import {
   openActiveStaff,
   syncClientOblastTerritory
 } from "./lib/salesdoc-marked-extra";
+import { syncSalesDocClientAgents } from "./lib/salesdoc-client-agent-sync";
 import { salesDocInstant, salesDocMonthEnd } from "./lib/salesdoc-andijon-time";
 import { resolveSalesDocPaymentCreatorFields } from "../src/modules/payments/salesdoc-payment-creator.pure";
 import {
@@ -152,6 +153,7 @@ async function main() {
   );
 
   const staff = withStaff ? await openActiveStaff(prisma, branch, wh.id, desk.id, data) : { users: 0, slots: 0 };
+  const clientAgents = await syncSalesDocClientAgents(prisma, data.clients, clientId, wh.id);
 
   const priceTypes = await applySalesDocPriceCatalog(prisma, data.priceTypes);
   const payMethods = await loadSalesDocPaymentMethods(prisma);
@@ -380,7 +382,8 @@ async function main() {
         debts,
         cardBalances,
         priceTypes,
-        staff
+        staff,
+        clientAgents
       },
       null,
       2

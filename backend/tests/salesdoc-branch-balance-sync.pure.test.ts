@@ -11,6 +11,20 @@ describe("salesdoc-branch-balance-sync.pure", () => {
     expect(normalizeBranchAgentCode("PMQQ003")).toBe("PMQQ003");
   });
 
+  it("keeps full Andijon PMAND codes without alias rewrite", () => {
+    const agents = buildClientAgentCodeMap(
+      [
+        ["a0_1035", "PMAND003"],
+        ["i7_718", "pmand009"]
+      ],
+      0,
+      1,
+      {}
+    );
+    expect(agents.get("a0_1035")).toBe("PMAND003");
+    expect(agents.get("i7_718")).toBe("PMAND009");
+  });
+
   it("maps balances with first agent per code", () => {
     const agents = buildClientAgentCodeMap(
       [

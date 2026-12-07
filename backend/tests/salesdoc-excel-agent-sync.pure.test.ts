@@ -38,6 +38,27 @@ describe("salesdoc-excel-agent-sync.pure", () => {
     ]);
   });
 
+  it("assigns full PMAND code when client agent_id is null (Andijon)", () => {
+    const plan = planExcelAgentRemaps(
+      [
+        { code: "a0_1035", agentCode: "PMAND003" },
+        { code: "i7_718", agentCode: "pmand009" }
+      ],
+      new Map([
+        ["a0_1035", { id: 101, agentId: null }],
+        ["i7_718", { id: 102, agentId: null }]
+      ]),
+      buildAgentCodeToUserId([
+        { id: 6, code: "PMAND003", is_active: true },
+        { id: 132, code: "PMAND009", is_active: true }
+      ])
+    );
+    expect(plan).toEqual([
+      { clientId: 101, clientCode: "a0_1035", fromAgentId: null, toAgentId: 6 },
+      { clientId: 102, clientCode: "i7_718", fromAgentId: null, toAgentId: 132 }
+    ]);
+  });
+
   it("keeps first excel agent when client code is duplicated", () => {
     const plan = planExcelAgentRemaps(
       [

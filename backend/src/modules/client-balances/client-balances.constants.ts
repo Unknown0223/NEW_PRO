@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { SALESDOC_RETURN_NUMBER } from "../clients/imported-sale-return.pure";
 
 export const ORDER_CREATED_UTC_OFFSET_HOURS = 5; // Asia/Tashkent (UTC+5)
 export const LARGE_CLIENT_IDS_CHUNK = 10000;
@@ -11,6 +12,10 @@ export const PAYMENT_COUNTS_FOR_RECEIVABLE_NET = Prisma.sql`AND COALESCE(p.workf
  * Kassa to‘lovi qaytarish hujjatining o‘zi (summa teng).
  * Vedomost shu hujjatni alohida kredit qiladi, ikkinchi marta qo‘shilmaydi.
  * `refund` qatori qoladi: u bo‘lsa hujjat krediti o‘chiq.
+ *
+ * SalesDoc `d0_` / `f*-d0_` return hujjati card_net da balans-neytral —
+ * uning kassa to‘lovi chiqarib tashlanmaydi (aks holda SD kartadagi
+ * «Возврат с полки» krediti yo‘qoladi).
  */
 export const PAYMENT_NOT_RETURN_MIRROR = Prisma.sql`
   AND NOT (
@@ -23,6 +28,10 @@ export const PAYMENT_NOT_RETURN_MIRROR = Prisma.sql`
         AND ro.status IN ('delivered', 'returned')
         AND COALESCE(ro.total_sum, 0) > 0
         AND ABS(p.amount - ro.total_sum) < 1
+        AND NOT (
+          ro.order_type = 'return'
+          AND ro.number ~ ${SALESDOC_RETURN_NUMBER}
+        )
     )
   )
 `;
