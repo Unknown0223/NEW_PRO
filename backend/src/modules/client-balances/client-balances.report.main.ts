@@ -31,6 +31,7 @@ import { mapClientRow } from "./client-balances.mappers";
 import type { ClientBalancesReportContext } from "./client-balances.report.context";
 import { loadDebtSplitByClient, loadWorkplaceAgentByClient } from "./client-debt-by-agent";
 import { listClientBalancesByDirection } from "./client-balances.report.directions";
+import { foldInactiveAgentsIntoUnassigned } from "./client-balances.agents.pure";
 
 export async function listClientBalancesReportMain(
   ctx: ClientBalancesReportContext
@@ -211,37 +212,37 @@ export async function listClientBalancesReportMain(
           is_active: agent_id == null ? null : (meta?.is_active ?? null),
           payment_amounts: paymentAmountsNetMinusUnpaid(sprLabels, v.payAgg, v.unpaidAgg, v.balance)
         };
-      })
-      .filter((r) => r.agent_id == null || r.is_active === true);
+      });
+    const visibleAgentRows = foldInactiveAgentsIntoUnassigned(agentRows);
 
     const sortBy = q.sort_by?.trim() ?? "";
     const sortDir = readSortDir(q);
     if (sortBy === "balance") {
-      agentRows.sort((a, b) =>
+      visibleAgentRows.sort((a, b) =>
         compareNumForSort(Number(a.balance), Number(b.balance), sortDir)
       );
     } else if (sortBy === "legacy_debt") {
-      agentRows.sort((a, b) =>
+      visibleAgentRows.sort((a, b) =>
         compareNumForSort(Number(a.legacy_debt), Number(b.legacy_debt), sortDir)
       );
     } else if (sortBy === "current_debt") {
-      agentRows.sort((a, b) =>
+      visibleAgentRows.sort((a, b) =>
         compareNumForSort(Number(a.current_debt), Number(b.current_debt), sortDir)
       );
     } else if (sortBy === "clients_count") {
-      agentRows.sort((a, b) => compareNumForSort(a.clients_count, b.clients_count, sortDir));
+      visibleAgentRows.sort((a, b) => compareNumForSort(a.clients_count, b.clients_count, sortDir));
     } else if (sortBy === "agent_name") {
-      agentRows.sort((a, b) => {
+      visibleAgentRows.sort((a, b) => {
         const an = (a.agent_name ?? "").localeCompare(b.agent_name ?? "", "ru");
         return an * sortDir;
       });
     } else if (sortBy === "agent_code") {
-      agentRows.sort((a, b) => {
+      visibleAgentRows.sort((a, b) => {
         const cmp = (a.agent_code ?? "").localeCompare(b.agent_code ?? "", "ru");
         return cmp * sortDir;
       });
     } else if (sortBy.startsWith("pay:")) {
-      agentRows.sort((a, b) =>
+      visibleAgentRows.sort((a, b) =>
         compareNumForSort(
           moneySortValueFromPaymentAmounts(a.payment_amounts, sortBy, sprLabels),
           moneySortValueFromPaymentAmounts(b.payment_amounts, sortBy, sprLabels),
@@ -249,14 +250,14 @@ export async function listClientBalancesReportMain(
         )
       );
     } else {
-      agentRows.sort((a, b) => new Prisma.Decimal(a.balance).cmp(new Prisma.Decimal(b.balance)));
+      visibleAgentRows.sort((a, b) => new Prisma.Decimal(a.balance).cmp(new Prisma.Decimal(b.balance)));
     }
 
-    const total = agentRows.length;
-    const slice = agentRows.slice((page - 1) * limit, page * limit);
+    const total = visibleAgentRows.length;
+    const slice = visibleAgentRows.slice((page - 1) * limit, page * limit);
     let agentBalance = new Prisma.Decimal(0);
     const payByLabel = new Map<string, Prisma.Decimal>();
-    for (const r of agentRows) {
+    for (const r of visibleAgentRows) {
       agentBalance = agentBalance.add(r.balance);
       for (const p of r.payment_amounts) {
         payByLabel.set(p.label, (payByLabel.get(p.label) ?? new Prisma.Decimal(0)).add(p.amount));
@@ -339,8 +340,11 @@ export async function listClientBalancesReportMain(
       }
     }
 
-    let cardNetSum = new Prisma.Decimal(0);
-    for (const id of legacyIds) cardNetSum = cardNetSum.add(cardNetByClient.get(id) ?? new Prisma.Decimal(0));
+    let legacyDebtSum = new Prisma.Decimal(0);
+    for (const id of legacyIds) {
+      legacyDebtSum = legacyDebtSum.add(debtSplitsAll.get(id)?.legacy_debt ?? new Prisma.Decimal(0));
+    }
+    const cardNetSum = legacyDebtSum.neg();
     const summaryPaymentLegacy = buildSummaryOverpaymentsByType(
       sprLabels,
       legacyIds.map((id) => ({

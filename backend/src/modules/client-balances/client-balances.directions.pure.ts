@@ -27,7 +27,8 @@ function addMoney(a: string, b: string): string {
 
 /** Mijoz qatorlarini snapshot/workplace direction bo‘yicha guruhlash. */
 export function aggregateBalancesByDirection(
-  inputs: DirectionBalanceAggInput[]
+  inputs: DirectionBalanceAggInput[],
+  unassignedDirection: { id: number; name: string } | null = null
 ): DirectionBalanceRow[] {
   const byKey = new Map<
     string,
@@ -43,12 +44,20 @@ export function aggregateBalancesByDirection(
   >();
 
   for (const row of inputs) {
-    const k = dirKey(row.trade_direction_id);
+    const folded =
+      row.trade_direction_id == null && unassignedDirection
+        ? {
+            ...row,
+            trade_direction_id: unassignedDirection.id,
+            direction_name: unassignedDirection.name
+          }
+        : row;
+    const k = dirKey(folded.trade_direction_id);
     let cur = byKey.get(k);
     if (!cur) {
       cur = {
-        trade_direction_id: row.trade_direction_id,
-        direction_name: row.direction_name.trim() || "Без направления",
+        trade_direction_id: folded.trade_direction_id,
+        direction_name: folded.direction_name.trim() || "Без направления",
         clients_count: 0,
         balance: "0",
         legacy_debt: "0",
@@ -58,10 +67,10 @@ export function aggregateBalancesByDirection(
       byKey.set(k, cur);
     }
     cur.clients_count += 1;
-    cur.balance = addMoney(cur.balance, row.balance);
-    cur.legacy_debt = addMoney(cur.legacy_debt, row.legacy_debt);
-    cur.current_debt = addMoney(cur.current_debt, row.current_debt);
-    for (const p of row.payment_amounts) {
+    cur.balance = addMoney(cur.balance, folded.balance);
+    cur.legacy_debt = addMoney(cur.legacy_debt, folded.legacy_debt);
+    cur.current_debt = addMoney(cur.current_debt, folded.current_debt);
+    for (const p of folded.payment_amounts) {
       const label = p.label.trim() || "—";
       cur.payAgg.set(label, (cur.payAgg.get(label) ?? 0) + (Number(p.amount) || 0));
     }

@@ -103,7 +103,18 @@ export async function listClientBalancesByDirection(
     });
   }
 
-  const directionRows = aggregateBalancesByDirection(inputs);
+  const pompi = await prisma.tradeDirection.findFirst({
+    where: {
+      tenant_id: tenantId,
+      is_active: true,
+      name: { equals: "POMPI", mode: "insensitive" }
+    },
+    select: { id: true, name: true }
+  });
+  const directionRows = aggregateBalancesByDirection(
+    inputs,
+    pompi ? { id: pompi.id, name: pompi.name.trim() || "POMPI" } : null
+  );
   const sortBy = q.sort_by?.trim() ?? "";
   const sortDir = readSortDir(q);
   if (sortBy === "balance") {
