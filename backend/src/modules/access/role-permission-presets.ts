@@ -239,7 +239,7 @@ const PRESET_BUILDERS: Record<string, () => string[]> = {
   storekeeper: () =>
     uniq(
       modViewOnly("warehouse"),
-      secOnly("warehouse", "postuplenie", ["create", "update", "import", "status", "history"]),
+      secOnly("warehouse", "postuplenie", ["create", "update", "import", "status", "restore", "history"]),
       secOnly("warehouse", "peremeshchenie", ["create", "update", "transfer", "history"]),
       secOnly("warehouse", "peremeshchenie_filial", ["view", "create", "status", "transfer"]),
       secOnly("warehouse", "bloki", ["create", "update"]),
@@ -251,7 +251,7 @@ const PRESET_BUILDERS: Record<string, () => string[]> = {
   skladchik: () =>
     uniq(
       modViewOnly("warehouse"),
-      secOnly("warehouse", "postuplenie", ["create", "update", "import", "status", "history"]),
+      secOnly("warehouse", "postuplenie", ["create", "update", "import", "status", "restore", "history"]),
       secOnly("warehouse", "peremeshchenie", ["create", "update", "transfer", "history"]),
       secOnly("warehouse", "peremeshchenie_filial", ["view", "create", "status", "transfer"]),
       secOnly("warehouse", "bloki", ["create", "update"]),

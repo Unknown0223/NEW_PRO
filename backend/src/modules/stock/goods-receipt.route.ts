@@ -12,11 +12,13 @@ import {
 import { actorUserIdOrNull } from "../../lib/request-actor";
 import { ensureTenantContext } from "../../lib/tenant-context";
 import { ADMIN_AND_OPERATOR_LIKE_ROLES } from "../../lib/tenant-user-roles";
-import { jwtAccessVerify } from "../auth/auth.prehandlers";
+import { resolveUserPermissionKeys } from "../access/rbac.service";
+import { getAccessUser, jwtAccessVerify } from "../auth/auth.prehandlers";
 import {
   requireRolesOrSkladchikAnyEntitlement,
   requireRolesOrSkladchikEntitlement
 } from "../staff/skladchik-access.prehandler";
+import { isGoodsReceiptStatusRestore } from "./goods-receipt-status.pure";
 import {
   createGoodsReceipt,
   deleteGoodsReceiptDraft,
@@ -190,6 +192,27 @@ export async function registerGoodsReceiptRoutes(app: FastifyInstance) {
       }
       try {
         await assertDocWritableById(request, "stock", id, "goods_receipt");
+        const detail = await getGoodsReceiptDetail(request.tenant!.id, id);
+        if (!detail) return sendApiError(reply, request, 404, "NotFound");
+        const restoring = isGoodsReceiptStatusRestore(detail.status, parsed.data.status);
+        const u = getAccessUser(request);
+        const roleBypass =
+          u.role === "admin" ||
+          u.role === "skladchik" ||
+          (writeRoles as readonly string[]).includes(u.role);
+        if (!roleBypass) {
+          const uid = Number.parseInt(u.sub, 10);
+          const keys =
+            Number.isFinite(uid) && uid > 0
+              ? await resolveUserPermissionKeys(u.tenantId, uid, u.role)
+              : new Set<string>();
+          const need = restoring ? "warehouse.postuplenie.restore" : "warehouse.postuplenie.status";
+          if (!keys.has(need)) {
+            return sendApiError(reply, request, 403, "ForbiddenPermission", undefined, {
+              permissions: [need]
+            });
+          }
+        }
         const out = await updateGoodsReceiptStatus(
           request.tenant!.id,
           id,

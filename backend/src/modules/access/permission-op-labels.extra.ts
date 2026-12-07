@@ -11,6 +11,7 @@ export const EXTRA_OP_LABEL_RU: Record<string, string> = {
   "warehouse.sklady.export": "Выгрузка складов в Excel",
   "warehouse.bloki.export": "Выгрузка блоков склада в Excel",
   "warehouse.postuplenie.export": "Выгрузка поступлений и отчёта поступлений в Excel",
+  "warehouse.postuplenie.restore": "Восстановить отменённое поступление (снова «Новый»)",
   "warehouse.peremeshchenie.export": "Выгрузка перемещений в Excel",
   "warehouse.korrektirovka.export": "Выгрузка корректировок в Excel",
   "warehouse.rekomendovannyy_zapas.export": "Рекомендованный запас — выгрузка в Excel",
