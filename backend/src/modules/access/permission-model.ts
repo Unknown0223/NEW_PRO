@@ -273,6 +273,7 @@ export const PERMISSION_SECTIONS: PermissionSectionDef[] = [
   { module: "settings", section: "returns_filter", labelRu: "Фильтр возврата", actions: VIEW_UPDATE, treeSectionRu: SYSTEM_SETTINGS_TREE_RU },
   { module: "settings", section: "orders_consignment", labelRu: "Заказы → консигнация", actions: [...VIEW_EXPORT, "update"], treeSectionRu: SYSTEM_SETTINGS_TREE_RU },
   { module: "settings", section: "timezone", labelRu: "Часовой пояс", actions: VIEW_UPDATE, treeSectionRu: SYSTEM_SETTINGS_TREE_RU },
+  { module: "settings", section: "kunlik_hisobot", labelRu: "Ежедневные отчёты в Telegram", actions: VIEW_UPDATE, treeSectionRu: SYSTEM_SETTINGS_TREE_RU },
   { module: "settings", section: "ai_assistant", labelRu: "AI помощник (API)", actions: VIEW_UPDATE, treeSectionRu: SYSTEM_SETTINGS_TREE_RU },
   { module: "settings", section: "initial_setup", labelRu: "Начальная настройка", actions: VIEW_EXPORT, treeSectionRu: SYSTEM_SETTINGS_TREE_RU },
   // ── Audit ──────────────────────────────────────────────────

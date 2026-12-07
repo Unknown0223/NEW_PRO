@@ -301,6 +301,16 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
     "clients.oborudovanie.view",
     "clients.ostatki_tt.view"
   ),
+  r(["POST"], /\/settings\/daily-reports\/send$/, "settings.kunlik_hisobot.update", "settings.profil_kompanii.update"),
+  r(WRITE, /\/settings\/daily-reports$/, "settings.kunlik_hisobot.update", "settings.profil_kompanii.update"),
+  r(
+    READ,
+    /\/settings\/daily-reports$/,
+    "settings.kunlik_hisobot.view",
+    "settings.kunlik_hisobot.update",
+    "settings.profil_kompanii.view",
+    "settings.profil_kompanii.update"
+  ),
   r(WRITE, /\/settings\/profile$/, ...SETTINGS_PROFILE_WRITE_KEYS),
   r(READ, /\/settings\/profile$/, "settings.profil_kompanii.view", "settings.tipy_zadach.view", ...SETTINGS_PROFILE_WRITE_KEYS),
   r(["POST"], /\/settings\/mobile-app-release\/notify$/, "settings.mobile_app.transfer"),

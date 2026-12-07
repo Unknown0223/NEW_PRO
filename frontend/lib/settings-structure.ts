@@ -93,6 +93,13 @@ export const settingsSections: SettingsSection[] = [
         status: "available",
         requiredRoles: ["admin"] as const,
         description: "Справочник должностей (роль, код, порядок)"
+      },
+      {
+        title: "Ежедневные отчёты",
+        slug: "daily-reports",
+        href: "/settings/daily-reports",
+        status: "available",
+        description: "Telegram: касса и продажи, время отправки"
       }
     ]
   },
@@ -488,6 +495,12 @@ const SETTINGS_HREF_VIEW_PERMS: Record<string, readonly string[]> = {
   "/settings/knowledge-base/type": ["settings.baza_znaniy.view", "settings.baza_znaniy.update"],
   "/settings/knowledge-base/base": ["settings.baza_znaniy.view", "settings.baza_znaniy.update"],
   "/settings/company": ["settings.profil_kompanii.view", "settings.profil_kompanii.update"],
+  "/settings/daily-reports": [
+    "settings.kunlik_hisobot.view",
+    "settings.kunlik_hisobot.update",
+    "settings.profil_kompanii.view",
+    "settings.profil_kompanii.update"
+  ],
   "/settings/document-edit-lock": [
     "settings.document_edit_lock.view",
     "settings.document_edit_lock.update",
