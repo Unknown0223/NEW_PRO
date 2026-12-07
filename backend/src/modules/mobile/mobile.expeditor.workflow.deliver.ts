@@ -5,7 +5,7 @@ import { prisma } from "../../config/database";
 import { profilePhotoMobileUrl } from "../clients/client-profile-photo.pure";
 import { tenantSlug } from "../clients/client-profile-photo.service";
 import { Prisma } from "@prisma/client";
-import { loadDeliveryDebtByClient, mergeLedgerWithUnpaidDelivered } from "../client-balances/client-balances.delivery";
+import { loadDeliveryDebtByClient } from "../client-balances/client-balances.delivery";
 import { loadExpeditorMobileConfig } from "./mobile.expeditor.service";
 import { parseExpeditorAssignmentRules } from "../staff/staff.shared.helpers";
 import { collectWarehouseIdsForUsers } from "../linkage/linkage.warehouse-ids";
@@ -425,7 +425,6 @@ export async function listMobileExpeditorDebtors(tenantId: number, expeditorUser
     clients.map((c) => {
       const ledger = c.client_balances[0]?.balance ?? new Prisma.Decimal(0);
       const delivery = deliveryMap.get(c.id);
-      const merged = mergeLedgerWithUnpaidDelivered(ledger, delivery);
       const openingRaw = openingMap.get(c.id) ?? new Prisma.Decimal(0);
       const openingDebt = openingRaw.gt(0) ? Number(openingRaw) : 0;
       return {
@@ -434,7 +433,7 @@ export async function listMobileExpeditorDebtors(tenantId: number, expeditorUser
         phone: c.phone,
         client_code: c.client_code,
         address: [c.city, c.region, c.address].filter(Boolean).join(", ") || null,
-        balance: Number(merged),
+        balance: Number(ledger),
         overdue_at: delivery?.firstDel?.toISOString() ?? null,
         opening_debt: openingDebt,
         photo_url: profilePhotoMobileUrl(c.profile_photo_url, slug, c.id, c.updated_at)
