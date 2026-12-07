@@ -56,7 +56,7 @@ export async function loadExpeditorRuleDebtClientIds(
       }
     })) > 0;
 
-  const editors = await prisma.user.findMany({
+  const expeditors = await prisma.user.findMany({
     where: { tenant_id: tenantId, role: "expeditor", is_active: true },
     select: {
       id: true,
@@ -70,7 +70,7 @@ export async function loadExpeditorRuleDebtClientIds(
     orderBy: { id: "asc" }
   });
 
-  const contestants: ExpeditorDebtRuleContestant[] = editors.map((e) => {
+  const contestants: ExpeditorDebtRuleContestant[] = expeditors.map((e) => {
     const eligible = expeditorEligibleForAutoAssign({
       usesExpeditorWorkSlots,
       hasActiveSlot: e.slot_user_links.length > 0
@@ -118,24 +118,13 @@ export async function loadExpeditorRuleDebtClientIds(
     });
   }
   if (rules.trade_directions?.length) {
+    const directionEquals = rules.trade_directions.map((d) => ({
+      trade_direction: { equals: d, mode: "insensitive" as const }
+    }));
     andParts.push({
       OR: [
-        {
-          agent: {
-            is: {
-              trade_direction: { in: rules.trade_directions, mode: "insensitive" }
-            }
-          }
-        },
-        {
-          agent_assignments: {
-            some: {
-              agent: {
-                trade_direction: { in: rules.trade_directions, mode: "insensitive" }
-              }
-            }
-          }
-        }
+        { agent: { is: { OR: directionEquals } } },
+        { agent_assignments: { some: { agent: { OR: directionEquals } } } }
       ]
     });
   }
@@ -166,8 +155,7 @@ export async function loadExpeditorRuleDebtClientIds(
           agent: { select: { id: true, trade_direction: true } }
         }
       }
-    },
-    take: 5000
+    }
   });
 
   const out: number[] = [];
