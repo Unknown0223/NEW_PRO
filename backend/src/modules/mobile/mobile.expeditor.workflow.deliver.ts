@@ -11,22 +11,33 @@ import { parseExpeditorAssignmentRules } from "../staff/staff.shared.helpers";
 import { collectWarehouseIdsForUsers } from "../linkage/linkage.warehouse-ids";
 import { resolveIdsPreferBindings } from "../linkage/workplace-bindings";
 import { aggregateExchangeShipmentSides } from "./mobile.expeditor.exchange-shipment.pure";
+import { mergeExpeditorClientIds } from "./expeditor-debtor-clients.pure";
 
 const COMPLETED_STATUSES = ["delivered", "returned"] as const;
 const RETURN_TYPES = ["return", "partial_return", "return_by_order"] as const;
 
 async function expeditorClientIds(tenantId: number, expeditorUserId: number): Promise<number[]> {
-  const rows = await prisma.order.findMany({
-    where: {
-      tenant_id: tenantId,
-      expeditor_user_id: expeditorUserId,
-      order_type: "order",
-      status: { not: "cancelled" }
-    },
-    select: { client_id: true },
-    distinct: ["client_id"]
-  });
-  return rows.map((r) => r.client_id);
+  const [orders, links] = await Promise.all([
+    prisma.order.findMany({
+      where: {
+        tenant_id: tenantId,
+        expeditor_user_id: expeditorUserId,
+        order_type: "order",
+        status: { not: "cancelled" }
+      },
+      select: { client_id: true },
+      distinct: ["client_id"]
+    }),
+    prisma.clientAgentAssignment.findMany({
+      where: { tenant_id: tenantId, expeditor_user_id: expeditorUserId },
+      select: { client_id: true },
+      distinct: ["client_id"]
+    })
+  ]);
+  return mergeExpeditorClientIds(
+    orders.map((r) => r.client_id),
+    links.map((r) => r.client_id)
+  );
 }
 
 /** Bosh sahifa: kunlik hisobot, otgruzka statistikasi, sinxronizatsiya. */
