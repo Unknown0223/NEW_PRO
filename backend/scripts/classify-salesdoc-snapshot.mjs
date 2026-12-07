@@ -8,11 +8,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
+import { fileURLToPath } from "node:url";
 
 const ROOT = process.env.SALESDOC_PULL_ROOT?.trim() || "D:/salesdoc-pull";
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const OUT =
   process.env.OUT?.trim() ||
-  path.join("D:/SALEC — копия/tmp/salesdoc-snapshot", new Date().toISOString().slice(0, 10));
+  path.join(REPO_ROOT, "tmp", "salesdoc-snapshot", new Date().toISOString().slice(0, 10));
 
 const BRANCHES = [
   { dir: "andijon", dealerId: "1", label: "Andijon", wh: "001", prefix: "" },
@@ -57,24 +59,6 @@ function loadSaleLines(root) {
     }
   }
   return lines;
-}
-
-function loadReturns(root) {
-  const dir = path.join(root, "05-buyurtma");
-  if (!fs.existsSync(dir)) return [];
-  const out = [];
-  for (const name of fs.readdirSync(dir).filter((f) => f.startsWith("returns-") && f.endsWith(".json"))) {
-    const raw = JSON.parse(fs.readFileSync(path.join(dir, name), "utf8"));
-    // pivot: [meta..., rows...] — loadSalesDoc parses separately; here only size/hash gate
-    if (Array.isArray(raw) && raw.length > 1) {
-      for (let i = 1; i < raw.length; i++) {
-        const r = raw[i];
-        if (!Array.isArray(r)) continue;
-        out.push({ orderId: String(r[0] ?? ""), sum: num(r[r.length - 1]) });
-      }
-    }
-  }
-  return out;
 }
 
 function loadCash(root) {
@@ -148,14 +132,12 @@ function classifyBranch(b) {
     if (o.sum < 0) {
       negativeSum += 1;
       forceReturnNeg += 1;
-      const number = `${b.prefix}d0_${o.orderId.replace(/^d0_/, "")}`;
-      // forceReturn → order_type return after import path; d0_ → balans-neytral
-      if (importedSalesDocReturnIsBalanceNeutral("return", `${b.prefix}${o.orderId}`)) {
+      const rawId = String(o.orderId);
+      const numbered = rawId.startsWith("d0_")
+        ? `${b.prefix}${rawId}`
+        : `${b.prefix}d0_${rawId}`;
+      if (importedSalesDocReturnIsBalanceNeutral("return", numbered)) {
         balanceNeutralCandidates += 1;
-      } else if (importedSalesDocReturnIsBalanceNeutral("return", number)) {
-        balanceNeutralCandidates += 1;
-      } else {
-        balanceNeutralCandidates += 1; // negative marked as return with d0_ prefix in SA
       }
       continue;
     }
