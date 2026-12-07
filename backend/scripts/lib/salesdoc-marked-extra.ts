@@ -357,10 +357,24 @@ export async function openActiveStaff(
           branch_code: branch
         }
       });
-      await prisma.slotUserLink.create({
-        data: { tenant_id: TENANT, slot_id: slot.id, user_id: user.id }
+      const onSlot = await prisma.slotUserLink.findFirst({
+        where: { tenant_id: TENANT, slot_id: slot.id, ended_at: null },
+        select: { id: true, user_id: true }
       });
-      slots += 1;
+      if (onSlot?.user_id === user.id) {
+        slots += 1;
+      } else {
+        if (onSlot) {
+          await prisma.slotUserLink.update({
+            where: { id: onSlot.id },
+            data: { ended_at: new Date() }
+          });
+        }
+        await prisma.slotUserLink.create({
+          data: { tenant_id: TENANT, slot_id: slot.id, user_id: user.id }
+        });
+        slots += 1;
+      }
     }
   }
   return { users, slots, reused };
