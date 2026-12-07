@@ -112,7 +112,7 @@ class _HomePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final role = ref.watch(sessionProvider).user?.role ?? 'agent';
+    final role = ref.watch(sessionProvider.select((s) => s.user?.role ?? 'agent'));
     switch (role) {
       case 'expeditor':
         return const ExpeditorHomePage();
@@ -132,7 +132,7 @@ class _VisitsPage extends ConsumerWidget {
   const _VisitsPage();
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final role = ref.watch(sessionProvider).user?.role ?? 'agent';
+    final role = ref.watch(sessionProvider.select((s) => s.user?.role ?? 'agent'));
     if (role == 'expeditor') return const ExpeditorVisitsPage();
     return const AgentVisitsPage();
   }
@@ -143,7 +143,7 @@ class _DebtorsPage extends ConsumerWidget {
   const _DebtorsPage();
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final role = ref.watch(sessionProvider).user?.role ?? 'agent';
+    final role = ref.watch(sessionProvider.select((s) => s.user?.role ?? 'agent'));
     if (role == 'expeditor') return const ExpeditorDebtorsPage();
     return const AgentDebtorsPage();
   }
@@ -724,7 +724,7 @@ class _NavShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final role = ref.watch(sessionProvider).user?.role ?? 'agent';
+    final role = ref.watch(sessionProvider.select((s) => s.user?.role ?? 'agent'));
     final loc = GoRouterState.of(context).matchedLocation;
 
     List<_NavItem> items;

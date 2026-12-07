@@ -39,7 +39,7 @@ class ExpeditorDebtorsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final policy = ExpeditorConfigPolicy.fromMobileConfig(
-        ref.watch(sessionProvider).mobileConfig,);
+        ref.watch(sessionProvider.select((s) => s.mobileConfig)),);
     final debtors = ref.watch(expeditorDebtorsProvider);
     final accent = expeditorChromeAccent();
     final title = expeditorLabel('Должники', 'Qarzdorlar');

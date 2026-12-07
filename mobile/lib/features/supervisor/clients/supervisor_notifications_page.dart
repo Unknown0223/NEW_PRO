@@ -9,7 +9,7 @@ import '../shared/supervisor_ui.dart';
 
 final _svNotificationsProvider =
     FutureProvider.autoDispose<({List<Map<String, dynamic>> data, int unread})>((ref) async {
-  final slug = ref.watch(sessionProvider).tenantSlug ?? '';
+  final slug = watchSessionTenantSlug(ref);
   if (slug.isEmpty) return (data: <Map<String, dynamic>>[], unread: 0);
   return ref.read(supervisorApiProvider).listNotifications(slug);
 });
