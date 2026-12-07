@@ -80,3 +80,11 @@ export function salesDocMarkedOrderPrefix(dealerId: string): string {
   if (dealerId === "1") return "";
   return `f${dealerId}-`;
 }
+
+/** Katalog nomi bo‘lsa shu; bo‘lmasa SalesDoc id (d0_8) qoladi. */
+export function salesDocProductLabel(id: string, catalogName: string | null | undefined): string {
+  const code = String(id ?? "").trim().slice(0, 64);
+  const name = String(catalogName ?? "").trim();
+  if (!name || name === code) return code.slice(0, 300);
+  return name.slice(0, 300);
+}

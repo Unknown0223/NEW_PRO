@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { salesDocMarkedOrderPrefix, sdOrderNumber } from "../scripts/lib/salesdoc-andijon-dates";
+import { salesDocMarkedOrderPrefix, salesDocProductLabel, sdOrderNumber } from "../scripts/lib/salesdoc-andijon-dates";
 
 describe("salesDocMarkedOrderPrefix", () => {
   it("Andijon (1) prefikssiz qoladi", () => {
@@ -23,5 +23,11 @@ describe("salesDocMarkedOrderPrefix", () => {
   it("gaps ham marked bilan bir xil prefix oladi", () => {
     expect(salesDocMarkedOrderPrefix("2")).toBe("f2-");
     expect(salesDocMarkedOrderPrefix("5")).toBe("f5-");
+  });
+
+  it("mahsulot nomi katalogdan, bo‘sh bo‘lsa id", () => {
+    expect(salesDocProductLabel("d0_8", "POMPI MINI №-4")).toBe("POMPI MINI №-4");
+    expect(salesDocProductLabel("d0_8", "d0_8")).toBe("d0_8");
+    expect(salesDocProductLabel("d0_8", "  ")).toBe("d0_8");
   });
 });

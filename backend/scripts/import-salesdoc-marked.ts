@@ -3,7 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "../src/config/database";
 import { applyClientDebtFile } from "./lib/salesdoc-client-debt";
 import { loadSalesDoc, sdOrderNumber, sdPriceTypeName } from "./lib/salesdoc-andijon-load";
-import { salesDocMarkedOrderPrefix } from "./lib/salesdoc-andijon-dates";
+import { salesDocMarkedOrderPrefix, salesDocProductLabel } from "./lib/salesdoc-andijon-dates";
 import {
   matchSalesDocPaymentMethodId,
   resolveSalesDocPaymentTypeLabel,
@@ -172,7 +172,7 @@ async function main() {
       data: [...missing].map((code) => ({
         tenant_id: TENANT,
         sku: code.slice(0, 64),
-        name: code.slice(0, 300),
+        name: salesDocProductLabel(code, data.products.find((p) => p.id === code)?.name),
         sell_code: code.slice(0, 64),
         is_active: true
       })),
