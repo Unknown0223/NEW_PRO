@@ -36,6 +36,8 @@ Write-Host "OutDir=$OutDir"
   -OutDir $OutDir `
   -Group all
 
+& (Join-Path $PSScriptRoot "pull-andijon-balances.ps1") -OutDir $OutDir
+
 Write-Host "=== Davr xulosa ==="
 Write-Host "So‘ralgan: $From .. $To"
 $sl = Get-ChildItem (Join-Path $OutDir "05-buyurtma") -Filter "sale-lines-*.json" -ErrorAction SilentlyContinue
