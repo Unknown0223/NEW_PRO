@@ -174,6 +174,32 @@ export function composeBranchWarehouseStaffDimension(input: {
   };
 }
 
+const OBLAST_MARKERS = new Set(["viloyati", "viloyat", "область", "oblast"]);
+
+/**
+ * «NAMANGAN VILOYATI» → filial kaliti `namangan`.
+ * Tuman («CHORTOQ», «NAMANGAN SHAHAR») filialni ochmaydi.
+ * Hudud matni bo‘sh supervisor shu filialda qoladi.
+ */
+export function oblastBranchKeysFromTerritoryNames(names: string[]): string[] {
+  const keys = new Set<string>();
+  for (const raw of names) {
+    const parts = raw
+      .trim()
+      .split(/\s+/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+    if (parts.length < 2) continue;
+    const marker = parts.some((p) => OBLAST_MARKERS.has(p.toLowerCase()));
+    if (!marker) continue;
+    const head = parts.find((p) => !OBLAST_MARKERS.has(p.toLowerCase()));
+    if (!head || head.length < 4) continue;
+    const key = normalizeBranchKey(head);
+    if (key.length >= 4) keys.add(key);
+  }
+  return [...keys].sort();
+}
+
 /** Ombor code/name filial kalitlariga mos keladimi («001», «Xorazm», «f5-WH»). */
 export function warehouseMatchesBranchKeys(
   wh: { code?: string | null; name?: string | null },

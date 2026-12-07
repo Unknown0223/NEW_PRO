@@ -7,6 +7,7 @@ import {
   mergeCashDeskIdsForScope,
   mergeWarehouseIdsForScope,
   normalizeBranchKey,
+  oblastBranchKeysFromTerritoryNames,
   warehouseMatchesBranchKeys
 } from "../src/modules/access/access-scope-from-slot";
 import {
@@ -209,5 +210,22 @@ describe("resolveStaffVisibilityByExplicitAndGeo — Dostup qoidalari", () => {
         hasGeoBinding: true
       })
     ).toEqual([10, 11]);
+  });
+});
+
+describe("oblastBranchKeysFromTerritoryNames", () => {
+  it("viloyat nomi filial kalitiga aylanadi, tuman emas", () => {
+    expect(
+      oblastBranchKeysFromTerritoryNames([
+        "NAMANGAN VILOYATI",
+        "CHORTOQ",
+        "NAMANGAN SHAHAR",
+        "Farg'ona viloyati"
+      ])
+    ).toEqual(["fargona", "namangan"]);
+  });
+
+  it("faqat tuman — filial kengaytmasi yo‘q", () => {
+    expect(oblastBranchKeysFromTerritoryNames(["CHORTOQ", "POP"])).toEqual([]);
   });
 });

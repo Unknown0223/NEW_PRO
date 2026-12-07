@@ -16,6 +16,7 @@ import {
 import {
   branchFieldMatchesKeys,
   composeBranchWarehouseStaffDimension,
+  oblastBranchKeysFromTerritoryNames,
   mergeBranchCodesForScope,
   mergeCashDeskIdsForScope,
   mergeGeoStaffIds,
@@ -73,6 +74,20 @@ async function listStaffIdsLinkedToTerritories(
   if (terms.length > 0) {
     const stringMatches = await listStaffIdsByTerritoryTerms(tenantId, terms, opts);
     for (const id of stringMatches) ids.add(id);
+  }
+  const oblastKeys = new Set(oblastBranchKeysFromTerritoryNames(terms));
+  if (oblastKeys.size > 0) {
+    const branched = await prisma.user.findMany({
+      where: {
+        tenant_id: tenantId,
+        branch: { not: null },
+        ...(opts.includeInactive ? {} : { is_active: true })
+      },
+      select: { id: true, branch: true }
+    });
+    for (const u of branched) {
+      if (branchFieldMatchesKeys(u.branch, oblastKeys)) ids.add(u.id);
+    }
   }
   if (ids.size === 0) return [];
   const inTenant = await prisma.user.findMany({
