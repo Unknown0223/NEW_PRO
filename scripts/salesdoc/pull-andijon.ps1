@@ -461,4 +461,6 @@ if (Want "8") {
   }
 }
 
+# Bir necha dilerni solishtirish: returns SHA bir xil bo‘lsa diler filtri yiqilgan.
+Write-Host "Eslatma: boshqa diler bilan returns fayl SHA bir xil bo‘lsa nusxani tashlang (Task1 gate)."
 Write-Host "Tayyor: $OutDir"
