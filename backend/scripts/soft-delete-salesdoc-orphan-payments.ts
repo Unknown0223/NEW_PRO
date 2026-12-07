@@ -1,5 +1,6 @@
 /**
- * SD kassa (type 3/9) da yo‘q to‘lovlarni soft-delete (faqat aniq match).
+ * SD kassada yo‘q to‘lovlarni soft-delete (faqat aniq match).
+ * Saqlanadi: Приход yoki type 3/9, musbat summa.
  *
  * Default: dry-run. Haqiqiy o‘chirish: --apply
  * SALESDOC_PULL_ROOT=D:/salesdoc-pull npx tsx scripts/soft-delete-salesdoc-orphan-payments.ts [--apply]
@@ -8,6 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { prisma } from "../src/config/database";
 import { salesDocMarkedOrderPrefix, sdOrderNumber } from "./lib/salesdoc-andijon-dates";
+import { salesDocCashPaymentId } from "./lib/salesdoc-cash-payment-id.pure";
 
 const TENANT = 1;
 const ROOT = process.env.SALESDOC_PULL_ROOT?.trim() || "D:/salesdoc-pull";
@@ -41,13 +43,12 @@ function loadCashPayNumbers(dir: string, dealerId: string): Set<string> {
   if (prefix) process.env.SALESDOC_ORDER_PREFIX = prefix;
   else delete process.env.SALESDOC_ORDER_PREFIX;
 
-  for (const f of fs.readdirSync(folder).filter((x) => x.startsWith("cash-"))) {
+  for (const f of fs.readdirSync(folder).filter((x) => x.startsWith("cash-") && !x.startsWith("cash-clock-"))) {
     const raw = JSON.parse(fs.readFileSync(path.join(folder, f), "utf8"));
-    for (const v of asRows(raw)) {
-      if (!v.length || v[0] === "prefix") continue;
-      const type = String(v[4] ?? "");
-      if (type !== "3" && type !== "9") continue;
-      const id = String(v[1] ?? "").trim();
+    const rows = asRows(raw);
+    const header = rows[0] ?? [];
+    for (const v of rows.slice(1)) {
+      const id = salesDocCashPaymentId(header, v);
       if (!id) continue;
       out.add(sdOrderNumber(id));
       out.add(id);
