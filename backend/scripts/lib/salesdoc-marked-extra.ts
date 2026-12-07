@@ -9,6 +9,7 @@ import {
   pickExistingStaffUserId
 } from "./salesdoc-branch-staff-dedupe.pure";
 import { isTombstonedStaffIdentity } from "../../src/modules/staff/staff-tombstone.pure";
+import { boundFilialTerritory, filialKeyFromOblast } from "./salesdoc-filial-territory.pure";
 
 const TENANT = 1;
 
@@ -25,7 +26,9 @@ export async function syncClientOblastTerritory(
   for (const c of clients) {
     const id = clientId.get(c.id.slice(0, 32));
     if (!id) continue;
-    const territory = (c.territory || c.region || "").slice(0, 120) || "";
+    const rawTerritory = (c.territory || c.region || "").slice(0, 120);
+    const filial = filialKeyFromOblast(oblast);
+    const territory = filial ? boundFilialTerritory(filial, rawTerritory) ?? "" : rawTerritory;
     const list = byTerritory.get(territory) ?? [];
     list.push(id);
     byTerritory.set(territory, list);

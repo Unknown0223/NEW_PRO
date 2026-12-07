@@ -13,12 +13,14 @@ import { Label } from "@/components/ui/label";
 import { useUserTablePrefs } from "@/hooks/use-user-table-prefs";
 import { api } from "@/lib/api";
 import { firstValidationUserHint, getZodFlattenFromApiErrorBody } from "@/lib/api-validation-details";
-import { useAuthStore, useAuthStoreHydrated, useEffectiveRole } from "@/lib/auth-store";
+import { useAuthStore, useAuthStoreHydrated } from "@/lib/auth-store";
 import { getUserFacingError, withApiSupportLine } from "@/lib/error-utils";
 import { downloadXlsxSheet } from "@/lib/download-xlsx";
 import { formatNumberGrouped } from "@/lib/format-numbers";
 import { STALE } from "@/lib/query-stale";
 import { usePermissions } from "@/lib/use-permissions";
+import { CorrectionDocumentDialog } from "@/components/stock/correction-document-dialog";
+import { CorrectionErrorNotice, correctionApiMessage } from "@/components/stock/correction-error-notice";
 import { cn } from "@/lib/utils";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AxiosError } from "axios";
@@ -174,9 +176,13 @@ function renderJournalCell(row: JournalRow, colId: string): ReactNode {
 
 export default function StockCorrectionPage() {
   const tenantSlug = useAuthStore((s) => s.tenantSlug);
-  const canExport = usePermissions().has("warehouse.korrektirovka.export");
+  const perms = usePermissions();
+  const canExport = perms.has("warehouse.korrektirovka.export");
+  const canView = perms.has("warehouse.korrektirovka.view");
+  const canCreate = perms.has("warehouse.korrektirovka.create");
+  const canUpdate = perms.has("warehouse.korrektirovka.update");
+  const canHistory = perms.has("warehouse.korrektirovka.history");
   const authHydrated = useAuthStoreHydrated();
-  const role = useEffectiveRole();
   const router = useRouter();
   const searchParams = useSearchParams();
   const qc = useQueryClient();
@@ -202,6 +208,7 @@ export default function StockCorrectionPage() {
   });
   const visibleJournalCols = journalPrefs.visibleColumnOrder;
   const [journalDialogOpen, setJournalDialogOpen] = useState(false);
+  const [openDocId, setOpenDocId] = useState<number | null>(null);
   const [journalPage, setJournalPage] = useState(1);
   const [exportOpen, setExportOpen] = useState(false);
   const [exportBusy, setExportBusy] = useState(false);
@@ -248,7 +255,7 @@ export default function StockCorrectionPage() {
       );
       return data.data;
     },
-    enabled: Boolean(tenantSlug) && role === "admin",
+    enabled: Boolean(tenantSlug) && canView,
     staleTime: STALE.reference
   });
 
@@ -274,7 +281,7 @@ export default function StockCorrectionPage() {
       );
       return data;
     },
-    enabled: Boolean(tenantSlug) && role === "admin" && tab === "journal",
+    enabled: Boolean(tenantSlug) && canView && tab === "journal",
     staleTime: STALE.list
   });
 
@@ -286,7 +293,7 @@ export default function StockCorrectionPage() {
       );
       return data.data;
     },
-    enabled: Boolean(tenantSlug) && role === "admin" && tab === "correction",
+    enabled: Boolean(tenantSlug) && canView && canCreate && tab === "correction",
     staleTime: STALE.reference
   });
 
@@ -308,7 +315,7 @@ export default function StockCorrectionPage() {
       return data.data.filter((c) => c.is_active !== false);
     },
     enabled:
-      Boolean(tenantSlug) && role === "admin" && tab === "correction",
+      Boolean(tenantSlug) && canView && canCreate && tab === "correction",
     staleTime: STALE.reference
   });
 
@@ -341,7 +348,8 @@ export default function StockCorrectionPage() {
     },
     enabled:
       Boolean(tenantSlug) &&
-      role === "admin" &&
+      canView &&
+      canCreate &&
       tab === "correction" &&
       Number.isFinite(wid) &&
       wid > 0 &&
@@ -507,36 +515,21 @@ export default function StockCorrectionPage() {
       setTab("journal");
     },
     onError: (err) => {
-      const ax = err as AxiosError<{ error?: string }>;
-      const code = ax.response?.data?.error;
-      const st = ax.response?.status;
-      if (st === 403) {
-        setWError("Нет прав на сохранение.");
-        return;
-      }
-      if (code === "ValidationError") {
+      const ax = err as AxiosError<{ error?: string; message?: string; details?: unknown }>;
+      if (ax.response?.data?.error === "ValidationError") {
         const flat = getZodFlattenFromApiErrorBody(ax.response?.data);
         const hint = flat != null ? firstValidationUserHint(flat) : undefined;
         setWError(
           withApiSupportLine(
             hint != null && hint.trim() !== ""
-              ? `Проверка запроса: ${hint}`
-              : "Проверьте данные (дельта, склад).",
+              ? `Проверьте поля: ${hint}`
+              : "Проверьте количество, склад и дату.",
             err
           )
         );
         return;
       }
-      const map: Record<string, string> = {
-        NegativeQty: "Остаток станет отрицательным.",
-        BelowReserved: "Остаток ниже резерва.",
-        BadDelta: "Некорректная дельта.",
-        BadWarehouse: "Некорректный склад.",
-        BadProduct: "Товар не найден.",
-        TooManyLines: "Слишком много строк (макс. 500).",
-        EmptyItems: "Пустой список."
-      };
-      setWError(map[code ?? ""] ?? `Ошибка сохранения${st ? ` (${st})` : ""}. Применена ли миграция БД?`);
+      setWError(correctionApiMessage(err));
     }
   });
 
@@ -714,10 +707,10 @@ export default function StockCorrectionPage() {
     );
   }
 
-  if (!tenantSlug || role !== "admin") {
+  if (!tenantSlug || !canView) {
     return (
       <PageShell>
-        <PageHeader title="Корректировка склада" description="Только для администратора." />
+        <PageHeader title="Корректировка склада" description="Недостаточно прав для просмотра." />
         <Link className={cn(buttonVariants({ variant: "outline", size: "sm" }))} href="/stock">
           ← Склад
         </Link>
@@ -744,7 +737,7 @@ export default function StockCorrectionPage() {
         {(
           [
             ["journal", "Журнал"],
-            ["correction", "Корректировка склада"]
+            ...(canCreate ? ([["correction", "Корректировка склада"]] as const) : [])
           ] as const
         ).map(([key, label]) => (
           <Button
@@ -760,7 +753,7 @@ export default function StockCorrectionPage() {
         ))}
       </div>
 
-      {tab === "journal" ? (
+      {tab === "journal" || !canCreate ? (
         <Card className="border-border/80 overflow-hidden shadow-sm">
           <div className="border-border/60 border-b bg-gradient-to-r from-slate-200/90 via-slate-100/70 to-background px-4 py-2.5 dark:from-slate-900 dark:via-slate-950/80 dark:to-background">
             <h2 className="text-sm font-semibold">Журнал корректировок</h2>
@@ -932,7 +925,8 @@ export default function StockCorrectionPage() {
                     journalRows.map((row) => (
                       <tr
                         key={row.id}
-                        className="border-t border-border/50 even:bg-muted/15 hover:bg-muted/30"
+                        className="cursor-pointer border-t border-border/50 even:bg-muted/15 hover:bg-muted/30"
+                        onClick={() => setOpenDocId(row.id)}
                       >
                         {visibleJournalCols.map((colId) => (
                           <td
@@ -1040,6 +1034,14 @@ export default function StockCorrectionPage() {
                 </div>
               </DialogContent>
             </Dialog>
+            <CorrectionDocumentDialog
+              tenantSlug={tenantSlug}
+              documentId={openDocId}
+              canUpdate={canUpdate}
+              canHistory={canHistory}
+              warehouses={warehouses}
+              onClose={() => setOpenDocId(null)}
+            />
           </CardContent>
         </Card>
       ) : (
@@ -1358,9 +1360,7 @@ export default function StockCorrectionPage() {
                   {bulkMutation.isPending ? "…" : "Сохранить"}
                 </Button>
               </div>
-              {wError ? (
-                <p className="text-destructive px-3 pb-3 text-sm">{wError}</p>
-              ) : null}
+              {wError ? <CorrectionErrorNotice text={wError} /> : null}
             </div>
           </div>
         </div>

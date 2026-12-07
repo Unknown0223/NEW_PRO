@@ -106,6 +106,8 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
   r(READ, /\/returns(\/|$)/, "invoices.vozvratnye.view", ...RETURN_CREATE_ANY_PERMISSIONS),
 
   // ─────────── Склад (stock/warehouse) ───────────
+  r(READ, /\/stock\/corrections\/:id\/history$/, "warehouse.korrektirovka.history"),
+  r(["PATCH"], /\/stock\/corrections\/:id$/, "warehouse.korrektirovka.update"),
   r(WRITE, /\/stock\/corrections/, "warehouse.korrektirovka.create", "warehouse.korrektirovka.update"),
   r(WRITE, /\/stock\/adjustment$/, "warehouse.korrektirovka.update"),
   r(READ, /\/stock\/correction/, "warehouse.korrektirovka.view"),
