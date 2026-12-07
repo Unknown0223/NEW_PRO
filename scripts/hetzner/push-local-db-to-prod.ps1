@@ -1,10 +1,23 @@
 ﻿<#
 .SYNOPSIS
-  Lokal savdo_aksit ni prod savdo_db ga to'liq almashtiradi (eski DROP).
+  Lokal savdo_aksit ni prod savdo_db ga to'liq almashtiradi (DROP).
+
+  Odatiy holatda BLOKLANADI — lokal dump prod kunlik savdo/hodimlarni o'chirishi mumkin
+  (2026-12-05: Fargona savdo + operatorlar yo'qolgan).
+
+.PARAMETER SkipProdBackup
+  VPS dagi alohida pre_push dump bosqichini o'tkazib yuboradi (remote skript baribir full snap oladi).
+
+.PARAMETER SkipRestore
+  Faqat dump yuklaydi, restore qilmaydi.
+
+.PARAMETER ForceFullWipe
+  To'liq DROP/restore ni ochadi. Interaktiv CONFIRM_PHRASE talab qiladi.
 #>
 param(
   [switch]$SkipProdBackup,
-  [switch]$SkipRestore
+  [switch]$SkipRestore,
+  [switch]$ForceFullWipe
 )
 
 $ErrorActionPreference = "Stop"
@@ -20,9 +33,26 @@ if (-not (Test-Path (Join-Path $PSScriptRoot "remote-push-restore.sh"))) {
   $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 }
 $RestoreSh = Join-Path $PSScriptRoot "remote-push-restore.sh"
+$ConfirmPhrase = "I_UNDERSTAND_FULL_PROD_WIPE"
 
 function Invoke-Remote([string]$Cmd) {
   ssh -i $SshKey -o StrictHostKeyChecking=accept-new "root@$HostName" $Cmd
+}
+
+if (-not $SkipRestore -and -not $ForceFullWipe) {
+  Write-Host @"
+REFUSED: lokal DB ni prodga push qilish default o'chirilgan.
+
+Sabab: aksit_push dump prod kunlik savdo/hodimlarni o'chirib yuboradi.
+Kerak bo'lsa aniq bayroq bilan qayta ishga tushiring:
+
+  .\scripts\hetzner\push-local-db-to-prod.ps1 -ForceFullWipe
+
+Yoki faqat dump yuklash (restore yo'q):
+
+  .\scripts\hetzner\push-local-db-to-prod.ps1 -SkipRestore
+"@ -ForegroundColor Red
+  exit 2
 }
 
 Write-Host "=== 1) Lokal pg_dump savdo_aksit ===" -ForegroundColor Cyan
@@ -47,14 +77,27 @@ if ($SkipRestore) {
   exit 0
 }
 
-Write-Host "=== 4) Restore (DROP savdo_db) ===" -ForegroundColor Cyan
-Write-Host "WARNING: dumpda yoq yangi operator/hodimlar o'chib ketadi. CONFIRM_DROP_RESTORE=YES." -ForegroundColor Yellow
+Write-Host "=== 4) Restore (DROP savdo_db) ===" -ForegroundColor Yellow
+Write-Host "WARNING: dumpda yo'q savdo/hodimlar O'CHADI. Orders kamaysa avtomatik rollback." -ForegroundColor Yellow
+$typed = Read-Host "Tasdiqlash uchun yozing: $ConfirmPhrase"
+if ($typed -ne $ConfirmPhrase) {
+  throw "REFUSED: noto'g'ri tasdiq phrase. Restore bekor."
+}
+
 # CRLF → LF (Windows checkout)
 Invoke-Remote "sed -i 's/\r$//' /tmp/remote-push-restore.sh && chmod +x /tmp/remote-push-restore.sh"
-$restoreOut = Invoke-Remote "CONFIRM_DROP_RESTORE=YES DUMP_NAME='$LocalDumpName' bash /tmp/remote-push-restore.sh"
+$envRemote = @(
+  "CONFIRM_DROP_RESTORE=YES"
+  "CONFIRM_PHRASE='$ConfirmPhrase'"
+  "ALLOW_STALE_LOCAL_PUSH=YES"
+  "DUMP_NAME='$LocalDumpName'"
+) -join " "
+$restoreOut = Invoke-Remote "$envRemote bash /tmp/remote-push-restore.sh"
 $restoreText = @($restoreOut | ForEach-Object { "$_" }) -join "`n"
 Write-Host $restoreText
-# Array -notmatch "partial" qatorlarni filterlaydi — RESTORE_OK bo'lsa ham throw bo'lmasin
+if ($restoreText -match "RESTORE_ROLLED_BACK") {
+  throw "Prod restore rolled back (data shrink detected). Live DB saqlangan."
+}
 if ($restoreText -notmatch "RESTORE_OK") {
   throw "Prod restore failed (no RESTORE_OK)"
 }
