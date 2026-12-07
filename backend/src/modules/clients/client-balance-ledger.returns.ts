@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { SALESDOC_RETURN_NUMBER } from "./imported-sale-return.pure";
 
 /**
  * Posted sales_returns that still lack a matching client_payments(refund) row.
@@ -111,6 +112,10 @@ export function finishedReturnOrderWhereSql(args: {
     AND o.order_type IN ('return', 'return_by_order', 'partial_return')
     AND o.status IN ('delivered', 'returned')
     AND COALESCE(o.total_sum, 0) > 0
+    AND NOT (
+      o.order_type = 'return'
+      AND o.number ~ ${SALESDOC_RETURN_NUMBER}
+    )
     AND NOT EXISTS (
       SELECT 1 FROM sales_returns sr
       WHERE sr.tenant_id = o.tenant_id
