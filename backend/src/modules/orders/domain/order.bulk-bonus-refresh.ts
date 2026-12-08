@@ -77,7 +77,9 @@ export async function bulkRefreshOrderBonuses(
         id,
         { items, apply_bonus: true, apply_discount: true },
         viewerRole,
-        actorUserId
+        actorUserId,
+        viewerRole !== "operator",
+        true
       );
       if (existing.warehouse_id != null) warehouseIds.add(existing.warehouse_id);
       updated.push(id);

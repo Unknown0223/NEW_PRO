@@ -10,6 +10,12 @@ import { isOperatorLikeWebRole } from "@/lib/distribution-roles";
 import { getUserFacingError, withApiSupportLine } from "@/lib/error-utils";
 import { refEntryLabelByStored } from "@/lib/profile-ref-entries";
 import type { ProductRow } from "@/lib/product-types";
+import {
+  ORDER_BONUS_EDIT_ANY,
+  ORDER_META_EDIT_ANY,
+  ORDER_SOSTAV_EDIT_ANY,
+  hasAnyPermission
+} from "@/lib/order-edit-access";
 import { STALE } from "@/lib/query-stale";
 import { usePermissions } from "@/lib/use-permissions";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -272,7 +278,10 @@ function patchOrderLinesErrorMessage(err: unknown): string | null {
     );
   }
   if (ax.response?.status === 403) {
-    return withApiSupportLine("Нет прав на редактирование заказа (orders.zakaz.update).", err);
+    return withApiSupportLine(
+      "Нет прав на редактирование заказа (состав / бонус и скидка).",
+      err
+    );
   }
   return null;
 }
@@ -287,7 +296,9 @@ export function OrderDetailView({
   const router = useRouter();
   const role = useEffectiveRole();
   const { has } = usePermissions();
-  const canOperate = has("orders.zakaz.update");
+  const canOperate = hasAnyPermission(has, ORDER_META_EDIT_ANY);
+  const canEditSostavPerm = hasAnyPermission(has, ORDER_SOSTAV_EDIT_ANY);
+  const canEditBonusPerm = hasAnyPermission(has, ORDER_BONUS_EDIT_ANY);
   const [editingLines, setEditingLines] = useState(false);
   const [lines, setLines] = useState<Line[]>([newLine()]);
   const [editError, setEditError] = useState<string | null>(null);
@@ -366,9 +377,12 @@ export function OrderDetailView({
 
   const canEditOrderLines =
     !isOperatorLikeWebRole(role) &&
-    has("orders.zakaz.update") &&
+    canEditSostavPerm &&
     data != null &&
     ORDER_LINES_EDITABLE_STATUSES.has(data.status);
+
+  const canEditOrderBonus =
+    canEditBonusPerm && data != null && ORDER_LINES_EDITABLE_STATUSES.has(data.status);
 
   useEffect(() => {
     if (!autoStartEdit || !canEditOrderLines || !data || autoEditStartedRef.current) return;
@@ -755,7 +769,7 @@ export function OrderDetailView({
             <OrderBonusSection
               data={data}
               itemAggregates={itemAggregates}
-              canEditOrderLines={canEditOrderLines}
+              canEditOrderLines={canEditOrderBonus}
               editingLines={editingLines}
               bonusGiftError={bonusGiftError}
               bonusGiftPending={bonusGiftMut.isPending}

@@ -32,6 +32,11 @@ import { parseSelectedMastersFromQuery, resolveConstraintScope } from "../linkag
 import { previewMobileOrderBonus } from "../mobile/mobile-order-bonus-preview.service";
 import { getExchangeSourceAvailability } from "./exchange-source-limits.service";
 import { getOrderCreateCatalogBundle, getOrderCreateContextBundle } from "./order-create-context.service";
+import {
+  canEditOrderBonusSkidka,
+  canEditOrderMeta,
+  canEditOrderSostav
+} from "./order-edit-permissions";
 import { sendOrderInsufficientStock } from "./order-insufficient-stock.http";
 import {
   bulkUpdateOrderExpeditor,
@@ -125,6 +130,13 @@ export async function registerOrderPatchRoutes(app: FastifyInstance) {
         const viewer = getAccessUser(request);
         const sub = Number.parseInt(viewer.sub, 10);
         const actorUserId = Number.isFinite(sub) && sub > 0 ? sub : null;
+        const permKeys =
+          actorUserId != null
+            ? await resolveUserPermissionKeys(request.tenant!.id, actorUserId, viewer.role)
+            : new Set<string>();
+        if (!canEditOrderMeta(permKeys, viewer.role)) {
+          return sendApiError(reply, request, 403, "ForbiddenOrderMetaEdit");
+        }
         const row = await updateOrderMeta(
           request.tenant!.id,
           id,
@@ -211,14 +223,16 @@ export async function registerOrderPatchRoutes(app: FastifyInstance) {
             ? await resolveUserPermissionKeys(request.tenant!.id, actorUserId, viewer.role)
             : new Set<string>();
         const canEditPaidLines =
-          viewer.role !== "operator" && (viewer.role === "admin" || permKeys.has("orders.zakaz.update"));
+          viewer.role !== "operator" && canEditOrderSostav(permKeys, viewer.role);
+        const canEditBonusLines = canEditOrderBonusSkidka(permKeys, viewer.role);
         const row = await updateOrderLines(
           request.tenant!.id,
           id,
           parsed.data,
           viewer.role,
           actorUserId,
-          canEditPaidLines
+          canEditPaidLines,
+          canEditBonusLines
         );
         return reply.send(row);
       } catch (e) {
@@ -231,8 +245,14 @@ export async function registerOrderPatchRoutes(app: FastifyInstance) {
         if (msg === "ORDER_HEADER_LOCKED") {
           return sendApiError(reply, request, 400, "OrderHeaderLocked");
         }
-        if (msg === "FORBIDDEN_OPERATOR_ORDER_LINES_EDIT") {
+        if (msg === "FORBIDDEN_OPERATOR_ORDER_LINES_EDIT" || msg === "FORBIDDEN_ORDER_SOSTAV_EDIT") {
           return sendApiError(reply, request, 403, "ForbiddenOperatorOrderLinesEdit");
+        }
+        if (msg === "FORBIDDEN_ORDER_BONUS_EDIT") {
+          return sendApiError(reply, request, 403, "ForbiddenOrderBonusEdit");
+        }
+        if (msg === "FORBIDDEN_ORDER_LINES_EDIT") {
+          return sendApiError(reply, request, 403, "ForbiddenOrderLinesEdit");
         }
         if (msg === "BAD_CLIENT") return sendApiError(reply, request, 400, "BadClient");
         if (msg === "BAD_WAREHOUSE") return sendApiError(reply, request, 400, "BadWarehouse");

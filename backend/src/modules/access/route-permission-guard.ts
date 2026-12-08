@@ -24,6 +24,11 @@ import {
   RETURN_CREATE_ANY_PERMISSIONS,
   RETURN_SHELF_PERMISSION
 } from "../orders/order-create-permissions";
+import {
+  ORDER_BONUS_EDIT_ANY_PERMISSIONS,
+  ORDER_LINES_PATCH_ANY_PERMISSIONS,
+  ORDER_META_EDIT_ANY_PERMISSIONS
+} from "../orders/order-edit-permissions";
 import { PAYROLL_ROUTE_PERMISSION_RULES } from "./route-permission-guard.payroll";
 import { SETTINGS_PROFILE_WRITE_KEYS } from "./permission-settings-write";
 import { TABEL_ROUTE_PERMISSION_RULES } from "./route-permission-guard.tabel";
@@ -69,13 +74,19 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
   r(WRITE, /\/orders\/bulk\/(expeditor)$/, "orders.zakaz.assign"),
   r(WRITE, /\/orders\/bulk\/(nakladnoy)/, "orders.zakaz.copy"),
   r(WRITE, /\/orders\/bulk\/(consignment)$/, "orders.drugie_operacii.update"),
-  r(WRITE, /\/orders\/bulk\/(bonus-refresh)$/, "orders.zakaz.update", "orders.obnovlenie_bonusa.update"),
+  r(WRITE, /\/orders\/bulk\/(bonus-refresh)$/, ...ORDER_BONUS_EDIT_ANY_PERMISSIONS),
   r(WRITE, /\/orders\/:id\/status$/, ...ORDER_STATUS_CHANGE_PERMISSIONS),
   r(WRITE, /\/orders\/:id\/milestone-at$/, ORDER_STATUS_DATE_PERMISSION),
-  r(["POST"], /\/orders\/bonus-preview$/, "orders.zakaz.update", "orders.obnovlenie_bonusa.update", ORDER_CREATE_PERMISSION),
+  r(
+    ["POST"],
+    /\/orders\/bonus-preview$/,
+    ...ORDER_BONUS_EDIT_ANY_PERMISSIONS,
+    ORDER_CREATE_PERMISSION
+  ),
   // Yaratish: kamida bitta yaratish kaliti; aniq tur (`order_type`) handlerda tekshiriladi.
   r(["POST"], /\/orders$/, ...ORDER_CREATE_ANY_PERMISSIONS),
-  r(["PUT", "PATCH"], /\/orders\/:id(\/meta)?$/, "orders.zakaz.update", "orders.obnovlenie_bonusa.update"),
+  r(["PUT", "PATCH"], /\/orders\/:id\/meta$/, ...ORDER_META_EDIT_ANY_PERMISSIONS),
+  r(["PUT", "PATCH"], /\/orders\/:id$/, ...ORDER_LINES_PATCH_ANY_PERMISSIONS),
   // Yaratish sahifalari ma'lumotlari — «Заявки» ro'yxatini ko'rish ruxsatisiz ham ochiladi.
   r(READ, /\/orders\/(create-context|create-catalog|prices-as-of)$/, "orders.zakaz.view", ...ORDER_CREATE_ANY_PERMISSIONS),
   r(READ, /\/orders\/exchange-source-availability$/, "orders.zakaz.view", ORDER_EXCHANGE_PERMISSION),

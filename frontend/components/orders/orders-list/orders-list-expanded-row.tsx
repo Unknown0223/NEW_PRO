@@ -6,6 +6,7 @@ import { OrdersProductsByCategoryView } from "@/components/orders/orders-list/or
 import { buttonVariants } from "@/components/ui/button-variants";
 import { api } from "@/lib/api";
 import { applyOrderDetailToListCaches } from "@/lib/orders-list-cache";
+import { ORDER_SOSTAV_EDIT_ANY, hasAnyPermission } from "@/lib/order-edit-access";
 import { STALE } from "@/lib/query-stale";
 import { usePermissions } from "@/lib/use-permissions";
 import { cn } from "@/lib/utils";
@@ -40,7 +41,7 @@ function OrdersListExpandedBody({
   const items = q.data?.items ?? [];
   const status = q.data?.status ?? orderStatus ?? "";
   /** Tahrirlash faqat «Новый» — Sozdat zakaz formasiga o‘tadi. */
-  const canEditHint = status === "new" && has("orders.zakaz.update");
+  const canEditHint = status === "new" && hasAnyPermission(has, ORDER_SOSTAV_EDIT_ANY);
 
   return (
     <div

@@ -31,6 +31,10 @@ import {
 } from "../order-discount-alert";
 import { normalizeOrderType } from "../order-status";
 import {
+  assertOrderLinesPatchAllowed,
+  orderLinesPatchTouchesBonus
+} from "../order-edit-permissions";
+import {
   computeAgentConsignmentOutstanding,
   parseYearMonth,
   utcMonthStart
@@ -95,7 +99,8 @@ export async function updateOrderLines(
   input: UpdateOrderLinesInput,
   viewerRole?: string,
   actorUserId?: number | null,
-  canEditPaidLines?: boolean
+  canEditPaidLines?: boolean,
+  canEditBonusLines?: boolean
 ): Promise<OrderDetailRow> {
   if (!input.items.length) {
     throw new Error("EMPTY_ITEMS");
@@ -118,9 +123,25 @@ export async function updateOrderLines(
   });
   const prevPaidItems = prevAllItems.filter((r) => !r.is_bonus);
 
-  const fullEdit = canEditPaidLines ?? viewerRole !== "operator";
-  if (!fullEdit && !paidLinesUnchanged(prevPaidItems, input.items)) {
-    throw new Error("FORBIDDEN_OPERATOR_ORDER_LINES_EDIT");
+  const paidChanged = !paidLinesUnchanged(prevPaidItems, input.items);
+  const touchesBonus = orderLinesPatchTouchesBonus(input);
+  // Состав: оператор по умолчанию без права (как раньше). Бонус: без явного флага —
+  // разрешён (внутренние вызовы / bulk refresh опираются на RBAC маршрута).
+  const canSostav = canEditPaidLines ?? viewerRole !== "operator";
+  const canBonus = canEditBonusLines ?? true;
+  try {
+    assertOrderLinesPatchAllowed({
+      canEditSostav: canSostav,
+      canEditBonus: canBonus,
+      paidLinesChanged: paidChanged,
+      touchesBonus
+    });
+  } catch (e) {
+    const code = e instanceof Error ? e.message : "";
+    if (code === "FORBIDDEN_ORDER_SOSTAV_EDIT") {
+      throw new Error("FORBIDDEN_OPERATOR_ORDER_LINES_EDIT");
+    }
+    throw e;
   }
 
   const logUserId =

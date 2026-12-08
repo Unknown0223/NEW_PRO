@@ -90,7 +90,7 @@ export function OrderProductsTable({
         </p>
       ) : !canEditOrderLines && !editingLines ? (
         <p className="mb-4 text-xs text-muted-foreground">
-          Редактирование доступно для статуса «Новый» при праве orders.zakaz.update — через форму
+          Редактирование доступно для статуса «Новый» при праве «Изменение состава» — через форму
           «Создать заказ». Клиент и агент не меняются.
         </p>
       ) : null}

@@ -27,6 +27,7 @@ import {
   ORDER_LIST_COLUMNS,
   orderListExportCell
 } from "@/lib/orders-list-columns";
+import { ORDER_BONUS_EDIT_ANY, hasAnyPermission } from "@/lib/order-edit-access";
 import { canPickBulkTargetStatus } from "@/lib/order-status-transitions";
 import { usePermissions } from "@/lib/use-permissions";
 import { cn } from "@/lib/utils";
@@ -542,7 +543,7 @@ export function OrdersBulkToolbar(props: OrdersBulkToolbarProps) {
       </button>
       ) : null}
 
-      {newStatusOrderIds.length > 0 && (has("orders.zakaz.update") || has("orders.obnovlenie_bonusa.update")) ? (
+      {newStatusOrderIds.length > 0 && hasAnyPermission(has, ORDER_BONUS_EDIT_ANY) ? (
       <button
         type="button"
         className={toolbarBtn}

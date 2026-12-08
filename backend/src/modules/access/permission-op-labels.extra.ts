@@ -1,5 +1,7 @@
 /** Dostup: Excel export va sozlama katalogi amallari. */
 export const EXTRA_OP_LABEL_RU: Record<string, string> = {
+  "orders.sostav.update": "Изменение состава заказа (товары)",
+  "orders.bonus_skidka.update": "Изменение бонуса и скидки",
   "dashboard.prodazhi.export": "Выгрузка дашборда продаж в Excel",
   "dashboard.finansy.export": "Выгрузка дашборда финансов в Excel",
   "dashboard.supervayzer.export": "Выгрузка дашборда супервайзера в Excel",
