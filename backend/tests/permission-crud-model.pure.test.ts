@@ -46,6 +46,7 @@ describe("permission-model (CRUD struktura)", () => {
     expect(whSections).toContain("peremeshchenie");
     expect(whSections).toContain("korrektirovka");
     expect(whSections).toContain("materialnyy_otchet");
+    expect(PERMISSION_SECTIONS.some((s) => s.module === "cash" && s.section === "rashody")).toBe(true);
   });
 
   it("kalitlar takrorlanmaydi", () => {

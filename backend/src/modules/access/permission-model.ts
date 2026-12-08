@@ -177,6 +177,7 @@ export const PERMISSION_SECTIONS: PermissionSectionDef[] = [
   { module: "cash", section: "oplaty_klientov", labelRu: "Оплаты клиентов", actions: ["view", "create", "update", "approve", "export", "delete", "history"] },
   { module: "cash", section: "perechisleniya", labelRu: "Перечисления (банк)", actions: ["view", "create", "update", "import"] },
   { module: "cash", section: "rashody_klienta", labelRu: "Расходы клиента", actions: CRUD },
+  { module: "cash", section: "rashody", labelRu: "Расходы компании", actions: ["view", "create", "update", "delete", "approve", "history"] },
   { module: "cash", section: "nachalnye_balansy", labelRu: "Начальные балансы клиентов", actions: ["view", "create", "update", "void", "restore"] },
   /** Alohida: «Балансы клиентов» — `cash.otchety` (Отчёты) bilan aralashmasin. */
   { module: "cash", section: "balansy_klientov", labelRu: "Балансы клиентов (оплата и долги)", actions: ["view", "create", "update", "delete", "export"], treeSectionRu: REPORTS_TREE_RU },

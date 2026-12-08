@@ -13,7 +13,7 @@ export async function assertTenantAccess(tenantId: number) {
 // ── Name resolution helper ───────────────────────────────────────────────
 
 /** Resolve user/warehouse names for a list of expenses */
-export async function resolveNames(expenses: Array<{
+export async function resolveNames(tenantId: number, expenses: Array<{
   id: number; agent_id: number | null; warehouse_id: number | null;
   created_by_user_id: number | null; approved_by_user_id: number | null;
   deleted_by_user_id?: number | null;
@@ -29,8 +29,8 @@ export async function resolveNames(expenses: Array<{
   }
 
   const [users, warehouses] = await Promise.all([
-    userIds.size > 0 ? prisma.user.findMany({ where: { id: { in: [...userIds] } }, select: { id: true, name: true } }) : Promise.resolve([]),
-    warehouseIds.size > 0 ? prisma.warehouse.findMany({ where: { id: { in: [...warehouseIds] } }, select: { id: true, name: true } }) : Promise.resolve([])
+    userIds.size > 0 ? prisma.user.findMany({ where: { id: { in: [...userIds] }, tenant_id: tenantId }, select: { id: true, name: true } }) : Promise.resolve([]),
+    warehouseIds.size > 0 ? prisma.warehouse.findMany({ where: { id: { in: [...warehouseIds] }, tenant_id: tenantId }, select: { id: true, name: true } }) : Promise.resolve([])
   ]);
 
   const userMap = new Map(users.map((u) => [u.id, u.name]));
