@@ -38,6 +38,13 @@ describe("resolveSalesDocPriceTypePaymentOverride", () => {
     });
   });
 
+  it("maps catalog code D0_2 the same way", () => {
+    const o = resolveSalesDocPriceTypePaymentOverride("D0_2");
+    expect(o?.paymentMethodName).toBe("Перечисление");
+    expect(o?.comment).toBe("Qarzdorlik 2025");
+    expect(o?.isConsignment).toBe(true);
+  });
+
   it("resolves already-renamed tip name the same way", () => {
     const o = resolveSalesDocPriceTypePaymentOverride("Qarzdorlik 2025");
     expect(o?.paymentMethodId).toBe(SALESDOC_PERECHISLENIYE_PAYMENT_ID);

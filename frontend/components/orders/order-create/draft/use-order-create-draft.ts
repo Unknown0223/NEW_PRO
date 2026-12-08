@@ -21,7 +21,12 @@ import {
   buildExchangePairRows
 } from "@/components/orders/exchange-order-create-panel";
 import type { OrderCreateProps } from "../types";
-import { matchPaymentMethodSelectId, paymentMethodIdForPriceType, resolvePriceTypeFromOrder } from "../view/polki-shelf-return/polki-apply-order-defaults";
+import {
+  matchPaymentMethodSelectId,
+  paymentMethodIdForPriceType,
+  qarzdorlik2025OrderDefaults,
+  resolvePriceTypeFromOrder
+} from "../view/polki-shelf-return/polki-apply-order-defaults";
 import { countPositiveQtyEntries, resolveLockedOrderAgentId } from "../order-edit-header";
 import { preferAssignedAgentId } from "./prefer-assigned-agent";
 import type { PolkiPriceTypeEntryRef } from "../view/polki-shelf-return/polki-price-type-options";
@@ -362,6 +367,14 @@ export function useOrderCreateDraft({
         pmEntries
       );
       if (mapped) setPaymentMethodRef(mapped);
+      const qarz = qarzdorlik2025OrderDefaults(next, entries);
+      if (qarz) {
+        setOrderIsConsignment(true);
+        setOrderComment(qarz.comment ?? "Qarzdorlik 2025");
+      } else {
+        setOrderIsConsignment(false);
+        setOrderComment((prev) => (prev.trim() === "Qarzdorlik 2025" ? "" : prev));
+      }
     },
     [
       createCtxQ.data?.settings_profile?.references?.price_type_entries,

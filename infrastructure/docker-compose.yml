@@ -1,7 +1,7 @@
 services:
   postgres:
-    # Prod (Hetzner salec-postgres-1) PostgreSQL 18 — dump/restore uchun lokal ham 18.
-    image: postgres:18
+    # Diskdagi ma'lumot PostgreSQL 16. 18-image shu katalogni ocholmaydi.
+    image: postgres:16
     container_name: savdo_postgres
     env_file:
       - path: .env.local
@@ -20,9 +20,8 @@ services:
       timeout: 5s
       retries: 10
     volumes:
-      # PG 18+: mount /var/lib/postgresql (ichida 18/docker), eski /data emas.
-      # Loyiha ildizidagi SALES/postgres-data (infrastructure dan ../SALES)
-      - ../SALES/postgres-data:/var/lib/postgresql
+      # PG 16 data katalogi shu joyda (PG_VERSION=16).
+      - ../SALES/postgres-data:/var/lib/postgresql/data
 
   redis:
     image: redis:7

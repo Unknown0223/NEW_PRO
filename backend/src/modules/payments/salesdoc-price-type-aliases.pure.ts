@@ -65,10 +65,11 @@ export function resolveSalesDocPriceTypePaymentOverride(
 ): SalesDocPriceTypePaymentOverride | null {
   const raw = (priceTypeIdOrName ?? "").trim();
   if (!raw) return null;
-  const byId = SALESDOC_PRICE_TYPE_PAYMENT_OVERRIDES[raw];
+  const low = raw.toLowerCase();
+  const byId = SALESDOC_PRICE_TYPE_PAYMENT_OVERRIDES[raw] ?? SALESDOC_PRICE_TYPE_PAYMENT_OVERRIDES[low];
   if (byId) return byId;
   if (QARZDORLIK_NAME_RE.test(raw)) return SALESDOC_PRICE_TYPE_PAYMENT_OVERRIDES.d0_2;
-  const aliasName = SALESDOC_PRICE_TYPE_ALIASES[raw];
+  const aliasName = SALESDOC_PRICE_TYPE_ALIASES[raw] ?? SALESDOC_PRICE_TYPE_ALIASES[low];
   if (aliasName) {
     const hit = Object.values(SALESDOC_PRICE_TYPE_PAYMENT_OVERRIDES).find(
       (o) => o.priceTypeName === aliasName

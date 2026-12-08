@@ -3,6 +3,7 @@ import { countPositiveQtyEntries, resolveLockedOrderAgentId } from "@/components
 import {
   matchPaymentMethodSelectId,
   paymentMethodIdForPriceType,
+  qarzdorlik2025OrderDefaults,
   resolvePriceTypeFromOrder
 } from "@/components/orders/order-create/view/polki-shelf-return/polki-apply-order-defaults";
 
@@ -50,6 +51,31 @@ describe("resolvePriceTypeFromOrder", () => {
         priceEntries
       )
     ).toBe("NAXT");
+  });
+});
+
+describe("qarzdorlik2025OrderDefaults", () => {
+  const qarzEntries = [
+    {
+      id: "pt-d0_2",
+      name: "Qarzdorlik 2025",
+      code: "D0_2",
+      payment_method_id: "pm-perechisleniye",
+      comment: "Qarzdorlik 2025",
+      kind: "sale" as const,
+      active: true
+    }
+  ];
+
+  it("turns on consignment and comment for D0_2", () => {
+    expect(qarzdorlik2025OrderDefaults("D0_2", qarzEntries)).toEqual({
+      isConsignment: true,
+      comment: "Qarzdorlik 2025"
+    });
+  });
+
+  it("ignores Naxt", () => {
+    expect(qarzdorlik2025OrderDefaults("NAXT", priceEntries)).toBeNull();
   });
 });
 

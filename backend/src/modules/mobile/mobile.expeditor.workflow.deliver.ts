@@ -5,6 +5,7 @@ import { prisma } from "../../config/database";
 import { profilePhotoMobileUrl } from "../clients/client-profile-photo.pure";
 import { tenantSlug } from "../clients/client-profile-photo.service";
 import { Prisma } from "@prisma/client";
+import { loadClientBalanceView } from "../client-balances/client-balance-view";
 import { loadDeliveryDebtByClient } from "../client-balances/client-balances.delivery";
 import { loadExpeditorMobileConfig } from "./mobile.expeditor.service";
 import { parseExpeditorAssignmentRules } from "../staff/staff.shared.helpers";
@@ -12,36 +13,29 @@ import { collectWarehouseIdsForUsers } from "../linkage/linkage.warehouse-ids";
 import { resolveIdsPreferBindings } from "../linkage/workplace-bindings";
 import { aggregateExchangeShipmentSides } from "./mobile.expeditor.exchange-shipment.pure";
 import { mergeExpeditorClientIds } from "./expeditor-debtor-clients.pure";
-import { loadExpeditorRuleDebtClientIds } from "./expeditor-debtor-rule-clients";
-
 const COMPLETED_STATUSES = ["delivered", "returned"] as const;
 const RETURN_TYPES = ["return", "partial_return", "return_by_order"] as const;
 
+/** Veb «Балансы клиентов» ekspedidor filtri: zakaz yoki to‘lov shu odamda. */
 async function expeditorClientIds(tenantId: number, expeditorUserId: number): Promise<number[]> {
-  const [orders, links, ruleIds] = await Promise.all([
+  const [orders, payments] = await Promise.all([
     prisma.order.findMany({
       where: {
         tenant_id: tenantId,
-        expeditor_user_id: expeditorUserId,
-        order_type: "order",
-        status: { not: "cancelled" }
+        expeditor_user_id: expeditorUserId
       },
       select: { client_id: true },
       distinct: ["client_id"]
     }),
-    prisma.clientAgentAssignment.findMany({
-      where: { tenant_id: tenantId, expeditor_user_id: expeditorUserId },
+    prisma.payment.findMany({
+      where: { tenant_id: tenantId, expeditor_user_id: expeditorUserId, deleted_at: null },
       select: { client_id: true },
       distinct: ["client_id"]
-    }),
-    loadExpeditorRuleDebtClientIds(tenantId, expeditorUserId)
+    })
   ]);
   return mergeExpeditorClientIds(
-    mergeExpeditorClientIds(
-      orders.map((r) => r.client_id),
-      links.map((r) => r.client_id)
-    ),
-    ruleIds
+    orders.map((r) => r.client_id),
+    payments.map((r) => r.client_id)
   );
 }
 
@@ -410,8 +404,7 @@ export async function listMobileExpeditorDebtors(tenantId: number, expeditorUser
       city: true,
       region: true,
       updated_at: true,
-      profile_photo_url: true,
-      client_balances: { take: 1, select: { balance: true } }
+      profile_photo_url: true
     }
   });
 
@@ -419,16 +412,17 @@ export async function listMobileExpeditorDebtors(tenantId: number, expeditorUser
   const { loadOpeningDebtByClient } = await import(
     "../opening-balances/opening-balances.debt-by-client"
   );
-  const [deliveryMap, openingMap] = await Promise.all([
+  const [deliveryMap, openingMap, cardNet] = await Promise.all([
     loadDeliveryDebtByClient(tenantId, ids),
-    loadOpeningDebtByClient(tenantId, ids)
+    loadOpeningDebtByClient(tenantId, ids),
+    loadClientBalanceView(tenantId, ids, "card_net")
   ]);
 
   const slug = await tenantSlug(tenantId);
   const { pickMobileDebtorsByBalance } = await import("./mobile-debtors-rank");
   return pickMobileDebtorsByBalance(
     clients.map((c) => {
-      const ledger = c.client_balances[0]?.balance ?? new Prisma.Decimal(0);
+      const ledger = cardNet.get(c.id) ?? new Prisma.Decimal(0);
       const delivery = deliveryMap.get(c.id);
       const openingRaw = openingMap.get(c.id) ?? new Prisma.Decimal(0);
       const openingDebt = openingRaw.gt(0) ? Number(openingRaw) : 0;
