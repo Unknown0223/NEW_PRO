@@ -12,7 +12,15 @@ const POMPI_DIRECTION_ID = 1;
 export type EnsureClientsStats = {
   created: number;
   existing: number;
+  reactivated: number;
   assignments: number;
+};
+
+type ExistingClient = {
+  id: number;
+  client_code: string | null;
+  is_active: boolean;
+  warehouse_id: number | null;
 };
 
 export async function ensureAndijonDetailClients(
@@ -35,9 +43,64 @@ export async function ensureAndijonDetailClients(
       client_code: { in: codes },
       merged_into_client_id: null
     },
-    select: { id: true, client_code: true }
+    select: {
+      id: true,
+      client_code: true,
+      is_active: true,
+      warehouse_id: true
+    }
   });
-  const have = new Set(existing.map((c) => c.client_code!).filter(Boolean));
+  const byCode = new Map<string, ExistingClient[]>();
+  for (const c of existing) {
+    const code = c.client_code!;
+    const list = byCode.get(code) ?? [];
+    list.push(c);
+    byCode.set(code, list);
+  }
+
+  // Merge qilingan dublikat → survivor «bor» (yangi bo‘sh kartochka ochilmasin).
+  const mergedOnly = await prisma.client.findMany({
+    where: {
+      tenant_id: TENANT,
+      client_code: { in: codes },
+      merged_into_client_id: { not: null }
+    },
+    select: { client_code: true, merged_into_client_id: true }
+  });
+  for (const m of mergedOnly) {
+    if (!m.client_code || byCode.has(m.client_code)) continue;
+    const survivor = await prisma.client.findFirst({
+      where: {
+        id: m.merged_into_client_id!,
+        tenant_id: TENANT,
+        merged_into_client_id: null
+      },
+      select: {
+        id: true,
+        client_code: true,
+        is_active: true,
+        warehouse_id: true
+      }
+    });
+    if (!survivor) continue;
+    byCode.set(m.client_code, [survivor]);
+  }
+
+  const pickExisting = (code: string): ExistingClient | null => {
+    const list = byCode.get(code) ?? [];
+    if (list.length === 0) return null;
+    return [...list].sort((a, b) => {
+      const aw = a.warehouse_id === opts.warehouseId ? 0 : 1;
+      const bw = b.warehouse_id === opts.warehouseId ? 0 : 1;
+      if (aw !== bw) return aw - bw;
+      const aa = a.is_active ? 0 : 1;
+      const ba = b.is_active ? 0 : 1;
+      if (aa !== ba) return aa - ba;
+      return a.id - b.id;
+    })[0]!;
+  };
+
+  const have = new Set(byCode.keys());
   const missing = seeds.filter((s) => !have.has(s.clientCode));
 
   const agents = await prisma.user.findMany({
@@ -70,6 +133,42 @@ export async function ensureAndijonDetailClients(
     }
   }
 
+  let reactivated = 0;
+  for (const seed of seeds) {
+    const row = pickExisting(seed.clientCode);
+    if (!row) continue;
+    if (row.is_active && row.warehouse_id === opts.warehouseId) continue;
+    if (row.is_active && row.warehouse_id !== opts.warehouseId) continue;
+    const otherActive = await prisma.client.findFirst({
+      where: {
+        tenant_id: TENANT,
+        client_code: seed.clientCode,
+        is_active: true,
+        merged_into_client_id: null,
+        NOT: { id: row.id }
+      },
+      select: { id: true }
+    });
+    if (otherActive) continue;
+    const agentId = seed.agentCode
+      ? agentByCode.get(seed.agentCode.toUpperCase()) ?? null
+      : null;
+    await prisma.client.update({
+      where: { id: row.id },
+      data: {
+        is_active: true,
+        warehouse_id: opts.warehouseId,
+        cash_desk_id: opts.cashDeskId,
+        ...(agentId != null ? { agent_id: agentId } : {}),
+        ...(seed.name ? { name: seed.name.slice(0, 200) } : {}),
+        region: seed.region || defaultRegion
+      }
+    });
+    row.is_active = true;
+    row.warehouse_id = opts.warehouseId;
+    reactivated += 1;
+  }
+
   let created = 0;
   for (const seed of missing) {
     const agentId = seed.agentCode
@@ -96,7 +195,9 @@ export async function ensureAndijonDetailClients(
     where: {
       tenant_id: TENANT,
       client_code: { in: codes },
-      merged_into_client_id: null
+      merged_into_client_id: null,
+      warehouse_id: opts.warehouseId,
+      is_active: true
     },
     select: { id: true, client_code: true, agent_id: true }
   });
@@ -125,7 +226,7 @@ export async function ensureAndijonDetailClients(
     assignments += 1;
   }
 
-  return { created, existing: have.size, assignments };
+  return { created, existing: have.size, reactivated, assignments };
 }
 
 export function seedsPreview(lines: DetailLine[]): DetailClientSeed[] {
