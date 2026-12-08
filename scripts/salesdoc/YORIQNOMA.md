@@ -14,6 +14,8 @@ Kelajakda Andijon (va keyin Namangan/Qoqon) tarixini Sales Doctor dan olish, Sal
 | Andijon **batafsil savdo + to‘lov Excel** → zakaz/to‘lov | `complete-andijon-detail-import.ts` | `scripts/salesdoc/andijon-detail-sales-shartlar.md` |
 | Eski «marked» Excel tarix | `load-andijon-history.ps1` | `scripts/salesdoc/andijon-history.md` |
 | SA mijoz kartasi SD bilan farq | ledger sanalari, yo‘nalish kartasi, doc ID | **shu yo‘riqnoma §6–§9** |
+| Cutoff wipe + qayta yuklash (Andijon/Namangan) | §13–§14 + **§15 (tozalash shartlari / muammolar)** | skill: `salesdoc-snapshot` |
+| Filial balans SD dan farq / dublikat / «API eski» | §15 | `client-balances` ombor filtri |
 
 Amaliy Andijon to‘ldirish (2026-12): asosan **batafsil savdo Excel** + **Data export to‘lov**. JSON snapshot — solishtirish / boshqa filial / ombor audit uchun.
 
@@ -285,6 +287,13 @@ npm run test --prefix ../frontend -- tests/client-balance-detail-map-direction.t
 | O‘zgarish UI da yo‘q | Bir nechta eski `tsx watch` | Port 18080 dagi jarayonlarni tozalab qayta `npm run dev` |
 | Returns SHA bir xil | Snapshot diler filtri | Qayta pull, papkani tashlash |
 | Kartada yo‘q mijoz | `client_code` mos emas | UpdateExport / bare kod; yangi karta sukut yo‘q |
+| Filial Общий SD dan katta | `agent.branch` OR ombor — boshqa ombor kartalari | Filial filtri **faqat** `warehouse_id` (§15.4); deploy backend |
+| Filial ≠ oblast summa | `region` Andijon omborda, yoki aksincha | `repair-namangan-oblast-wh-mismatch.ts` |
+| Общий SD dan kichik; merge qilinganlarda qarz | Soft-merge ledger ko‘chirmagan | `repair-namangan-merged-ledger-reattach.ts --apply` |
+| Cross-WH zakaz (001 hujjat, f2 mijoz) | Kod to‘qnashuvi / noto‘g‘ri client_id | `repair-namangan-cross-wh-orders.ts` |
+| Inactive + zakaz bor, UI da yo‘q | `is_active=false`, `merged_into` NULL | `repair-branch-inactive-ledger-clients.ts`; `ensure*` qayta yoqadi |
+| Mijoz soni «oshib ketdi» | Soft-merge dublikat + bo‘sh spravochnik | Faol unique kod solishtir; merge survivor ledgerini tekshir (§15.3) |
+| Prod UI o‘zgarmagan | Redis / eski jarayon / hard refresh yo‘q | Redis FLUSH (auth), backend restart, Ctrl+F5 |
 
 ---
 
@@ -311,6 +320,14 @@ SD vs SA tekshiruvdan keyin kutilgan holat (lokal yil siljishi bo‘lishi mumkin
 | `backend/scripts/repair-andijon-detail-order-dates.ts` | Zakaz → yetkazish sanasi |
 | `backend/scripts/repair-andijon-detail-payment-dates.ts` | To‘lov → paid day + clock |
 | `backend/scripts/lib/andijon-detail-sales*.ts` | Parse / pure / apply |
+| `backend/scripts/wipe-*-before-cutoff.ts` | Cutoff dan oldingi ledger wipe |
+| `backend/scripts/complete-*-detail-import.ts` | Excel import (+ `--before-cutoff`) |
+| `backend/scripts/repair-namangan-merged-ledger-reattach.ts` | Merge qilinganlardan ledger → survivor |
+| `backend/scripts/repair-namangan-cross-wh-orders.ts` | Andijon WH zakazini f2 mijozdan ajratish |
+| `backend/scripts/repair-namangan-oblast-wh-mismatch.ts` | Region Namangan, ombor 001 → f2-WH |
+| `backend/scripts/repair-branch-inactive-ledger-clients.ts` | Inactive+ledger ni qayta yoqish (001/f2) |
+
+Repair skriptlar: **sukut dry-run**, yozish `--apply`. Prod: `--allow-prod` + `NAMANGAN_PROD_APPLY=1` (yoki Andijon uchun `ANDIJON_PROD_APPLY=1`).
 
 ---
 
@@ -382,6 +399,84 @@ npx tsx scripts/align-namangan-staff-slots-no-password.ts sales.xlsx --apply --a
 ```
 
 Hodim: Exceldagi PMNAM + roster NAMEX/NAMSV; SD-Nam orphan yopiladi; **parol/login yozilmaydi**.
+
+**Importdan keyin majburiy (§15):** merge leftover = 0; filial card_net = SD Общий; filial filtri ombor-only; oblast mismatch yo‘q yoki ongli.
+
+---
+
+## 15. Bazani tozalash shartlari, tekshiruv va uchragan muammolar (2026-12)
+
+### 15.1 Wipe / cutoff — nima o‘chadi, nima qoladi
+
+| Qoida | Andijon (`001`) | Namangan (`f2-WH`) |
+|---|---|---|
+| Cutoff kun | `2026-12-01` (Tashkent) | xuddi shu |
+| O‘chadi | `created_at` / `paid_at` **&lt;** cutoff (shu ombor) | xuddi |
+| Qoladi | ≥ cutoff jonli zakaz/to‘lov; login/parol | xuddi |
+| Hujjat ID | bare `d0_*` | **Prod:** prefikssiz. **Lokal:** `nm_` |
+| Prod gate | `--allow-prod` + `ANDIJON_PROD_APPLY=1` | `--allow-prod` + `NAMANGAN_PROD_APPLY=1` |
+| Mahsulot | wipe qilmaydi (keep products) | xuddi |
+| Soft-merge | wipe `merged_into` ni «toza» qilmaydi — keyin §15.3 | xuddi |
+
+**Ketma-ketlik (buzilmasin):** dry wipe → apply wipe → detail import (`--before-cutoff`) → staff align (parolsiz) → **§15.2 audit** → kerak bo‘lsa repair → API restart + UI hard refresh.
+
+### 15.2 Importdan keyin audit (SQL / probe)
+
+Ombor `WH` (`2`=Andijon, `3`=Namangan):
+
+1. **Faol unique kod** — `is_active AND merged_into IS NULL` bo‘yicha `client_code` dublikati **0**.
+2. **Merge leftover** — `merged_into IS NOT NULL` da zakaz/to‘lov/balans **0** (aks holda reattach).
+3. **card_net ≈ stored** — faol unmerged uchun `loadLedgerCardNet` yig‘indisi ≈ `sum(client_balances.balance)`.
+4. **SD Общий** — ombor card_net (yoki faol stored) = SD filial Общий (masalan Namangan **−233 248 684**; oblastda +6 100 kabi farq bo‘lsa §15.5).
+5. **Filial API** — `branch_ids=<FilialNomi>` va `branch_ids=<ombor_kodi>` **bir xil** total/balans.
+6. **Inactive+ledger** — `is_active=false AND merged_into IS NULL` va zakaz/to‘lov bor → 0 qator (yoki ongli).
+
+### 15.3 Dublikat / soft-merge (ledger yo‘qolmasin)
+
+**Belgi:** bir `client_code` da eski faol (ko‘pincha bo‘sh) + yangi `merged_into` → eski; yangida zakaz/to‘lov.
+
+**Sabab:** unique faqat *faol* kodga; soft-merge flag qo‘yilgan, lekin `mergeClientsIntoOne` chaqirilmagan (ledger ko‘chmagan).
+
+**Yechim:**
+
+1. `repair-namangan-merged-ledger-reattach.ts --apply` — orders/payments/returns/balans survivor ga.
+2. Qayta `card_net` upsert.
+3. Import `ensure*`: merge survivorini «bor» deb hisobla; inactive+ledger ni **qayta yoq**; yangi bo‘sh karta ochma.
+4. Apply client map: **unmerged → active → kerakli ombor** (`buildDetailClientCodeMap`).
+
+**E’tibor:** faol mijoz soni «oshishi» ko‘pincha bo‘sh spravochnik (SD katalog), na faol kod dublikati. Solishtirish: faol unique kod + nonzero bal / with_orders.
+
+### 15.4 Filial filtri vs oblast (UI Общий)
+
+| Filtr | Nima kesadi | SD bilan |
+|---|---|---|
+| Filial (ombor) | `clients.warehouse_id` | **Asosiy** solishtirish |
+| Oblast | `region` / `city` ILIKE | Qo‘shimcha; boshqa ombordagi «NAMANGAN VILOYATI» aralashishi mumkin |
+
+**Xato (tuzatilgan):** filialda `warehouse_id OR agent.branch` — Namangan agentli **Qoqon** kartalari card_net ga qo‘shilib Общий shishadi (~15M). Endi: ombor topilsa **faqat** `warehouse_id` (`clientBalancesBranchScope`).
+
+Agar region Namangan lekin ombor `001`: `repair-namangan-oblast-wh-mismatch.ts` (zakazda `(tenant, warehouse, number)` unique — to‘qnashuvni skip).
+
+### 15.5 Cross-warehouse zakaz
+
+**Belgi:** mijoz `f2-WH`, zakaz `warehouse_id=001` (yoki aksincha) — card_net ombor yig‘indisidan farq.
+
+**Yechim:** `repair-namangan-cross-wh-orders.ts` — Andijon kartasiga ko‘chirish (`f1-` prefiks, agar bare band bo‘lsa); keyin balans qayta.
+
+### 15.6 «API eski qaytardi» deb o‘ylash
+
+1. Avval DB audit (§15.2) — ma’lumot to‘g‘rimi?
+2. Filial API ni `branch_ids=Namangan` **va** `branch_ids=f2-WH` bilan solishtir.
+3. Redis FLUSH (parol bilan) + `salec-backend-1` restart + Ctrl+F5.
+4. Lokalda bir nechta `tsx watch` / noto‘g‘ri `DATABASE_URL` bo‘lmasin.
+
+### 15.7 Qisqa «qizil chiziqlar»
+
+- Prod wipe/import — aniq ruxsat + env gate; sukut **dry**.
+- Parol/login rewrite qilinmaydi.
+- Yangi import ledgerini «dublikat» deb o‘chirmang — avval survivor ga ko‘chiring.
+- SD Общий ni **filial/ombor** bilan solishtiring, oblast bilan emas (ongli farq bo‘lmasa).
+- Qoqon inactive+ledger (§15.3 kabi) — alohida filial vazifasi; Andijon/Namangan auditiga aralashtirmang.
 
 ---
 

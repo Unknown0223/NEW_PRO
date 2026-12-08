@@ -1,17 +1,20 @@
 ---
-name: salesdoc-snapshot
-description: Use when pulling or copying a Sales Doctor snapshot, re-importing Andijon Namangan or Qoqon, or when a client card balance differs from Sales Doctor after a SalesDoc load.
+name: salesdoc-snapshot.local-before-pull
+description: >
+  Use when pulling or copying a Sales Doctor snapshot, re-importing Andijon
+  Namangan or Qoqon, or when a client card balance differs from Sales Doctor
+  after a SalesDoc load.
 ---
 
-# Sales Doctor nusxasi
+# Sales Doctor nusxasi (lokal / pull oldidan)
 
-O‘qish nusxasi. SalesArena ga yozish alohida ruxsat. **To‘liq yo‘riqnoma:** `scripts/salesdoc/YORIQNOMA.md`. Qoidalar spekda: `docs/superpowers/specs/2026-12-07-salesdoc-snapshot-design.md`. Qadamlar: `docs/superpowers/plans/2026-12-07-salesdoc-snapshot.md`.
+O‘qish nusxasi. SalesArena ga yozish alohida ruxsat. **To‘liq yo‘riqnoma:** `scripts/salesdoc/YORIQNOMA.md` (§A, **§15** wipe/muammolar). Asosiy skill: `.agents/skills/salesdoc-snapshot/SKILL.md`.
 
 ## Qachon
 
-Sales Doctor dan yuklash, uch filialni solishtirish, yoki kartadagi qarz Sales Doctor dagi qatorlar bilan mos kelmay qolsa.
+Sales Doctor dan yuklash, uch filialni solishtirish, cutoff qayta yuklash, yoki kartadagi qarz / filial Общий SD bilan mos kelmasa.
 
-Ishlatilmaydi: ilovada yangi urilgan zakaz yoki sonli to‘lovni tuzatish, boshqa diler (6–11) omborini o‘zgartirish, `deploy.ps1`.
+Ishlatilmaydi: ilovada yangi urilgan zakaz yoki sonli to‘lovni tuzatish; boshqa diler (6–11); `deploy.ps1` WIP bilan.
 
 ## Joy
 
@@ -19,42 +22,43 @@ Ishlatilmaydi: ilovada yangi urilgan zakaz yoki sonli to‘lovni tuzatish, boshq
 |---|---|
 | Nusxa | `tmp/salesdoc-snapshot/YYYY-MM-DD/` — git ga kirmaydi |
 | Yuklash | `scripts/salesdoc/pull-andijon.ps1` |
-| O‘qish | `backend/scripts/lib/salesdoc-andijon-load.ts` |
-| Hudud | `boundFilialTerritory` — `backend/scripts/lib/salesdoc-filial-territory.pure.ts` |
-| Balansdan tashqari vozvrat | `importedSalesDocReturnIsBalanceNeutral` — `backend/src/modules/clients/imported-sale-return.pure.ts` |
-| Lokal DB | `savdo_postgres18`, `savdo_db`, port 15433 |
+| Hudud | `boundFilialTerritory` — `salesdoc-filial-territory.pure.ts` |
+| Balans neytral vozvrat | `importedSalesDocReturnIsBalanceNeutral` |
+| Lokal DB | `postgresql://…@localhost:15432/savdo_aksit` yoki `15433/savdo_db` — `.env` ga qarang |
 | Prod DB | `salec-postgres-1`, `savdo_db`. `DATABASE_URL` ni prod ga qaratmang |
 
 Parolni faylga, skill ga yoki commit ga yozmang.
 
 ## Filial
 
-Diler 1 Andijon `001` raqam `d0_*`. Diler 2 Namangan `f2-WH` raqam `f2-d0_*`. Diler 5 Qoqon `f5-WH` raqam `f5-d0_*`. Kalit ombor + to‘liq raqam. Yalang `d0_*` uch filialda takrorlanadi.
+Diler 1 Andijon `001` / `d0_*`. Diler 2 Namangan `f2-WH`: **lokal `nm_`**, **prod prefikssiz**. Diler 5 Qoqon `f5-WH` / `f5-d0_*`. Kalit = ombor + to‘liq raqam.
 
 ## Balans
 
-Yetkazilgan `order_type=order` — qarz. Jonli musbat to‘lov — haqiqiy pul. Manfiy `card_net` — mijoz qarzdor.
+Yetkazilgan `order` — qarz. Jonli to‘lov — pul. SD Общий ni **ombor/filial** bilan solishtir (oblast emas).  
+Filial UI: ombor topilsa faqat `warehouse_id` (agent.branch OR taqiqlangan).
 
-Holat 4 va manfiy sale-line yig‘indisi qarz ham emas, to‘lov ham emas. `d0_` / `f2-d0_` / `f5-d0_` va `order_type=return` balansga kirmaydi. Oddiy sonli vozvrat va `return_by_order` kiradi.
+Holat 4 / SD return (`d0_`…) kartada kredit qilinmasin — YORIQNOMA §5.
 
-Prod kodi bu filtrsiz ekan, holat 4 ni `order_type=return` qilmang: karta shu summani kredit qiladi. `order_type=order` qoldiring, `status=returned` qo‘ying. Summa, mijoz, ombor qo‘zg‘almaydi.
+## Cutoff / wipe oldidan
+
+1. Dry wipe chiqishini o‘qing (nechta o‘chadi / nechta dekabr qoladi).
+2. Apply faqat ruxsat + env gate.
+3. Import `--before-cutoff`; staff align **parolsiz**.
+4. **§15.2 audit** (merge leftover, card_net, filial API).
+5. Kerak bo‘lsa repair skriptlar (`--apply`); yangi ledgerni o‘chirmang — survivor ga ko‘chiring.
 
 ## Tegmang
 
-- Manfiy Приход. Bu to‘lov emas.
-- `sd-*-align-*` qatorlari. Lokal va prod har xil. Ko‘chirish Excel qoldig‘ini buzadi.
-- Faqat prod da turgan sonli ilova to‘lovlari. Lokalda yo‘qligi o‘chirish uchun sabab emas.
-- 2026-12-02 da yopilgan yoki ochilgan to‘lovlar. Qayta yopilmaydi, qayta ochilmaydi.
-- Prod da `cancelled` va izohi sale-lines da yo‘q deb turgan zakaz. Lokalda ochiq bo‘lsa ham qayta ochilmaydi.
-- `SD-d0_*` va bo‘sh kodli ombor. Uch filial vazifasi ularga yozmaydi.
-- `deploy.ps1`, agar ishchi nusxada begona o‘zgarish bo‘lsa.
+- Manfiy Приход; `sd-*-align-*`; faqat-prod sonli to‘lovlar.
+- 2026-12-02 yopilgan/ochilgan to‘lovlar; prod `cancelled` + sale-lines yo‘q zakaz.
+- `SD-d0_*` / bo‘sh kodli ombor; `deploy.ps1` begona o‘zgarish bilan.
 
 ## Tekshiruv
 
-Yuklashdan keyin uch returns faylining xeshi har xil bo‘lishi kerak. Bir xil bo‘lsa diler filtri ishlamagan, papkani tashlang.
+- Returns SHA uch papkada har xil.
+- Oldin/keyin: ombor bo‘yicha zakaz/to‘lov soni va summa.
+- Merge leftover = 0; faol kod dublikati = 0; filial API nom = ombor kodi.
+- Namuna balans (masalan Xushidbek / NASIBA) — YORIQNOMA §9.
 
-Yozuvdan oldin va keyin: ombor bo‘yicha zakaz soni va summasi, `client_payments` soni va summasi, `sales_returns` soni va summasi. Vazifa to‘lov bo‘lmasa oxirgi ikkisi o‘zgarmaydi. Umumiy zakaz summasi ham o‘zgarmaydi.
-
-Namuna: Xushidbek Market `p0_2417`. Zakaz 351 000 + 210 600 + 185 600 = 747 200. To‘lov 396 200 + 351 000 = 747 200. Qoldiq 0. `d0_6688` (8 748 000) va `d0_6689` (7 939 800) kartada yo‘q.
-
-Prod SQL bitta tranzaksiya. `WHERE` ombor, to‘liq raqam, mijoz kodi va summani birga tutadi. Soni kutilgan bo‘lmasa `ROLLBACK`. Serverda fayl `docker cp` bilan `salec-postgres-1` ichiga kiradi. PowerShell qatorida `$()` ishlatilmaydi.
+Prod SQL: bitta tranzaksiya; son kutilgan bo‘lmasa `ROLLBACK`. PowerShell da `$()` yo‘q; uzoq bash — base64.
