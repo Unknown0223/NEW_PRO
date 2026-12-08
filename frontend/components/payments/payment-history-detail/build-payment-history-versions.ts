@@ -112,7 +112,7 @@ function buildCreateVersion(
   v.agent = p.agent_name?.trim() || "";
   v.statusKey = createStatusKey;
   v.status = workflowStatusLabel(createStatusKey);
-  v.id = String(p.id);
+  v.id = p.number?.trim() || String(p.id);
   v.sum = formatPaymentMoney(p.amount);
   v.paidAt = p.paid_at ? formatPaymentHistoryDateTime(p.paid_at) : "";
   v.createdAt = formatPaymentHistoryDateTime(p.created_at);

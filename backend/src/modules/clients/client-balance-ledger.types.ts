@@ -113,6 +113,8 @@ export type UnionRaw = {
   order_id: number | null;
   payment_id: number | null;
   order_number: string | null;
+  /** Linked sale/return order number for payment rows (doc id under ТИП for shelf returns). */
+  linked_order_number?: string | null;
   debt_amount: Prisma.Decimal | null;
   payment_amount: Prisma.Decimal | null;
   payment_type: string | null;

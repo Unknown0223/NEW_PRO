@@ -128,6 +128,8 @@ export async function getClientBalanceLedger(
     searchPat != null
       ? Prisma.sql`AND (
           CAST(p.id AS TEXT) ILIKE ${searchPat}
+          OR COALESCE(p.number, '') ILIKE ${searchPat}
+          OR COALESCE(ord.number, '') ILIKE ${searchPat}
           OR COALESCE(p.note, '') ILIKE ${searchPat}
           OR COALESCE(p.payment_type, '') ILIKE ${searchPat}
         )`

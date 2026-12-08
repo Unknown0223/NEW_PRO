@@ -57,7 +57,7 @@ describe("buildPaymentHistoryVersions", () => {
 
   it("from 2nd column: unchanged fields blank (e.g. id)", () => {
     const versions = buildPaymentHistoryVersions(basePayload(), (c) => c ?? "—");
-    expect(versions[0]!.id).toBe("16478");
+    expect(versions[0]!.id).toBe("x7_9040");
     expect(versions[1]!.id).toBe("");
     expect(versions[1]!.sum).toBe("");
     expect(versions[1]!.agent).toBe("");
