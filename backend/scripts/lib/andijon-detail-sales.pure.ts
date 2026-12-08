@@ -41,20 +41,26 @@ export function mapDetailOrderStatus(raw: string): string {
   return "delivered";
 }
 
+/**
+ * Andijon detail import: savdo tip/sena → lokal.
+ * SD dagi Консигнация* / Eski qarz / Qarzdorlik ham SA da **Naxt** (`1`) —
+ * alohida D0_2 kartochka va «Qarzdorlik 2025» usuli chalkashtirmasin.
+ */
 export function mapDetailPriceType(raw: string): string {
   const t = raw.trim();
   const low = t.toLowerCase();
-  if (low === "naxt" || low === "naxt_b" || low === "naxt b") return "1";
   if (low === "terminal") return "D0_3";
   if (
+    low === "naxt" ||
+    low === "naxt_b" ||
+    low === "naxt b" ||
+    low === "ruchnoy" ||
     low.startsWith("консигнация") ||
     low === "eski qarz" ||
-    /qarzdorlik/i.test(t) ||
-    low === "консигнация_4"
+    /qarzdorlik/i.test(t)
   ) {
-    return "D0_2";
+    return "1";
   }
-  if (low === "ruchnoy") return "1";
   return t || "1";
 }
 
@@ -175,11 +181,10 @@ export function resolveDetailPaymentAt(paidRaw: string, createdRaw: string): Dat
 export function paymentTypeFromExcel(raw: string): string {
   const t = raw.trim();
   if (!t) return "Naxt";
-  if (/qarzdorlik/i.test(t)) return "Qarzdorlik 2025";
-  if (/^naxt\s*b$/i.test(t) || t === "Naxt_B") return "Naxt B";
   if (/^terminal$/i.test(t)) return "Terminal";
-  if (/консигнация/i.test(t)) return "Консигнация";
-  if (/^naxt$/i.test(t)) return "Naxt";
+  if (/^naxt\s*b$/i.test(t) || t === "Naxt_B") return "Naxt B";
+  // Qarzdorlik / Консигнация → Naxt (savdo tip/sena bilan bir xil siyosat)
+  if (/qarzdorlik/i.test(t) || /консигнация/i.test(t) || /^naxt$/i.test(t)) return "Naxt";
   return t;
 }
 

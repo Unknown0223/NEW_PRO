@@ -352,6 +352,7 @@ export async function applyAndijonDetailSales(
       entry_kind: "payment",
       ledger_agent_id: agentId,
       expeditor_user_id: expeditorId,
+      trade_direction_id: POMPI_DIRECTION_ID,
       source_created_by: p.expeditorName ? p.expeditorName.slice(0, 200) : null
     });
     payByNumber.set(p.number, { id: -1, number: p.number, paid_at: at });

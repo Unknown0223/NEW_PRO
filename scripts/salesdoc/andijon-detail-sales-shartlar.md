@@ -162,11 +162,9 @@ Zakaz `total_sum` = shu zakazdagi pullik qatorlar yig‘indisi (bonus summasiz).
 | NAXT | `1` (Naxt) | |
 | Naxt_B | `1` (Naxt) yoki alohida Naxt_B — **sukut: Naxt** | Katalogda Naxt_B o‘chiq bo‘lsa Naxt |
 | Terminal | `D0_3` (Terminal) | |
-| Консигнация_4 | `D0_2` (Qarzdorlik 2025) | §7 |
-| Консигнация | `D0_2` | §7 |
-| Консигнация_E / _BE | `D0_2` | §7 |
-| Eski qarz | `D0_2` yoki alohida — **sukut: D0_2** | |
-| ruchnoy | saqlanadi: izoh/ruchnoy; tip — Naxt yoki zakazdagi asosiy tip | Aniqlash: birinchi pullik qator tipi |
+| Консигнация_4 / _E / _BE / Консигнация | `1` (Naxt) | SD da konsignatsiya yozuvi bor; SA Andijon importida **Naxt** |
+| Eski qarz / Qarzdorlik* | `1` (Naxt) | Shu siyosat |
+| ruchnoy | `1` (Naxt) | |
 
 ### 6.2 Tarixiy birlik narx
 
@@ -184,15 +182,14 @@ Zakaz `total_sum` = shu zakazdagi pullik qatorlar yig‘indisi (bonus summasiz).
 
 ---
 
-## 7. Qarzdorlik 2025 / konsignatsiya
+## 7. Qarzdorlik / konsignatsiya (Andijon import siyosati)
 
-Agar tip/sena mappingi `D0_2` / Qarzdorlik 2025 bo‘lsa:
+Sales Doctor Excelda ko‘p qatorlar `Консигнация*` tip/senada. **Andijon detail import** ularni ham lokalda **Naxt** (`price_type=1`, `pm-naxt`, `is_consignment=false`) qilib yozadi — ekranda «Qarzdorlik 2025» chalkashmasin.
 
-1. `orders.price_type` = `D0_2` (yoki katalog kaliti)
-2. `orders.payment_method_ref` = Перечисление (`pm-perechisleniye`)
-3. `orders.comment` bo‘sh bo‘lsa → `Qarzdorlik 2025` (Excel izohi bo‘lsa u ustun)
-4. `orders.is_consignment` = **true**
-5. Balans: SalesDoc `d0_*` return qoidalari saqlanadi — `importedSalesDocReturnIsBalanceNeutral` (return hujjati card_net ga qo‘shimcha kredit bermasligi)
+Mavjud bazani tuzatish: `npx tsx scripts/repair-andijon-force-naxt.ts --apply`  
+(Prod: `--allow-prod` + `ANDIJON_PROD_APPLY=1`). To‘lov `payment_type` Qarzdorlik/Консигнация → `Naxt`; `trade_direction_id` null → POMPI.
+
+Balans: SalesDoc `d0_*` return qoidalari saqlanadi — `importedSalesDocReturnIsBalanceNeutral`.
 
 ---
 

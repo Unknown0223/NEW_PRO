@@ -30,10 +30,15 @@ describe("andijon-detail-sales.pure", () => {
     expect(mapDetailOrderStatus("Возвраты")).toBe("returned");
   });
 
-  it("maps price types to local keys", () => {
+  it("maps price types to local keys (Andijon import: savdo → Naxt)", () => {
     expect(mapDetailPriceType("NAXT")).toBe("1");
+    expect(mapDetailPriceType("Naxt_B")).toBe("1");
     expect(mapDetailPriceType("Terminal")).toBe("D0_3");
-    expect(mapDetailPriceType("Консигнация_4")).toBe("D0_2");
+    // SD Консигнация* / Eski qarz — SA da Naxt (D0_2 emas)
+    expect(mapDetailPriceType("Консигнация_4")).toBe("1");
+    expect(mapDetailPriceType("Консигнация")).toBe("1");
+    expect(mapDetailPriceType("Eski qarz")).toBe("1");
+    expect(mapDetailPriceType("ruchnoy")).toBe("1");
     expect(isConsignmentPriceType("D0_2")).toBe(true);
     expect(isConsignmentPriceType("1")).toBe(false);
   });
@@ -56,8 +61,11 @@ describe("andijon-detail-sales.pure", () => {
 
   it("maps payment method and pay date", () => {
     expect(paymentMethodRefForPriceType("D0_2")).toBe("pm-perechisleniye");
+    expect(paymentMethodRefForPriceType("1")).toBe("pm-naxt");
     expect(paymentMethodRefForPriceType("D0_3")).toBe("pm-terminal");
-    expect(paymentTypeFromExcel("Qarzdorlik 2025")).toBe("Qarzdorlik 2025");
+    expect(paymentTypeFromExcel("Qarzdorlik 2025")).toBe("Naxt");
+    expect(paymentTypeFromExcel("Консигнация")).toBe("Naxt");
+    expect(paymentTypeFromExcel("Naxt")).toBe("Naxt");
     expect(excelCell("(blank)")).toBe("");
     expect(parsePayDate("30.11.2026 17:59")?.toISOString()).toContain("2026-11-30");
   });
