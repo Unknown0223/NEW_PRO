@@ -6,9 +6,9 @@ import {
   mapDetailOrderStatus,
   mapDetailOrderType,
   mapDetailPriceType,
-  parsePayDate,
   parseRuMonthParts,
-  paymentTypeFromExcel
+  paymentTypeFromExcel,
+  resolveDetailPaymentAt
 } from "./andijon-detail-sales.pure";
 
 export type DetailLine = {
@@ -269,7 +269,7 @@ export function parseDetailPaymentsWorkbook(file: string): {
       expeditorName: excelCell(r["Экспедитор"]),
       cashName: excelCell(r["Касса"]),
       comment: excelCell(r["Комментарий"]),
-      paidAt: parsePayDate(paidDay) ?? parsePayDate(created),
+      paidAt: resolveDetailPaymentAt(paidDay, created),
       tradeDirRaw: excelCell(r["Нап. торг."])
     });
   }

@@ -94,6 +94,57 @@ export function parsePayDate(raw: string): Date | null {
   return Number.isNaN(dt.getTime()) ? null : dt;
 }
 
+/** Asia/Tashkent yil-oy-kun + soat (ledger sanasi uchun). */
+export function tashkentDateParts(d: Date): {
+  y: string;
+  m: string;
+  day: string;
+  hh: string;
+  mi: string;
+  ss: string;
+} {
+  const fmt = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Tashkent",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false
+  });
+  const map: Record<string, string> = {};
+  for (const p of fmt.formatToParts(d)) {
+    if (p.type !== "literal") map[p.type] = p.value;
+  }
+  return {
+    y: map.year!,
+    m: map.month!,
+    day: map.day!,
+    hh: map.hour === "24" ? "00" : map.hour!,
+    mi: map.minute!,
+    ss: map.second!
+  };
+}
+
+/**
+ * SalesDoc Data export: `Дата оплаты` kuni + `Дата создания записи` soati → paid_at.
+ * Shu bilan SD jadval sanasi/ketma-ketligi mos keladi (yaratilgan sana emas).
+ */
+export function resolveDetailPaymentAt(paidRaw: string, createdRaw: string): Date | null {
+  const paid = parsePayDate(paidRaw);
+  const created = parsePayDate(createdRaw);
+  if (!paid && !created) return null;
+  if (!paid) return created;
+  if (!created) return paid;
+  const day = tashkentDateParts(paid);
+  const clock = tashkentDateParts(created);
+  const dt = new Date(
+    `${day.y}-${day.m}-${day.day}T${clock.hh}:${clock.mi}:${clock.ss}+05:00`
+  );
+  return Number.isNaN(dt.getTime()) ? paid : dt;
+}
+
 export function paymentTypeFromExcel(raw: string): string {
   const t = raw.trim();
   if (!t) return "Naxt";

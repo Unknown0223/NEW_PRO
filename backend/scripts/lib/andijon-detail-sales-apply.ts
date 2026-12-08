@@ -24,6 +24,7 @@ export type ApplyStats = {
   consignmentOrders: number;
   paymentsCreated: number;
   paymentsSkippedExisting: number;
+  paymentsTimestampsRepaired: number;
   paymentsSkippedNoClient: number;
   paymentsSkippedNoAmount: number;
   missingProducts: number;
@@ -52,6 +53,7 @@ export async function applyAndijonDetailSales(
     consignmentOrders: 0,
     paymentsCreated: 0,
     paymentsSkippedExisting: 0,
+    paymentsTimestampsRepaired: 0,
     paymentsSkippedNoClient: 0,
     paymentsSkippedNoAmount: 0,
     missingProducts: 0,
@@ -294,18 +296,29 @@ export async function applyAndijonDetailSales(
 
   const existingPays = await prisma.payment.findMany({
     where: { tenant_id: TENANT, cash_desk_id: cash.id, number: { not: null } },
-    select: { number: true }
+    select: { id: true, number: true, paid_at: true }
   });
-  const payHas = new Set(existingPays.map((p) => p.number).filter(Boolean) as string[]);
+  const payByNumber = new Map(
+    existingPays
+      .filter((p) => p.number)
+      .map((p) => [p.number as string, p] as const)
+  );
 
   const payRows: Prisma.PaymentCreateManyInput[] = [];
+  const timestampFixes: Array<{ id: number; at: Date }> = [];
   for (const p of payments) {
     if (!(p.amount > 0)) {
       stats.paymentsSkippedNoAmount += 1;
       continue;
     }
-    if (payHas.has(p.number)) {
+    const at = p.paidAt ?? new Date();
+    const existing = payByNumber.get(p.number);
+    if (existing) {
       stats.paymentsSkippedExisting += 1;
+      const prev = existing.paid_at?.getTime() ?? 0;
+      if (Math.abs(prev - at.getTime()) > 1000) {
+        timestampFixes.push({ id: existing.id, at });
+      }
       continue;
     }
     const clientId =
@@ -322,7 +335,6 @@ export async function applyAndijonDetailSales(
     const expName = primaryExcelExpeditorName(p.expeditorName).toLowerCase();
     const expeditorId = expName ? expByName.get(expName) ?? null : null;
     const isShelfReturn = /возврат\s*с\s*полки/i.test(p.tip);
-    const at = p.paidAt ?? new Date();
     payRows.push({
       tenant_id: TENANT,
       number: p.number.slice(0, 64),
@@ -342,7 +354,7 @@ export async function applyAndijonDetailSales(
       expeditor_user_id: expeditorId,
       source_created_by: p.expeditorName ? p.expeditorName.slice(0, 200) : null
     });
-    payHas.add(p.number);
+    payByNumber.set(p.number, { id: -1, number: p.number, paid_at: at });
   }
 
   if (!dry && payRows.length) {
@@ -355,6 +367,27 @@ export async function applyAndijonDetailSales(
     }
   } else if (dry) {
     stats.paymentsCreated = payRows.length;
+  }
+
+  if (!dry && timestampFixes.length) {
+    for (let i = 0; i < timestampFixes.length; i += 500) {
+      const chunk = timestampFixes.slice(i, i + 500);
+      const ids = chunk.map((f) => f.id);
+      const ats = chunk.map((f) => f.at);
+      await prisma.$executeRaw`
+        UPDATE client_payments AS p
+        SET
+          paid_at = m.at,
+          created_at = m.at,
+          confirmed_at = m.at,
+          received_at = m.at
+        FROM unnest(${ids}::int[], ${ats}::timestamptz[]) AS m(id, at)
+        WHERE p.id = m.id AND p.tenant_id = ${TENANT}
+      `;
+      stats.paymentsTimestampsRepaired += chunk.length;
+    }
+  } else if (dry) {
+    stats.paymentsTimestampsRepaired = timestampFixes.length;
   }
 
   return stats;

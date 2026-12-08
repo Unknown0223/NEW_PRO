@@ -8,6 +8,7 @@ import {
   isConsignmentPriceType,
   paymentMethodRefForPriceType,
   parsePayDate,
+  resolveDetailPaymentAt,
   paymentTypeFromExcel,
   excelCell,
   collectDetailClientSeeds
@@ -46,6 +47,24 @@ describe("andijon-detail-sales.pure", () => {
     expect(paymentTypeFromExcel("Qarzdorlik 2025")).toBe("Qarzdorlik 2025");
     expect(excelCell("(blank)")).toBe("");
     expect(parsePayDate("30.11.2026 17:59")?.toISOString()).toContain("2026-11-30");
+  });
+
+  it("resolveDetailPaymentAt: paid day + created clock (NASIBA h4/i4)", () => {
+    const h4 = resolveDetailPaymentAt("11.11.2026", "09.11.2026 09:45");
+    const i4 = resolveDetailPaymentAt("11.11.2026", "11.11.2026 09:30");
+    expect(h4?.toLocaleString("ru-RU", { timeZone: "Asia/Tashkent" })).toMatch(/11\.11\.2026/);
+    expect(i4?.toLocaleString("ru-RU", { timeZone: "Asia/Tashkent" })).toMatch(/11\.11\.2026/);
+    // Same day: h4 09:45 after i4 09:30 → desc sort shows h4 then i4 (SD)
+    expect(h4!.getTime()).toBeGreaterThan(i4!.getTime());
+    const tashkent = (d: Date) =>
+      d.toLocaleString("en-GB", {
+        timeZone: "Asia/Tashkent",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false
+      });
+    expect(tashkent(h4!)).toMatch(/09:45/);
+    expect(tashkent(i4!)).toMatch(/09:30/);
   });
 });
 
