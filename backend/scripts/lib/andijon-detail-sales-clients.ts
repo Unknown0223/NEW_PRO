@@ -30,7 +30,11 @@ export async function ensureAndijonDetailClients(
   const seeds = collectDetailClientSeeds(lines);
   const codes = seeds.map((s) => s.clientCode);
   const existing = await prisma.client.findMany({
-    where: { tenant_id: TENANT, client_code: { in: codes } },
+    where: {
+      tenant_id: TENANT,
+      client_code: { in: codes },
+      merged_into_client_id: null
+    },
     select: { id: true, client_code: true }
   });
   const have = new Set(existing.map((c) => c.client_code!).filter(Boolean));
@@ -89,7 +93,11 @@ export async function ensureAndijonDetailClients(
   }
 
   const all = await prisma.client.findMany({
-    where: { tenant_id: TENANT, client_code: { in: codes } },
+    where: {
+      tenant_id: TENANT,
+      client_code: { in: codes },
+      merged_into_client_id: null
+    },
     select: { id: true, client_code: true, agent_id: true }
   });
   let assignments = 0;

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   bareSalesDocClientCode,
+  buildDetailClientCodeMap,
   mapDetailOrderStatus,
   mapDetailOrderType,
   mapDetailPriceType,
@@ -19,6 +20,29 @@ describe("andijon-detail-sales.pure", () => {
   it("strips f1- client prefix", () => {
     expect(bareSalesDocClientCode("f1-u3_1312")).toBe("u3_1312");
     expect(bareSalesDocClientCode("v5_973")).toBe("v5_973");
+  });
+
+  it("prefers unmerged active client over merged duplicate with same code", () => {
+    const map = buildDetailClientCodeMap(
+      [
+        {
+          id: 86230,
+          client_code: "m8_6456",
+          warehouse_id: 3,
+          merged_into_client_id: 65671,
+          is_active: false
+        },
+        {
+          id: 65671,
+          client_code: "m8_6456",
+          warehouse_id: 3,
+          merged_into_client_id: null,
+          is_active: true
+        }
+      ],
+      3
+    );
+    expect(map.get("m8_6456")).toBe(65671);
   });
 
   it("maps order type and status", () => {

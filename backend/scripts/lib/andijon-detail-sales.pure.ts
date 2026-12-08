@@ -206,6 +206,61 @@ export type DetailClientSeed = {
   inn: string;
 };
 
+/** Detail import: bir xil kodli kartochkalar ichidan qaysi id ga yozish. */
+export type DetailClientRef = {
+  id: number;
+  client_code: string | null;
+  warehouse_id: number | null;
+  merged_into_client_id?: number | null;
+  is_active?: boolean | null;
+};
+
+/** Yuqori ball = afzal: unmerged → active → kerakli ombor → kichik id. */
+export function detailClientPreferenceScore(
+  c: DetailClientRef,
+  preferredWarehouseId: number
+): number {
+  let s = 0;
+  if (c.merged_into_client_id == null) s += 8;
+  if (c.is_active !== false) s += 4;
+  if (c.warehouse_id === preferredWarehouseId) s += 2;
+  return s;
+}
+
+export function compareDetailClientPreference(
+  a: DetailClientRef,
+  b: DetailClientRef,
+  preferredWarehouseId: number
+): number {
+  const d =
+    detailClientPreferenceScore(b, preferredWarehouseId) -
+    detailClientPreferenceScore(a, preferredWarehouseId);
+  if (d !== 0) return d;
+  return a.id - b.id;
+}
+
+/**
+ * Kod → mijoz id. Bir xil kodda merge qilingan dublikat bo‘lsa,
+ * tirik (unmerged) kartochka tanlanadi — aks holda ledger «o‘lik» id da qoladi.
+ */
+export function buildDetailClientCodeMap(
+  clients: readonly DetailClientRef[],
+  preferredWarehouseId: number
+): Map<string, number> {
+  const ranked = [...clients].sort((a, b) =>
+    compareDetailClientPreference(a, b, preferredWarehouseId)
+  );
+  const map = new Map<string, number>();
+  for (const c of ranked) {
+    const code = (c.client_code ?? "").trim();
+    if (!code) continue;
+    if (!map.has(code)) map.set(code, c.id);
+    const bare = bareSalesDocClientCode(code);
+    if (bare && !map.has(bare)) map.set(bare, c.id);
+  }
+  return map;
+}
+
 /** Excel qatorlaridan noyob mijoz urug‘lari (bare client_code). */
 export function collectDetailClientSeeds(
   lines: ReadonlyArray<{

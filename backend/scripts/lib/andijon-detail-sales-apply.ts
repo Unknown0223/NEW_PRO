@@ -1,7 +1,7 @@
 /** Andijon/Namangan batafsil savdo/to‘lovni lokal DB ga yozish. */
 import type { Prisma, PrismaClient } from "@prisma/client";
 import {
-  bareSalesDocClientCode,
+  buildDetailClientCodeMap,
   isConsignmentPriceType,
   monthEndDue,
   paymentMethodRefForPriceType
@@ -54,24 +54,18 @@ export async function applyAndijonDetailSales(
     (await prisma.cashDesk.findFirst({ where: { tenant_id: TENANT }, select: { id: true } }));
   if (!cash) throw new Error(`Kassa yo‘q: ${cashNameContains}`);
 
-  // Avvalo Andijon omboridagi kartalar; keyin boshqa ombor (bir xil bare ID).
+  // Unmerged/active + kerakli ombor afzal — merge qilingan dublikatga yozilmasin.
   const clients = await prisma.client.findMany({
     where: { tenant_id: TENANT, client_code: { not: null } },
-    select: { id: true, client_code: true, warehouse_id: true }
+    select: {
+      id: true,
+      client_code: true,
+      warehouse_id: true,
+      merged_into_client_id: true,
+      is_active: true
+    }
   });
-  const clientByCode = new Map<string, number>();
-  const ranked = [...clients].sort((a, b) => {
-    const aa = a.warehouse_id === wh.id ? 0 : 1;
-    const bb = b.warehouse_id === wh.id ? 0 : 1;
-    return aa - bb;
-  });
-  for (const c of ranked) {
-    const code = (c.client_code ?? "").trim();
-    if (!code) continue;
-    if (!clientByCode.has(code)) clientByCode.set(code, c.id);
-    const bare = bareSalesDocClientCode(code);
-    if (bare && !clientByCode.has(bare)) clientByCode.set(bare, c.id);
-  }
+  const clientByCode = buildDetailClientCodeMap(clients, wh.id);
 
   const products = await prisma.product.findMany({
     where: { tenant_id: TENANT, sell_code: { not: null } },
