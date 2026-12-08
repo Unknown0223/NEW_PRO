@@ -6,8 +6,8 @@ import {
   mapDetailOrderStatus,
   mapDetailOrderType,
   mapDetailPriceType,
-  parseRuMonthParts,
   paymentTypeFromExcel,
+  resolveDetailOrderAt,
   resolveDetailPaymentAt
 } from "./andijon-detail-sales.pure";
 
@@ -112,12 +112,17 @@ export function parseDetailSalesWorkbook(file: string): {
       continue;
     }
     const clientCodeRaw = excelCell(r["ИД клиента"]);
-    const createdAt =
-      parseRuMonthParts(
-        excelCell(r["Дата заявки.Год"]),
-        excelCell(r["Дата заявки.День"]),
-        excelCell(r["Дата заявки.Месяц"])
-      ) ?? new Date("2000-01-01T06:00:00+05:00");
+    const createdAt = resolveDetailOrderAt({
+      appYear: excelCell(r["Дата заявки.Год"]),
+      appDay: excelCell(r["Дата заявки.День"]),
+      appMonth: excelCell(r["Дата заявки.Месяц"]),
+      deliveryYear: excelCell(r["Дата доставки.Год"]),
+      deliveryDay: excelCell(r["Дата доставки.День"]),
+      deliveryMonth: excelCell(r["Дата доставки.Месяц"]),
+      shipYear: excelCell(r["Дата отгрузки.Год"]),
+      shipDay: excelCell(r["Дата отгрузки.День"]),
+      shipMonth: excelCell(r["Дата отгрузки.Месяц"])
+    });
     const comment =
       excelCell(r["Комментарии к заказу"]) || excelCell(r["Примечания к заказу"]);
     lines.push({
@@ -174,7 +179,8 @@ export function aggregateDetailOrders(lines: DetailLine[]): Map<string, DetailOr
     if (line.agentCode) o.agentCode = line.agentCode;
     if (line.expeditorName) o.expeditorName = line.expeditorName;
     if (line.comment && !o.comment) o.comment = line.comment;
-    if (line.createdAt.getTime() < o.createdAt.getTime()) o.createdAt = line.createdAt;
+    // Ledger sanasi: yetkazish (eng kech) ustun — SD mijoz balansiga mos.
+    if (line.createdAt.getTime() > o.createdAt.getTime()) o.createdAt = line.createdAt;
     if (line.orderType === "return") o.orderType = "return";
     o.status = line.status;
 

@@ -4,7 +4,10 @@ Manba: Sales Doctor **«Детальный отчёт по продажам»** 
 Namuna: `Детальный отчёт по продажам (08-12-2026) (2).xlsx`  
 Maqsad: lokal Andijon bazasiga zakaz, qator, bonus, tip/sena va (alohida fayldan) to‘lovlarni aralashtirmasdan yozish.
 
-Bu hujjat **shartlar**. Import skripti keyin shu shartlarga qarab yoziladi.
+**To‘liq yo‘riqnoma** (snapshot + import + ledger sanalari + POMPI + repair):  
+`scripts/salesdoc/YORIQNOMA.md`
+
+Bu hujjat **Excel shartlari**. Import shu shartlarga qarab yoziladi.
 
 ---
 
@@ -48,7 +51,7 @@ Faqat quyidagilar olinadi:
   - Отменён → `cancelled`
   - Новый / Отгружен → mos lokal status (kelishilgan mapping)
   - Возвраты / tip «Возврат с полки» → `order_type=return` (balans qoidasi alohida, §7)
-- Sana: `Дата заявки` (yil + oy + kun ustunlaridan). Yetkazish/otgruzka sanalari ham saqlansa, asosiy hujjat sanasi — ariza sanasi.
+- **Zakaz sanasi (ledger / `orders.created_at`):** `Дата доставки` → yo‘q bo‘lsa `Дата отгрузки` → so‘ng `Дата заявки` (`resolveDetailOrderAt`). SD mijoz balansidagi zakaz sanasi yetkazish kuniga teng (masalan `d0_9222`: ariza 10.11, yetkazish 12.11 → **12.11**).
 
 Excel filterida boshqa diler bo‘lsa — qator tashlanadi.
 
@@ -114,7 +117,7 @@ Tahlil (shu fayl + batafsil savdo):
    - `Naxt` / `Naxt B` / `Terminal` / `Консигнация` → xuddi shu nom.
 6. **Нап. торг.** (Подгузник, Женский, …): faqat izoh/audit; lokal `trade_direction` = **POMPI** (§9.2).
 7. **Agent / ekspeditor:** `Код агента` → `ledger_agent_id`; ekspeditor ismi → topilsa creator/izoh (zakazdagi ekspeditor alohida).
-8. **Sana:** `Дата оплаты` (+ vaqt `Дата создания записи` bo‘lsa) → `paid_at`.
+8. **Sana:** `Дата оплаты` **kuni** + `Дата создания записи` **soati** → `paid_at` / `created_at` (`resolveDetailPaymentAt`). Faqat yaratilgan kun ishlatilmaydi.
 9. **Kassa:** Andijon kassa (`Andijon Kassa` / Основная касса mosligi).
 10. Savdo importidan **keyin** yoziladi (avval zakazlar, keyin to‘lovlar) — `order_id` topilsin.
 
@@ -270,15 +273,28 @@ Import oxirida chiqariladi:
 
 ---
 
-## 13. Ish tartibi (qisqa)
+## 13. Ish tartibi (ketma-ketlik)
 
-1. §0 tayyorligini tekshirish.
-2. Batafsil savdo Excelini berish.
-3. To‘lov Excelini berish: `Data export (6).xlsx` (§3.4).
-4. Dry-run (yozmasdan): kalit mosligi, tashlash soni, to‘lov↔zakaz `d0_*` mosligi.
-5. Avval savdo yozish, keyin to‘lov (§3.4.10).
-6. §11 + §3.4 tekshiruv.
-7. UI: bitta mijoz kartasi + umumiy balanslar.
+**To‘liq jadval:** `YORIQNOMA.md` §A (SD yig‘ish + lokal yozish).
+
+### 13.1 SD dan yig‘ish (tartib)
+
+1. UpdateExport — mijozlar (Andijon).
+2. Prays / mahsulot + tip/sena.
+3. Детальный отчёт по продажам — diler Andijon, Заказ + Возврат с полки, sana oralig‘i.
+4. Data export (to‘lov) — `Дата оплаты` + `Дата создания записи` ustunlari bilan.
+5. (Ixtiyoriy) JSON snapshot — audit uchun.
+
+### 13.2 Lokalga yozish (tartib)
+
+1. §0 tayyorligini tekshirish (DB, ombor, tip/sena).
+2. Mijoz kartotekasi (UpdateExport) — kartalar o‘chirilmaydi.
+3. Mahsulot/prays.
+4. Agent slot + POMPI.
+5. Dry-run: `complete-andijon-detail-import.ts … --dry`.
+6. **Avval savdo, keyin to‘lov** (bir skript ichida ham shu tartib).
+7. Alloc + order/payment sana repair (`YORIQNOMA.md` §6).
+8. API restart + §11 + §3.4 + UI (mijoz kartasi, POMPI).
 
 ---
 
@@ -291,6 +307,20 @@ Import oxirida chiqariladi:
   - zakaz: **9320 / 9320** (`d0_*` Excel ID)
   - to‘lov: **10796 / 10796** (`ИД оплаты`)
   - mijoz: UpdateExport + detaildan yetishgan bare ID (29); boshqa ombordagi kod ham bog‘lanadi
-  - to‘lov sanalari: `paid_at` = `confirmed_at` = `created_at` = `received_at`
+  - to‘lov sanalari: `paid_at` = `confirmed_at` = `created_at` = `received_at` (keyin §15 repair: paid day + creation clock)
   - `payment_allocations`: bog‘langan + FIFO; vozvrat abs qty/sum
-- Skriptlar: `complete-andijon-detail-import.ts`, `import-andijon-detail-sales.ts`, `repair-andijon-detail-allocations.ts`, `lib/andijon-detail-sales*.ts`
+- Skriptlar: `complete-andijon-detail-import.ts`, `import-andijon-detail-sales.ts`, `repair-andijon-detail-allocations.ts`, `repair-andijon-detail-order-dates.ts`, `repair-andijon-detail-payment-dates.ts`, `lib/andijon-detail-sales*.ts`
+
+---
+
+## 15. Ledger / mijoz kartasi (SD parity) — shartlar
+
+Batafsil: `YORIQNOMA.md` §5–§9.
+
+1. **Zakaz sanasi** = yetkazish (yoki otgruzka / ariza) — §2 va `repair-andijon-detail-order-dates.ts`.
+2. **To‘lov sanasi** = to‘lov kuni + yaratish soati — §3.4.8 va `repair-andijon-detail-payment-dates.ts`.
+3. **Doc ID** ekranda SalesDoc `ИД` (`d0_*`, `i4_*`); tip yorlig‘iga kod yopishtirilmaydi.
+4. **Yo‘nalish kartasi:** POMPI fold + to‘liq order totals; soxta «Наличные = net» yo‘q; FE da net = Общий bo‘lsa ham POMPI **ko‘rinadi**.
+5. Bir xil summali to‘lovlar — alohida `ИД оплаты` bo‘lsa dublikat emas.
+6. Import/repair dan keyin API ni qayta ishga tushirish (bitta instance, `18080` / `savdo_db`).
+7. Tekshiruv: NASIBA OPA YAYMA — Общий/POMPI ≈ -664900; `d0_9222` yetkazish sanasi; `i4_18568` 300k.

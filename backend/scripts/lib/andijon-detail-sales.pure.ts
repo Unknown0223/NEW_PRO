@@ -84,6 +84,33 @@ export function parseRuMonthParts(
   return Number.isNaN(dt.getTime()) ? null : dt;
 }
 
+/**
+ * SD mijoz balansida yetkazilgan zakaz sanasi — Дата доставки (yo‘q bo‘lsa отгрузка, so‘ng заявка).
+ * d0_9222: ariza 10.11, yetkazish 12.11 → ledgerda 12.11.
+ */
+export function resolveDetailOrderAt(parts: {
+  appYear: string;
+  appDay: string;
+  appMonth: string;
+  deliveryYear?: string;
+  deliveryDay?: string;
+  deliveryMonth?: string;
+  shipYear?: string;
+  shipDay?: string;
+  shipMonth?: string;
+}): Date {
+  return (
+    parseRuMonthParts(
+      parts.deliveryYear ?? "",
+      parts.deliveryDay ?? "",
+      parts.deliveryMonth ?? ""
+    ) ??
+    parseRuMonthParts(parts.shipYear ?? "", parts.shipDay ?? "", parts.shipMonth ?? "") ??
+    parseRuMonthParts(parts.appYear, parts.appDay, parts.appMonth) ??
+    new Date("2000-01-01T06:00:00+05:00")
+  );
+}
+
 export function parsePayDate(raw: string): Date | null {
   const t = raw.trim();
   const m = t.match(/^(\d{2})\.(\d{2})\.(\d{4})(?:\s+(\d{2}):(\d{2})(?::(\d{2}))?)?/);

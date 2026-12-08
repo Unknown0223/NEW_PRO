@@ -80,6 +80,7 @@ describe("buildLedgerDirectionCardsFromParts", () => {
     const debt = Number(cards[0]!.ledger_general_debt_total);
     const pay = Number(cards[0]!.ledger_general_payment_total);
     expect(pay - debt).toBe(-6645500);
-    expect(cards[0]!.payment_by_type).toEqual([{ label: "Наличные", amount: "-6645500" }]);
+    // Soxta «Наличные = net» yo‘q — asosiy summa bilan bir xil qator chalg‘itardi.
+    expect(cards[0]!.payment_by_type).toEqual([]);
   });
 });

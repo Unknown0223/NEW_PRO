@@ -19,6 +19,11 @@ Foydalanuvchi SalesDoc nusxa, SD vs prod/lokal balans, Andijon/Namangan/Qoqon re
 
 ## Tartib
 
+**Excel/batafsil yuklash ketma-ketligi:** `scripts/salesdoc/YORIQNOMA.md` §A  
+(SD: mijoz → prays → batafsil savdo → to‘lov; SA: mijoz → mahsulot → slot → savdo → to‘lov → sana repair).
+
+JSON snapshot:
+
 1. Pull: `scripts/salesdoc/pull-andijon.ps1` —DealerId 1/2/5, alohida OutDir.
 2. Returns SHA uch papkada **har xil**. Bir xil → tashla, qayta pull (`classify-salesdoc-snapshot.mjs`).
 3. Test: `npx vitest run tests/imported-sale-return.pure.test.ts tests/salesdoc-filial-territory.pure.test.ts`
@@ -29,5 +34,7 @@ Foydalanuvchi SalesDoc nusxa, SD vs prod/lokal balans, Andijon/Namangan/Qoqon re
 
 ## Manbalar
 
+- **To‘liq yo‘riqnoma** (Excel import, ledger sanalari, POMPI, repair): `scripts/salesdoc/YORIQNOMA.md`
+- Excel shartlari: `scripts/salesdoc/andijon-detail-sales-shartlar.md`
 - Plan: `docs/superpowers/plans/2026-12-07-salesdoc-snapshot.md`
 - Spec: `docs/superpowers/specs/2026-12-07-salesdoc-snapshot-design.md`

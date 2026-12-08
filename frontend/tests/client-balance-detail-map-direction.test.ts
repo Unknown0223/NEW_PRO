@@ -56,9 +56,48 @@ describe("mapBalanceCards direction", () => {
   });
 
   it("prefers direction_cards over agent_cards when both present", () => {
-    const cards = mapBalanceCards(baseLedger(), true);
+    // Direction net (-100) ≠ Общий (-50) — ikkala karta ham qoladi.
+    const cards = mapBalanceCards(
+      baseLedger({
+        ledger_net_balance: "-50",
+        direction_cards: [
+          {
+            trade_direction_id: 7,
+            direction_name: "Сут",
+            remaining_on_orders: "0",
+            payment_by_type: [],
+            ledger_general_debt_total: "200",
+            ledger_general_payment_total: "100"
+          }
+        ]
+      }),
+      true
+    );
     expect(cards.map((c) => c.title)).toEqual(["Общий", "Сут"]);
+    expect(cards[1]!.amount).toBe(-100);
     expect(cards.some((c) => c.title.includes("Abdullayev"))).toBe(false);
+  });
+
+  it("keeps POMPI direction card even when net equals Общий", () => {
+    const cards = mapBalanceCards(
+      baseLedger({
+        ledger_net_balance: "-664900",
+        account_balance: "-664900",
+        direction_cards: [
+          {
+            trade_direction_id: 1,
+            direction_name: "POMPI",
+            remaining_on_orders: "0",
+            payment_by_type: [{ label: "Наличные", amount: "-664900" }],
+            ledger_general_debt_total: "58687500",
+            ledger_general_payment_total: "58022600"
+          }
+        ]
+      }),
+      true
+    );
+    expect(cards.map((c) => c.title)).toEqual(["Общий", "POMPI"]);
+    expect(cards[1]!.amount).toBe(-664900);
   });
 
   it("falls back to agent cards when direction_cards is empty", () => {

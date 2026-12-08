@@ -8,6 +8,7 @@ import {
   isConsignmentPriceType,
   paymentMethodRefForPriceType,
   parsePayDate,
+  resolveDetailOrderAt,
   resolveDetailPaymentAt,
   paymentTypeFromExcel,
   excelCell,
@@ -39,6 +40,18 @@ describe("andijon-detail-sales.pure", () => {
 
   it("parses russian month date parts", () => {
     expect(parseRuMonthParts("2025", "27", "Март")?.toISOString().slice(0, 10)).toBe("2025-03-27");
+  });
+
+  it("resolveDetailOrderAt prefers delivery over application (d0_9222)", () => {
+    const at = resolveDetailOrderAt({
+      appYear: "2026",
+      appDay: "10",
+      appMonth: "Ноябрь",
+      deliveryYear: "2026",
+      deliveryDay: "12",
+      deliveryMonth: "Ноябрь"
+    });
+    expect(at.toLocaleString("ru-RU", { timeZone: "Asia/Tashkent" })).toMatch(/12\.11\.2026/);
   });
 
   it("maps payment method and pay date", () => {

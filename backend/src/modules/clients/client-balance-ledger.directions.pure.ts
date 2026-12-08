@@ -68,23 +68,13 @@ export function buildLedgerDirectionCardsFromParts(
     card.ledger_general_payment_total = add(card.ledger_general_payment_total, row.amount);
   }
 
-  return Array.from(byKey.values())
-    .map((card) => {
-      if (card.payment_by_type.length > 0) return card;
-      const net =
-        (Number(card.ledger_general_payment_total) || 0) -
-        (Number(card.ledger_general_debt_total) || 0);
-      if (Math.abs(net) < 0.009) return card;
-      return {
-        ...card,
-        payment_by_type: [{ label: "Наличные", amount: String(net) }]
-      };
-    })
-    .sort((a, b) => {
-      const an = a.direction_name.trim();
-      const bn = b.direction_name.trim();
-      if (a.trade_direction_id == null && b.trade_direction_id != null) return 1;
-      if (a.trade_direction_id != null && b.trade_direction_id == null) return -1;
-      return an.localeCompare(bn, "ru", { sensitivity: "base" });
-    });
+  // payment_by_type ni soxta «Наличные = net» bilan to‘ldirmaymiz —
+  // asosiy summa bilan bir xil qator chalg‘itadi (SD usul kartalari emas).
+  return Array.from(byKey.values()).sort((a, b) => {
+    const an = a.direction_name.trim();
+    const bn = b.direction_name.trim();
+    if (a.trade_direction_id == null && b.trade_direction_id != null) return 1;
+    if (a.trade_direction_id != null && b.trade_direction_id == null) return -1;
+    return an.localeCompare(bn, "ru", { sensitivity: "base" });
+  });
 }

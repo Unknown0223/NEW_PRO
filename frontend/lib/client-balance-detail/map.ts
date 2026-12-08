@@ -80,6 +80,22 @@ function mapDirectionSourceCards(
   }));
 }
 
+/** Soxta «Наличные = net» qatorini yashirish — asosiy summani takrorlaydi. */
+function realPaymentSubLines(
+  paymentByType: { label: string; amount: string }[],
+  cardNet: number
+): { label: string; amount: string }[] {
+  return paymentByType.filter((line) => {
+    const label = line.label.trim().toLowerCase();
+    const amt = parseAmount(line.amount);
+    if (Math.abs(amt) < 0.009) return false;
+    const fakeCash =
+      (label.includes("налич") || label === "naxt" || label === "naqd") &&
+      Math.abs(amt - cardNet) < 0.009;
+    return !fakeCash;
+  });
+}
+
 /** Faqat bog‘langan направление (id != null) bo‘lsa direction cards; aks holda agent. */
 export function mapBalanceCards(
   data: ClientBalanceLedgerResponse,
@@ -94,31 +110,34 @@ export function mapBalanceCards(
     ? mapDirectionSourceCards(directionCards)
     : mapAgentSourceCards(data);
 
+  const generalNet = parseAmount(data.ledger_net_balance ?? data.account_balance);
+
   if (showGeneral) {
     const byType = new Map<string, number>();
     for (const ac of sourceCards) {
-      for (const line of ac.payment_by_type) {
+      const acNet = parseAmount(ac.pay) - parseAmount(ac.debt);
+      for (const line of realPaymentSubLines(ac.payment_by_type, acNet)) {
         const label = line.label.trim() || "Naxt";
         byType.set(label, (byType.get(label) ?? 0) + parseAmount(line.amount));
       }
     }
     const typeLines = [...byType.entries()].map(([label, amount]) => ({ label, amount: String(amount) }));
-    cards.push(
-      cardFromPaymentTypes(
-        "main",
-        "Общий",
-        parseAmount(data.ledger_net_balance ?? data.account_balance),
-        typeLines.length ? typeLines : [{ label: "Naxt", amount: "0" }],
-        null,
-        null
-      )
-    );
+    cards.push(cardFromPaymentTypes("main", "Общий", generalNet, typeLines, null, null));
   }
+
   for (const ac of sourceCards) {
     const gd = parseAmount(ac.debt);
     const gp = parseAmount(ac.pay);
+    const net = gp - gd;
     cards.push(
-      cardFromPaymentTypes(ac.key, ac.title, gp - gd, ac.payment_by_type, ac.agentId, ac.directionId)
+      cardFromPaymentTypes(
+        ac.key,
+        ac.title,
+        net,
+        realPaymentSubLines(ac.payment_by_type, net),
+        ac.agentId,
+        ac.directionId
+      )
     );
   }
   return cards;

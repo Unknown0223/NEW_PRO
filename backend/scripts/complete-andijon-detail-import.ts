@@ -1,6 +1,10 @@
 /**
  * Andijon detailni to‘liq: yetishmagan mijoz (bare ID) + zakaz/to‘lov + sana + taqsimot.
  * npx tsx scripts/complete-andijon-detail-import.ts [sales.xlsx] [payments.xlsx] [--dry]
+ *   [--before-cutoff 2026-12-01] [--allow-prod]
+ *
+ * --before-cutoff: faqat shu kundan OLDINGI qatorlar (dekabr jonli saqlanadi).
+ * --allow-prod + ANDIJON_PROD_APPLY=1: lokal bo‘lmagan DB (docker/prod).
  */
 import path from "path";
 import { prisma } from "../src/config/database";
@@ -13,11 +17,17 @@ import { ensureAndijonDetailClients } from "./lib/andijon-detail-sales-clients";
 import {
   aggregateDetailOrders,
   parseDetailPaymentsWorkbook,
-  parseDetailSalesWorkbook
+  parseDetailSalesWorkbook,
+  type DetailOrderAgg,
+  type DetailPayment
 } from "./lib/andijon-detail-sales-parse";
 import { backfillAndijonPaymentTimestamps } from "./lib/andijon-detail-sales-timestamps";
 import { loadLedgerCardNetByClient } from "../src/modules/client-balances/client-balances.ledger";
 import { Prisma } from "@prisma/client";
+import {
+  ANDIJON_LIVE_CUTOFF_DEFAULT,
+  shouldImportDetailRowBeforeCutoff
+} from "./lib/andijon-live-cutoff.pure";
 
 const DEFAULT_SALES = path.join(
   process.env.USERPROFILE || "",
@@ -26,18 +36,62 @@ const DEFAULT_SALES = path.join(
 );
 const DEFAULT_PAY = path.join(process.env.USERPROFILE || "", "Downloads", "Data export (6).xlsx");
 
-function assertLocal() {
+function tashkentDay(d: Date): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tashkent",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).format(d);
+}
+
+function assertDbTarget(allowProd: boolean) {
   const host = (process.env.DATABASE_URL ?? "").replace(/^.*@/, "").split("/")[0] ?? "";
-  if (!host.startsWith("localhost:") && !host.startsWith("127.0.0.1:")) {
-    throw new Error(`faqat lokal DB: ${host}`);
+  const local = host.startsWith("localhost:") || host.startsWith("127.0.0.1:");
+  if (local) return;
+  if (!allowProd) throw new Error(`faqat lokal DB yoki --allow-prod: ${host}`);
+  if (process.env.ANDIJON_PROD_APPLY !== "1") {
+    throw new Error("prod uchun ANDIJON_PROD_APPLY=1 kerak");
   }
 }
 
+function filterOrdersBeforeCutoff(
+  orders: Map<string, DetailOrderAgg>,
+  cutoff: string | null
+): Map<string, DetailOrderAgg> {
+  if (!cutoff) return orders;
+  const out = new Map<string, DetailOrderAgg>();
+  for (const [k, o] of orders) {
+    if (shouldImportDetailRowBeforeCutoff(tashkentDay(o.createdAt), cutoff)) out.set(k, o);
+  }
+  return out;
+}
+
+function filterPaymentsBeforeCutoff(payments: DetailPayment[], cutoff: string | null): DetailPayment[] {
+  if (!cutoff) return payments;
+  return payments.filter((p) => {
+    if (!p.paidAt) return false;
+    return shouldImportDetailRowBeforeCutoff(tashkentDay(p.paidAt), cutoff);
+  });
+}
+
 async function main() {
-  assertLocal();
   const args = process.argv.slice(2).filter((a) => a !== "--");
   const dryRun = args.includes("--dry");
-  const files = args.filter((a) => !a.startsWith("--"));
+  const allowProd = args.includes("--allow-prod");
+  assertDbTarget(allowProd);
+  const cutIx = args.indexOf("--before-cutoff");
+  const beforeCutoff =
+    cutIx >= 0
+      ? args[cutIx + 1] && !args[cutIx + 1]!.startsWith("--")
+        ? args[cutIx + 1]!
+        : ANDIJON_LIVE_CUTOFF_DEFAULT
+      : null;
+  const files = args.filter((a, i) => {
+    if (a.startsWith("--")) return false;
+    if (cutIx >= 0 && i === cutIx + 1) return false;
+    return true;
+  });
   const salesFile = files[0] || DEFAULT_SALES;
   const payFile = files[1] || DEFAULT_PAY;
 
@@ -52,8 +106,22 @@ async function main() {
   if (!wh || !cash) throw new Error("Andijon ombor/kassa yo‘q");
 
   const parsed = parseDetailSalesWorkbook(salesFile);
-  const orders = aggregateDetailOrders(parsed.lines);
-  const pays = parseDetailPaymentsWorkbook(payFile);
+  const ordersAll = aggregateDetailOrders(parsed.lines);
+  const paysAll = parseDetailPaymentsWorkbook(payFile);
+  const orders = filterOrdersBeforeCutoff(ordersAll, beforeCutoff);
+  const pays = {
+    ...paysAll,
+    payments: filterPaymentsBeforeCutoff(paysAll.payments, beforeCutoff)
+  };
+  console.log(
+    JSON.stringify({
+      beforeCutoff,
+      ordersInExcel: ordersAll.size,
+      ordersImport: orders.size,
+      paymentsInExcel: paysAll.payments.length,
+      paymentsImport: pays.payments.length
+    })
+  );
 
   const clients = dryRun
     ? { created: 0, existing: 0, assignments: 0 }
@@ -79,7 +147,11 @@ async function main() {
       if (!productBySell.has(sc) || p.sku !== sc) productBySell.set(sc, p.id);
     }
     repaired = await repairAndijonReturnOrders(prisma, orders, productBySell, wh.id);
-    timestamps = await backfillAndijonPaymentTimestamps(prisma);
+    // Prod / cutoff rejimida tenant-wide created_at=paid_at backfill qilinmaydi —
+    // dekabr va boshqa filial to‘lovlariga tegmaslik uchun.
+    if (!allowProd && !beforeCutoff) {
+      timestamps = await backfillAndijonPaymentTimestamps(prisma);
+    }
     alloc = await applyAndijonDetailAllocations(prisma, wh.id);
 
     const fromWh = await prisma.client.findMany({
