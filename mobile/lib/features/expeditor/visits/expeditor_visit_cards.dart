@@ -208,7 +208,7 @@ class ExpeditorClientVisitCard extends StatelessWidget {
           ),
         ),
         Text(
-          "${formatMoneySpaced(orderSum)} So'm",
+          "${formatMoneySpaced(orderSum)}",
           style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w800,
@@ -299,7 +299,7 @@ class ExpeditorClientVisitCard extends StatelessWidget {
                       child: ExpeditorVisitMiniStat(
                         tezyuk: tezyuk,
                         label: tezyuk ? 'Balans' : 'Баланс',
-                        value: "${formatMoneySpaced(balance)} So'm",
+                        value: "${formatMoneySpaced(balance)}",
                         valueColor: isDebt
                             ? (tezyuk ? TezyukColors.error : AppColors.error)
                             : (tezyuk
@@ -314,7 +314,7 @@ class ExpeditorClientVisitCard extends StatelessWidget {
                       child: ExpeditorVisitMiniStat(
                         tezyuk: tezyuk,
                         label: tezyuk ? 'Buyurtma' : 'Заказ на сумму',
-                        value: "${formatMoneySpaced(orderSum)} So'm",
+                        value: "${formatMoneySpaced(orderSum)}",
                         valueColor: accent,
                       ),
                     ),

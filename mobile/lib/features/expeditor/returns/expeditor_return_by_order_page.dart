@@ -170,7 +170,7 @@ class _ExpeditorReturnByOrderPageState
                                       fontWeight: FontWeight.w700,),),
                               subtitle: Text(
                                 '${o['client_name'] ?? ''}\n'
-                                "${formatMoneySpaced((o['total_sum'] as num?)?.toDouble() ?? 0)} So'm",
+                                "${formatMoneySpaced((o['total_sum'] as num?)?.toDouble() ?? 0)}",
                                 maxLines: 2,
                               ),
                               isThreeLine: true,
@@ -1275,7 +1275,7 @@ class _ExpeditorReturnByOrderPageState
               maxQty: maxPaid,
               value: paid,
               hint: paid > 0
-                  ? "= ${formatMoneySpaced(paid * price)} So'm"
+                  ? "= ${formatMoneySpaced(paid * price)}"
                   : null,
               onChanged: (v) => setState(() {
                 if (v <= 0) {
@@ -1320,7 +1320,7 @@ class _ExpeditorReturnByOrderPageState
                 maxQty: cashMax,
                 value: cashQty.clamp(0.0, cashMax),
                 hint: cashQty > 0
-                    ? "= ${formatMoneySpaced(cashSum)} So'm"
+                    ? "= ${formatMoneySpaced(cashSum)}"
                     : 'сумма = дона × таннарх',
                 onChanged: (v) => setState(() {
                   final next = v.clamp(0.0, cashMax);
@@ -1485,7 +1485,7 @@ class _ExpeditorReturnByOrderPageState
                 children: [
                   Expanded(
                     child: _totalChip(
-                        'Сумма (продажа)', "${formatMoneySpaced(saleSum)} So'm",
+                        'Сумма (продажа)', "${formatMoneySpaced(saleSum)}",
                         color: AppColors.expeditorAccent,),
                   ),
                   const SizedBox(width: 8),
@@ -1502,7 +1502,7 @@ class _ExpeditorReturnByOrderPageState
                 const SizedBox(height: 8),
                 _totalChip(
                   'Бонус оплатой',
-                  "${formatMoneySpaced(bonusCashSum)} So'm",
+                  "${formatMoneySpaced(bonusCashSum)}",
                   color: AppColors.warning,
                 ),
               ],
@@ -1746,7 +1746,7 @@ class _ExpeditorReturnByOrderPageState
                     children: [
                       Expanded(
                         child: _totalChip('К возврату (продажа)',
-                            "${formatMoneySpaced(refund)} So'm",
+                            "${formatMoneySpaced(refund)}",
                             color: AppColors.expeditorAccent,),
                       ),
                       const SizedBox(width: 8),
@@ -1761,7 +1761,7 @@ class _ExpeditorReturnByOrderPageState
                     const SizedBox(height: 8),
                     _totalChip(
                       'Бонус оплатой',
-                      "${formatMoneySpaced(bonusCashSum)} So'm",
+                      "${formatMoneySpaced(bonusCashSum)}",
                       color: AppColors.warning,
                     ),
                   ],
@@ -1800,7 +1800,7 @@ class _ExpeditorReturnByOrderPageState
                       title: 'Не хватает бонусной части',
                       body:
                           'По правилам возврата с полки бонусной части не хватает на '
-                          "${formatMoneySpaced(bonusDebt)} So'm. "
+                          "${formatMoneySpaced(bonusDebt)}. "
                           'Эта сумма будет отнесена на баланс (долг) клиента '
                           'после приёмки на складе.',
                       extra: warnings
@@ -1814,11 +1814,11 @@ class _ExpeditorReturnByOrderPageState
                       title: 'Долг скидка',
                       body: discountDebtNote?.trim().isNotEmpty == true
                           ? '${discountDebtNote!.trim()}\n\n'
-                              "${formatMoneySpaced(discountDebt)} So'm будет отнесено "
+                              "${formatMoneySpaced(discountDebt)} будет отнесено "
                               'на баланс клиента после приёмки на складе '
                               '(скидка по оставшемуся товару отозвана).'
                           : 'Условие скидки по заказу больше не выполняется. '
-                              "${formatMoneySpaced(discountDebt)} So'm — долг скидка "
+                              "${formatMoneySpaced(discountDebt)} — долг скидка "
                               'на баланс клиента после приёмки на складе.',
                     ),
                   ] else if (hasDiscountRecalc) ...[

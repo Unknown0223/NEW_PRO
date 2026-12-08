@@ -174,7 +174,7 @@ class _UnfinishedCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  Text("${formatMoneySpaced(orderSum)} So'm",
+                  Text("${formatMoneySpaced(orderSum)}",
                       style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,

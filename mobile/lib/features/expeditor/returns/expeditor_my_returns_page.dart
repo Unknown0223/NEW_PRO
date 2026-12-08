@@ -189,7 +189,7 @@ class _ReturnCard extends StatelessWidget {
                       style: TextStyle(fontSize: 12, color: AppColors.textSecondary),),
                   const Spacer(),
                   Text(
-                    "${formatMoneySpaced(refund)} So'm",
+                    "${formatMoneySpaced(refund)}",
                     style: const TextStyle(
                         fontSize: 13, fontWeight: FontWeight.w600,),
                   ),

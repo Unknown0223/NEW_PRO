@@ -18,6 +18,56 @@ import '../shared/balance_by_agent_sheet.dart';
 import '../shared/tezyuk_expeditor_chrome.dart';
 import '../shell/expeditor_drawer.dart';
 
+Future<void> _showDebtActions(BuildContext context, int clientId) {
+  return showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: AppColors.surface,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+    ),
+    builder: (ctx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              expeditorLabel('Действие по долгу', 'Qarz bo\'yicha'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 14),
+            FilledButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                context.push('/payments');
+              },
+              child: Text(expeditorLabel('Оплата', 'To\'lov')),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                context.push('/exp-return-by-order');
+              },
+              child: Text(expeditorLabel('Возврат с полки', 'Polkadan qaytarish')),
+            ),
+            const SizedBox(height: 8),
+            TextButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                context.push('/exp-debtor-client/$clientId');
+              },
+              child: Text(expeditorLabel('Карточка', 'Kartochka')),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
 class ExpeditorDebtorsPage extends ConsumerWidget {
   const ExpeditorDebtorsPage({super.key});
 
@@ -118,7 +168,7 @@ class ExpeditorDebtorsPage extends ConsumerWidget {
                           ),
                         ),
                         Text(
-                          '-${formatMoneyUz(total)} So\'m',
+                          '-${formatMoneySpaced(total)}',
                           style: TextStyle(
                             fontWeight: FontWeight.w800,
                             color: useTezyukExpeditorUi
@@ -144,10 +194,7 @@ class ExpeditorDebtorsPage extends ConsumerWidget {
                   overdue: _overdue(c['overdue_at']?.toString()),
                   onTap: clientId == null
                       ? null
-                      : () => context.push(
-                            '/exp-debtor-client/$clientId',
-                            extra: Map<String, dynamic>.from(c),
-                          ),
+                      : () => _showDebtActions(context, clientId),
                   onBalanceTap: clientId == null
                       ? null
                       : () => showBalanceByAgentSheet(
@@ -275,7 +322,7 @@ class _DebtorCard extends StatelessWidget {
                         ),
                         const Spacer(),
                         Text(
-                          "${formatMoneyUz(balance)} So'm",
+                          formatMoneySpaced(balance),
                           style: TextStyle(
                             fontWeight: FontWeight.w800,
                             color: colorForClientBalance(balance),

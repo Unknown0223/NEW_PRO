@@ -188,7 +188,7 @@ class _ExpeditorDeliveryQueuePageState
                           ),
                         ),
                         Text(
-                          "$sum So'm",
+                          "$sum",
                           style: const TextStyle(
                             fontWeight: FontWeight.w800,
                             color: SalecTokens.roleTezyukCover,
