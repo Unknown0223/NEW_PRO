@@ -289,7 +289,8 @@ Import oxirida chiqariladi:
 - Qarzdorlik 2025 → Перечисление + konsignatsiya UI/qoida bog‘langan.
 - Batafsil import lokalda bajarilgan (`npx tsx scripts/import-andijon-detail-sales.ts`):
   - zakaz: 9233 (`d0_*`; 87 mijozsiz tashlandi)
-  - qator: 19273 pullik + 8026 bonus
+  - qator: 19273 pullik + 8026 bonus (+ vozvrat qatorlari abs qty)
   - to‘lov: 10697 (99 mijozsiz; 1 summa ≤0)
+  - `payment_allocations`: bog‘langan zakaz + FIFO (`repair-andijon-detail-allocations.ts`)
   - konsignatsiya / «Возврат с полки» note: tekshirilgan
-- Skriptlar: `backend/scripts/import-andijon-detail-sales.ts`, `lib/andijon-detail-sales*.ts`
+- Skriptlar: `backend/scripts/import-andijon-detail-sales.ts`, `repair-andijon-detail-allocations.ts`, `lib/andijon-detail-sales*.ts`

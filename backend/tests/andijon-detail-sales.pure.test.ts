@@ -47,3 +47,36 @@ describe("andijon-detail-sales.pure", () => {
     expect(parsePayDate("30.11.2026 17:59")?.toISOString()).toContain("2026-11-30");
   });
 });
+
+describe("andijon-detail-sales-parse returns", () => {
+  it("aggregates negative return qty/sum as positive lines", async () => {
+    const { aggregateDetailOrders } = await import("../scripts/lib/andijon-detail-sales-parse");
+    const orders = aggregateDetailOrders([
+      {
+        orderNumber: "d0_r1",
+        clientCodeRaw: "f1-a1",
+        clientBare: "a1",
+        productSellCode: "d0_1",
+        agentCode: "PMAND002",
+        expeditorName: "",
+        orderType: "return",
+        status: "delivered",
+        priceTypeKey: "D0_2",
+        priceTypeRaw: "Консигнация_4",
+        payMethodRaw: "Qarzdorlik 2025",
+        comment: "",
+        createdAt: new Date("2026-09-08T06:00:00+05:00"),
+        qty: -3,
+        bonusQty: 0,
+        sum: -267000,
+        dealer: "Andijon"
+      }
+    ]);
+    const o = orders.get("d0_r1");
+    expect(o?.orderType).toBe("return");
+    expect(o?.totalSum).toBe(267000);
+    expect(o?.lines).toEqual([
+      expect.objectContaining({ qty: 3, sum: 267000, isBonus: false, productSellCode: "d0_1" })
+    ]);
+  });
+});

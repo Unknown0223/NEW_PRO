@@ -175,20 +175,24 @@ export function aggregateDetailOrders(lines: DetailLine[]): Map<string, DetailOr
       if (line.payMethodRaw) o.payMethodRaw = line.payMethodRaw;
     }
 
-    if (line.qty > 0) {
-      o.totalSum += line.sum;
+    // Vozvrat Excelda manfiy qty/sum — lokalda musbat saqlanadi (hujjat summasi).
+    const paidQty = Math.abs(line.qty);
+    const paidSum = Math.abs(line.sum);
+    if (paidQty > 0) {
+      o.totalSum += paidSum;
       mergeLine(o.lines, {
         productSellCode: line.productSellCode,
-        qty: line.qty,
-        sum: line.sum,
+        qty: paidQty,
+        sum: paidSum,
         isBonus: false,
         priceTypeRaw: line.priceTypeRaw
       });
     }
-    if (line.bonusQty > 0) {
+    const bonusQty = Math.abs(line.bonusQty);
+    if (bonusQty > 0) {
       mergeLine(o.lines, {
         productSellCode: line.productSellCode,
-        qty: line.bonusQty,
+        qty: bonusQty,
         sum: 0,
         isBonus: true,
         priceTypeRaw: line.priceTypeRaw
