@@ -41,21 +41,17 @@ export async function buildLedgerDirectionCards(
       FROM src
       GROUP BY trade_direction_id
     `,
+    // card_net bilan bir xil: to‘liq zakaz summası. Taqsimotni ayirish mumkin emas —
+    // to‘lovlar ham to‘liq kiritiladi; aks holda soxta peredoplata chiqadi.
     prisma.$queryRaw<Array<{ trade_direction_id: number | null; amount: Prisma.Decimal }>>`
       SELECT o.trade_direction_id,
-        SUM(GREATEST(o.total_sum - COALESCE(al.sum_amt, 0), 0))::decimal(15,2) AS amount
+        SUM(o.total_sum)::decimal(15,2) AS amount
       FROM orders o
-      LEFT JOIN (
-        SELECT pa.order_id, SUM(pa.amount)::decimal(15,2) AS sum_amt
-        FROM payment_allocations pa
-        WHERE pa.tenant_id = ${tenantId}
-        GROUP BY pa.order_id
-      ) al ON al.order_id = o.id
       WHERE o.tenant_id = ${tenantId}
         AND o.client_id = ${clientId}
         AND o.status IN (${Prisma.join(receivableStatuses)})
         AND o.order_type = 'order'
-        AND GREATEST(o.total_sum - COALESCE(al.sum_amt, 0), 0) > 0
+        AND COALESCE(o.total_sum, 0) > 0
       GROUP BY o.trade_direction_id
     `,
     prisma.$queryRaw<
@@ -73,6 +69,16 @@ export async function buildLedgerDirectionCards(
       GROUP BY p.trade_direction_id
     `
   ]);
+
+  // Faol POMPI yo‘nalishi: yo‘nalishsiz qoldiq shu kartaga qo‘shiladi.
+  const pompi = await prisma.tradeDirection.findFirst({
+    where: {
+      tenant_id: tenantId,
+      is_active: true,
+      name: { equals: "POMPI", mode: "insensitive" }
+    },
+    select: { id: true, name: true }
+  });
 
   const direction_cards = buildLedgerDirectionCardsFromParts({
     directions: directionKeys.map((r) => ({
@@ -97,7 +103,7 @@ export async function buildLedgerDirectionCards(
         trade_direction_id: r.trade_direction_id,
         amount: r.pay_amt.toString()
       }))
-  });
+  }, pompi ? { id: pompi.id, name: pompi.name.trim() || "POMPI" } : null);
 
   return { direction_cards };
 }
