@@ -148,7 +148,7 @@ export async function getClientDetail(tenantId: number, id: number): Promise<Cli
         include: { user: { select: { login: true, name: true } } }
       })
     ]),
-    loadClientBalanceView(tenantId, [id], "ledger_merged"),
+    loadClientBalanceView(tenantId, [id], "card_net"),
     loadDeliveryDebtByClient(tenantId, [id]),
     splitClientDeliveryDebt(tenantId, id)
   ]);
@@ -288,7 +288,7 @@ export async function listClientBalanceMovements(
     where: { tenant_id_client_id: { tenant_id: tenantId, client_id: clientId } },
     select: { id: true }
   });
-  const accountBalancePromise = loadClientBalanceView(tenantId, [clientId], "ledger_merged");
+  const accountBalancePromise = loadClientBalanceView(tenantId, [clientId], "card_net");
 
   if (!bal) {
     const balanceByClient = await accountBalancePromise;

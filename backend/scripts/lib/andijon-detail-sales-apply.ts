@@ -182,6 +182,9 @@ export async function applyAndijonDetailSales(
       (cons ? "Qarzdorlik 2025" : null) ||
       (/qarzdorlik/i.test(o.payMethodRaw) ? "Qarzdorlik 2025" : null);
 
+    const bonusQtySum = o.lines
+      .filter((l) => l.isBonus)
+      .reduce((s, l) => s + l.qty, 0);
     orderRows.push({
       tenant_id: TENANT,
       number: o.number.slice(0, 64),
@@ -192,6 +195,7 @@ export async function applyAndijonDetailSales(
       order_type: o.orderType,
       status: o.status,
       total_sum: round2(o.totalSum),
+      bonus_sum: round2(bonusQtySum),
       comment,
       created_at: o.createdAt,
       consignment_due_date: monthEndDue(o.createdAt),

@@ -61,7 +61,8 @@ export async function getClientBalanceLedger(
   const { sprLabels, paymentMethodEntries } = await loadTenantLedgerPaymentContext(tenantId);
 
   const [balanceByClient, agentCardsResult, directionCardsResult] = await Promise.all([
-    loadClientBalanceView(tenantId, [clientId], "ledger_merged"),
+    // account_balance = SalesDoc kartasidagi «Общий» (card_net), na delivery-merge.
+    loadClientBalanceView(tenantId, [clientId], "card_net"),
     buildLedgerAgentCards(tenantId, clientId, sprLabels, paymentMethodEntries),
     buildLedgerDirectionCards(tenantId, clientId)
   ]);

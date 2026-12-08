@@ -16,6 +16,8 @@ import {
   parseDetailSalesWorkbook
 } from "./lib/andijon-detail-sales-parse";
 import { backfillAndijonPaymentTimestamps } from "./lib/andijon-detail-sales-timestamps";
+import { loadLedgerCardNetByClient } from "../src/modules/client-balances/client-balances.ledger";
+import { Prisma } from "@prisma/client";
 
 const DEFAULT_SALES = path.join(
   process.env.USERPROFILE || "",
@@ -79,6 +81,28 @@ async function main() {
     repaired = await repairAndijonReturnOrders(prisma, orders, productBySell, wh.id);
     timestamps = await backfillAndijonPaymentTimestamps(prisma);
     alloc = await applyAndijonDetailAllocations(prisma, wh.id);
+
+    const fromWh = await prisma.client.findMany({
+      where: { tenant_id: 1, warehouse_id: wh.id },
+      select: { id: true }
+    });
+    const fromOrd = await prisma.order.findMany({
+      where: { tenant_id: 1, warehouse_id: wh.id },
+      distinct: ["client_id"],
+      select: { client_id: true }
+    });
+    const balIds = [
+      ...new Set([...fromWh.map((c) => c.id), ...fromOrd.map((o) => o.client_id)])
+    ];
+    const nets = await loadLedgerCardNetByClient(1, balIds);
+    for (const id of balIds) {
+      const bal = nets.get(id) ?? new Prisma.Decimal(0);
+      await prisma.clientBalance.upsert({
+        where: { tenant_id_client_id: { tenant_id: 1, client_id: id } },
+        create: { tenant_id: 1, client_id: id, balance: bal },
+        update: { balance: bal }
+      });
+    }
   }
 
   const verify = dryRun
