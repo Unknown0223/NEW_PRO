@@ -107,17 +107,24 @@ Bir nechta eski `tsx watch src/index.ts` ochiq qolsa API «eski baza»dek javob 
 
 ## 2. Filial kalitlari (aralashmaslik)
 
-| Diler | Filial | Ombor | Zakaz raqami |
+| Diler | Filial | Ombor | Zakaz / to‘lov / mijoz ID |
 |---|---|---|---|
-| 1 | Andijon | `001` | `d0_*` |
-| 2 | Namangan | `f2-WH` | `f2-d0_*` |
-| 5 | Qoqon | `f5-WH` | `f5-d0_*` |
+| 1 | Andijon | `001` | `d0_*` / bare `client_code` (prefikssiz) |
+| 2 | Namangan | `f2-WH` | **`nm_`** + SD ID (`nm_d0_*`, `nm_i4_*`, `nm_e6_*`) — Andijon bilan chalkashmasin |
+| 5 | Qoqon | `f5-WH` | `f5-d0_*` (yoki kelishilgan prefiks) |
 
-Yalang `d0_*` uch filialda takrorlanadi — solishtirishda **ombor + to‘liq raqam**.
+Yalang `d0_*` uch filialda takrorlanadi — shuning uchun Namangan lokalda **`nm_` majburiy**. Mahsulot `sell_code` (`d0_30`…) prefikslanmaydi (umumiy katalog).
 
-Mijoz: Excel `f1-u3_1312` → lokal `client_code` odatda `u3_1312` (`f\d+-` strip). Kartada yo‘q → hujjat **tashlanadi** (sukut); to‘liq rejimda faqat aniq ruxsat bilan yaratiladi.
+Mijoz: Excel `f2-e6_7651` → bare `e6_7651` → lokal `nm_e6_7651`. Kartada yo‘q → hujjat **tashlanadi** (sukut); to‘liq rejimda `ensure*` yaratadi.
 
-To‘lov: `ИД оплаты` → `client_payments.number` (masalan `i4_18568`). Dublikat yaratilmaydi.
+To‘lov: `ИД оплаты` → `nm_` + ID (masalan `nm_b2_3422`).
+
+**Namangan qayta yuklash (2026-12):**
+
+1. `npx tsx scripts/wipe-local-keep-products.ts --apply --wh 001 --wh f2-WH` — Andijon savdo/mijoz o‘chadi; mahsulot/narx qoladi.
+2. `npx tsx scripts/import-namangan-updateexport-clients.ts "…UpdateExport….xlsx"`
+3. `npx tsx scripts/complete-namangan-detail-import.ts "…Детальный…(3).xlsx" "…Data export (7).xlsx"`
+4. API restart (`18080`) + UI hard refresh.
 
 ---
 

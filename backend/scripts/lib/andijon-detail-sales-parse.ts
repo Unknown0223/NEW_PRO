@@ -10,6 +10,10 @@ import {
   resolveDetailOrderAt,
   resolveDetailPaymentAt
 } from "./andijon-detail-sales.pure";
+import {
+  matchDetailDealer,
+  withBranchDocPrefix
+} from "./salesdoc-branch-doc-prefix.pure";
 
 export type DetailLine = {
   orderNumber: string;
@@ -84,11 +88,15 @@ function num(raw: unknown): number {
   return Number.isFinite(n) ? n : 0;
 }
 
-export function parseDetailSalesWorkbook(file: string): {
+export function parseDetailSalesWorkbook(
+  file: string,
+  opts?: { dealer?: "andijon" | "namangan" | "qoqon" }
+): {
   lines: DetailLine[];
   skippedDealer: number;
   skippedNoOrder: number;
 } {
+  const dealerExpected = opts?.dealer ?? "andijon";
   const wb = XLSX.readFile(file);
   const sheet = wb.Sheets[wb.SheetNames[0]];
   const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, {
@@ -100,7 +108,7 @@ export function parseDetailSalesWorkbook(file: string): {
   let skippedNoOrder = 0;
   for (const r of rows) {
     const dealer = excelCell(r["Дилер"]);
-    if (dealer && !/^andijon$/i.test(dealer)) {
+    if (!matchDetailDealer(dealer, dealerExpected)) {
       skippedDealer += 1;
       continue;
     }
@@ -143,7 +151,7 @@ export function parseDetailSalesWorkbook(file: string): {
       qty: num(r["Количество"]),
       bonusQty: num(r["Кол-во бонусов"]),
       sum: num(r["Сумма"]),
-      dealer: dealer || "Andijon",
+      dealer: dealer || dealerExpected,
       address: excelCell(r["Адрес клиента"]),
       region: excelCell(r["Регион клиента"]),
       inn: excelCell(r["ИНН клиента"]),
@@ -151,6 +159,35 @@ export function parseDetailSalesWorkbook(file: string): {
     });
   }
   return { lines, skippedDealer, skippedNoOrder };
+}
+
+/** Zakaz/to‘lov/mijoz ID lariga filial prefiksi (mahsulot sell_code tegilmaydi). */
+export function prefixDetailDocIds(
+  lines: DetailLine[],
+  payments: DetailPayment[],
+  prefix: string
+): { lines: DetailLine[]; payments: DetailPayment[] } {
+  const pfx = (v: string) => withBranchDocPrefix(v, prefix);
+  const outLines = lines.map((l) => {
+    const bare = bareSalesDocClientCode(l.clientBare || l.clientCodeRaw);
+    return {
+      ...l,
+      orderNumber: pfx(l.orderNumber),
+      clientBare: pfx(bare),
+      clientCodeRaw: pfx(bare)
+    };
+  });
+  const outPays = payments.map((p) => {
+    const bare = bareSalesDocClientCode(p.clientBare || p.clientCodeRaw);
+    return {
+      ...p,
+      number: pfx(p.number),
+      clientBare: pfx(bare),
+      clientCodeRaw: pfx(bare),
+      orderNumber: p.orderNumber ? pfx(p.orderNumber) : null
+    };
+  });
+  return { lines: outLines, payments: outPays };
 }
 
 export function aggregateDetailOrders(lines: DetailLine[]): Map<string, DetailOrderAgg> {
@@ -267,7 +304,8 @@ export function parseDetailPaymentsWorkbook(file: string): {
       number,
       clientCodeRaw,
       clientBare: bareSalesDocClientCode(clientCodeRaw),
-      orderNumber: orderRaw && /^d0_/i.test(orderRaw) ? orderRaw : null,
+      // d0_* / f2-d0_* / nm_d0_* — zakaz bog‘lash
+      orderNumber: orderRaw && /d0_/i.test(orderRaw) ? orderRaw : null,
       tip: excelCell(r["Тип"]),
       paymentType: paymentTypeFromExcel(excelCell(r["Способ оплаты"])),
       amount: Math.round(amount * 100) / 100,

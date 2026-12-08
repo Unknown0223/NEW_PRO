@@ -18,8 +18,15 @@ export type EnsureClientsStats = {
 export async function ensureAndijonDetailClients(
   prisma: PrismaClient,
   lines: DetailLine[],
-  opts: { warehouseId: number; cashDeskId: number }
+  opts: {
+    warehouseId: number;
+    cashDeskId: number;
+    agentCodePrefix?: string;
+    defaultRegion?: string;
+  }
 ): Promise<EnsureClientsStats> {
+  const agentCodePrefix = opts.agentCodePrefix ?? "PMAND";
+  const defaultRegion = opts.defaultRegion ?? "Andijon";
   const seeds = collectDetailClientSeeds(lines);
   const codes = seeds.map((s) => s.clientCode);
   const existing = await prisma.client.findMany({
@@ -30,14 +37,18 @@ export async function ensureAndijonDetailClients(
   const missing = seeds.filter((s) => !have.has(s.clientCode));
 
   const agents = await prisma.user.findMany({
-    where: { tenant_id: TENANT, code: { startsWith: "PMAND" } },
+    where: { tenant_id: TENANT, code: { startsWith: agentCodePrefix } },
     select: { id: true, code: true }
   });
   const agentByCode = new Map(
     agents.filter((a) => a.code).map((a) => [a.code!.toUpperCase(), a.id])
   );
   const links = await prisma.slotUserLink.findMany({
-    where: { tenant_id: TENANT, ended_at: null, user: { code: { startsWith: "PMAND" } } },
+    where: {
+      tenant_id: TENANT,
+      ended_at: null,
+      user: { code: { startsWith: agentCodePrefix } }
+    },
     select: {
       user_id: true,
       slot_id: true,
@@ -66,7 +77,7 @@ export async function ensureAndijonDetailClients(
         client_code: seed.clientCode.slice(0, 32),
         name: seed.name.slice(0, 200) || seed.clientCode,
         address: seed.address || null,
-        region: seed.region || "Andijon",
+        region: seed.region || defaultRegion,
         inn: seed.inn || null,
         agent_id: agentId,
         warehouse_id: opts.warehouseId,

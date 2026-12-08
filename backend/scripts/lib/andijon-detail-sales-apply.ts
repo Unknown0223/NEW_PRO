@@ -1,4 +1,4 @@
-/** Andijon batafsil savdo/to‘lovni lokal DB ga yozish. */
+/** Andijon/Namangan batafsil savdo/to‘lovni lokal DB ga yozish. */
 import type { Prisma, PrismaClient } from "@prisma/client";
 import {
   bareSalesDocClientCode,
@@ -8,73 +8,51 @@ import {
 } from "./andijon-detail-sales.pure";
 import type { DetailOrderAgg, DetailPayment } from "./andijon-detail-sales-parse";
 import {
+  emptyApplyStats,
+  roundMoney2,
+  type ApplyBranchOpts,
+  type ApplyStats
+} from "./andijon-detail-sales-apply-opts";
+import {
   buildExpeditorNameToUserId,
   primaryExcelExpeditorName
 } from "./salesdoc-excel-expeditor-sync.pure";
 
+export type { ApplyBranchOpts, ApplyStats } from "./andijon-detail-sales-apply-opts";
+
 const TENANT = 1;
 const POMPI_DIRECTION_ID = 1;
-
-export type ApplyStats = {
-  ordersCreated: number;
-  ordersSkippedExisting: number;
-  ordersSkippedNoClient: number;
-  orderLines: number;
-  bonusLines: number;
-  consignmentOrders: number;
-  paymentsCreated: number;
-  paymentsSkippedExisting: number;
-  paymentsTimestampsRepaired: number;
-  paymentsSkippedNoClient: number;
-  paymentsSkippedNoAmount: number;
-  missingProducts: number;
-  missingAgents: number;
-  missingExpeditors: number;
-  orderIdLinked: number;
-};
-
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
-}
 
 export async function applyAndijonDetailSales(
   prisma: PrismaClient,
   orders: Map<string, DetailOrderAgg>,
   payments: DetailPayment[],
-  opts: { dryRun?: boolean } = {}
+  opts: ApplyBranchOpts = {}
 ): Promise<ApplyStats> {
   const dry = Boolean(opts.dryRun);
-  const stats: ApplyStats = {
-    ordersCreated: 0,
-    ordersSkippedExisting: 0,
-    ordersSkippedNoClient: 0,
-    orderLines: 0,
-    bonusLines: 0,
-    consignmentOrders: 0,
-    paymentsCreated: 0,
-    paymentsSkippedExisting: 0,
-    paymentsTimestampsRepaired: 0,
-    paymentsSkippedNoClient: 0,
-    paymentsSkippedNoAmount: 0,
-    missingProducts: 0,
-    missingAgents: 0,
-    missingExpeditors: 0,
-    orderIdLinked: 0
-  };
+  const warehouseCode = opts.warehouseCode ?? "001";
+  const cashNameContains = opts.cashNameContains ?? "Andijon";
+  const agentCodePrefix = opts.agentCodePrefix ?? "PMAND";
+  const expeditorBranchContains = opts.expeditorBranchContains ?? "Andij";
+  const orderNumberStartsWith = opts.orderNumberStartsWith ?? "d0_";
+  const stats = emptyApplyStats();
 
   const wh = await prisma.warehouse.findFirst({
-    where: { tenant_id: TENANT, code: "001" },
+    where: { tenant_id: TENANT, code: warehouseCode },
     select: { id: true }
   });
-  if (!wh) throw new Error("Andijon ombori (001) yo‘q");
+  if (!wh) throw new Error(`Ombor yo‘q: ${warehouseCode}`);
 
   const cash =
     (await prisma.cashDesk.findFirst({
-      where: { tenant_id: TENANT, name: { contains: "Andijon", mode: "insensitive" } },
+      where: {
+        tenant_id: TENANT,
+        name: { contains: cashNameContains, mode: "insensitive" }
+      },
       select: { id: true }
     })) ??
     (await prisma.cashDesk.findFirst({ where: { tenant_id: TENANT }, select: { id: true } }));
-  if (!cash) throw new Error("Andijon kassa yo‘q");
+  if (!cash) throw new Error(`Kassa yo‘q: ${cashNameContains}`);
 
   // Avvalo Andijon omboridagi kartalar; keyin boshqa ombor (bir xil bare ID).
   const clients = await prisma.client.findMany({
@@ -113,13 +91,17 @@ export async function applyAndijonDetailSales(
   }
 
   const agents = await prisma.user.findMany({
-    where: { tenant_id: TENANT, code: { startsWith: "PMAND" } },
+    where: { tenant_id: TENANT, code: { startsWith: agentCodePrefix } },
     select: { id: true, code: true, name: true }
   });
   const agentByCode = new Map(agents.map((a) => [a.code!.trim().toUpperCase(), a.id]));
 
   const links = await prisma.slotUserLink.findMany({
-    where: { tenant_id: TENANT, ended_at: null, user: { code: { startsWith: "PMAND" } } },
+    where: {
+      tenant_id: TENANT,
+      ended_at: null,
+      user: { code: { startsWith: agentCodePrefix } }
+    },
     select: { user_id: true, slot_id: true, slot: { select: { direction_id: true, deleted_at: true } } }
   });
   const slotByUser = new Map<number, { slotId: number; directionId: number | null }>();
@@ -134,7 +116,10 @@ export async function applyAndijonDetailSales(
   }
 
   const expUsers = await prisma.user.findMany({
-    where: { tenant_id: TENANT, branch: { contains: "Andij", mode: "insensitive" } },
+    where: {
+      tenant_id: TENANT,
+      branch: { contains: expeditorBranchContains, mode: "insensitive" }
+    },
     select: { id: true, name: true, code: true, role: true, is_active: true }
   });
   // DEL-* / oddiy ekspeditorlarni SD-* dublikatidan oldin
@@ -146,7 +131,11 @@ export async function applyAndijonDetailSales(
   const expByName = buildExpeditorNameToUserId(rankedExp);
 
   const existingOrders = await prisma.order.findMany({
-    where: { tenant_id: TENANT, warehouse_id: wh.id, number: { startsWith: "d0_" } },
+    where: {
+      tenant_id: TENANT,
+      warehouse_id: wh.id,
+      number: { startsWith: orderNumberStartsWith }
+    },
     select: { id: true, number: true }
   });
   const orderIdByNumber = new Map(existingOrders.map((o) => [o.number, o.id]));
@@ -194,8 +183,8 @@ export async function applyAndijonDetailSales(
       warehouse_id: wh.id,
       order_type: o.orderType,
       status: o.status,
-      total_sum: round2(o.totalSum),
-      bonus_sum: round2(bonusQtySum),
+      total_sum: roundMoney2(o.totalSum),
+      bonus_sum: roundMoney2(bonusQtySum),
       comment,
       created_at: o.createdAt,
       consignment_due_date: monthEndDue(o.createdAt),
@@ -258,14 +247,14 @@ export async function applyAndijonDetailSales(
         const price = line.isBonus
           ? 0
           : line.qty !== 0
-            ? round2(line.sum / line.qty)
+            ? roundMoney2(line.sum / line.qty)
             : 0;
         itemRows.push({
           order_id: oid,
           product_id: pid,
           qty: line.qty,
           price,
-          total: round2(line.sum),
+          total: roundMoney2(line.sum),
           is_bonus: line.isBonus
         });
         if (line.isBonus) stats.bonusLines += 1;
