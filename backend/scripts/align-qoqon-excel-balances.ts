@@ -1,6 +1,6 @@
 /**
  * Qoqon «Балансы клиентов» Excel Общий ↔ lokal card_net.
- * Kodlar: Excel bare → lokal `f5-` + bare.
+ * Kodlar: Excel bare → lokal `qq_` + bare.
  *
  * npx tsx scripts/align-qoqon-excel-balances.ts [xlsx] [--apply]
  */
@@ -15,14 +15,17 @@ import {
   planExcelCardNetAlignments,
   planMissingExcelClients
 } from "./lib/salesdoc-excel-card-net-align.pure";
-import { normalizeQoqonDocId } from "./lib/salesdoc-branch-doc-prefix.pure";
+import {
+  QOQON_DOC_PREFIX,
+  withBranchDocPrefix
+} from "./lib/salesdoc-branch-doc-prefix.pure";
 
 const require = createRequire(import.meta.url);
 const XLSX = require("xlsx") as typeof import("xlsx");
 
 const TENANT = 1;
 const APPLY = process.argv.includes("--apply");
-const ALIGN_PREFIX = "qq_align";
+const ALIGN_PREFIX = "sd-qoqon-excel-align";
 
 function assertLocal() {
   const host = (process.env.DATABASE_URL ?? "").replace(/^.*@/, "").split("/")[0] ?? "";
@@ -63,7 +66,7 @@ async function main() {
   );
   const excel = excelRaw.map((r) => ({
     ...r,
-    code: normalizeQoqonDocId(r.code).slice(0, 32)
+    code: withBranchDocPrefix(r.code, QOQON_DOC_PREFIX).slice(0, 32)
   }));
 
   const excelCodes = [...new Set(excel.map((r) => r.code).filter(Boolean))];

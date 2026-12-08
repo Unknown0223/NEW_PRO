@@ -10,7 +10,7 @@ SalesArena ga yozish alohida ruxsat. Avval lokal. Prod faqat aniq aytilganda, va
 |---|---|---|---|
 | 1 | ANDIJON VILOYATI | `001` | `d0_*` |
 | 2 | NAMANGAN VILOYATI | `f2-WH` | `f2-d0_*` |
-| 5 | QOQON SHAXAR | `f5-WH` | `f5-d0_*` |
+| 5 | QOQON SHAXAR | `f5-WH` | lokal `qq_<raqam>` |
 
 Bir xil `d0_*` uch filialda ham bor. Solishtirish kaliti ombor + to‘liq raqam. Yalang `d0_*` bilan ulash mumkin emas.
 

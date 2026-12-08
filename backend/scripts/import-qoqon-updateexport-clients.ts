@@ -12,8 +12,8 @@ import { prisma } from "../src/config/database";
 import { bareSalesDocClientCode, excelCell } from "./lib/andijon-detail-sales.pure";
 import {
   QOQON_DOC_PREFIX,
-  normalizeQoqonDocId,
-  stripLegacyFilialDocPrefix
+  stripLegacyFilialDocPrefix,
+  withBranchDocPrefix
 } from "./lib/salesdoc-branch-doc-prefix.pure";
 
 const TENANT = 1;
@@ -91,7 +91,7 @@ async function main() {
     if (!rawId) continue;
     const bare = stripLegacyFilialDocPrefix(bareSalesDocClientCode(rawId));
     const code = (
-      docPrefix ? normalizeQoqonDocId(bare) : bare
+      docPrefix ? withBranchDocPrefix(bare, QOQON_DOC_PREFIX) : bare
     ).slice(0, 32);
     if (!code) continue;
     const name =

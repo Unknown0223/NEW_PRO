@@ -31,7 +31,7 @@ Parolni faylga, skill ga yoki commit ga yozmang.
 
 ## Filial
 
-Diler 1 Andijon `001` / `d0_*`. Diler 2 Namangan `f2-WH`: **lokal `nm_`**, **prod prefikssiz**. Diler 5 Qoqon `f5-WH` / `f5-d0_*`. Kalit = ombor + to‘liq raqam.
+Diler 1 Andijon `001` / `d0_*`. Diler 2 Namangan `f2-WH`: **lokal `nm_`**, **prod prefikssiz**. Diler 5 Qoqon `f5-WH`: **lokal `qq_`**, **prod prefikssiz**. Kalit = ombor + to‘liq raqam.
 
 ## Balans
 

@@ -30,10 +30,7 @@ import {
   ANDIJON_LIVE_CUTOFF_DEFAULT,
   shouldImportDetailRowBeforeCutoff
 } from "./lib/andijon-live-cutoff.pure";
-import {
-  QOQON_DOC_PREFIX,
-  normalizeQoqonDocId
-} from "./lib/salesdoc-branch-doc-prefix.pure";
+import { QOQON_DOC_PREFIX } from "./lib/salesdoc-branch-doc-prefix.pure";
 import {
   isQoqonDebtOrConsignmentPay,
   mapQoqonDetailPriceType,

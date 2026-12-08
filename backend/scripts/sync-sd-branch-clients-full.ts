@@ -33,7 +33,7 @@ type BranchCfg = {
   label: string;
   alignPrefix: string;
   noteTag: string;
-  /** SA order.number prefiksi (Andijon bo‘sh; Qoqon f5-; Namangan f2-) */
+  /** SA order.number prefiksi (Andijon bo‘sh; Qoqon qq_; Namangan f2-/nm_) */
   orderPrefix: string;
 };
 
@@ -43,7 +43,7 @@ const BRANCHES: Record<string, BranchCfg> = {
     label: "Qoqon",
     alignPrefix: "sd-qoqon-align",
     noteTag: "sd-qoqon-full",
-    orderPrefix: "f5-"
+    orderPrefix: "qq_"
   },
   namangan: {
     folder: "namangan",

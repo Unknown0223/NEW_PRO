@@ -59,7 +59,7 @@ const BRANCHES: Record<string, BranchCfg> = {
   qoqon: {
     folder: "qoqon",
     label: "Qoqon",
-    orderPrefix: "f5-",
+    orderPrefix: "qq_",
     whCode: "f5-WH",
     desk: "Qoqon Kassa",
     note: "sd-qoqon-full"

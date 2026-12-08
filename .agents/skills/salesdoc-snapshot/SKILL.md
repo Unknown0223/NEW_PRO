@@ -24,7 +24,7 @@ Bu skill — agent checklist. Tafsilot uchun YORIQNOMA ochiladi.
 |---|---|---|---|
 | 1 Andijon | `001` | bare `d0_*` | bare |
 | 2 Namangan | `f2-WH` | **`nm_`** majburiy | **prefikssiz** (ombor ajratadi) |
-| 5 Qoqon | `f5-WH` | **`qq_`** (`f5-` emas) | prefikssiz yoki kelishuv |
+| 5 Qoqon | `f5-WH` | **`qq_<raqam>`** (`f5-`/`d0_` fragment emas) | prefikssiz yoki kelishuv |
 
 Yalang `d0_*` uch filialda takrorlanadi — lokal Namangan `nm_`siz Andijon bilan chalkashadi.
 

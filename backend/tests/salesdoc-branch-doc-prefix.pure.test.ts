@@ -19,9 +19,9 @@ describe("salesdoc-branch-doc-prefix.pure", () => {
   });
 
   it("prefixes Qoqon ids with qq_ (not f5-)", () => {
-    expect(withBranchDocPrefix("d0_100", QOQON_DOC_PREFIX)).toBe("qq_d0_100");
-    expect(withBranchDocPrefix("a0_1228", QOQON_DOC_PREFIX)).toBe("qq_a0_1228");
-    expect(withBranchDocPrefix("qq_d0_100", QOQON_DOC_PREFIX)).toBe("qq_d0_100");
+    expect(withBranchDocPrefix("d0_100", QOQON_DOC_PREFIX)).toBe("qq_100");
+    expect(withBranchDocPrefix("a0_1228", QOQON_DOC_PREFIX)).toBe("qq_1228");
+    expect(withBranchDocPrefix("qq_d0_100", QOQON_DOC_PREFIX)).toBe("qq_100");
     expect(stripLegacyFilialDocPrefix("f5-d0_100")).toBe("d0_100");
     expect(stripLegacyFilialDocPrefix("qq_d0_100")).toBe("d0_100");
   });
@@ -153,10 +153,10 @@ describe("prefixDetailDocIds", () => {
       ],
       QOQON_DOC_PREFIX
     );
-    expect(lines[0]!.orderNumber).toBe("qq_d0_100");
-    expect(lines[0]!.clientBare).toBe("qq_a0_1228");
+    expect(lines[0]!.orderNumber).toBe("qq_100");
+    expect(lines[0]!.clientBare).toBe("qq_1228");
     expect(lines[0]!.productSellCode).toBe("d0_8");
-    expect(payments[0]!.number).toBe("qq_k1_9");
-    expect(payments[0]!.orderNumber).toBe("qq_d0_100");
+    expect(payments[0]!.number).toBe("qq_9");
+    expect(payments[0]!.orderNumber).toBe("qq_100");
   });
 });

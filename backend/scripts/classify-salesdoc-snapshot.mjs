@@ -19,7 +19,7 @@ const OUT =
 const BRANCHES = [
   { dir: "andijon", dealerId: "1", label: "Andijon", wh: "001", prefix: "" },
   { dir: "namangan", dealerId: "2", label: "Namangan", wh: "f2-WH", prefix: "f2-" },
-  { dir: "qoqon", dealerId: "5", label: "Qoqon", wh: "f5-WH", prefix: "f5-" }
+  { dir: "qoqon", dealerId: "5", label: "Qoqon", wh: "f5-WH", prefix: "qq_" }
 ];
 
 const SALESDOC_RETURN_NUMBER = /^(f[0-9]-)?d0_/;

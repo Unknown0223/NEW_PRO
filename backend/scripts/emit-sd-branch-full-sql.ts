@@ -44,7 +44,7 @@ const BRANCHES: Record<
     label: "Qoqon",
     alignPrefix: "sd-qoqon-align",
     noteTag: "sd-qoqon-full",
-    orderPrefix: "f5-"
+    orderPrefix: "qq_"
   },
   namangan: {
     folder: "namangan",

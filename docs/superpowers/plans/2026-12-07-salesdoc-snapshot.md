@@ -15,7 +15,7 @@
 ## Global Constraints
 
 - Parol va SQL dump repoga yozilmaydi. Nusxa faqat `tmp/salesdoc-snapshot/`.
-- Diler 1 → `001` / `d0_*`, diler 2 → `f2-WH` / `f2-d0_*`, diler 5 → `f5-WH` / `f5-d0_*`.
+- Diler 1 → `001` / `d0_*`, diler 2 → `f2-WH` / lokal `nm_` (yoki `f2-`), diler 5 → `f5-WH` / lokal `qq_`.
 - Holat 4 va manfiy qator yig‘indisi balansga kirmaydi: na qarz, na to‘lov.
 - Manfiy Приход yuklanmaydi. `sd-*-align-*` va sonli ilova to‘lovlari ko‘chirilmaydi va o‘chirilmaydi.
 - Boshqa filial omborlari (`SD-d0_*`, bo‘sh kod) o‘zgarmaydi.
