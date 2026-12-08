@@ -51,3 +51,19 @@ export function warehouseIdsForBranchFilterKeys(
 
   return [...out];
 }
+
+/**
+ * Client-balances filial filtri: ombor topilsa faqat warehouse_id;
+ * aks holda agent.branch (legacy).
+ */
+export function clientBalancesBranchScope(
+  warehouseIds: number[],
+  branchKeys: string[]
+):
+  | { kind: "warehouse"; warehouseIds: number[] }
+  | { kind: "agent_branch"; branchKeys: string[] } {
+  if (warehouseIds.length > 0) {
+    return { kind: "warehouse", warehouseIds: [...warehouseIds] };
+  }
+  return { kind: "agent_branch", branchKeys: [...branchKeys] };
+}

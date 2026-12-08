@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { warehouseIdsForBranchFilterKeys } from "../src/modules/tenant-settings/branch-warehouse-filter.pure";
+import {
+  clientBalancesBranchScope,
+  warehouseIdsForBranchFilterKeys
+} from "../src/modules/tenant-settings/branch-warehouse-filter.pure";
 
 describe("warehouseIdsForBranchFilterKeys", () => {
   const warehouses = [
@@ -28,5 +31,16 @@ describe("warehouseIdsForBranchFilterKeys", () => {
 
   it("returns empty when no keys match", () => {
     expect(warehouseIdsForBranchFilterKeys(["Buxoro"], warehouses)).toEqual([]);
+  });
+
+  it("balances filial scope prefers warehouse over agent.branch", () => {
+    expect(clientBalancesBranchScope([3], ["Namangan"])).toEqual({
+      kind: "warehouse",
+      warehouseIds: [3]
+    });
+    expect(clientBalancesBranchScope([], ["Namangan"])).toEqual({
+      kind: "agent_branch",
+      branchKeys: ["Namangan"]
+    });
   });
 });

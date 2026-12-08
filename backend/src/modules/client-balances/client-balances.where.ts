@@ -18,7 +18,10 @@ import {
 import { prisma } from "../../config/database";
 import { loadBranchLabelSources } from "../tenant-settings/tenant-settings.refs";
 import { expandBranchFilterKeys } from "../tenant-settings/branch-display.pure";
-import { warehouseIdsForBranchFilterKeys } from "../tenant-settings/branch-warehouse-filter.pure";
+import {
+  clientBalancesBranchScope,
+  warehouseIdsForBranchFilterKeys
+} from "../tenant-settings/branch-warehouse-filter.pure";
 
 /** Balanslar ro‘yxati: `search` — tashqi kod, aniq id yoki matn. */
 export function buildClientBalanceSearchOrClause(searchRaw: string): Prisma.ClientWhereInput[] {
@@ -187,11 +190,12 @@ export async function buildClientWhere(
       select: { id: true, name: true, code: true }
     });
     const warehouseIds = warehouseIdsForBranchFilterKeys(keys, warehouses, branchSources);
-    const branchOr: Prisma.ClientWhereInput[] = [{ agent: { branch: { in: keys } } }];
-    if (warehouseIds.length > 0) {
-      branchOr.push({ warehouse_id: { in: warehouseIds } });
+    const scope = clientBalancesBranchScope(warehouseIds, keys);
+    if (scope.kind === "warehouse") {
+      andParts.push({ warehouse_id: { in: scope.warehouseIds } });
+    } else {
+      andParts.push({ agent: { branch: { in: scope.branchKeys } } });
     }
-    andParts.push({ OR: branchOr });
   }
 
   if (q.consignment_due_from?.trim() || q.consignment_due_to?.trim()) {
