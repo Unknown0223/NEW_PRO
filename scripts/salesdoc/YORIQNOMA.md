@@ -358,6 +358,33 @@ Pure qoida: `backend/scripts/lib/andijon-live-cutoff.pure.ts`.
 
 ---
 
+## 14. Prod Namangan: 1-dekabrgacha tozalash + SD qo‘yish (jonli dekabr saqlanadi)
+
+**Cutoff:** `2026-12-01`. Ombor `f2-WH`. Prodda **`nm_` prefiks yo‘q** (ombor Andijon `d0_*` dan ajratadi; mavjud mijoz kodlari bilan bog‘lanadi). Lokalda `nm_` qolishi mumkin.
+
+| Saqlanadi | O‘chiriladi / almashtiriladi |
+|---|---|
+| Namangan zakaz `created_at` ≥ 1-dek | `created_at` &lt; 1-dek |
+| To‘lov `paid_at` ≥ 1-dek | `paid_at` &lt; 1-dek |
+| Login / `password_hash` | — |
+
+```bash
+# lokal dry
+npx tsx scripts/wipe-namangan-before-cutoff.ts --cutoff 2026-12-01
+npx tsx scripts/align-namangan-staff-slots-no-password.ts [sales.xlsx]
+
+# prod (konteyner):
+#   NAMANGAN_PROD_APPLY=1
+npx tsx scripts/wipe-namangan-before-cutoff.ts --cutoff 2026-12-01 --apply --allow-prod
+npx tsx scripts/complete-namangan-detail-import.ts sales.xlsx pay.xlsx --before-cutoff 2026-12-01 --no-doc-prefix --allow-prod
+npx tsx scripts/align-namangan-staff-slots-no-password.ts sales.xlsx --apply --allow-prod
+# yordamchi: scripts/salesdoc/prod-namangan-cutoff-reload.sh
+```
+
+Hodim: Exceldagi PMNAM + roster NAMEX/NAMSV; SD-Nam orphan yopiladi; **parol/login yozilmaydi**.
+
+---
+
 ## 12. Tegishli hujjatlar
 
 - Shartlar (batafsil Excel): `scripts/salesdoc/andijon-detail-sales-shartlar.md`

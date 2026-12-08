@@ -1,8 +1,11 @@
 /**
- * Namangan batafsil savdo + to‘lov (barcha ID = nm_ prefiks).
- * Ketma-ketlik: mijozlar oldindan (UpdateExport) → savdo → to‘lov → alloc.
+ * Namangan batafsil savdo + to‘lov.
+ * Lokal: sukut doc prefix `nm_`. Prod: `--doc-prefix ""` (ombor f2-WH ajratadi) + cutoff.
  *
- * npx tsx scripts/complete-namangan-detail-import.ts [sales.xlsx] [payments.xlsx] [--dry]
+ * npx tsx scripts/complete-namangan-detail-import.ts [sales.xlsx] [payments.xlsx]
+ *   [--dry] [--before-cutoff 2026-12-01] [--doc-prefix nm_] [--no-doc-prefix] [--allow-prod]
+ *
+ * --allow-prod + NAMANGAN_PROD_APPLY=1
  */
 import path from "path";
 import { Prisma } from "@prisma/client";
@@ -18,9 +21,15 @@ import {
   aggregateDetailOrders,
   parseDetailPaymentsWorkbook,
   parseDetailSalesWorkbook,
-  prefixDetailDocIds
+  prefixDetailDocIds,
+  type DetailOrderAgg,
+  type DetailPayment
 } from "./lib/andijon-detail-sales-parse";
 import { backfillAndijonPaymentTimestamps } from "./lib/andijon-detail-sales-timestamps";
+import {
+  ANDIJON_LIVE_CUTOFF_DEFAULT,
+  shouldImportDetailRowBeforeCutoff
+} from "./lib/andijon-live-cutoff.pure";
 import { NAMANGAN_DOC_PREFIX } from "./lib/salesdoc-branch-doc-prefix.pure";
 
 const DEFAULT_SALES = path.join(
@@ -30,18 +39,78 @@ const DEFAULT_SALES = path.join(
 );
 const DEFAULT_PAY = path.join(process.env.USERPROFILE || "", "Downloads", "Data export (7).xlsx");
 
-function assertLocal() {
+function tashkentDay(d: Date): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tashkent",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).format(d);
+}
+
+function assertDbTarget(allowProd: boolean) {
   const host = (process.env.DATABASE_URL ?? "").replace(/^.*@/, "").split("/")[0] ?? "";
-  if (!host.startsWith("localhost:") && !host.startsWith("127.0.0.1:")) {
-    throw new Error(`faqat lokal DB: ${host}`);
+  const local = host.startsWith("localhost:") || host.startsWith("127.0.0.1:");
+  if (local) return { host, local };
+  if (!allowProd) throw new Error(`faqat lokal DB yoki --allow-prod: ${host}`);
+  if (process.env.NAMANGAN_PROD_APPLY !== "1") {
+    throw new Error("prod uchun NAMANGAN_PROD_APPLY=1 kerak");
   }
+  return { host, local };
+}
+
+function filterOrdersBeforeCutoff(
+  orders: Map<string, DetailOrderAgg>,
+  cutoff: string | null
+): Map<string, DetailOrderAgg> {
+  if (!cutoff) return orders;
+  const out = new Map<string, DetailOrderAgg>();
+  for (const [k, o] of orders) {
+    if (shouldImportDetailRowBeforeCutoff(tashkentDay(o.createdAt), cutoff)) out.set(k, o);
+  }
+  return out;
+}
+
+function filterPaymentsBeforeCutoff(payments: DetailPayment[], cutoff: string | null): DetailPayment[] {
+  if (!cutoff) return payments;
+  return payments.filter((p) => {
+    if (!p.paidAt) return false;
+    return shouldImportDetailRowBeforeCutoff(tashkentDay(p.paidAt), cutoff);
+  });
 }
 
 async function main() {
-  assertLocal();
   const args = process.argv.slice(2).filter((a) => a !== "--");
   const dryRun = args.includes("--dry");
-  const files = args.filter((a) => !a.startsWith("--"));
+  const allowProd = args.includes("--allow-prod");
+  assertDbTarget(allowProd);
+
+  const cutIx = args.indexOf("--before-cutoff");
+  const beforeCutoff =
+    cutIx >= 0
+      ? args[cutIx + 1] && !args[cutIx + 1]!.startsWith("--")
+        ? args[cutIx + 1]!
+        : ANDIJON_LIVE_CUTOFF_DEFAULT
+      : null;
+
+  const prefixIx = args.indexOf("--doc-prefix");
+  let docPrefix = NAMANGAN_DOC_PREFIX;
+  if (args.includes("--no-doc-prefix")) {
+    docPrefix = "";
+  } else if (prefixIx >= 0) {
+    const raw = args[prefixIx + 1];
+    docPrefix = raw && !raw.startsWith("--") ? raw : NAMANGAN_DOC_PREFIX;
+  } else if (allowProd) {
+    // Prod: ombor ajratadi; mavjud mijoz kodlari bilan moslash uchun prefiks yo‘q
+    docPrefix = "";
+  }
+
+  const files = args.filter((a, i) => {
+    if (a.startsWith("--")) return false;
+    if (cutIx >= 0 && i === cutIx + 1) return false;
+    if (prefixIx >= 0 && i === prefixIx + 1) return false;
+    return true;
+  });
   const salesFile = files[0] || DEFAULT_SALES;
   const payFile = files[1] || DEFAULT_PAY;
 
@@ -57,19 +126,24 @@ async function main() {
 
   const parsedRaw = parseDetailSalesWorkbook(salesFile, { dealer: "namangan" });
   const paysRaw = parseDetailPaymentsWorkbook(payFile);
-  const prefixed = prefixDetailDocIds(parsedRaw.lines, paysRaw.payments, NAMANGAN_DOC_PREFIX);
-  const orders = aggregateDetailOrders(prefixed.lines);
-  const payments = prefixed.payments;
+  const shaped = docPrefix
+    ? prefixDetailDocIds(parsedRaw.lines, paysRaw.payments, docPrefix)
+    : { lines: parsedRaw.lines, payments: paysRaw.payments };
+  const ordersAll = aggregateDetailOrders(shaped.lines);
+  const orders = filterOrdersBeforeCutoff(ordersAll, beforeCutoff);
+  const payments = filterPaymentsBeforeCutoff(shaped.payments, beforeCutoff);
 
   console.log(
     JSON.stringify({
       salesFile,
       payFile,
-      prefix: NAMANGAN_DOC_PREFIX,
+      beforeCutoff,
+      docPrefix: docPrefix || "(none)",
       skippedDealer: parsedRaw.skippedDealer,
-      excelLines: prefixed.lines.length,
-      excelOrders: orders.size,
-      excelPayments: payments.length,
+      excelOrders: ordersAll.size,
+      ordersImport: orders.size,
+      excelPayments: shaped.payments.length,
+      paymentsImport: payments.length,
       sampleOrder: [...orders.keys()].slice(0, 3),
       samplePay: payments.slice(0, 3).map((p) => p.number)
     })
@@ -77,20 +151,21 @@ async function main() {
 
   const clients = dryRun
     ? { created: 0, existing: 0, assignments: 0 }
-    : await ensureAndijonDetailClients(prisma, prefixed.lines, {
+    : await ensureAndijonDetailClients(prisma, shaped.lines, {
         warehouseId: wh.id,
         cashDeskId: cash.id,
         agentCodePrefix: "PMNAM",
         defaultRegion: "Namangan"
       });
 
+  const orderNumberStartsWith = docPrefix || "d0_";
   const apply = await applyAndijonDetailSales(prisma, orders, payments, {
     dryRun,
     warehouseCode: "f2-WH",
     cashNameContains: "Namangan",
     agentCodePrefix: "PMNAM",
     expeditorBranchContains: "Namang",
-    orderNumberStartsWith: NAMANGAN_DOC_PREFIX
+    orderNumberStartsWith
   });
 
   let repaired = { returnsRepaired: 0, returnLines: 0 };
@@ -108,7 +183,10 @@ async function main() {
       if (!productBySell.has(sc) || p.sku !== sc) productBySell.set(sc, p.id);
     }
     repaired = await repairAndijonReturnOrders(prisma, orders, productBySell, wh.id);
-    timestamps = await backfillAndijonPaymentTimestamps(prisma);
+    // Prod / cutoff: tenant-wide backfill qilinmaydi (dekabr to‘lovlariga tegmaslik)
+    if (!allowProd && !beforeCutoff) {
+      timestamps = await backfillAndijonPaymentTimestamps(prisma);
+    }
     alloc = await applyAndijonDetailAllocations(prisma, wh.id);
 
     const fromWh = await prisma.client.findMany({
@@ -145,12 +223,13 @@ async function main() {
         }[]
       >`
         SELECT
-          (SELECT count(*)::int FROM orders WHERE tenant_id = 1 AND number LIKE 'nm_%') AS orders,
-          (SELECT count(*)::int FROM client_payments
-            WHERE tenant_id = 1 AND deleted_at IS NULL AND number LIKE 'nm_%') AS payments,
+          (SELECT count(*)::int FROM orders WHERE tenant_id = 1 AND warehouse_id = ${wh.id}) AS orders,
+          (SELECT count(*)::int FROM client_payments cp
+            WHERE cp.tenant_id = 1 AND cp.deleted_at IS NULL
+              AND cp.cash_desk_id = ${cash.id}) AS payments,
           (SELECT count(*)::int FROM order_items oi
              JOIN orders o ON o.id = oi.order_id
-            WHERE o.tenant_id = 1 AND o.number LIKE 'nm_%') AS items,
+            WHERE o.tenant_id = 1 AND o.warehouse_id = ${wh.id}) AS items,
           (SELECT count(*)::int FROM clients WHERE tenant_id = 1 AND warehouse_id = ${wh.id}) AS clients
       `;
 

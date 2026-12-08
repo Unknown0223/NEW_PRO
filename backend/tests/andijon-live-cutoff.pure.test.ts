@@ -5,6 +5,7 @@ import {
   isBeforeLiveCutoff,
   isSalesDocAndijonOrderNumber,
   planAndijonOrphanSlotCodesToEnd,
+  planNamanganOrphanSlotCodesToEnd,
   shouldImportDetailRowBeforeCutoff,
   shouldPreserveAndijonOrder,
   shouldPreserveAndijonPayment,
@@ -70,5 +71,18 @@ describe("andijon live cutoff", () => {
         ["PMAND001", "PMAND002", "PMAND005", "ANDEX001"]
       )
     ).toEqual(["PMAND002", "PMAND005"]);
+  });
+
+  it("ends orphan SD-Nam slots when Namangan roster codes exist", () => {
+    const ended = planNamanganOrphanSlotCodesToEnd(
+      [
+        { slot_code: "PMNAM003" },
+        { slot_code: "SD-Nam-ag-d0_8" },
+        { slot_code: "SD-Nam-ex-d0_1" },
+        { slot_code: "PMNAM100" }
+      ],
+      ["PMNAM003", "NAMEX001"]
+    );
+    expect(ended).toEqual(["PMNAM100", "SD-Nam-ag-d0_8", "SD-Nam-ex-d0_1"]);
   });
 });

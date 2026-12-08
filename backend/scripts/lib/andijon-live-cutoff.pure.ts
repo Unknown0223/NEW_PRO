@@ -103,6 +103,32 @@ export function planAndijonOrphanSlotCodesToEnd(
   return out.sort();
 }
 
+/**
+ * Namangan: roster (PMNAM/NAMEX/NAMSV) bor bo‘lsa SD-Nam / SDU orphan slotlari yopiladi.
+ * Login/parolga tegilmaydi.
+ */
+export function planNamanganOrphanSlotCodesToEnd(
+  slots: Array<{ slot_code: string; label?: string | null }>,
+  rosterCodes: Iterable<string>
+): string[] {
+  const roster = new Set([...rosterCodes].map((c) => c.trim().toUpperCase()).filter(Boolean));
+  const out: string[] = [];
+  for (const s of slots) {
+    const code = s.slot_code.trim();
+    const upper = code.toUpperCase();
+    if (roster.has(upper)) continue;
+    if (
+      upper.startsWith("SD-NAM") ||
+      upper.startsWith("SDU-") ||
+      /^A-NAMANGAN-/i.test(upper) ||
+      /^PMNAM100$/i.test(upper)
+    ) {
+      out.push(code);
+    }
+  }
+  return out.sort();
+}
+
 /** Exceldagi agent kodlari → faqat shu rosterga bog‘lash. */
 export function filterRosterCodesPresentInDetail(
   detailAgentCodes: Iterable<string>,
