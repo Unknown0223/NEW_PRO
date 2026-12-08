@@ -15,7 +15,10 @@ import {
   planExcelAgentRemaps,
   primaryExcelAgentCode
 } from "./lib/salesdoc-excel-agent-sync.pure";
-import { planExcelCardNetAlignments } from "./lib/salesdoc-excel-card-net-align.pure";
+import {
+  planExcelCardNetAlignments,
+  planMissingExcelClients
+} from "./lib/salesdoc-excel-card-net-align.pure";
 import {
   EXCEL_SYNC_BRANCHES,
   parseExcelSyncBranchArg,
@@ -50,7 +53,7 @@ async function main() {
   }));
   const excelCodes = [...new Set(excel.map((r) => r.code.slice(0, 32)))];
 
-  const clients = await prisma.client.findMany({
+  let clients = await prisma.client.findMany({
     where: {
       tenant_id: TENANT,
       client_code: { in: excelCodes },
@@ -58,6 +61,45 @@ async function main() {
     },
     select: { id: true, client_code: true, agent_id: true }
   });
+  const existingCodes = new Set(
+    clients.map((c) => c.client_code!).filter(Boolean)
+  );
+  const missingPlan = planMissingExcelClients(excel, existingCodes);
+  let clientsCreated = 0;
+  if (missingPlan.length) {
+    const wh = await prisma.warehouse.findFirst({
+      where: { tenant_id: TENANT, code: cfg.warehouseCode },
+      select: { id: true }
+    });
+    if (!wh) throw new Error(`warehouse ${cfg.warehouseCode} topilmadi`);
+    const deskSample = await prisma.client.findFirst({
+      where: {
+        tenant_id: TENANT,
+        warehouse_id: wh.id,
+        cash_desk_id: { not: null }
+      },
+      select: { cash_desk_id: true, region: true }
+    });
+    const cashDeskId = deskSample?.cash_desk_id ?? null;
+    const region = deskSample?.region ?? cfg.label;
+    for (const m of missingPlan) {
+      if (!APPLY) continue;
+      const created = await prisma.client.create({
+        data: {
+          tenant_id: TENANT,
+          client_code: m.clientCode,
+          name: m.name,
+          region,
+          is_active: true,
+          warehouse_id: wh.id,
+          cash_desk_id: cashDeskId
+        },
+        select: { id: true, client_code: true, agent_id: true }
+      });
+      clients.push(created);
+      clientsCreated += 1;
+    }
+  }
   const clientByCode = new Map<
     string,
     Array<{ id: number; agentId: number | null }>
@@ -192,6 +234,9 @@ async function main() {
         branch: BRANCH_ARG,
         apply: APPLY,
         excel_rows: excel.length,
+        clients_missing: missingPlan.length,
+        clients_created: clientsCreated,
+        missing_samples: missingPlan.slice(0, 20),
         balances_upsert: balUpdated,
         agents_remap: agentPlan.length,
         agents_missing_code: agentMissingCode,

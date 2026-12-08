@@ -6,6 +6,7 @@ export type ExcelSyncBranch = "andijon" | "namangan" | "qoqon";
 export type ExcelSyncBranchCfg = {
   folder: string;
   label: string;
+  warehouseCode: string;
   orderPrefix: string;
   alignPrefix: string;
   noteTag: string;
@@ -19,6 +20,7 @@ export const EXCEL_SYNC_BRANCHES: Record<
   andijon: {
     folder: "andijon",
     label: "Andijon",
+    warehouseCode: "001",
     orderPrefix: "",
     alignPrefix: "sd-excel-align",
     noteTag: "sd-excel-full",
@@ -28,6 +30,7 @@ export const EXCEL_SYNC_BRANCHES: Record<
   namangan: {
     folder: "namangan",
     label: "Namangan",
+    warehouseCode: "f2-WH",
     orderPrefix: "f2-",
     alignPrefix: "sd-namangan-excel-align",
     noteTag: "sd-namangan-excel-full",
@@ -37,6 +40,7 @@ export const EXCEL_SYNC_BRANCHES: Record<
   qoqon: {
     folder: "qoqon",
     label: "Qoqon",
+    warehouseCode: "f5-WH",
     orderPrefix: "qq_",
     alignPrefix: "sd-qoqon-excel-align",
     noteTag: "sd-qoqon-excel-full",

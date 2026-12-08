@@ -2,10 +2,40 @@ import { describe, expect, it } from "vitest";
 import {
   excelAlignPaymentNumber,
   planExcelCardNetAlignments,
+  planMissingExcelClients,
   summarizeExcelCardNetGaps
 } from "../scripts/lib/salesdoc-excel-card-net-align.pure";
 
 describe("salesdoc-excel-card-net-align.pure", () => {
+  it("lists Excel clients missing from SA codes (Andijon 07.12 gap)", () => {
+    expect(
+      planMissingExcelClients(
+        [
+          { code: "a7_2344", name: "uzum market", sd: -14195940 },
+          { code: "v3_2346", name: "Abdulaziz kamomat", sd: -6078900 },
+          { code: "u7_28", name: "DORI MARKET GILAVNIK", sd: -5889915 },
+          { code: "g9_2345", name: "Akmalxon aka", sd: -613500 },
+          { code: "z1_2246", name: "Boston Parfum", sd: -235600 },
+          { code: "v3_2346", name: "dup", sd: -1 }
+        ],
+        new Set(["a7_2344"])
+      )
+    ).toEqual([
+      {
+        clientCode: "v3_2346",
+        name: "Abdulaziz kamomat",
+        excel: -6078900
+      },
+      {
+        clientCode: "u7_28",
+        name: "DORI MARKET GILAVNIK",
+        excel: -5889915
+      },
+      { clientCode: "g9_2345", name: "Akmalxon aka", excel: -613500 },
+      { clientCode: "z1_2246", name: "Boston Parfum", excel: -235600 }
+    ]);
+  });
+
   it("builds stable payment number from client code", () => {
     expect(excelAlignPaymentNumber("d8_20")).toBe("sd-excel-align-d8_20");
     expect(excelAlignPaymentNumber("d8_20", "sd-qoqon-align")).toBe(

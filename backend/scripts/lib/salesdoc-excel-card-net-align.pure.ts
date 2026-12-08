@@ -7,6 +7,40 @@ export type ExcelCardNetRow = {
   cardNet: number;
 };
 
+export type MissingExcelClient = {
+  clientCode: string;
+  name: string;
+  excel: number;
+};
+
+/** Excelda bor, SA kodlar to‘plamida yo‘q mijozlar (bir kod — bir qator). */
+export function planMissingExcelClients(
+  excelRows: Array<{ code: string; name: string; sd: number }>,
+  existingCodes: Set<string> | Iterable<string>
+): MissingExcelClient[] {
+  const have =
+    existingCodes instanceof Set
+      ? existingCodes
+      : new Set(
+          [...existingCodes].map((c) => String(c).slice(0, 32)).filter(Boolean)
+        );
+  const seen = new Set<string>();
+  const out: MissingExcelClient[] = [];
+  for (const r of excelRows) {
+    const code = String(r.code ?? "")
+      .trim()
+      .slice(0, 32);
+    if (!code || seen.has(code) || have.has(code)) continue;
+    seen.add(code);
+    out.push({
+      clientCode: code,
+      name: (String(r.name ?? "").trim() || code).slice(0, 300),
+      excel: r.sd
+    });
+  }
+  return out;
+}
+
 export type ExcelCardNetAlignPlan = {
   clientId: number;
   clientCode: string;

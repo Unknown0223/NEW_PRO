@@ -9,6 +9,7 @@ import {
   resolveSalesDocPaymentTypeLabel,
   resolveSalesDocPriceTypePaymentOverride
 } from "../src/modules/payments/salesdoc-price-type-aliases.pure";
+import { collapseOrderPriceTypeToNaxtOrQarzdorlik } from "./lib/salesdoc-payment-standard3.pure";
 import { salesDocCanonicalClientRegion } from "../src/modules/payments/salesdoc-branch-region.pure";
 import { applySalesDocPriceCatalog, loadSalesDocPaymentMethods } from "./lib/salesdoc-price-catalog";
 import {
@@ -220,16 +221,15 @@ async function main() {
     const payOverride =
       resolveSalesDocPriceTypePaymentOverride(o.priceTypeId) ??
       resolveSalesDocPriceTypePaymentOverride(priceType);
-    const tipName = payOverride?.priceTypeName ?? priceType;
-    const payLabel =
-      payOverride?.paymentMethodName ??
-      resolveSalesDocPaymentTypeLabel(tipName) ??
-      resolveSalesDocPaymentTypeLabel(o.priceTypeId) ??
-      "Naxt";
-    const payRef =
-      payOverride?.paymentMethodId ??
-      matchSalesDocPaymentMethodId(payLabel, payMethods) ??
-      defaultPayId;
+    const tipRaw = payOverride?.priceTypeName ?? priceType;
+    const tipName =
+      collapseOrderPriceTypeToNaxtOrQarzdorlik(tipRaw) ??
+      collapseOrderPriceTypeToNaxtOrQarzdorlik(o.priceTypeId) ?? "Naxt";
+    const isDebt = tipName === "Qarzdorlik 2025";
+    const payRef = isDebt
+      ? (payOverride?.paymentMethodId ??
+        matchSalesDocPaymentMethodId("Перечисление", payMethods) ?? defaultPayId)
+      : (matchSalesDocPaymentMethodId("Naxt", payMethods) ?? defaultPayId);
     orderRows.push({
       tenant_id: TENANT,
       number,
@@ -242,7 +242,7 @@ async function main() {
         payOverride?.comment ?? (o.comment || (isReturn ? "Возврат с полки" : null)),
       created_at: salesDocInstant(day),
       consignment_due_date: salesDocMonthEnd(day),
-      is_consignment: payOverride?.isConsignment === true,
+      is_consignment: isDebt,
       payment_method_ref: payRef,
       price_type: tipName,
       agent_id: agentId,
