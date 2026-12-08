@@ -235,7 +235,7 @@ Eslatma: bir kod tarixda turli ismlarga yozilgan bo‘lishi mumkin. Import **jor
 ## 10. Nima yozilmaydi / taqiqlanadi
 
 1. Prod DB.
-2. Yangi mijoz kartasi (faqat mavjud `client_code`).
+2. Yangi mijoz kartasi — sukut: faqat mavjud `client_code`. **To‘liq (haqiqiy) rejim:** UpdateExportda yo‘q, lekin detail/to‘lov Excelda bor bare ID lar `complete-andijon-detail-import.ts` orqali yaratiladi (nom/agent Exceldan).
 3. Bonus qoida katalogini Exceldan «o‘ylab» yaratish.
 4. Boshqa filial (`f2-`, `f5-`) hujjatlari.
 5. Parolni repo / skript / commit ga yozish.
@@ -287,10 +287,10 @@ Import oxirida chiqariladi:
 - Mijozlar: Andijon kartotekasi yuklangan (2301).
 - Mahsulot + 3 tip narx: Excel praysdan yozilgan.
 - Qarzdorlik 2025 → Перечисление + konsignatsiya UI/qoida bog‘langan.
-- Batafsil import lokalda bajarilgan (`npx tsx scripts/import-andijon-detail-sales.ts`):
-  - zakaz: 9233 (`d0_*`; 87 mijozsiz tashlandi)
-  - qator: 19273 pullik + 8026 bonus (+ vozvrat qatorlari abs qty)
-  - to‘lov: 10697 (99 mijozsiz; 1 summa ≤0)
-  - `payment_allocations`: bog‘langan zakaz + FIFO (`repair-andijon-detail-allocations.ts`)
-  - konsignatsiya / «Возврат с полки» note: tekshirilgan
-- Skriptlar: `backend/scripts/import-andijon-detail-sales.ts`, `repair-andijon-detail-allocations.ts`, `lib/andijon-detail-sales*.ts`
+- To‘liq rejim bajarilgan (`npx tsx scripts/complete-andijon-detail-import.ts`):
+  - zakaz: **9320 / 9320** (`d0_*` Excel ID)
+  - to‘lov: **10796 / 10796** (`ИД оплаты`)
+  - mijoz: UpdateExport + detaildan yetishgan bare ID (29); boshqa ombordagi kod ham bog‘lanadi
+  - to‘lov sanalari: `paid_at` = `confirmed_at` = `created_at` = `received_at`
+  - `payment_allocations`: bog‘langan + FIFO; vozvrat abs qty/sum
+- Skriptlar: `complete-andijon-detail-import.ts`, `import-andijon-detail-sales.ts`, `repair-andijon-detail-allocations.ts`, `lib/andijon-detail-sales*.ts`

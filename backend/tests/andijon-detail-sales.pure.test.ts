@@ -9,7 +9,8 @@ import {
   paymentMethodRefForPriceType,
   parsePayDate,
   paymentTypeFromExcel,
-  excelCell
+  excelCell,
+  collectDetailClientSeeds
 } from "../scripts/lib/andijon-detail-sales.pure";
 
 describe("andijon-detail-sales.pure", () => {
@@ -56,6 +57,7 @@ describe("andijon-detail-sales-parse returns", () => {
         orderNumber: "d0_r1",
         clientCodeRaw: "f1-a1",
         clientBare: "a1",
+        clientName: "Test",
         productSellCode: "d0_1",
         agentCode: "PMAND002",
         expeditorName: "",
@@ -69,7 +71,11 @@ describe("andijon-detail-sales-parse returns", () => {
         qty: -3,
         bonusQty: 0,
         sum: -267000,
-        dealer: "Andijon"
+        dealer: "Andijon",
+        address: "",
+        region: "ANDIJON",
+        inn: "",
+        phone: ""
       }
     ]);
     const o = orders.get("d0_r1");
@@ -78,5 +84,19 @@ describe("andijon-detail-sales-parse returns", () => {
     expect(o?.lines).toEqual([
       expect.objectContaining({ qty: 3, sum: 267000, isBonus: false, productSellCode: "d0_1" })
     ]);
+  });
+
+  it("collects unique client seeds by bare code", () => {
+    const seeds = collectDetailClientSeeds([
+      { clientBare: "f1-u7_1314", clientName: "A", agentCode: "PMAND004" },
+      { clientBare: "u7_1314", clientName: "A full", agentCode: "PMAND004", address: "X" },
+      { clientBare: "v8_1612", clientName: "B", agentCode: "PMAND002" }
+    ]);
+    expect(seeds).toHaveLength(2);
+    expect(seeds.find((s) => s.clientCode === "u7_1314")).toMatchObject({
+      name: "A full",
+      address: "X",
+      agentCode: "PMAND004"
+    });
   });
 });

@@ -15,6 +15,7 @@ export type DetailLine = {
   orderNumber: string;
   clientCodeRaw: string;
   clientBare: string;
+  clientName: string;
   productSellCode: string;
   agentCode: string;
   expeditorName: string;
@@ -29,6 +30,10 @@ export type DetailLine = {
   bonusQty: number;
   sum: number;
   dealer: string;
+  address: string;
+  region: string;
+  inn: string;
+  phone: string;
 };
 
 export type DetailPayment = {
@@ -119,6 +124,7 @@ export function parseDetailSalesWorkbook(file: string): {
       orderNumber,
       clientCodeRaw,
       clientBare: bareSalesDocClientCode(clientCodeRaw),
+      clientName: excelCell(r["Клиент"]),
       productSellCode: excelCell(r["ИД Продукта"]),
       agentCode: excelCell(r["Код агента"]),
       expeditorName: excelCell(r["Экспедитор"]),
@@ -132,7 +138,11 @@ export function parseDetailSalesWorkbook(file: string): {
       qty: num(r["Количество"]),
       bonusQty: num(r["Кол-во бонусов"]),
       sum: num(r["Сумма"]),
-      dealer: dealer || "Andijon"
+      dealer: dealer || "Andijon",
+      address: excelCell(r["Адрес клиента"]),
+      region: excelCell(r["Регион клиента"]),
+      inn: excelCell(r["ИНН клиента"]),
+      phone: ""
     });
   }
   return { lines, skippedDealer, skippedNoOrder };

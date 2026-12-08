@@ -99,12 +99,18 @@ export async function applyAndijonDetailAllocations(
     skippedLinkedNoOrder: 0
   };
 
-  const clientIds = (
-    await prisma.client.findMany({
-      where: { tenant_id: TENANT, warehouse_id: warehouseId },
-      select: { id: true }
-    })
-  ).map((c) => c.id);
+  const fromWh = await prisma.client.findMany({
+    where: { tenant_id: TENANT, warehouse_id: warehouseId },
+    select: { id: true }
+  });
+  const fromOrders = await prisma.order.findMany({
+    where: { tenant_id: TENANT, warehouse_id: warehouseId },
+    distinct: ["client_id"],
+    select: { client_id: true }
+  });
+  const clientIds = [
+    ...new Set([...fromWh.map((c) => c.id), ...fromOrders.map((o) => o.client_id)])
+  ];
   if (!clientIds.length) return stats;
 
   const existingAlloc = await prisma.paymentAllocation.groupBy({

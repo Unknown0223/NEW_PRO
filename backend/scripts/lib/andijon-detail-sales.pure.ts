@@ -113,3 +113,48 @@ export function monthEndDue(createdAt: Date): Date {
   const mm = String(m + 1).padStart(2, "0");
   return new Date(`${y}-${mm}-${String(last).padStart(2, "0")}T06:00:00+05:00`);
 }
+
+export type DetailClientSeed = {
+  clientCode: string;
+  name: string;
+  agentCode: string;
+  address: string;
+  region: string;
+  inn: string;
+};
+
+/** Excel qatorlaridan noyob mijoz urug‘lari (bare client_code). */
+export function collectDetailClientSeeds(
+  lines: ReadonlyArray<{
+    clientBare: string;
+    clientName?: string;
+    agentCode?: string;
+    address?: string;
+    region?: string;
+    inn?: string;
+  }>
+): DetailClientSeed[] {
+  const map = new Map<string, DetailClientSeed>();
+  for (const line of lines) {
+    const code = bareSalesDocClientCode(line.clientBare || "").slice(0, 32);
+    if (!code) continue;
+    const prev = map.get(code);
+    if (!prev) {
+      map.set(code, {
+        clientCode: code,
+        name: (line.clientName ?? "").trim() || code,
+        agentCode: (line.agentCode ?? "").trim(),
+        address: (line.address ?? "").trim(),
+        region: (line.region ?? "").trim() || "Andijon",
+        inn: (line.inn ?? "").trim()
+      });
+      continue;
+    }
+    const n = (line.clientName ?? "").trim();
+    if (n && (prev.name === code || n.length > prev.name.length)) prev.name = n;
+    if (!prev.agentCode && line.agentCode) prev.agentCode = line.agentCode.trim();
+    if (!prev.address && line.address) prev.address = line.address.trim();
+    if (!prev.inn && line.inn) prev.inn = line.inn.trim();
+  }
+  return [...map.values()];
+}

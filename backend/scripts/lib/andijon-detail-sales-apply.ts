@@ -74,15 +74,21 @@ export async function applyAndijonDetailSales(
     (await prisma.cashDesk.findFirst({ where: { tenant_id: TENANT }, select: { id: true } }));
   if (!cash) throw new Error("Andijon kassa yo‘q");
 
+  // Avvalo Andijon omboridagi kartalar; keyin boshqa ombor (bir xil bare ID).
   const clients = await prisma.client.findMany({
-    where: { tenant_id: TENANT, warehouse_id: wh.id },
-    select: { id: true, client_code: true }
+    where: { tenant_id: TENANT, client_code: { not: null } },
+    select: { id: true, client_code: true, warehouse_id: true }
   });
   const clientByCode = new Map<string, number>();
-  for (const c of clients) {
+  const ranked = [...clients].sort((a, b) => {
+    const aa = a.warehouse_id === wh.id ? 0 : 1;
+    const bb = b.warehouse_id === wh.id ? 0 : 1;
+    return aa - bb;
+  });
+  for (const c of ranked) {
     const code = (c.client_code ?? "").trim();
     if (!code) continue;
-    clientByCode.set(code, c.id);
+    if (!clientByCode.has(code)) clientByCode.set(code, c.id);
     const bare = bareSalesDocClientCode(code);
     if (bare && !clientByCode.has(bare)) clientByCode.set(bare, c.id);
   }
@@ -130,12 +136,12 @@ export async function applyAndijonDetailSales(
     select: { id: true, name: true, code: true, role: true, is_active: true }
   });
   // DEL-* / oddiy ekspeditorlarni SD-* dublikatidan oldin
-  const ranked = [...expUsers].sort((a, b) => {
+  const rankedExp = [...expUsers].sort((a, b) => {
     const sa = a.code?.startsWith("DEL-") ? 0 : a.code?.startsWith("SD-") ? 2 : 1;
     const sb = b.code?.startsWith("DEL-") ? 0 : b.code?.startsWith("SD-") ? 2 : 1;
     return sa - sb;
   });
-  const expByName = buildExpeditorNameToUserId(ranked);
+  const expByName = buildExpeditorNameToUserId(rankedExp);
 
   const existingOrders = await prisma.order.findMany({
     where: { tenant_id: TENANT, warehouse_id: wh.id, number: { startsWith: "d0_" } },
@@ -312,6 +318,7 @@ export async function applyAndijonDetailSales(
     const expName = primaryExcelExpeditorName(p.expeditorName).toLowerCase();
     const expeditorId = expName ? expByName.get(expName) ?? null : null;
     const isShelfReturn = /возврат\s*с\s*полки/i.test(p.tip);
+    const at = p.paidAt ?? new Date();
     payRows.push({
       tenant_id: TENANT,
       number: p.number.slice(0, 64),
@@ -322,7 +329,10 @@ export async function applyAndijonDetailSales(
       note: isShelfReturn ? "Возврат с полки" : p.comment || null,
       cash_desk_id: cash.id,
       workflow_status: "confirmed",
-      paid_at: p.paidAt,
+      paid_at: at,
+      confirmed_at: at,
+      received_at: at,
+      created_at: at,
       entry_kind: "payment",
       ledger_agent_id: agentId,
       expeditor_user_id: expeditorId,
