@@ -577,6 +577,8 @@ function CashDeskShiftsDialog({
 
   const [openingFloat, setOpeningFloat] = useState("");
   const [closingFloat, setClosingFloat] = useState("");
+  const [handoverAmount, setHandoverAmount] = useState("");
+  const [handoverNote, setHandoverNote] = useState("");
 
   const openMut = useMutation({
     mutationFn: async () => {
@@ -597,13 +599,18 @@ function CashDeskShiftsDialog({
   const closeMut = useMutation({
     mutationFn: async (shiftId: number) => {
       const n = closingFloat.trim() === "" ? null : Number.parseFloat(closingFloat.replace(",", "."));
+      const h = handoverAmount.trim() === "" ? null : Number.parseFloat(handoverAmount.replace(/\s/g, "").replace(",", "."));
       await api.post(`/api/${tenantSlug}/cash-desks/${deskId}/shifts/${shiftId}/close`, {
         closing_float: n != null && Number.isFinite(n) ? n : null,
-        notes: null
+        notes: null,
+        handover_amount: h != null && Number.isFinite(h) ? h : null,
+        handover_note: handoverNote.trim() || null
       });
     },
     onSuccess: async () => {
       setClosingFloat("");
+      setHandoverAmount("");
+      setHandoverNote("");
       await qc.invalidateQueries({ queryKey: ["cash-desk-shifts", tenantSlug, deskId] });
       await qc.invalidateQueries({ queryKey: ["cash-desk-shift-open", tenantSlug, deskId] });
       await qc.invalidateQueries({ queryKey: ["cash-desks", tenantSlug] });
@@ -634,6 +641,24 @@ function CashDeskShiftsDialog({
                     value={closingFloat}
                     onChange={(e) => setClosingFloat(e.target.value)}
                     placeholder="0"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Сдача (расход)</Label>
+                  <Input
+                    className="h-8 w-32 text-xs"
+                    value={handoverAmount}
+                    onChange={(e) => setHandoverAmount(e.target.value)}
+                    placeholder="0"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Комментарий</Label>
+                  <Input
+                    className="h-8 w-40 text-xs"
+                    value={handoverNote}
+                    onChange={(e) => setHandoverNote(e.target.value)}
+                    placeholder="необязательно"
                   />
                 </div>
                 <Button

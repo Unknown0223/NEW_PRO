@@ -283,7 +283,9 @@ export async function registerCashDeskRoutes(app: FastifyInstance) {
 
   const shiftCloseBody = z.object({
     closing_float: z.number().finite().nullable().optional(),
-    notes: z.string().max(2000).nullable().optional()
+    notes: z.string().max(2000).nullable().optional(),
+    handover_amount: z.number().finite().nullable().optional(),
+    handover_note: z.string().max(500).nullable().optional()
   });
 
   app.post("/api/:slug/cash-desks/:id/shifts/:shiftId/close", {
@@ -313,6 +315,7 @@ export async function registerCashDeskRoutes(app: FastifyInstance) {
       if (msg === "ShiftNotFound") return sendApiError(reply, request, 404, "NotFound");
       if (msg === "ShiftAlreadyClosed") return sendApiError(reply, request, 409, "ShiftAlreadyClosed");
       if (msg === "UserNotFound") return sendApiError(reply, request, 400, "UserNotFound");
+      if (msg === "BAD_HANDOVER_AMOUNT") return sendApiError(reply, request, 400, "BadHandoverAmount");
       throw e;
     }
   });

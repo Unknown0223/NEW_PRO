@@ -52,11 +52,13 @@ const FIELD_MEMBER_LABELS: Record<string, Record<string, string>> = {
   source_type: {
     manual: "Вручную",
     payroll_advance: "Аванс",
-    payroll_salary: "Зарплата"
+    payroll_salary: "Зарплата",
+    cash_handover: "Сдача кассы"
   },
   expense_type: {
     payroll_advance: "Аванс",
-    payroll_salary: "Зарплата"
+    payroll_salary: "Зарплата",
+    cash_handover: "Сдача кассы"
   },
   entity_type: {
     user: "Пользователь",

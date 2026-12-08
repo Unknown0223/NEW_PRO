@@ -30,7 +30,8 @@ export const EXPENSE_STATUS_LABELS: Record<string, string> = {
 export const EXPENSE_SOURCE_TYPE_LABELS: Record<string, string> = {
   manual: "Вручную",
   payroll_advance: "Аванс",
-  payroll_salary: "Зарплата"
+  payroll_salary: "Зарплата",
+  cash_handover: "Сдача кассы"
 };
 
 export const PLAN_AGENT_STATUS_LABELS: Record<string, string> = {
@@ -45,7 +46,8 @@ export const PLAN_AGENT_STATUS_LABELS: Record<string, string> = {
 /** expense_type: payroll kodlari → nom; boshqa qiymatlar odatda spravochnik nomi. */
 export const EXPENSE_TYPE_LABELS: Record<string, string> = {
   payroll_advance: "Аванс",
-  payroll_salary: "Зарплата"
+  payroll_salary: "Зарплата",
+  cash_handover: "Сдача кассы"
 };
 
 export const ACCESS_ENTITY_TYPE_LABELS: Record<string, string> = {
