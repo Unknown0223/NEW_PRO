@@ -179,10 +179,8 @@ export async function applyAndijonDetailSales(
 
     const cons = isConsignmentPriceType(o.priceTypeKey);
     if (cons) stats.consignmentOrders += 1;
-    const comment =
-      o.comment ||
-      (cons ? "Qarzdorlik 2025" : null) ||
-      (/qarzdorlik/i.test(o.payMethodRaw) ? "Qarzdorlik 2025" : null);
+    // Naxt siyosati: Qarzdorlik izohini avtomatik yozmaymiz.
+    const comment = o.comment?.trim() || null;
 
     const bonusQtySum = o.lines
       .filter((l) => l.isBonus)

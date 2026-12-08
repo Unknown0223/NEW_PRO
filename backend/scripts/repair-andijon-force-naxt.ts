@@ -45,12 +45,19 @@ async function main() {
   };
 
   const ordersToFix = await prisma.order.count({ where: orderWhere });
+  // SalesDoc to‘lov raqamlari: i4_18568, k1_18735, … (sodda sonli ilova to‘lovlari emas)
+  const sdPayNumber = { number: { contains: "_" } };
   const payWhere = {
     tenant_id: TENANT,
     deleted_at: null,
     client: { warehouse_id: wh.id },
+    ...sdPayNumber,
     OR: [
-      { payment_type: { in: ["Qarzdorlik 2025", "Консигнация", "Консигнация_4"] } },
+      {
+        payment_type: {
+          in: ["Qarzdorlik 2025", "Консигнация", "Консигнация_4", "Eski qarz"]
+        }
+      },
       { trade_direction_id: null }
     ]
   };
@@ -111,6 +118,7 @@ async function main() {
       tenant_id: TENANT,
       deleted_at: null,
       client: { warehouse_id: wh.id },
+      number: { contains: "_" },
       payment_type: { in: ["Qarzdorlik 2025", "Консигнация", "Консигнация_4", "Eski qarz"] }
     },
     data: { payment_type: "Naxt" }
@@ -121,6 +129,7 @@ async function main() {
       tenant_id: TENANT,
       deleted_at: null,
       client: { warehouse_id: wh.id },
+      number: { contains: "_" },
       trade_direction_id: null
     },
     data: { trade_direction_id: POMPI }

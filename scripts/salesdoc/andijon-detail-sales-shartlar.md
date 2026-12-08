@@ -175,10 +175,9 @@ Zakaz `total_sum` = shu zakazdagi pullik qatorlar yig‘indisi (bonus summasiz).
 
 ### 6.3 To‘lov usuli (`Способ оплаты`)
 
-- Qarzdorlik 2025 → Перечисление + izoh «Qarzdorlik 2025»
-- Naxt → Naxt
+- Qarzdorlik 2025 / Консигнация* / Eski qarz → **Naxt** (§7)
+- Naxt / Naxt B → Naxt / Naxt B
 - Terminal → Terminal
-- Консигнация → Перечисление / konsignatsiya yo‘li (bir xil §7)
 
 ---
 
@@ -196,7 +195,7 @@ Balans: SalesDoc `d0_*` return qoidalari saqlanadi — `importedSalesDocReturnIs
 ## 8. Vozvrat
 
 1. `Тип заказа` = «Возврат с полки» → `order_type = return`, status mos mapping.
-2. To‘lov Excelidagi «Возврат с полки» qatorlari → `client_payments` da `note = Возврат с полки`, `payment_type` = Exceldagi способ оплаты (Qarzdorlik 2025 / Naxt / Консигнация).
+2. To‘lov Excelidagi «Возврат с полки» qatorlari → `client_payments` da `note = Возврат с полки`, `payment_type` = §6.3 mapping (odatda **Naxt**).
 3. Bir xil summa + bog‘langan zakaz bo‘lsa — mirror qoidalari mavjud ledger filtrlari bilan mos keladi (ikki marta kredit yo‘q).
 
 ---
