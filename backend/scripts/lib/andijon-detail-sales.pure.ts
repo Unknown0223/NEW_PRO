@@ -77,13 +77,14 @@ export function mapDetailPriceType(raw: string): string {
 }
 
 export function isConsignmentPriceType(priceTypeKey: string): boolean {
-  return priceTypeKey.trim().toUpperCase() === "D0_2";
+  const k = priceTypeKey.trim().toUpperCase();
+  return k === "D0_2" || k === "D0_19";
 }
 
 /** Tip/sena kaliti → to‘lov usuli id. */
 export function paymentMethodRefForPriceType(priceTypeKey: string): string {
   const k = priceTypeKey.trim().toUpperCase();
-  if (k === "D0_2") return "pm-perechisleniye";
+  if (k === "D0_2" || k === "D0_19") return "pm-perechisleniye";
   if (k === "D0_3") return "pm-terminal";
   return "pm-naxt";
 }
@@ -198,6 +199,73 @@ export function paymentTypeFromExcel(raw: string): string {
   // Qarzdorlik / Консигнация → Naxt (savdo tip/sena bilan bir xil siyosat)
   if (/qarzdorlik/i.test(t) || /консигнация/i.test(t) || /^naxt$/i.test(t)) return "Naxt";
   return t;
+}
+
+/** Qoqon: Qarzdorlik / Консигнация → Перечисление (Andijon Naxt siyosatidan farq). */
+export function mapQoqonDetailPriceType(raw: string): string {
+  const t = raw.trim();
+  const low = t.toLowerCase();
+  if (low === "terminal") return "D0_3";
+  if (/qarzdorlik/i.test(t) || low === "eski qarz") return "D0_2";
+  if (low.startsWith("консигнация") || low.startsWith("konsignatsiya")) return "D0_19";
+  if (
+    low === "naxt" ||
+    low === "naxt_b" ||
+    low === "naxt b" ||
+    low === "ruchnoy" ||
+    low === "naxt_b"
+  ) {
+    return "1";
+  }
+  return t || "1";
+}
+
+export function paymentMethodRefForQoqonPriceType(priceTypeKey: string): string {
+  const k = priceTypeKey.trim().toUpperCase();
+  if (k === "D0_2" || k === "D0_19") return "pm-perechisleniye";
+  if (k === "D0_3") return "pm-terminal";
+  return "pm-naxt";
+}
+
+export function isQoqonDebtOrConsignmentPay(raw: string): boolean {
+  return /qarzdorlik|консигнация|konsignatsiya|eski\s*qarz/i.test(raw.trim());
+}
+
+export function qoqonPaymentTypeFromExcel(raw: string): string {
+  const t = raw.trim();
+  if (!t) return "Naxt";
+  if (/^terminal$/i.test(t)) return "Terminal";
+  if (/^naxt\s*b$/i.test(t) || t === "Naxt_B") return "Naxt B";
+  if (isQoqonDebtOrConsignmentPay(t)) return "Перечисление";
+  if (/^naxt$/i.test(t) || /^перечисление$/i.test(t) || /^perechisl/i.test(t)) {
+    if (/^перечисление$/i.test(t) || /^perechisl/i.test(t)) return "Перечисление";
+    return "Naxt";
+  }
+  return t;
+}
+
+/** Izoh: «Qarzdorlik 2025» / «Консигнация» + Excel kommenti. */
+export function qoqonPaymentNote(opts: {
+  paymentTypeRaw: string;
+  tip?: string;
+  excelComment?: string;
+}): string | null {
+  const blob = `${opts.paymentTypeRaw || ""} ${opts.tip || ""}`;
+  const parts: string[] = [];
+  if (/qarzdorlik|eski\s*qarz/i.test(blob)) parts.push("Qarzdorlik 2025");
+  else if (/консигнация|konsignatsiya/i.test(blob)) parts.push("Консигнация");
+  const excel = decodeHtmlEntities(String(opts.excelComment ?? "").trim());
+  if (excel) parts.push(excel);
+  return parts.length ? parts.join(" | ") : null;
+}
+
+export function decodeHtmlEntities(s: string): string {
+  return s
+    .replace(/&gt;/gi, ">")
+    .replace(/&lt;/gi, "<")
+    .replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/g, "'");
 }
 
 export function monthEndDue(createdAt: Date): Date {

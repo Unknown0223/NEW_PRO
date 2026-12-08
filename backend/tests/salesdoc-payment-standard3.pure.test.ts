@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  collapseOrderPriceTypeToNaxtOrQarzdorlik,
   collapsePaymentMethodRefToStandard3,
   collapsePaymentTypeToStandard3,
   planDeactivateExtraPaymentMethods
@@ -54,6 +55,24 @@ describe("collapsePaymentMethodRefToStandard3", () => {
     expect(collapsePaymentMethodRefToStandard3("ae86-term", ids)).toBe("ae09-naxt");
     expect(collapsePaymentMethodRefToStandard3("002", ids)).toBe("ae09-naxt");
     expect(collapsePaymentMethodRefToStandard3("ae09-naxt", ids)).toBe("ae09-naxt");
+  });
+});
+
+describe("collapseOrderPriceTypeToNaxtOrQarzdorlik", () => {
+  it("keeps only Qarzdorlik 2025 as special price type", () => {
+    expect(collapseOrderPriceTypeToNaxtOrQarzdorlik("Qarzdorlik 2025")).toBe("Qarzdorlik 2025");
+    expect(collapseOrderPriceTypeToNaxtOrQarzdorlik("d0_2")).toBe("Qarzdorlik 2025");
+    expect(collapseOrderPriceTypeToNaxtOrQarzdorlik("Консигнация_4")).toBe("Qarzdorlik 2025");
+  });
+
+  it("collapses Naxt_B Perecheniye Наличные Консигнация Terminal to Naxt", () => {
+    expect(collapseOrderPriceTypeToNaxtOrQarzdorlik("Naxt_B")).toBe("Naxt");
+    expect(collapseOrderPriceTypeToNaxtOrQarzdorlik("Perecheniye")).toBe("Naxt");
+    expect(collapseOrderPriceTypeToNaxtOrQarzdorlik("Наличные")).toBe("Naxt");
+    expect(collapseOrderPriceTypeToNaxtOrQarzdorlik("Консигнация")).toBe("Naxt");
+    expect(collapseOrderPriceTypeToNaxtOrQarzdorlik("Terminal")).toBe("Naxt");
+    expect(collapseOrderPriceTypeToNaxtOrQarzdorlik("NAXT")).toBe("Naxt");
+    expect(collapseOrderPriceTypeToNaxtOrQarzdorlik("")).toBe("Naxt");
   });
 });
 

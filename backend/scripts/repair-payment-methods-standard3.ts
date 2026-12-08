@@ -6,6 +6,7 @@
 import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
 import {
+  collapseOrderPriceTypeToNaxtOrQarzdorlik,
   collapsePaymentMethodRefToStandard3,
   collapsePaymentTypeToStandard3,
   planDeactivateExtraPaymentMethods,
@@ -111,11 +112,11 @@ async function main() {
     })
     .filter(Boolean) as Array<{ id: number; from: string | null; to: string }>;
 
-  const orders = await prisma.order.findMany({
+  const orderRefs = await prisma.order.findMany({
     where: { tenant_id: TENANT, payment_method_ref: { not: null } },
     select: { id: true, payment_method_ref: true }
   });
-  const orderPlan = orders
+  const orderPlan = orderRefs
     .map((o) => {
       const next = collapsePaymentMethodRefToStandard3(o.payment_method_ref, {
         naxtId: naxt.id,
@@ -126,6 +127,21 @@ async function main() {
       return { id: o.id, from: o.payment_method_ref, to: next };
     })
     .filter(Boolean) as Array<{ id: number; from: string | null; to: string }>;
+
+  const distinctPriceTypes = await prisma.$queryRaw<Array<{ price_type: string | null; n: number }>>`
+    SELECT price_type, count(*)::int AS n
+    FROM orders
+    WHERE tenant_id = ${TENANT}
+    GROUP BY price_type
+  `;
+  const priceTypePlan = distinctPriceTypes
+    .map((row) => {
+      const next = collapseOrderPriceTypeToNaxtOrQarzdorlik(row.price_type);
+      const from = row.price_type;
+      if (!next || next === (from ?? "").trim()) return null;
+      return { from, to: next, n: row.n };
+    })
+    .filter(Boolean) as Array<{ from: string | null; to: string; n: number }>;
 
   // Tip/sena: faqat 4 ta sale + payment_method_id to‘g‘rilash
   const priceTypes = asList(references.price_type_entries);
@@ -215,6 +231,15 @@ async function main() {
             data: { payment_method_ref: g.to }
           });
         }
+        for (const g of priceTypePlan) {
+          await tx.order.updateMany({
+            where: {
+              tenant_id: TENANT,
+              price_type: g.from === null ? null : g.from
+            },
+            data: { price_type: g.to }
+          });
+        }
         references.payment_method_entries = methods;
         references.price_type_entries = priceTypes;
         settings.references = references;
@@ -239,6 +264,7 @@ async function main() {
         payPlan: payPlan.length,
         openPlan: openPlan.length,
         orderPlan: orderPlan.length,
+        orderPriceTypePlan: priceTypePlan,
         priceTypeRetarget,
         priceKeep: pricePlan.keepIds,
         priceDeactivate: pricePlan.deactivateIds.length,

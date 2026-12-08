@@ -5,6 +5,7 @@ import {
   QOQON_DOC_PREFIX,
   matchDetailDealer,
   stripLegacyFilialDocPrefix,
+  normalizeQoqonDocId,
   withBranchDocPrefix
 } from "../scripts/lib/salesdoc-branch-doc-prefix.pure";
 
@@ -35,6 +36,17 @@ describe("salesdoc-branch-doc-prefix.pure", () => {
     expect(matchDetailDealer("Qoqon", "qoqon")).toBe(true);
     expect(matchDetailDealer("Kokand", "qoqon")).toBe(true);
     expect(matchDetailDealer("Namangan", "qoqon")).toBe(false);
+  });
+
+  it("Qoqon: fragment va - olib tashlab faqat qq_ qoldiradi", () => {
+    expect(normalizeQoqonDocId("d0_529")).toBe("qq_529");
+    expect(normalizeQoqonDocId("f5-a0_1228")).toBe("qq_1228");
+    expect(normalizeQoqonDocId("qq_y2_2300")).toBe("qq_2300");
+    expect(normalizeQoqonDocId("b2_3422")).toBe("qq_3422");
+    expect(normalizeQoqonDocId("qq_529")).toBe("qq_529");
+    expect(normalizeQoqonDocId("sd-qoqon-excel-align-qq_y2_2300")).toBe("qq_2300");
+    expect(normalizeQoqonDocId("")).toBe("");
+    expect(QOQON_DOC_PREFIX).toBe("qq_");
   });
 });
 

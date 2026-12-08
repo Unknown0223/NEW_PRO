@@ -48,6 +48,8 @@ export type DetailPayment = {
   orderNumber: string | null;
   tip: string;
   paymentType: string;
+  /** Excel `Способ оплаты` xom qiymat (mappingdan oldin). */
+  paymentTypeRaw?: string;
   amount: number;
   agentCode: string;
   expeditorName: string;
@@ -313,6 +315,7 @@ export function parseDetailPaymentsWorkbook(file: string): {
       // d0_* / f2-d0_* / nm_d0_* — zakaz bog‘lash
       orderNumber: orderRaw && /d0_/i.test(orderRaw) ? orderRaw : null,
       tip: excelCell(r["Тип"]),
+      paymentTypeRaw: excelCell(r["Способ оплаты"]),
       paymentType: paymentTypeFromExcel(excelCell(r["Способ оплаты"])),
       amount: Math.round(amount * 100) / 100,
       agentCode: excelCell(r["Код агента"]),

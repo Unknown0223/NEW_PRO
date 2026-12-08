@@ -30,7 +30,20 @@ import {
   ANDIJON_LIVE_CUTOFF_DEFAULT,
   shouldImportDetailRowBeforeCutoff
 } from "./lib/andijon-live-cutoff.pure";
-import { QOQON_DOC_PREFIX } from "./lib/salesdoc-branch-doc-prefix.pure";
+import {
+  QOQON_DOC_PREFIX,
+  normalizeQoqonDocId
+} from "./lib/salesdoc-branch-doc-prefix.pure";
+import {
+  isQoqonDebtOrConsignmentPay,
+  mapQoqonDetailPriceType,
+  qoqonPaymentNote,
+  qoqonPaymentTypeFromExcel
+} from "./lib/andijon-detail-sales.pure";
+
+function isDebtHint(raw: string | null | undefined): boolean {
+  return isQoqonDebtOrConsignmentPay(String(raw ?? ""));
+}
 
 const DEFAULT_SALES = path.join(
   process.env.USERPROFILE || "",
@@ -125,9 +138,38 @@ async function main() {
 
   const parsedRaw = parseDetailSalesWorkbook(salesFile, { dealer: "qoqon" });
   const paysRaw = parseDetailPaymentsWorkbook(payFile);
+  for (const line of parsedRaw.lines) {
+    line.priceTypeKey = mapQoqonDetailPriceType(line.priceTypeRaw || line.priceTypeKey);
+  }
+  for (const p of paysRaw.payments) {
+    const rawMethod = p.paymentTypeRaw || p.paymentType;
+    p.paymentType = qoqonPaymentTypeFromExcel(rawMethod);
+    if (!isDebtHint(rawMethod) && isDebtHint(p.tip)) {
+      p.paymentType = "Перечисление";
+    }
+    const note = qoqonPaymentNote({
+      paymentTypeRaw: rawMethod,
+      tip: p.tip,
+      excelComment: p.comment
+    });
+    if (note) p.comment = note;
+  }
   const shaped = docPrefix
     ? prefixDetailDocIds(parsedRaw.lines, paysRaw.payments, docPrefix)
     : { lines: parsedRaw.lines, payments: paysRaw.payments };
+  if (docPrefix === QOQON_DOC_PREFIX) {
+    for (const line of shaped.lines) {
+      line.orderNumber = normalizeQoqonDocId(line.orderNumber);
+      line.clientBare = normalizeQoqonDocId(line.clientBare);
+      line.clientCodeRaw = normalizeQoqonDocId(line.clientCodeRaw);
+    }
+    for (const p of shaped.payments) {
+      p.number = normalizeQoqonDocId(p.number);
+      p.clientBare = normalizeQoqonDocId(p.clientBare);
+      p.clientCodeRaw = normalizeQoqonDocId(p.clientCodeRaw);
+      if (p.orderNumber) p.orderNumber = normalizeQoqonDocId(p.orderNumber);
+    }
+  }
   const ordersAll = aggregateDetailOrders(shaped.lines);
   const orders = filterOrdersBeforeCutoff(ordersAll, beforeCutoff);
   const payments = filterPaymentsBeforeCutoff(shaped.payments, beforeCutoff);

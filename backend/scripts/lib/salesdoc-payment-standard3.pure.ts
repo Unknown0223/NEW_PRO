@@ -116,3 +116,38 @@ export function planDeactivateExtraPaymentMethods(
   }
   return out;
 }
+
+/**
+ * Zakaz `price_type` → tizim sharti.
+ * Faqat «Qarzdorlik 2025» alohida; Naxt_B / Perecheniye / Консигнация / Наличные / …
+ * hammasi «Naxt».
+ */
+export function collapseOrderPriceTypeToNaxtOrQarzdorlik(
+  priceType: string | null | undefined
+): "Qarzdorlik 2025" | "Naxt" | null {
+  const raw = (priceType ?? "").trim();
+  if (!raw) return "Naxt";
+  const key = raw
+    .toLowerCase()
+    .replace(/[_]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (
+    key === "qarzdorlik 2025" ||
+    key === "d0 2" ||
+    key === "d0_2" ||
+    key === "pt-d0_2" ||
+    key === "консигнация 4" ||
+    key === "консигнация_4"
+  ) {
+    return "Qarzdorlik 2025";
+  }
+
+  // SD chiqindi / align — tegilmaydi
+  if (key.includes("выравнивание") || key.includes("align") || key.startsWith("sd ")) {
+    return null;
+  }
+
+  return "Naxt";
+}

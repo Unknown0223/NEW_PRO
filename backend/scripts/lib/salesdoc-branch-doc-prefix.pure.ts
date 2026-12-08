@@ -22,6 +22,23 @@ export function stripLegacyFilialDocPrefix(raw: string): string {
     .replace(/^(nm_|qq_)/i, "");
 }
 
+/**
+ * Qoqon hujjat/mijoz ID: `-` → `_`, eski filial/SD fragment (`f5-`, `d0_`, `a0_`) olib tashlanadi,
+ * faqat `qq_` + qolgan qism.
+ * Masalan: `d0_529` → `qq_529`, `f5-a0_1228` → `qq_1228`, `qq_y2_2300` → `qq_2300`.
+ */
+export function normalizeQoqonDocId(raw: string): string {
+  let t = String(raw ?? "").trim();
+  if (!t) return "";
+  t = t.replace(/-/g, "_");
+  t = t.replace(/^sd_qoqon_excel_align_/i, "");
+  t = t.replace(/^(qq_|f5_|nm_)/i, "");
+  t = t.replace(/^[a-zA-Z]\d_/i, "");
+  t = t.replace(/^_+/, "");
+  if (!t) return "";
+  return `${QOQON_DOC_PREFIX}${t}`;
+}
+
 export function matchDetailDealer(
   dealerRaw: string,
   expected: "andijon" | "namangan" | "qoqon"

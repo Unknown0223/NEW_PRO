@@ -2,7 +2,6 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
 import {
   findPriceTypeEntry,
-  resolvePaymentMethodRefToLabel,
   resolvePriceTypeKeyToLabel,
   type PaymentMethodEntryDto,
   type PriceTypeEntryDto
@@ -135,24 +134,55 @@ function priceTypeDebtLabel(
 ): string {
   const raw = (priceType ?? "").trim();
   const key = !raw || /^d0_/i.test(raw) ? "Naxt" : raw;
-  const low = key.toLowerCase();
-  if (low === "naxt" || low === "naqd" || low === "cash" || low === "наличные") return "Наличные";
+  const low = key
+    .toLowerCase()
+    .replace(/[_]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  // Doimiy shart: faqat Qarzdorlik 2025; qolgan SD ustunlari Naxt.
+  if (
+    low === "qarzdorlik 2025" ||
+    low === "d0 2" ||
+    low === "консигнация 4" ||
+    low === "консигнация_4"
+  ) {
+    return "Qarzdorlik 2025";
+  }
+  if (
+    low === "naxt" ||
+    low === "naqd" ||
+    low === "cash" ||
+    low === "наличные" ||
+    low === "наличка" ||
+    low === "naxt b" ||
+    low === "naxt b2" ||
+    low === "naxtb" ||
+    low === "terminal" ||
+    low === "perecheniye" ||
+    low === "pereches" ||
+    low.startsWith("консигнация") ||
+    low.startsWith("konsignatsiya") ||
+    low === "eski qarz"
+  ) {
+    return "Naxt";
+  }
 
   const entry = findPriceTypeEntry(key, entries);
   const fromEntry = entry?.name?.trim() ?? "";
-  if (fromEntry && !/^\d+$/.test(fromEntry)) return fromEntry;
-  const resolved = (resolvePriceTypeKeyToLabel(key, entries) ?? "").trim();
-  if (resolved && !/^\d+$/.test(resolved) && resolved.toLowerCase() !== low) return resolved;
-
-  const method = (resolvePaymentMethodRefToLabel(methodRef, methods) ?? "").trim();
-  const methodLow = method.toLowerCase();
-  if (methodLow === "naxt" || methodLow === "naqd" || methodLow === "cash" || methodLow === "наличные") {
-    return "Наличные";
+  if (fromEntry) {
+    const fl = fromEntry.toLowerCase();
+    if (fl.includes("qarzdorlik") || fl === "консигнация_4") return "Qarzdorlik 2025";
+    if (!/^\d+$/.test(fromEntry)) return "Naxt";
   }
-  if (methodLow.includes("terminal") || methodLow.includes("термин")) return "Терминал";
-  if (methodLow.includes("perech") || methodLow.includes("переч")) return "Перечисление";
-  if (method && !/^\d+$/.test(method)) return method;
-  return "Наличные";
+  const resolved = (resolvePriceTypeKeyToLabel(key, entries) ?? "").trim();
+  if (resolved && !/^\d+$/.test(resolved) && resolved.toLowerCase() !== low) {
+    if (/qarzdorlik/i.test(resolved)) return "Qarzdorlik 2025";
+    return "Naxt";
+  }
+
+  void methodRef;
+  void methods;
+  return "Naxt";
 }
 
 /**
