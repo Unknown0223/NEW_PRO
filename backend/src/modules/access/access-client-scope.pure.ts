@@ -1,5 +1,12 @@
 import type { Prisma } from "@prisma/client";
-import { actorHasUnrestrictedDataScope, uniquePositiveIds } from "./access-staff-scope";
+
+function uniquePositiveIds(ids: number[]): number[] {
+  return [...new Set(ids.filter((n) => Number.isInteger(n) && n > 0))];
+}
+
+function actorHasUnrestrictedDataScope(role: string): boolean {
+  return role === "admin";
+}
 
 export type ClientAccessScopeInput = {
   userId: number | null;
