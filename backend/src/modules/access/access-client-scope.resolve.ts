@@ -109,6 +109,7 @@ export async function resolveClientAccessScopeInput(
     branch_warehouse_ids: needBranch
       ? branchWarehouseIdsFromBranchCodes(branchCodes, branchSources, warehouses)
       : (base.branch_warehouse_ids ?? []),
+    branch_dimension_bound: needBranch || base.branch_dimension_bound,
     territory_region_keys: needTerritory
       ? territoryRegionKeysFromTerms(allTerritoryTerms, territoryBundle?.ref)
       : (base.territory_region_keys ?? [])

@@ -16,6 +16,8 @@ export type ClientAccessScopeInput = {
   warehouse_ids?: number[];
   /** Filial → ombor (Task 3 resolve). */
   branch_warehouse_ids?: number[];
+  /** Filial kodlari bog‘langan: bo‘sh `branch_warehouse_ids` = deny. */
+  branch_dimension_bound?: boolean;
   /** Hudud sinonim kalitlari (region/city). */
   territory_region_keys?: string[];
   trade_direction_ids?: number[];
@@ -45,9 +47,11 @@ function buildTerritoryRegionPredicate(keys: string[]): Prisma.ClientWhereInput 
   const terms = [...new Set(keys.map((k) => k.trim()).filter((k) => k.length > 0))];
   if (terms.length === 0) return null;
   return {
-    OR: terms.map((key) => ({
-      region: { equals: key, mode: "insensitive" as const }
-    }))
+    OR: terms.flatMap((key) => [
+      { region: { equals: key, mode: "insensitive" as const } },
+      { city: { equals: key, mode: "insensitive" as const } },
+      { zone: { equals: key, mode: "insensitive" as const } }
+    ])
   };
 }
 
@@ -71,12 +75,15 @@ export function buildClientAccessScopeWhere(
     and.push(buildStaffClientPredicate(staffAgents));
   }
 
-  const warehouses = uniquePositiveIds([
-    ...(actor.warehouse_ids ?? []),
-    ...(actor.branch_warehouse_ids ?? [])
-  ]);
+  const warehouses = uniquePositiveIds(actor.warehouse_ids ?? []);
   if (warehouses.length > 0) {
     and.push({ warehouse_id: { in: warehouses } });
+  }
+
+  // Filial o‘lchami alohida AND; bog‘langan, lekin ombor topilmasa — fail-closed (in: []).
+  const branchWarehouses = uniquePositiveIds(actor.branch_warehouse_ids ?? []);
+  if (actor.branch_dimension_bound || branchWarehouses.length > 0) {
+    and.push({ warehouse_id: { in: branchWarehouses } });
   }
 
   const territory = buildTerritoryRegionPredicate(actor.territory_region_keys ?? []);
@@ -91,7 +98,8 @@ export function buildClientAccessScopeWhere(
 
   const cashDesks = uniquePositiveIds(actor.cash_desk_ids ?? []);
   if (cashDesks.length > 0) {
-    and.push({ cash_desk_id: { in: cashDesks } });
+    // Kassa faqat mijozda bo‘lsa cheklaydi: kassasiz mijoz ko‘rinadi.
+    and.push({ OR: [{ cash_desk_id: { in: cashDesks } }, { cash_desk_id: null }] });
   }
 
   if (and.length === 0) {

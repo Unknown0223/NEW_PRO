@@ -46,7 +46,11 @@ describe("buildClientAccessScopeWhere — pure AND", () => {
       AND: [
         { warehouse_id: { in: [2] } },
         {
-          OR: [{ region: { equals: "ANDIJON VILOYATI", mode: "insensitive" } }]
+          OR: [
+            { region: { equals: "ANDIJON VILOYATI", mode: "insensitive" } },
+            { city: { equals: "ANDIJON VILOYATI", mode: "insensitive" } },
+            { zone: { equals: "ANDIJON VILOYATI", mode: "insensitive" } }
+          ]
         }
       ]
     });
@@ -99,8 +103,49 @@ describe("buildClientAccessScopeWhere — pure AND", () => {
         warehouse_ids: [2]
       })
     ).toEqual({
-      AND: [{ warehouse_id: { in: [2] } }, { cash_desk_id: { in: [3] } }]
+      AND: [
+        { warehouse_id: { in: [2] } },
+        { OR: [{ cash_desk_id: { in: [3] } }, { cash_desk_id: null }] }
+      ]
     });
+  });
+
+  it("ombor va filial ombori alohida AND (birlashtirilmaydi)", () => {
+    expect(
+      buildClientAccessScopeWhere({
+        userId: 1,
+        role: "operator",
+        warehouse_ids: [2, 3],
+        branch_warehouse_ids: [3, 4],
+        branch_dimension_bound: true
+      })
+    ).toEqual({
+      AND: [{ warehouse_id: { in: [2, 3] } }, { warehouse_id: { in: [3, 4] } }]
+    });
+  });
+
+  it("filial bog‘langan, ombor topilmadi — deny", () => {
+    expect(
+      buildClientAccessScopeWhere({
+        userId: 1,
+        role: "operator",
+        warehouse_ids: [2],
+        branch_warehouse_ids: [],
+        branch_dimension_bound: true
+      })
+    ).toEqual({
+      AND: [{ warehouse_id: { in: [2] } }, { warehouse_id: { in: [] } }]
+    });
+  });
+
+  it("faqat filial bog‘langan va bo‘sh — deny", () => {
+    expect(
+      buildClientAccessScopeWhere({
+        userId: 1,
+        role: "operator",
+        branch_dimension_bound: true
+      })
+    ).toEqual({ AND: [{ warehouse_id: { in: [] } }] });
   });
 });
 
@@ -180,7 +225,11 @@ describe("buildClientAgentScopeWhere — wrapper", () => {
       AND: [
         { warehouse_id: { in: [2] } },
         {
-          OR: [{ region: { equals: "ANDIJON VILOYATI", mode: "insensitive" } }]
+          OR: [
+            { region: { equals: "ANDIJON VILOYATI", mode: "insensitive" } },
+            { city: { equals: "ANDIJON VILOYATI", mode: "insensitive" } },
+            { zone: { equals: "ANDIJON VILOYATI", mode: "insensitive" } }
+          ]
         }
       ]
     });
