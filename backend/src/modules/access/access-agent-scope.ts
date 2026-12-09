@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
+import { buildClientAccessScopeWhereForActor } from "./access-client-scope.resolve";
 import {
   EMPTY_ACCESS_SCOPE,
   actorHasUnrestrictedDataScope,
@@ -27,6 +28,7 @@ import {
 } from "./access-scope-from-slot";
 
 export type { AccessAgentScope, ScopedReportActor } from "./access-staff-scope";
+export { buildClientAccessScopeWhereForActor, resolveClientAccessScopeInput } from "./access-client-scope.resolve";
 export {
   buildActorPaymentGrantOr,
   buildClientAgentScopeWhere,
@@ -537,7 +539,7 @@ export async function assertClientAllowedForActor(
   actor: { userId: number | null; role: string }
 ): Promise<void> {
   const enriched = await enrichScopedReportActor(tenantId, actor);
-  const scopeWhere = buildClientAgentScopeWhere(enriched);
+  const scopeWhere = await buildClientAccessScopeWhereForActor(tenantId, enriched);
   if (scopeWhere === null) return;
   const found = await prisma.client.findFirst({
     where: { id: clientId, tenant_id: tenantId, AND: [scopeWhere] },

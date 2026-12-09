@@ -1,3 +1,4 @@
+import type { ScopedReportActor } from "../access/access-staff-scope";
 import type { ClientBalanceListQuery, ClientBalanceListResponse } from "./client-balances.types";
 import { buildClientBalancesReportContext } from "./client-balances.report.context";
 import { listClientBalancesReportDelivery } from "./client-balances.report.delivery";
@@ -6,9 +7,10 @@ import { listClientBalancesReportMain } from "./client-balances.report.main";
 
 export async function listClientBalancesReport(
   tenantId: number,
-  q: ClientBalanceListQuery
+  q: ClientBalanceListQuery,
+  actor?: ScopedReportActor
 ): Promise<ClientBalanceListResponse> {
-  const ctx = await buildClientBalancesReportContext(tenantId, q);
+  const ctx = await buildClientBalancesReportContext(tenantId, q, actor);
   if (q.view === "clients_delivery") {
     return listClientBalancesReportDelivery(ctx);
   }

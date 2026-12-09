@@ -178,7 +178,7 @@ export function intersectRequestedAgentIds(
   return { agentIds: allowed, restricted: true };
 }
 
-function scopedReportActorToClientAccessScope(actor: ScopedReportActor): ClientAccessScopeInput {
+export function scopedReportActorToClientAccessScope(actor: ScopedReportActor): ClientAccessScopeInput {
   return {
     userId: actor.userId,
     role: actor.role,

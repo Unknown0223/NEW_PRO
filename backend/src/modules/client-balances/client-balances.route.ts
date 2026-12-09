@@ -171,13 +171,15 @@ export async function registerClientBalanceRoutes(app: FastifyInstance) {
         ...(parsed.agent_id != null && parsed.agent_id > 0 ? [parsed.agent_id] : [])
       ];
       const hit = intersectRequestedAgentIds(requested, actor);
-      if (hit.restricted) {
-        // Bo‘sh jamoa → hech narsa (filter tashlab ketmasin — aks holda barcha mijozlar ochiladi).
+      if (hit.restricted && requested.length > 0) {
+        // Aniq agent tanlovi — faqat ruxsat etilganlar (bo‘sh → hech narsa).
         parsed.agent_ids = hit.agentIds.length > 0 ? hit.agentIds : [-1];
         parsed.agent_id = undefined;
       }
+      // Agent tanlanmagan: ombor∪agent scope (agentsiz hudud mijozlari ham).
+      const scopeActor = hit.restricted && requested.length === 0 ? actor : undefined;
       const t0 = Date.now();
-      const result = await listClientBalancesReport(request.tenant!.id, parsed);
+      const result = await listClientBalancesReport(request.tenant!.id, parsed, scopeActor);
       request.log.info(
         {
           tenantId: request.tenant!.id,
@@ -212,13 +214,13 @@ export async function registerClientBalanceRoutes(app: FastifyInstance) {
         ...(parsed.agent_id != null && parsed.agent_id > 0 ? [parsed.agent_id] : [])
       ];
       const hit = intersectRequestedAgentIds(requested, actor);
-      if (hit.restricted) {
-        // Bo‘sh jamoa → hech narsa (filter tashlab ketmasin — aks holda barcha mijozlar ochiladi).
+      if (hit.restricted && requested.length > 0) {
         parsed.agent_ids = hit.agentIds.length > 0 ? hit.agentIds : [-1];
         parsed.agent_id = undefined;
       }
+      const scopeActor = hit.restricted && requested.length === 0 ? actor : undefined;
       const t0 = Date.now();
-      const result = await listConsignmentBalancesReport(request.tenant!.id, parsed);
+      const result = await listConsignmentBalancesReport(request.tenant!.id, parsed, scopeActor);
       request.log.info(
         {
           tenantId: request.tenant!.id,
