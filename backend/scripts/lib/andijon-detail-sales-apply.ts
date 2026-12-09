@@ -4,7 +4,8 @@ import {
   buildDetailClientCodeMap,
   isConsignmentPriceType,
   monthEndDue,
-  paymentMethodRefForPriceType
+  paymentMethodRefForPriceType,
+  shouldSkipZeroSumDetailOrder
 } from "./andijon-detail-sales.pure";
 import type { DetailOrderAgg, DetailPayment } from "./andijon-detail-sales-parse";
 import {
@@ -138,6 +139,9 @@ export async function applyAndijonDetailSales(
   const pendingItems: Array<{ number: string; lines: DetailOrderAgg["lines"] }> = [];
 
   for (const o of orders.values()) {
+    if (shouldSkipZeroSumDetailOrder({ orderType: o.orderType, totalSum: o.totalSum })) {
+      continue;
+    }
     const already = orderIdByNumber.has(o.number);
     if (already) {
       stats.ordersSkippedExisting += 1;

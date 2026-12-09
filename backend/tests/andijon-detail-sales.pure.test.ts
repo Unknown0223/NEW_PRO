@@ -5,6 +5,7 @@ import {
   mapDetailOrderStatus,
   mapDetailOrderType,
   mapDetailPriceType,
+  shouldSkipZeroSumDetailOrder,
   parseRuMonthParts,
   isConsignmentPriceType,
   paymentMethodRefForPriceType,
@@ -52,6 +53,13 @@ describe("andijon-detail-sales.pure", () => {
     expect(mapDetailOrderStatus("Отменён")).toBe("cancelled");
     expect(mapDetailOrderStatus("Новый")).toBe("new");
     expect(mapDetailOrderStatus("Возвраты")).toBe("returned");
+  });
+
+  it("skips zero-sum SalesDoc orders (SD card hides them)", () => {
+    expect(shouldSkipZeroSumDetailOrder({ orderType: "order", totalSum: 0 })).toBe(true);
+    expect(shouldSkipZeroSumDetailOrder({ orderType: "order", totalSum: 0.001 })).toBe(true);
+    expect(shouldSkipZeroSumDetailOrder({ orderType: "order", totalSum: 1188000 })).toBe(false);
+    expect(shouldSkipZeroSumDetailOrder({ orderType: "return", totalSum: 0 })).toBe(false);
   });
 
   it("maps price types to local keys (Andijon import: savdo → Naxt)", () => {

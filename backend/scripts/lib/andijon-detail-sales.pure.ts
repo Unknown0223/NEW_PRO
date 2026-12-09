@@ -31,6 +31,18 @@ export function mapDetailOrderType(raw: string): "order" | "return" {
   return /возврат/i.test(raw.trim()) ? "return" : "order";
 }
 
+/**
+ * SD kartada ko‘rinmaydigan nol-summali «Заказ» (masalan faqat 0 so‘mlik qatorlar).
+ * Importga kiritilmasin — SA da ortiqcha `qq_d0_*` va bo‘sh Долг chiqmasin.
+ */
+export function shouldSkipZeroSumDetailOrder(input: {
+  orderType: string;
+  totalSum: number;
+}): boolean {
+  if (input.orderType !== "order") return false;
+  return !Number.isFinite(input.totalSum) || Math.abs(input.totalSum) < 0.005;
+}
+
 export function mapDetailOrderStatus(raw: string): string {
   const t = raw.trim().toLowerCase();
   if (t.startsWith("доставл")) return "delivered";
