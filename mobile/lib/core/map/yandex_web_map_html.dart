@@ -1,22 +1,45 @@
 import 'dart:convert';
 
+import 'route_map_progress.dart';
 import 'route_map_stop.dart';
 
-Map<String, dynamic> encodeYandexMapStop(RouteMapStop s, {bool isStart = false, bool isEnd = false}) => {
-      'id': s.clientId,
-      'name': s.name,
-      'lat': s.latitude,
-      'lon': s.longitude,
-      'order': s.orderIndex,
-      'visited': s.visited,
-      if (isStart) 'isStart': true,
-      if (isEnd) 'isEnd': true,
-    };
+Map<String, dynamic> encodeYandexMapStop(
+  RouteMapStop s, {
+  bool isStart = false,
+  bool isEnd = false,
+  RouteMapStopKind? kind,
+}) {
+  final resolved = kind ??
+      resolveRouteMapStopKind(s, nextClientId: null);
+  return {
+    'id': s.clientId,
+    'name': s.name,
+    'lat': s.latitude,
+    'lon': s.longitude,
+    'order': s.orderIndex,
+    'visited': s.visited,
+    'kind': resolved.name,
+    if (isStart) 'isStart': true,
+    if (isEnd) 'isEnd': true,
+  };
+}
+
+List<Map<String, dynamic>> _encodeRoutePoints(List<RouteMapStop> points) {
+  return [
+    for (var i = 0; i < points.length; i++)
+      encodeYandexMapStop(
+        points[i],
+        isStart: i == 0,
+        isEnd: i == points.length - 1 && points.length > 1,
+      ),
+  ];
+}
 
 /// Xarita HTML va JS yangilash uchun umumiy ma'lumot.
 class YandexMapRuntimeData {
   final String stopsJson;
-  final String routeJson;
+  final String doneRouteJson;
+  final String remainingRouteJson;
   final bool drawLine;
   final bool needRouter;
   final int markerBatch;
@@ -24,12 +47,20 @@ class YandexMapRuntimeData {
 
   const YandexMapRuntimeData({
     required this.stopsJson,
-    required this.routeJson,
+    required this.doneRouteJson,
+    required this.remainingRouteJson,
     required this.drawLine,
     required this.needRouter,
     required this.markerBatch,
     required this.maxRoutePoints,
   });
+
+  /// FitBounds / eski testlar uchun — ikkala chiziq birlashmasi.
+  String get routeJson {
+    final done = jsonDecode(doneRouteJson) as List<dynamic>;
+    final rem = jsonDecode(remainingRouteJson) as List<dynamic>;
+    return jsonEncode([...done, ...rem]);
+  }
 }
 
 YandexMapRuntimeData computeYandexMapRuntimeData({
@@ -39,30 +70,29 @@ YandexMapRuntimeData computeYandexMapRuntimeData({
   bool drawRoutePolyline = true,
 }) {
   final visits = routeLine ?? [];
-  final routingPoints = <RouteMapStop>[];
-  if (routeStart != null && routeStart.hasCoords) {
-    routingPoints.add(routeStart);
-  }
-  routingPoints.addAll(visits);
-
-  // MultiRoute sekin — yo‘l chizig‘i uchun siyrak nuqtalar; markerlar to‘liq.
-  final forRoad = sampleRoutePointsForRouting(routingPoints);
-
-  final stopsJson = jsonEncode(stops.map((s) => encodeYandexMapStop(s)).toList());
-  final routeJson = jsonEncode([
-    for (var i = 0; i < forRoad.length; i++)
+  final nextId = firstUnvisitedClientId(visits.isNotEmpty ? visits : stops);
+  final stopsJson = jsonEncode([
+    for (final s in stops)
       encodeYandexMapStop(
-        forRoad[i],
-        isStart: i == 0,
-        isEnd: i == forRoad.length - 1 && forRoad.length > 1,
+        s,
+        kind: resolveRouteMapStopKind(s, nextClientId: nextId),
       ),
   ]);
-  final drawLine = drawRoutePolyline && forRoad.length > 1;
-  final routeCount = forRoad.length;
+
+  final segs = splitRouteProgressSegments(visits, routeStart: routeStart);
+  final doneRoad = sampleRoutePointsForRouting(segs.done);
+  final remRoad = sampleRoutePointsForRouting(segs.remaining);
+  final doneRouteJson = jsonEncode(_encodeRoutePoints(doneRoad));
+  final remainingRouteJson = jsonEncode(_encodeRoutePoints(remRoad));
+
+  final drawLine = drawRoutePolyline &&
+      (doneRoad.length > 1 || remRoad.length > 1);
+  final routeCount = doneRoad.length + remRoad.length;
   final stopCount = stops.length;
   return YandexMapRuntimeData(
     stopsJson: stopsJson,
-    routeJson: routeJson,
+    doneRouteJson: doneRouteJson,
+    remainingRouteJson: remainingRouteJson,
     drawLine: drawLine,
     needRouter: drawLine,
     markerBatch: stopCount > 100 ? 40 : (stopCount > 50 ? 48 : stopCount),
@@ -72,7 +102,7 @@ YandexMapRuntimeData computeYandexMapRuntimeData({
 
 /// WebView tayyor bo‘lganda to‘liq qayta yuklamasdan markerlarni yangilash.
 String yandexMapUpdateJs(YandexMapRuntimeData data) =>
-    'window.applyMapData&&window.applyMapData(${data.stopsJson},${data.routeJson},${data.drawLine ? 'true' : 'false'});';
+    'window.applyMapData&&window.applyMapData(${data.stopsJson},${data.doneRouteJson},${data.remainingRouteJson},${data.drawLine ? 'true' : 'false'});';
 
 /// Web panel bilan bir xil: kalit bo'lmasa `api-maps.yandex.ru/2.1/?lang=ru_RU`.
 String buildYandexWebMapHtml({
@@ -95,14 +125,25 @@ String buildYandexWebMapHtml({
     drawRoutePolyline: drawRoutePolyline,
   );
   final stopsJson = runtime.stopsJson;
-  final routeJson = runtime.routeJson;
+  final doneRouteJson = runtime.doneRouteJson;
+  final remainingRouteJson = runtime.remainingRouteJson;
   final drawLine = runtime.drawLine;
   final maxRoutePoints = runtime.maxRoutePoints;
   final markerBatch = runtime.markerBatch;
   final needRouter = runtime.needRouter;
   final useApiKeyJs = useKey ? 'true' : 'false';
-  // MultiRoute bo‘laklari: 8 via orasida — kamroq parallel so‘rov, tezroq.
-  const routeStep = 8;
+  // MultiRoute bo‘laklari: ketma-ket kichik kesmalar (kamroq aylanma).
+  const routeStep = 4;
+  const doneStroke = routeProgressDoneStroke;
+  const remStroke = routeProgressRemainingStroke;
+  final visitedPal = routeMapMarkerPalette(RouteMapStopKind.visited);
+  final nextPal = routeMapMarkerPalette(RouteMapStopKind.next);
+  final pendingPal = routeMapMarkerPalette(RouteMapStopKind.pending);
+  final markerPaletteJson = jsonEncode({
+    'visited': {'fill': visitedPal.fill, 'dark': visitedPal.dark},
+    'next': {'fill': nextPal.fill, 'dark': nextPal.dark},
+    'pending': {'fill': pendingPal.fill, 'dark': pendingPal.dark},
+  });
 
   return '''
 <!DOCTYPE html>
@@ -124,19 +165,22 @@ String buildYandexWebMapHtml({
   <div id="err">Yandex xarita yuklanmadi. Internetni tekshiring.</div>
   <script>
     var STOPS = $stopsJson;
-    var ROUTE = $routeJson;
+    var DONE_ROUTE = $doneRouteJson;
+    var REMAINING_ROUTE = $remainingRouteJson;
     var USE_API_KEY = $useApiKeyJs;
     var DRAW_LINE = ${drawLine ? 'true' : 'false'};
     var NEED_ROUTER = ${needRouter ? 'true' : 'false'};
     var MAX_ROUTE_POINTS = $maxRoutePoints;
     var MARKER_BATCH = $markerBatch;
+    var DONE_STROKE = '$doneStroke';
+    var REM_STROKE = '$remStroke';
+    var MARKER_PALETTE = $markerPaletteJson;
     var map = null;
     var clusterer = null;
     var routeLines = [];
     var endpointMarkers = [];
     var userLocationPm = null;
-    var ICON_PENDING = null;
-    var ICON_VISITED = null;
+    var ICON_CACHE = {};
     var routeBuildToken = 0;
 
     function userLocationSvg() {
@@ -176,13 +220,15 @@ String buildYandexWebMapHtml({
       if (window.MapReady) MapReady.postMessage('error:' + (reason || 'unknown'));
     }
 
+    function allRoutePts() {
+      return DONE_ROUTE.concat(REMAINING_ROUTE);
+    }
+
     function allCoords() {
       var pts = STOPS.slice();
-      if (ROUTE.length) {
-        ROUTE.forEach(function(r) {
-          if (!pts.some(function(p) { return p.lat === r.lat && p.lon === r.lon; })) pts.push(r);
-        });
-      }
+      allRoutePts().forEach(function(r) {
+        if (!pts.some(function(p) { return p.lat === r.lat && p.lon === r.lon; })) pts.push(r);
+      });
       if (userLocationPm) {
         var c = userLocationPm.geometry.getCoordinates();
         pts.push({ lat: c[0], lon: c[1] });
@@ -205,55 +251,52 @@ String buildYandexWebMapHtml({
       ], { checkZoomRange: true, zoomMargin: [56, 56, 140, 56] });
     }
 
-    function clientMarkerPalette(s) {
-      if (s.visited) {
-        return { fill: '#22c55e', dark: '#15803d', door: '#15803d' };
-      }
-      return { fill: '#07958f', dark: '#056b66', door: '#056b66' };
+    function markerKind(s) {
+      if (s.kind === 'visited' || s.kind === 'next' || s.kind === 'pending') return s.kind;
+      return s.visited ? 'visited' : 'pending';
     }
 
-    function clientMarkerSvg(palette) {
-      var f = palette.fill;
-      var d = palette.dark;
-      var door = palette.door;
-      var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="52" height="64" viewBox="0 0 52 64">' +
-        '<defs>' +
-        '<filter id="s" x="-20%" y="-10%" width="140%" height="130%">' +
-        '<feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#13202b" flood-opacity="0.22"/>' +
-        '</filter>' +
-        '<linearGradient id="g" x1="26" y1="6" x2="26" y2="40" gradientUnits="userSpaceOnUse">' +
-        '<stop offset="0" stop-color="#ffffff" stop-opacity="0.22"/>' +
-        '<stop offset="1" stop-color="#000000" stop-opacity="0.12"/>' +
-        '</linearGradient>' +
-        '</defs>' +
-        '<ellipse cx="26" cy="61" rx="8" ry="2.5" fill="#13202b" opacity="0.12"/>' +
-        '<g filter="url(#s)">' +
-        '<path fill="' + f + '" stroke="' + d + '" stroke-width="1" stroke-linejoin="round" d="M26 58 L17.5 38.5h17L26 58Z"/>' +
-        '<circle cx="26" cy="21" r="17" fill="' + f + '" stroke="' + d + '" stroke-width="1.2"/>' +
-        '<circle cx="26" cy="21" r="17" fill="url(#g)"/>' +
-        '<g transform="translate(26,20.5)">' +
-        '<path fill="#ffffff" d="M-9.5,0.5 Q-7.5,-2.5 -5.5,0.5 T-1.5,0.5 T2.5,0.5 T6.5,0.5 T9.5,0.5 L9.5,3.8 L-9.5,3.8 Z"/>' +
-        '<rect x="-8.5" y="3.8" width="17" height="9.8" rx="1.2" fill="#ffffff"/>' +
-        '<rect x="-2.4" y="7.4" width="4.8" height="6.2" rx="0.9" fill="' + door + '"/>' +
-        '</g></g></svg>';
+    function clientMarkerPalette(kind) {
+      return MARKER_PALETTE[kind] || MARKER_PALETTE.pending;
+    }
+
+    function clientMarkerSvg(kind, order) {
+      var p = clientMarkerPalette(kind);
+      var f = p.fill;
+      var d = p.dark;
+      var isNext = kind === 'next';
+      var size = isNext ? 56 : 44;
+      var cy = isNext ? 22 : 18;
+      var r = isNext ? 16 : 13;
+      var tipY = size - 4;
+      var label = order ? String(order) : '';
+      var fontSize = label.length > 1 ? 12 : 14;
+      var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + size + '" height="' + tipY + '" viewBox="0 0 ' + size + ' ' + tipY + '">' +
+        '<ellipse cx="' + (size/2) + '" cy="' + (tipY-2) + '" rx="7" ry="2.2" fill="#13202b" opacity="0.14"/>' +
+        '<path fill="' + f + '" stroke="' + d + '" stroke-width="1.4" stroke-linejoin="round" d="M' + (size/2) + ' ' + tipY + ' L' + (size/2-9) + ' ' + (cy+r-2) + 'h18Z"/>' +
+        '<circle cx="' + (size/2) + '" cy="' + cy + '" r="' + r + '" fill="' + f + '" stroke="' + d + '" stroke-width="1.6"/>' +
+        (isNext ? '<circle cx="' + (size/2) + '" cy="' + cy + '" r="' + (r+3) + '" fill="none" stroke="' + d + '" stroke-width="2" opacity="0.55"/>' : '') +
+        (label ? '<text x="' + (size/2) + '" y="' + (cy+5) + '" text-anchor="middle" font-family="system-ui,sans-serif" font-size="' + fontSize + '" font-weight="700" fill="#ffffff">' + label + '</text>' : '') +
+        '</svg>';
       return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     }
 
-    function cachedIconHref(visited) {
-      if (visited) {
-        if (!ICON_VISITED) ICON_VISITED = clientMarkerSvg(clientMarkerPalette({ visited: true }));
-        return ICON_VISITED;
-      }
-      if (!ICON_PENDING) ICON_PENDING = clientMarkerSvg(clientMarkerPalette({ visited: false }));
-      return ICON_PENDING;
+    function cachedIconHref(kind, order) {
+      var key = kind + ':' + (order || 0);
+      if (!ICON_CACHE[key]) ICON_CACHE[key] = clientMarkerSvg(kind, order);
+      return ICON_CACHE[key];
     }
 
     function clientMarkerOptions(s) {
+      var kind = markerKind(s);
+      var size = kind === 'next' ? 56 : 44;
+      var tipY = size - 4;
       return {
         iconLayout: 'default#image',
-        iconImageHref: cachedIconHref(!!s.visited),
-        iconImageSize: [52, 64],
-        iconImageOffset: [-26, -64]
+        iconImageHref: cachedIconHref(kind, s.order),
+        iconImageSize: [size, tipY],
+        iconImageOffset: [-size/2, -tipY],
+        zIndex: kind === 'next' ? 650 : (kind === 'visited' ? 500 : 550)
       };
     }
 
@@ -269,12 +312,12 @@ String buildYandexWebMapHtml({
       return !!(ymaps.multiRouter && ymaps.multiRouter.MultiRoute);
     }
 
-    function addStraightBackbone(pts) {
+    function addStraightBackbone(pts, stroke) {
       var coords = pts.map(function(s) { return [s.lat, s.lon]; });
       var backbone = new ymaps.Polyline(coords, {}, {
-        strokeColor: '#94a3b8',
-        strokeWidth: 4,
-        strokeOpacity: 0.5,
+        strokeColor: stroke || '#94a3b8',
+        strokeWidth: 5,
+        strokeOpacity: 0.55,
         strokeStyle: 'dash'
       });
       map.geoObjects.add(backbone);
@@ -283,31 +326,31 @@ String buildYandexWebMapHtml({
     }
 
     function addRouteLine() {
-      if (!map || !DRAW_LINE || ROUTE.length < 2) return;
+      if (!map || !DRAW_LINE) return;
       clearRouteGraphics();
-
-      var pts = ROUTE.slice();
-      if (MAX_ROUTE_POINTS > 0 && pts.length > MAX_ROUTE_POINTS) {
-        pts = pts.slice(0, MAX_ROUTE_POINTS);
-      }
-
-      addRouteEndpointMarkers(pts);
-
-      if (!hasMultiRouter()) {
-        addStraightBackbone(pts);
-        return;
-      }
-
-      var backbone = addStraightBackbone(pts);
-      buildRoadRoute(pts, backbone);
+      var donePts = DONE_ROUTE.slice();
+      var remPts = REMAINING_ROUTE.slice();
+      if (donePts.length >= 2) drawProgressSegment(donePts, DONE_STROKE);
+      if (remPts.length >= 2) drawProgressSegment(remPts, REM_STROKE);
+      var ends = remPts.length ? remPts : donePts;
+      if (ends.length) addRouteEndpointMarkers(ends);
     }
 
-    function buildRoadRoute(pts, backbone) {
+    function drawProgressSegment(pts, stroke) {
+      if (!hasMultiRouter()) {
+        addStraightBackbone(pts, stroke);
+        return;
+      }
+      var backbone = addStraightBackbone(pts, stroke);
+      buildRoadRoute(pts, backbone, stroke);
+    }
+
+    function buildRoadRoute(pts, backbone, stroke) {
       if (!map || pts.length < 2 || !hasMultiRouter()) return;
       var STEP = $routeStep;
       var token = routeBuildToken;
-      var pending = 0;
       var succeeded = 0;
+      var color = stroke || DONE_STROKE;
 
       function removeBackbone() {
         if (!backbone) return;
@@ -322,17 +365,16 @@ String buildYandexWebMapHtml({
       function addMultiRouteSlice(slice) {
         if (slice.length < 2 || token !== routeBuildToken) return;
         var refPoints = slice.map(function(s) { return [s.lat, s.lon]; });
-        pending++;
         try {
           var mr = new ymaps.multiRouter.MultiRoute({
             referencePoints: refPoints,
-            params: { routingMode: 'auto', results: 1 }
+            params: { routingMode: 'auto', results: 1, avoidTrafficJams: false }
           }, {
             boundsAutoApply: false,
             wayPointVisible: false,
             viaPointVisible: false,
             pinVisible: false,
-            routeActiveStrokeColor: '#07958f',
+            routeActiveStrokeColor: color,
             routeActiveStrokeWidth: 6,
             routeActiveStrokeStyle: 'solid',
             routeStrokeStyle: 'solid',
@@ -342,27 +384,24 @@ String buildYandexWebMapHtml({
           mr.model.events.add('requestsuccess', function() {
             if (token !== routeBuildToken) return;
             succeeded++;
-            pending--;
             if (succeeded > 0) removeBackbone();
-          });
-          mr.model.events.add('requestfail', function() {
-            pending--;
           });
           map.geoObjects.add(mr);
           routeLines.push(mr);
-        } catch (e) {
-          pending--;
-        }
+        } catch (e) {}
       }
 
-      // Ketma-ket bo‘laklar — parallel MultiRoute ortiqcha yuklamaslik.
+      // Ketma-ket qo'shni juftliklar — aylanma MultiRoute kamayadi.
       var slices = [];
-      if (pts.length <= STEP + 1) {
+      if (pts.length <= 2) {
+        slices.push(pts);
+      } else if (pts.length <= STEP + 1) {
         slices.push(pts);
       } else {
-        for (var start = 0; start < pts.length - 1; start += STEP) {
+        for (var start = 0; start < pts.length - 1; start += Math.max(1, STEP - 1)) {
           var end = Math.min(start + STEP + 1, pts.length);
           slices.push(pts.slice(start, end));
+          if (end >= pts.length) break;
         }
       }
 
@@ -371,31 +410,20 @@ String buildYandexWebMapHtml({
         if (token !== routeBuildToken) return;
         if (si >= slices.length) return;
         addMultiRouteSlice(slices[si++]);
-        if (si < slices.length) {
-          setTimeout(nextSlice, 90);
-        }
+        if (si < slices.length) setTimeout(nextSlice, 70);
       }
       nextSlice();
     }
 
     function addRouteEndpointMarkers(pts) {
       if (!map || !pts.length) return;
-      var start = pts[0];
       var finish = pts[pts.length - 1];
-      var startPm = new ymaps.Placemark([start.lat, start.lon], {
-        hintContent: start.isStart ? 'Boshlanish' : (start.name || 'Boshlanish'),
-        iconCaption: 'A',
-        balloonContent: '<b>Boshlanish</b><br/>' + (start.name || '')
-      }, { preset: 'islands#darkGreenCircleDotIconWithCaption', zIndex: 700 });
-      map.geoObjects.add(startPm);
-      endpointMarkers.push(startPm);
-
       if (pts.length > 1) {
         var endPm = new ymaps.Placemark([finish.lat, finish.lon], {
-          hintContent: finish.isEnd ? 'Yakun' : (finish.name || 'Yakun'),
+          hintContent: finish.name || 'Yakun',
           iconCaption: 'B',
           balloonContent: '<b>Yakun</b><br/>' + (finish.name || '')
-        }, { preset: 'islands#redCircleDotIconWithCaption', zIndex: 700 });
+        }, { preset: 'islands#orangeCircleDotIconWithCaption', zIndex: 700 });
         map.geoObjects.add(endPm);
         endpointMarkers.push(endPm);
       }
@@ -451,7 +479,7 @@ String buildYandexWebMapHtml({
         }, { suppressMapOpenBlock: true });
 
         clusterer = new ymaps.Clusterer({
-          preset: 'islands#invertedTealClusterIcons',
+          preset: 'islands#invertedOrangeClusterIcons',
           groupByCoordinates: false,
           clusterDisableClickZoom: false,
           gridSize: 64
@@ -481,10 +509,19 @@ String buildYandexWebMapHtml({
       return true;
     }
 
-    window.applyMapData = function(stops, route, drawLine) {
+    window.applyMapData = function(stops, a, b, c) {
       STOPS = stops || [];
-      ROUTE = route || [];
-      DRAW_LINE = !!drawLine;
+      if (arguments.length < 4 || typeof b === 'boolean') {
+        // legacy: (stops, route, drawLine)
+        DONE_ROUTE = [];
+        REMAINING_ROUTE = a || [];
+        DRAW_LINE = !!b;
+      } else {
+        DONE_ROUTE = a || [];
+        REMAINING_ROUTE = b || [];
+        DRAW_LINE = !!c;
+      }
+      ICON_CACHE = {};
       if (!map || !clusterer) return;
       clusterer.removeAll();
       clearRouteGraphics();

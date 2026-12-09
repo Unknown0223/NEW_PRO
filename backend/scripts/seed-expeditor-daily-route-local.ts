@@ -27,12 +27,10 @@ const prisma = new PrismaClient();
 /** Qo‘qon markazi atrofida test nuqtalari (haqiqiy mijoz nomlari saqlanadi). */
 const QOQON = { lat: 40.5283, lon: 70.9425 };
 
+/** Ketma-ket yo‘lak — ring emas (xarita aylanmasin). */
 function offsetCoord(i: number): { lat: number; lon: number } {
-  const ring = Math.floor(i / 4);
-  const corner = i % 4;
-  const step = 0.004 + ring * 0.002;
-  const dLat = corner === 0 || corner === 3 ? step : -step;
-  const dLon = corner === 0 || corner === 1 ? step : -step;
+  const dLat = (i % 2 === 0 ? 1 : -1) * 0.0015 * Math.floor(i / 2);
+  const dLon = 0.0035 * i;
   return {
     lat: Number((QOQON.lat + dLat).toFixed(8)),
     lon: Number((QOQON.lon + dLon).toFixed(8))
