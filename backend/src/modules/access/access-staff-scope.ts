@@ -8,6 +8,10 @@ export type AccessAgentScope = {
   warehouse_ids: number[];
   cash_desk_ids: number[];
   trade_direction_ids: number[];
+  branch_codes: string[];
+  territory_terms: string[];
+  staff_dimension_bound: boolean;
+  payment_methods: string[];
 };
 
 export type ScopedReportActor = {
@@ -19,6 +23,10 @@ export type ScopedReportActor = {
   warehouse_ids?: number[];
   cash_desk_ids?: number[];
   trade_direction_ids?: number[];
+  branch_codes?: string[];
+  territory_terms?: string[];
+  staff_dimension_bound?: boolean;
+  payment_methods?: string[];
 };
 
 export const EMPTY_ACCESS_SCOPE: AccessAgentScope = {
@@ -27,7 +35,11 @@ export const EMPTY_ACCESS_SCOPE: AccessAgentScope = {
   territory_ids: [],
   warehouse_ids: [],
   cash_desk_ids: [],
-  trade_direction_ids: []
+  trade_direction_ids: [],
+  branch_codes: [],
+  territory_terms: [],
+  staff_dimension_bound: false,
+  payment_methods: []
 };
 
 export function uniquePositiveIds(ids: number[]): number[] {
@@ -162,13 +174,24 @@ export function intersectRequestedAgentIds(
   return { agentIds: allowed, restricted: true };
 }
 
+/**
+ * Mijoz ko‘rinishi: bog‘langan agentlar ∪ ombor (hudud/filial).
+ * Ombor biriktirilsa — shu ombordagi agentsiz kartalar ham ochiladi.
+ */
 export function buildClientAgentScopeWhere(actor: ScopedReportActor): Prisma.ClientWhereInput | null {
   const allowed = resolveAllowedAgentIdsForActor(actor);
   if (allowed === null) return null;
-  if (allowed.length === 0) return { id: { in: [] } };
-  return {
-    OR: [{ agent_id: { in: allowed } }, { agent_assignments: { some: { agent_id: { in: allowed } } } }]
-  };
+  const warehouses = uniquePositiveIds(actor.warehouse_ids ?? []);
+  const or: Prisma.ClientWhereInput[] = [];
+  if (allowed.length > 0) {
+    or.push({ agent_id: { in: allowed } });
+    or.push({ agent_assignments: { some: { agent_id: { in: allowed } } } });
+  }
+  if (warehouses.length > 0) {
+    or.push({ warehouse_id: { in: warehouses } });
+  }
+  if (or.length === 0) return { id: { in: [] } };
+  return { OR: or };
 }
 
 /**

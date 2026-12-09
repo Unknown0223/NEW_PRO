@@ -276,8 +276,17 @@ export async function loadAccessDataScope(
   const includeInactive = opts?.includeInactive === true;
   const activeClause = includeInactive ? {} : { is_active: true };
 
-  const [u, supervisees, staffLinks, territoryLinks, warehouseLinks, cashLinks, branchLinks, activeSlotLink] =
-    await Promise.all([
+  const [
+    u,
+    supervisees,
+    staffLinks,
+    territoryLinks,
+    warehouseLinks,
+    cashLinks,
+    branchLinks,
+    paymentMethodLinks,
+    activeSlotLink
+  ] = await Promise.all([
       prisma.user.findFirst({
         where: { id: userId, tenant_id: tenantId },
         select: {
@@ -308,6 +317,10 @@ export async function loadAccessDataScope(
       prisma.userBranchLink.findMany({
         where: { user_id: userId, tenant_id: tenantId },
         select: { branch_code: true }
+      }),
+      prisma.userPaymentMethodLink.findMany({
+        where: { user_id: userId, tenant_id: tenantId },
+        select: { payment_method: true }
       }),
       prisma.slotUserLink.findFirst({
         where: { user_id: userId, ended_at: null },
@@ -346,7 +359,7 @@ export async function loadAccessDataScope(
     warehouseLinks.map((l) => l.warehouse_id),
     slot
   );
-  const [territoryStaffIds, branchStaffIds, warehouseStaffIds, termStaffIds, teamUserIds] =
+  const [territoryStaffIds, branchStaffIds, warehouseStaffIds, termStaffIds, teamUserIds, linkedTerritories] =
     await Promise.all([
       listStaffIdsLinkedToTerritories(tenantId, territory_ids, { includeInactive }),
       listStaffIdsLinkedToBranches(tenantId, branchCodes, { includeInactive }),
@@ -359,8 +372,24 @@ export async function loadAccessDataScope(
               where: { slot_id: { in: teamSlotIds }, ended_at: null },
               select: { user_id: true }
             })
-            .then((rows) => uniquePositiveIds(rows.map((r) => r.user_id)))
+            .then((rows) => uniquePositiveIds(rows.map((r) => r.user_id))),
+      territory_ids.length === 0
+        ? Promise.resolve([] as { name: string | null; code: string | null }[])
+        : prisma.territory.findMany({
+            where: { tenant_id: tenantId, id: { in: territory_ids }, deleted_at: null },
+            select: { name: true, code: true }
+          })
     ]);
+
+  const territory_terms = [
+    ...new Set([
+      ...territoryTerms,
+      ...linkedTerritories.flatMap((t) => [t.name?.trim(), t.code?.trim()]).filter((s): s is string => Boolean(s))
+    ])
+  ];
+  const payment_methods = [
+    ...new Set(paymentMethodLinks.map((l) => l.payment_method.trim()).filter(Boolean))
+  ];
 
   // Dostup + ish o‘rni: hudud, filial∪ombor va hodimlar — alohida filtrlar, hammasi kesishadi.
   // SVR slotda jamoa bo‘sh ([]) — faqat geo; eski supervisor_user_id qoldiqlari «hamma» qilib yubormasin.
@@ -441,7 +470,11 @@ export async function loadAccessDataScope(
       cashLinks.map((l) => l.cash_desk_id),
       slot
     ),
-    trade_direction_ids: u?.trade_direction_links.map((x) => x.trade_direction_id) ?? []
+    trade_direction_ids: u?.trade_direction_links.map((x) => x.trade_direction_id) ?? [],
+    branch_codes: branchCodes,
+    territory_terms,
+    staff_dimension_bound: explicitIds.length > 0,
+    payment_methods
   };
 }
 
