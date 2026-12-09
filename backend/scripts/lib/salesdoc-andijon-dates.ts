@@ -75,9 +75,14 @@ export function sdOrderNumber(id: string): string {
   return `${prefix}${bare}`.slice(0, 64);
 }
 
-/** Marked import: faqat Andijon (1) prefikssiz; 2/5/6 va boshqalar Andijon `d0_` bilan to‘qnashmasin. */
+/**
+ * Marked / Excel filial prefiksi.
+ * Andijon (1) — yo‘q; Namangan (2) — `f2-` (JSON); Qoqon (5) — `qq_` (`f5-` emas).
+ * Boshqa dilerlar — `f{id}-`.
+ */
 export function salesDocMarkedOrderPrefix(dealerId: string): string {
   if (dealerId === "1") return "";
+  if (dealerId === "5") return "qq_";
   return `f${dealerId}-`;
 }
 

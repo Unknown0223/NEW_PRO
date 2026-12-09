@@ -1,5 +1,5 @@
-/** SalesDoc zakaz raqami: Andijon `d0_*`, boshqa filial `f2-d0_*` / `f5-d0_*`. */
-export const SALESDOC_RETURN_NUMBER = "^(f[0-9]-)?d0_";
+/** SalesDoc zakaz raqami: Andijon `d0_*`, Namangan `nm_d0_*`, Qoqon `qq_d0_*` (eski `fN-d0_*`). */
+export const SALESDOC_RETURN_NUMBER = "^(?:f[0-9]-|nm_|qq_)?d0_";
 
 /**
  * SalesDoc qaytarilgan savdo hujjati alohida pul emas.

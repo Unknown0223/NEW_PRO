@@ -113,13 +113,13 @@ Bir nechta eski `tsx watch src/index.ts` ochiq qolsa API «eski baza»dek javob 
 |---|---|---|---|
 | 1 | Andijon | `001` | `d0_*` / bare `client_code` (prefikssiz) |
 | 2 | Namangan | `f2-WH` | **`nm_`** + SD ID (`nm_d0_*`, `nm_i4_*`, `nm_e6_*`) — Andijon bilan chalkashmasin |
-| 5 | Qoqon | `f5-WH` | `f5-d0_*` (yoki kelishilgan prefiks) |
+| 5 | Qoqon | `f5-WH` | **`qq_`** + SD ID (`qq_d0_*`, `qq_a0_*`) — eski `f5-` o‘rniga |
 
-Yalang `d0_*` uch filialda takrorlanadi — shuning uchun Namangan lokalda **`nm_` majburiy**. Mahsulot `sell_code` (`d0_30`…) prefikslanmaydi (umumiy katalog).
+Yalang `d0_*` uch filialda takrorlanadi — shuning uchun Namangan lokalda **`nm_`**, Qoqon lokalda **`qq_` majburiy**. Mahsulot `sell_code` (`d0_30`…) prefikslanmaydi (umumiy katalog).
 
-Mijoz: Excel `f2-e6_7651` → bare `e6_7651` → lokal `nm_e6_7651`. Kartada yo‘q → hujjat **tashlanadi** (sukut); to‘liq rejimda `ensure*` yaratadi.
+Mijoz: Excel `f2-e6_7651` → bare `e6_7651` → lokal `nm_e6_7651`. Qoqon: `a0_1228` → `qq_a0_1228` (Exceldagi `f5-…` olib tashlanadi). Kartada yo‘q → hujjat **tashlanadi** (sukut); to‘liq rejimda `ensure*` yaratadi.
 
-To‘lov: `ИД оплаты` → `nm_` + ID (masalan `nm_b2_3422`).
+To‘lov: `ИД оплаты` → `nm_` / `qq_` + ID (masalan `nm_b2_3422`, `qq_k1_100`).
 
 **Namangan qayta yuklash (2026-12):**
 
@@ -127,6 +127,14 @@ To‘lov: `ИД оплаты` → `nm_` + ID (masalan `nm_b2_3422`).
 2. `npx tsx scripts/import-namangan-updateexport-clients.ts "…UpdateExport….xlsx"`
 3. `npx tsx scripts/complete-namangan-detail-import.ts "…Детальный…(3).xlsx" "…Data export (7).xlsx"`
 4. API restart (`18080`) + UI hard refresh.
+
+**Qoqon yuklash (2026-12, lokal `qq_`):**
+
+1. `npx tsx scripts/wipe-local-keep-products.ts --apply --wh f2-WH --wh f5-WH` — Namangan (+ eski Qoqon) ledger/mijoz tozalanadi; mahsulot/narx qoladi.
+2. `npx tsx scripts/ensure-qoqon-detail-products.ts "…Детальный…Qoqon….xlsx"` — kategoriya/nom/narx (Naxt `1`).
+3. `npx tsx scripts/import-qoqon-updateexport-clients.ts "…UpdateExport….xlsx"`
+4. `npx tsx scripts/complete-qoqon-detail-import.ts "…Детальный….xlsx" "…Data export….xlsx"`
+5. API restart (`18080`) + UI hard refresh.
 
 ---
 

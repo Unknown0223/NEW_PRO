@@ -30,6 +30,9 @@ async function wipeWarehouse(code: string) {
         ...(code === "001" ? [{ name: { contains: "Andijon", mode: "insensitive" as const } }] : []),
         ...(code === "f2-WH"
           ? [{ name: { contains: "Namangan", mode: "insensitive" as const } }]
+          : []),
+        ...(code === "f5-WH"
+          ? [{ name: { contains: "Qoqon", mode: "insensitive" as const } }]
           : [])
       ]
     },

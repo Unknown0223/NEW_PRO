@@ -7,6 +7,8 @@ describe("importedSalesDocReturnIsBalanceNeutral", () => {
     expect(importedSalesDocReturnIsBalanceNeutral("return", "d0_6689")).toBe(true);
     expect(importedSalesDocReturnIsBalanceNeutral("return", "f2-d0_6688")).toBe(true);
     expect(importedSalesDocReturnIsBalanceNeutral("return", "f5-d0_1")).toBe(true);
+    expect(importedSalesDocReturnIsBalanceNeutral("return", "qq_d0_1")).toBe(true);
+    expect(importedSalesDocReturnIsBalanceNeutral("return", "nm_d0_1")).toBe(true);
   });
 
   it("still counts an app return and a normal sale", () => {

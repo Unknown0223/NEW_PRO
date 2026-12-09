@@ -24,7 +24,7 @@ Bu skill — agent checklist. Tafsilot uchun YORIQNOMA ochiladi.
 |---|---|---|---|
 | 1 Andijon | `001` | bare `d0_*` | bare |
 | 2 Namangan | `f2-WH` | **`nm_`** majburiy | **prefikssiz** (ombor ajratadi) |
-| 5 Qoqon | `f5-WH` | `f5-` kelishuv | kelishuv |
+| 5 Qoqon | `f5-WH` | **`qq_`** (`f5-` emas) | prefikssiz yoki kelishuv |
 
 Yalang `d0_*` uch filialda takrorlanadi — lokal Namangan `nm_`siz Andijon bilan chalkashadi.
 
@@ -35,7 +35,7 @@ SA yozish: mijoz → mahsulot → slot → savdo → to‘lov → sana/alloc rep
 
 Cutoff reload: dry wipe → apply wipe → `complete-*-detail-import --before-cutoff` → staff align (**parolsiz**) → audit/repair → API restart + hard refresh.
 
-Prod gate: `--allow-prod` + `ANDIJON_PROD_APPLY=1` yoki `NAMANGAN_PROD_APPLY=1`. Repair skriptlar: sukut dry, yozish `--apply`.
+Prod gate: `--allow-prod` + `ANDIJON_PROD_APPLY=1` / `NAMANGAN_PROD_APPLY=1` / `QOQON_PROD_APPLY=1`. Repair skriptlar: sukut dry, yozish `--apply`.
 
 ## Balans
 

@@ -8,13 +8,15 @@ describe("salesDocMarkedOrderPrefix", () => {
 
   it("Namangan/Qoqon/Fargona Andijon d0_ bilan to‘qnashmasin", () => {
     expect(salesDocMarkedOrderPrefix("2")).toBe("f2-");
-    expect(salesDocMarkedOrderPrefix("5")).toBe("f5-");
+    expect(salesDocMarkedOrderPrefix("5")).toBe("qq_");
     expect(salesDocMarkedOrderPrefix("6")).toBe("f6-");
   });
 
   it("prefix qo‘yilganda raqamlar filial bo‘yicha ajraladi", () => {
     process.env.SALESDOC_ORDER_PREFIX = salesDocMarkedOrderPrefix("2");
     expect(sdOrderNumber("d0_42")).toBe("f2-d0_42");
+    process.env.SALESDOC_ORDER_PREFIX = salesDocMarkedOrderPrefix("5");
+    expect(sdOrderNumber("d0_42")).toBe("qq_d0_42");
     process.env.SALESDOC_ORDER_PREFIX = salesDocMarkedOrderPrefix("1");
     expect(sdOrderNumber("d0_42")).toBe("d0_42");
     delete process.env.SALESDOC_ORDER_PREFIX;
@@ -22,7 +24,7 @@ describe("salesDocMarkedOrderPrefix", () => {
 
   it("gaps ham marked bilan bir xil prefix oladi", () => {
     expect(salesDocMarkedOrderPrefix("2")).toBe("f2-");
-    expect(salesDocMarkedOrderPrefix("5")).toBe("f5-");
+    expect(salesDocMarkedOrderPrefix("5")).toBe("qq_");
   });
 
   it("mahsulot nomi katalogdan, bo‘sh bo‘lsa id", () => {

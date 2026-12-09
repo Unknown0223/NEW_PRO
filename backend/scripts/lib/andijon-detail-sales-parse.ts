@@ -12,6 +12,7 @@ import {
 } from "./andijon-detail-sales.pure";
 import {
   matchDetailDealer,
+  stripLegacyFilialDocPrefix,
   withBranchDocPrefix
 } from "./salesdoc-branch-doc-prefix.pure";
 
@@ -167,9 +168,12 @@ export function prefixDetailDocIds(
   payments: DetailPayment[],
   prefix: string
 ): { lines: DetailLine[]; payments: DetailPayment[] } {
-  const pfx = (v: string) => withBranchDocPrefix(v, prefix);
+  const pfx = (v: string) =>
+    withBranchDocPrefix(stripLegacyFilialDocPrefix(v), prefix);
   const outLines = lines.map((l) => {
-    const bare = bareSalesDocClientCode(l.clientBare || l.clientCodeRaw);
+    const bare = stripLegacyFilialDocPrefix(
+      bareSalesDocClientCode(l.clientBare || l.clientCodeRaw)
+    );
     return {
       ...l,
       orderNumber: pfx(l.orderNumber),
@@ -178,7 +182,9 @@ export function prefixDetailDocIds(
     };
   });
   const outPays = payments.map((p) => {
-    const bare = bareSalesDocClientCode(p.clientBare || p.clientCodeRaw);
+    const bare = stripLegacyFilialDocPrefix(
+      bareSalesDocClientCode(p.clientBare || p.clientCodeRaw)
+    );
     return {
       ...p,
       number: pfx(p.number),

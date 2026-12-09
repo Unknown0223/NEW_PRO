@@ -1,6 +1,8 @@
-/** Filial hujjat ID lariga prefiks (Andijon/Namangan chalkashmasin). */
+/** Filial hujjat ID lariga prefiks (Andijon/Namangan/Qoqon chalkashmasin). */
 
 export const NAMANGAN_DOC_PREFIX = "nm_";
+/** Qoqon lokal: `f5-` o‘rniga `qq_` (ombor `f5-WH` bilan birga ajratadi). */
+export const QOQON_DOC_PREFIX = "qq_";
 
 /** Bo‘sh emas bo‘lsa boshiga prefiks; allaqachon bor bo‘lsa takrorlamaydi. */
 export function withBranchDocPrefix(raw: string, prefix: string): string {
@@ -10,6 +12,14 @@ export function withBranchDocPrefix(raw: string, prefix: string): string {
   if (!p) return t;
   if (t.toLowerCase().startsWith(p.toLowerCase())) return t;
   return `${p}${t}`;
+}
+
+/** Excel/eski `f5-d0_*` → bare `d0_*` (keyin `qq_` qo‘yiladi). */
+export function stripLegacyFilialDocPrefix(raw: string): string {
+  return String(raw ?? "")
+    .trim()
+    .replace(/^f[0-9]+-/i, "")
+    .replace(/^(nm_|qq_)/i, "");
 }
 
 export function matchDetailDealer(

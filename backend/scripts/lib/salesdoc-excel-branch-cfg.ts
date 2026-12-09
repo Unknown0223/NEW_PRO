@@ -37,7 +37,7 @@ export const EXCEL_SYNC_BRANCHES: Record<
   qoqon: {
     folder: "qoqon",
     label: "Qoqon",
-    orderPrefix: "f5-",
+    orderPrefix: "qq_",
     alignPrefix: "sd-qoqon-excel-align",
     noteTag: "sd-qoqon-excel-full",
     defaultXlsx:
