@@ -384,6 +384,36 @@ Pure qoida: `backend/scripts/lib/andijon-live-cutoff.pure.ts`.
 
 ---
 
+## 14a. Prod Qoqon: 1-dekabrgacha tozalash + yig‘ilgan Excel (jonli dekabr saqlanadi)
+
+**Cutoff:** `2026-12-01`. Ombor `f5-WH`. Prodda **`qq_` prefiks yo‘q**. Lokalda `qq_` qolishi mumkin.
+
+| Saqlanadi | O‘chiriladi / almashtiriladi |
+|---|---|
+| Qoqon zakaz `created_at` ≥ 1-dek | `created_at` &lt; 1-dek |
+| To‘lov `paid_at` ≥ 1-dek | `paid_at` &lt; 1-dek |
+| Login / `password_hash` | — |
+
+```bash
+# lokal dry
+npx tsx scripts/wipe-qoqon-before-cutoff.ts --cutoff 2026-12-01
+npx tsx scripts/align-qoqon-staff-slots-no-password.ts sales.xlsx
+
+# prod (konteyner): QOQON_PROD_APPLY=1 + Excel yo‘llari
+#   bash scripts/salesdoc/prod-qoqon-cutoff-reload.sh
+# yoki qo‘lda:
+npx tsx scripts/wipe-qoqon-before-cutoff.ts --cutoff 2026-12-01 --apply --allow-prod
+npx tsx scripts/import-qoqon-updateexport-clients.ts clients.xlsx --allow-prod --no-doc-prefix
+npx tsx scripts/complete-qoqon-detail-import.ts sales.xlsx pay.xlsx --before-cutoff 2026-12-01 --no-doc-prefix --allow-prod
+npx tsx scripts/apply-qoqon-qarzdorlik-from-balances-excel.ts balances.xlsx --apply --allow-prod --no-doc-prefix
+npx tsx scripts/import-qoqon-simple-debt-export.ts data-export-9.xlsx --apply --allow-prod --no-doc-prefix --client y2_2300
+npx tsx scripts/align-qoqon-staff-slots-no-password.ts sales.xlsx --apply --allow-prod
+```
+
+Hodim: faqat roster PMQQ/QQEX + Excel agentlari; SD-Qoq/f5 orphan yopiladi; **parol/login yozilmaydi**.
+
+---
+
 ## 14. Prod Namangan: 1-dekabrgacha tozalash + SD qo‘yish (jonli dekabr saqlanadi)
 
 **Cutoff:** `2026-12-01`. Ombor `f2-WH`. Prodda **`nm_` prefiks yo‘q** (ombor Andijon `d0_*` dan ajratadi; mavjud mijoz kodlari bilan bog‘lanadi). Lokalda `nm_` qolishi mumkin.

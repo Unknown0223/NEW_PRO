@@ -129,6 +129,33 @@ export function planNamanganOrphanSlotCodesToEnd(
   return out.sort();
 }
 
+/**
+ * Qoqon: roster (PMQQ/QQEX) bor bo‘lsa SD-Qoq / SDU / f5- orphan slotlari yopiladi.
+ * Login/parolga tegilmaydi.
+ */
+export function planQoqonOrphanSlotCodesToEnd(
+  slots: Array<{ slot_code: string; label?: string | null }>,
+  rosterCodes: Iterable<string>
+): string[] {
+  const roster = new Set([...rosterCodes].map((c) => c.trim().toUpperCase()).filter(Boolean));
+  const out: string[] = [];
+  for (const s of slots) {
+    const code = s.slot_code.trim();
+    const upper = code.toUpperCase();
+    if (roster.has(upper)) continue;
+    if (
+      upper.startsWith("SD-QOQ") ||
+      upper.startsWith("SDU-") ||
+      /^A-QOQON-/i.test(upper) ||
+      /^F5-/i.test(upper) ||
+      /^PMQQ100$/i.test(upper)
+    ) {
+      out.push(code);
+    }
+  }
+  return out.sort();
+}
+
 /** Exceldagi agent kodlari → faqat shu rosterga bog‘lash. */
 export function filterRosterCodesPresentInDetail(
   detailAgentCodes: Iterable<string>,

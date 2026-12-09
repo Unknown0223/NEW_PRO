@@ -6,6 +6,7 @@
  * Faqat Excel Общий ≈ SA card_net (1 so‘m) bo‘lgan mijozlar.
  *
  * npx tsx scripts/apply-qoqon-qarzdorlik-from-balances-excel.ts [xlsx] [--apply]
+ *   [--no-doc-prefix] [--allow-prod]
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -35,17 +36,21 @@ const TENANT = 1;
 const COMMENT = "Qarzdorlik 2025";
 const ALIGN_PREFIX = EXCEL_SYNC_BRANCHES.qoqon.alignPrefix;
 
-function assertLocal() {
+function assertDbTarget(allowProd: boolean) {
   const host = (process.env.DATABASE_URL ?? "").replace(/^.*@/, "").split("/")[0] ?? "";
-  if (!host.startsWith("localhost:") && !host.startsWith("127.0.0.1:")) {
-    throw new Error(`faqat lokal DB: ${host}`);
+  const local = host.startsWith("localhost:") || host.startsWith("127.0.0.1:");
+  if (!local && !allowProd) throw new Error(`faqat lokal yoki --allow-prod: ${host}`);
+  if (!local && allowProd && process.env.QOQON_PROD_APPLY !== "1") {
+    throw new Error("prod uchun QOQON_PROD_APPLY=1 kerak");
   }
 }
 
 async function main() {
-  assertLocal();
   const args = process.argv.slice(2).filter((a) => a !== "--");
   const apply = args.includes("--apply");
+  const allowProd = args.includes("--allow-prod");
+  assertDbTarget(allowProd);
+  const docPrefix = args.includes("--no-doc-prefix") || allowProd ? "" : QOQON_DOC_PREFIX;
   const file =
     args.find((a) => a.endsWith(".xlsx")) ||
     path.join(
@@ -81,7 +86,7 @@ async function main() {
     const rawId = String(r["ИД клиента"] ?? "").trim();
     if (!rawId) continue;
     const bare = bareSalesDocClientCode(rawId);
-    const code = withBranchDocPrefix(bare, QOQON_DOC_PREFIX).slice(0, 32);
+    const code = withBranchDocPrefix(bare, docPrefix).slice(0, 32);
     const obshiy = parseSalesDocExcelNumber(r["Общий"]);
     const target = qarzdorlikTargetFromExcelRow({
       qarzdorlik2025: parseSalesDocExcelNumber(r["Qarzdorlik 2025"]),

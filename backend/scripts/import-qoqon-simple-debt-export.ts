@@ -3,6 +3,7 @@
  * Sukut: Filial Klent (qq_y2_2300). Eski align qarzini soft-delete qiladi.
  *
  * npx tsx scripts/import-qoqon-simple-debt-export.ts [xlsx] [--client qq_y2_2300] [--apply]
+ *   [--no-doc-prefix] [--allow-prod]
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -20,13 +21,14 @@ const XLSX = require("xlsx") as typeof import("xlsx");
 
 const TENANT = 1;
 const COMMENT_TAG = "Qarzdorlik 2025";
-const DEFAULT_CLIENT = "qq_y2_2300";
 const ALIGN_PREFIX = EXCEL_SYNC_BRANCHES.qoqon.alignPrefix;
 
-function assertLocal() {
+function assertDbTarget(allowProd: boolean) {
   const host = (process.env.DATABASE_URL ?? "").replace(/^.*@/, "").split("/")[0] ?? "";
-  if (!host.startsWith("localhost:") && !host.startsWith("127.0.0.1:")) {
-    throw new Error(`faqat lokal DB: ${host}`);
+  const local = host.startsWith("localhost:") || host.startsWith("127.0.0.1:");
+  if (!local && !allowProd) throw new Error(`faqat lokal yoki --allow-prod: ${host}`);
+  if (!local && allowProd && process.env.QOQON_PROD_APPLY !== "1") {
+    throw new Error("prod uchun QOQON_PROD_APPLY=1 kerak");
   }
 }
 
@@ -36,14 +38,17 @@ function paidAtFromIso(iso: string | null): Date {
 }
 
 async function main() {
-  assertLocal();
   const args = process.argv.slice(2).filter((a) => a !== "--");
   const apply = args.includes("--apply");
+  const allowProd = args.includes("--allow-prod");
+  assertDbTarget(allowProd);
+  const docPrefix = args.includes("--no-doc-prefix") || allowProd ? "" : QOQON_DOC_PREFIX;
+  const defaultClient = docPrefix ? `${docPrefix}y2_2300` : "y2_2300";
   const clientIx = args.indexOf("--client");
   const clientCode =
     clientIx >= 0 && args[clientIx + 1] && !args[clientIx + 1]!.startsWith("--")
       ? args[clientIx + 1]!
-      : DEFAULT_CLIENT;
+      : defaultClient;
   const file =
     args.find((a) => a.endsWith(".xlsx")) ||
     path.join(process.env.USERPROFILE || "", "Downloads", "Data export (9).xlsx");
@@ -79,7 +84,7 @@ async function main() {
 
   const planned = debts.map((d) => ({
     ...d!,
-    number: withBranchDocPrefix(d!.docNumber, QOQON_DOC_PREFIX).slice(0, 64)
+    number: withBranchDocPrefix(d!.docNumber, docPrefix).slice(0, 64)
   }));
 
   console.log(
