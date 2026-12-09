@@ -50,6 +50,24 @@ export function uniquePositiveIds(ids: number[]): number[] {
   return [...new Set(ids.filter((n) => Number.isInteger(n) && n > 0))];
 }
 
+function uniqueNonEmptyStrings(values: string[]): string[] {
+  return [...new Set(values.map((s) => s.trim()).filter((s) => s.length > 0))];
+}
+
+/** Bog‘langan to‘lov o‘lchamlari (kassa / ombor / usul) — faqat biriktirilganlar, AND. */
+function buildActorPaymentDimensionGrant(actor: ScopedReportActor): Prisma.PaymentWhereInput | null {
+  const and: Prisma.PaymentWhereInput[] = [];
+  const desks = uniquePositiveIds(actor.cash_desk_ids ?? []);
+  if (desks.length > 0) and.push({ cash_desk_id: { in: desks } });
+  const methods = uniqueNonEmptyStrings(actor.payment_methods ?? []);
+  if (methods.length > 0) and.push({ payment_type: { in: methods } });
+  const warehouses = uniquePositiveIds(actor.warehouse_ids ?? []);
+  if (warehouses.length > 0) and.push({ order: { warehouse_id: { in: warehouses } } });
+  if (and.length === 0) return null;
+  if (and.length === 1) return and[0]!;
+  return { AND: and };
+}
+
 /** Faqat admin — Dostup scope cheklovisiz. */
 export function actorHasUnrestrictedDataScope(role: string): boolean {
   return role === "admin";
@@ -287,7 +305,7 @@ export function buildScopedAgentExistsSql(
 /**
  * To‘lovlar.
  * Hodim biriktirilgan → faqat shu agentlar mijozlari (kassa/ombor OR begonalarni ochmasin).
- * Faqat kassa/ombor → avvalgidek ∪ (kassir / ombor rollari).
+ * Faqat kassa/ombor/usul → har biri uchun AND (bog‘lanmagan o‘lcham qatnashmaydi).
  * Hech narsa → bo‘sh. `null` — cheklov yo‘q.
  */
 export function buildActorPaymentGrantOr(actor: ScopedReportActor): Prisma.PaymentWhereInput | null {
@@ -311,14 +329,8 @@ export function buildActorPaymentGrantOr(actor: ScopedReportActor): Prisma.Payme
       }
     };
   }
-  const desks = uniquePositiveIds(actor.cash_desk_ids ?? []);
-  const warehouses = uniquePositiveIds(actor.warehouse_ids ?? []);
-  const or: Prisma.PaymentWhereInput[] = [];
-  if (desks.length > 0) or.push({ cash_desk_id: { in: desks } });
-  if (warehouses.length > 0) or.push({ order: { warehouse_id: { in: warehouses } } });
-  if (or.length === 0) return { id: { in: [] } };
-  if (or.length === 1) return or[0]!;
-  return { OR: or };
+  const dim = buildActorPaymentDimensionGrant(actor);
+  return dim ?? { id: { in: [] } };
 }
 
 /** Dashboard raw SQL: bo‘sh IN () o‘rniga hech narsa mos kelmasin. */
