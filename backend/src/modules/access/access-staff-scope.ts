@@ -1,4 +1,8 @@
 import { Prisma } from "@prisma/client";
+import {
+  buildClientAccessScopeWhere,
+  type ClientAccessScopeInput
+} from "./access-client-scope.pure";
 
 /** Foydalanuvchi uchun Dostup ko‘rinish cheklovi (hodim / hudud / ombor / kassa). */
 export type AccessAgentScope = {
@@ -174,24 +178,23 @@ export function intersectRequestedAgentIds(
   return { agentIds: allowed, restricted: true };
 }
 
-/**
- * Mijoz ko‘rinishi: bog‘langan agentlar ∪ ombor (hudud/filial).
- * Ombor biriktirilsa — shu ombordagi agentsiz kartalar ham ochiladi.
- */
+function scopedReportActorToClientAccessScope(actor: ScopedReportActor): ClientAccessScopeInput {
+  return {
+    userId: actor.userId,
+    role: actor.role,
+    staff_dimension_bound: actor.staff_dimension_bound,
+    bound_agent_ids: actor.bound_agent_ids,
+    warehouse_ids: actor.warehouse_ids,
+    branch_warehouse_ids: [],
+    territory_region_keys: actor.territory_terms ?? [],
+    trade_direction_ids: actor.trade_direction_ids,
+    cash_desk_ids: actor.cash_desk_ids
+  };
+}
+
+/** Mijoz ko‘rinishi — Dostup o‘lchamlari AND (pure `buildClientAccessScopeWhere`). */
 export function buildClientAgentScopeWhere(actor: ScopedReportActor): Prisma.ClientWhereInput | null {
-  const allowed = resolveAllowedAgentIdsForActor(actor);
-  if (allowed === null) return null;
-  const warehouses = uniquePositiveIds(actor.warehouse_ids ?? []);
-  const or: Prisma.ClientWhereInput[] = [];
-  if (allowed.length > 0) {
-    or.push({ agent_id: { in: allowed } });
-    or.push({ agent_assignments: { some: { agent_id: { in: allowed } } } });
-  }
-  if (warehouses.length > 0) {
-    or.push({ warehouse_id: { in: warehouses } });
-  }
-  if (or.length === 0) return { id: { in: [] } };
-  return { OR: or };
+  return buildClientAccessScopeWhere(scopedReportActorToClientAccessScope(actor));
 }
 
 /**
