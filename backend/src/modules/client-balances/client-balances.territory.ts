@@ -13,7 +13,7 @@ import {
   resolveFilterOptionsScope,
   staffWhereForFilterOptions
 } from "../access/access-filter-options-scope";
-import { buildClientAgentScopeWhere } from "../access/access-staff-scope";
+import { buildClientAccessScopeWhereForActor } from "../access/access-agent-scope";
 
 import type { ClientBalanceTerritoryOptions } from "./client-balances.types";
 import { buildClientWhere } from "./client-balances.where";
@@ -30,13 +30,16 @@ export async function listClientBalanceTerritoryOptions(
   actor?: { userId: number | null; role: string } | null
 ): Promise<ClientBalanceTerritoryOptions> {
   const filterScope = await resolveFilterOptionsScope(tenantId, actor ?? null);
-  const agentWhere = buildClientAgentScopeWhere(filterScope.actor);
+  const accessWhere = await buildClientAccessScopeWhereForActor(
+    tenantId,
+    filterScope.actor
+  );
 
   const uiWhere: Prisma.ClientWhereInput = scope
     ? await buildClientWhere(tenantId, scope, { skipBalanceFilter: true, skipTerritoryFilters: true })
     : { tenant_id: tenantId, merged_into_client_id: null };
 
-  const clientScopeWhere = mergeClientBalanceTerritoryWheres(uiWhere, agentWhere);
+  const clientScopeWhere = mergeClientBalanceTerritoryWheres(uiWhere, accessWhere);
 
   const withField = (field: Prisma.ClientWhereInput): Prisma.ClientWhereInput => ({
     AND: [clientScopeWhere, field]

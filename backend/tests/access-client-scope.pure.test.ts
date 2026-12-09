@@ -73,6 +73,35 @@ describe("buildClientAccessScopeWhere — pure AND", () => {
       })
     ).toEqual({ id: { in: [] } });
   });
+
+  it("yo‘nalish bog‘langanda agent.trade_direction_id", () => {
+    expect(
+      buildClientAccessScopeWhere({
+        userId: 1,
+        role: "operator",
+        trade_direction_ids: [7],
+        warehouse_ids: [2]
+      })
+    ).toEqual({
+      AND: [
+        { warehouse_id: { in: [2] } },
+        { agent: { is: { trade_direction_id: { in: [7] } } } }
+      ]
+    });
+  });
+
+  it("kassa bog‘langanda cash_desk_id", () => {
+    expect(
+      buildClientAccessScopeWhere({
+        userId: 1,
+        role: "operator",
+        cash_desk_ids: [3],
+        warehouse_ids: [2]
+      })
+    ).toEqual({
+      AND: [{ warehouse_id: { in: [2] } }, { cash_desk_id: { in: [3] } }]
+    });
+  });
 });
 
 describe("buildClientAgentScopeWhere — wrapper", () => {
