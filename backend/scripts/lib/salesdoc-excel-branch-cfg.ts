@@ -41,7 +41,7 @@ export const EXCEL_SYNC_BRANCHES: Record<
     alignPrefix: "sd-qoqon-excel-align",
     noteTag: "sd-qoqon-excel-full",
     defaultXlsx:
-      "C:/Users/UNKNOWN_007/Downloads/Балансы клиентов ( Нет срока ) - 03.12.2026 01_45_00.xlsx"
+      "C:/Users/UNKNOWN/Downloads/Балансы клиентов ( Нет срока ) - 09.12.2026 09_56_59.xlsx"
   }
 };
 

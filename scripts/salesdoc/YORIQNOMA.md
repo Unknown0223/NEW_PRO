@@ -134,7 +134,8 @@ To‘lov: `ИД оплаты` → `nm_` / `qq_` + ID (masalan `nm_b2_3422`, `qq_
 2. `npx tsx scripts/ensure-qoqon-detail-products.ts "…Детальный…Qoqon….xlsx"` — kategoriya/nom/narx (Naxt `1`).
 3. `npx tsx scripts/import-qoqon-updateexport-clients.ts "…UpdateExport….xlsx"`
 4. `npx tsx scripts/complete-qoqon-detail-import.ts "…Детальный….xlsx" "…Data export….xlsx"`
-5. API restart (`18080`) + UI hard refresh.
+5. `npx tsx scripts/apply-qoqon-qarzdorlik-from-balances-excel.ts "…Балансы клиентов….xlsx" --apply` — Excel **Qarzdorlik 2025** + **Консигнация** summalarini Перечисление + `is_consignment` + izoh `Qarzdorlik 2025` (faqat Общий ≈ card_net).
+6. API restart (`18080`) + UI hard refresh.
 
 ---
 
