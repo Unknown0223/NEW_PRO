@@ -710,9 +710,9 @@ export function useOrderCreateDraft({
       const role = u.role.trim().toLowerCase();
       return role.includes("agent") && !role.includes("expeditor");
     });
-    /** Klient tanlanganda — faqat kartadagi agentlar (kaskad). */
-    if (!clientId.trim()) return roleAgents;
-    return filterAgentsForClient(roleAgents, selectedClientRow ?? { agent_assignments: [] });
+    /** Klient kartasi yuklanguncha filtrlamaymiz; yuklangach — faqat bog‘langan agentlar. */
+    if (!clientId.trim() || !selectedClientRow) return roleAgents;
+    return filterAgentsForClient(roleAgents, selectedClientRow);
   }, [users, clientId, selectedClientRow]);
   const agentUserIdSet = useMemo(() => new Set(agentUsers.map((u) => u.id)), [agentUsers]);
   const agentFilterOptions = useMemo(() => {
