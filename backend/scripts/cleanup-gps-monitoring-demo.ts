@@ -112,6 +112,9 @@ async function main() {
       });
     }
     if (clientIds.length) {
+      await tx.clientAgentAssignment.deleteMany({
+        where: { tenant_id: TENANT, client_id: { in: clientIds } }
+      });
       await tx.client.deleteMany({
         where: { tenant_id: TENANT, id: { in: clientIds } }
       });

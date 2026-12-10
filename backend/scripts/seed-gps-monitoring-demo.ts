@@ -78,9 +78,10 @@ const PROD_BLOCKED_SLUGS = new Set(["aksit", "production", "prod", "salec"]);
 
 async function main() {
   const slug = (process.env.SEED_TENANT_SLUG || "test1").trim();
-  if (PROD_BLOCKED_SLUGS.has(slug.toLowerCase()) && process.env.SEED_ALLOW_PROD !== "1") {
+  /** aksit/prod — hech qachon, SEED_ALLOW_PROD ham yetarli emas (demo mijozlar mobil ro‘yxatga chiqadi). */
+  if (PROD_BLOCKED_SLUGS.has(slug.toLowerCase())) {
     throw new Error(
-      `[seed:gps-monitoring] "${slug}" prod tenant — taqiqlangan. Faqat test tenant yoki SEED_ALLOW_PROD=1.`
+      `[seed:gps-monitoring] "${slug}" prod tenant — mutlaqo taqiqlangan. Faqat test1 / lokal test tenant.`
     );
   }
   const tenant = await prisma.tenant.findUnique({ where: { slug } });
