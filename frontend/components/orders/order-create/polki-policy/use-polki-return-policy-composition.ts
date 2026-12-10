@@ -225,8 +225,7 @@ export function usePolkiReturnPolicyComposition(args: UsePolkiReturnPolicyCompos
     canShowPolkiGrid,
     clientId,
     priceType,
-    selectedCategoryIds,
-    polkiDisplayRows,
+    polkiRowsAll,
     polkiTotalQty
   });
 

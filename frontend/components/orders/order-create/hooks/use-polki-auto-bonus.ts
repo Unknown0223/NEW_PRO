@@ -2,12 +2,14 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { capPolkiExplicitSplit, parsePolkiQty } from "../polki-bonus-balance.logic";
-import { polkiCategoryIdsForApi } from "../polki-policy/polki-return-categories.pure";
-import { polkiProductMaxReturnPool } from "../utils";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import type { PolkiPairRowModel } from "../types";
 import type { PolkiBonusCalcMode } from "../view/polki-shelf-return/polki-bonus-calc";
+import {
+  buildPolkiAutoBonusPreviewLines,
+  isPolkiAutoBonusPreviewReady
+} from "./polki-auto-bonus.pure";
 
 export type PolkiAllocationMode = "same" | "peresort" | "mixed";
 
@@ -61,14 +63,14 @@ type UsePolkiAutoBonusInput = {
   canShowPolkiGrid: boolean;
   clientId: string;
   priceType: string;
-  selectedCategoryIds: number[];
-  polkiDisplayRows: PolkiPairRowModel[];
+  /** Barcha pool qatorlari — tab/qidiruv emas (submit bilan bir xil). */
+  polkiRowsAll: PolkiPairRowModel[];
   polkiTotalQty: Record<string, string>;
 };
 
 function syncMapsFromPreview(
   preview: PolkiAutoBonusPreviewResult,
-  displayRows: PolkiPairRowModel[],
+  rows: PolkiPairRowModel[],
   totalQty: Record<string, string>,
   applyAutoPeresort: boolean
 ): {
@@ -78,7 +80,7 @@ function syncMapsFromPreview(
 } {
   const byProduct = new Map(preview.lines.map((l) => [l.product_id, l]));
   const productTotals = new Map<number, number>();
-  for (const r of displayRows) {
+  for (const r of rows) {
     const q = parsePolkiQty(totalQty[r.pair_key] ?? "");
     if (q <= 0) continue;
     productTotals.set(r.product_id, (productTotals.get(r.product_id) ?? 0) + q);
@@ -88,7 +90,7 @@ function syncMapsFromPreview(
   const peresort: Record<string, number> = {};
   const debtByPairKey: Record<string, number> = {};
 
-  for (const r of displayRows) {
+  for (const r of rows) {
     const pk = r.pair_key;
     const rowQ = parsePolkiQty(totalQty[pk] ?? "");
     const line = byProduct.get(r.product_id);
@@ -117,21 +119,10 @@ function syncMapsFromPreview(
 export function usePolkiAutoBonus(input: UsePolkiAutoBonusInput) {
   const polkiAutoEnabled = input.isPolkiFree || input.isPolkiByOrder;
 
-  const previewInputLines = useMemo(() => {
-    const byProduct = new Map<number, number>();
-    for (const r of input.polkiDisplayRows) {
-      const q = parsePolkiQty(input.polkiTotalQty[r.pair_key] ?? "");
-      if (q <= 0) continue;
-      byProduct.set(r.product_id, (byProduct.get(r.product_id) ?? 0) + q);
-    }
-    return Array.from(byProduct.entries()).map(([product_id, rawQty]) => {
-      const poolMax = polkiProductMaxReturnPool(input.polkiDisplayRows, product_id);
-      return {
-        product_id,
-        return_qty: poolMax > 0 ? Math.min(rawQty, poolMax) : 0
-      };
-    }).filter((l) => l.return_qty > 0);
-  }, [input.polkiDisplayRows, input.polkiTotalQty]);
+  const previewInputLines = useMemo(
+    () => buildPolkiAutoBonusPreviewLines(input.polkiRowsAll, input.polkiTotalQty),
+    [input.polkiRowsAll, input.polkiTotalQty]
+  );
 
   const [debouncedLines, setDebouncedLines] = useState(previewInputLines);
   useEffect(() => {
@@ -158,7 +149,6 @@ export function usePolkiAutoBonus(input: UsePolkiAutoBonusInput) {
       input.polkiDateFrom,
       input.polkiDateTo,
       input.priceType,
-      input.selectedCategoryIds,
       debouncedLines
     ] as const,
     enabled: canPreview,
@@ -175,10 +165,7 @@ export function usePolkiAutoBonus(input: UsePolkiAutoBonusInput) {
         if (input.polkiDateFrom.trim()) body.date_from = input.polkiDateFrom.trim();
         if (input.polkiDateTo.trim()) body.date_to = input.polkiDateTo.trim();
       }
-      const categoryIds = polkiCategoryIdsForApi(input.selectedCategoryIds);
-      if (categoryIds != null) {
-        body.category_ids = categoryIds;
-      }
+      /** category_ids yuborilmaydi: grid allaqachon filtrlangan; BE silent drop qilmasin. */
       const { data } = await api.post<PolkiAutoBonusPreviewResult>(
         `/api/${input.tenantSlug}/returns/polki-auto-bonus/preview`,
         body
@@ -200,7 +187,14 @@ export function usePolkiAutoBonus(input: UsePolkiAutoBonusInput) {
       };
     }
     const preview = previewQ.data;
-    if (!preview?.lines.length) {
+    if (!preview) {
+      return {
+        explicitByPairKey: EMPTY_EXPLICIT,
+        peresortByPairKey: EMPTY_PERESORT,
+        debtByPairKey: EMPTY_DEBT
+      };
+    }
+    if (!preview.lines.length) {
       return {
         explicitByPairKey: EMPTY_EXPLICIT,
         peresortByPairKey: EMPTY_PERESORT,
@@ -209,7 +203,7 @@ export function usePolkiAutoBonus(input: UsePolkiAutoBonusInput) {
     }
     const synced = syncMapsFromPreview(
       preview,
-      input.polkiDisplayRows,
+      input.polkiRowsAll,
       input.polkiTotalQty,
       applyAutoPeresort
     );
@@ -221,7 +215,7 @@ export function usePolkiAutoBonus(input: UsePolkiAutoBonusInput) {
   }, [
     polkiAutoEnabled,
     previewQ.data,
-    input.polkiDisplayRows,
+    input.polkiRowsAll,
     input.polkiTotalQty,
     applyAutoPeresort
   ]);
@@ -231,13 +225,14 @@ export function usePolkiAutoBonus(input: UsePolkiAutoBonusInput) {
     return Number.parseFloat(previewQ.data.totals.bonus_debt_amount) || 0;
   }, [previewQ.data]);
 
-  const previewReady =
-    canPreview &&
-    !previewQ.isFetching &&
-    !previewQ.isError &&
-    Boolean(previewQ.data?.lines.length);
-
   const previewPending = canPreview && (previewQ.isFetching || previewQ.isLoading);
+  const previewReady = isPolkiAutoBonusPreviewReady({
+    canPreview,
+    isFetching: previewQ.isFetching,
+    isLoading: previewQ.isLoading,
+    isError: previewQ.isError,
+    hasResponse: previewQ.data !== undefined
+  });
 
   return {
     polkiAutoBonusPreviewQ: previewQ,

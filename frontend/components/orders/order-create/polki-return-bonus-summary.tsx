@@ -9,6 +9,7 @@ import type {
   PolkiAutoBonusPreviewLine,
   PolkiExplicitSplit
 } from "./hooks/use-polki-auto-bonus";
+import { polkiBonusCellPhase } from "./hooks/polki-auto-bonus.pure";
 import { PolkiBonusCalcDialog } from "./view/polki-shelf-return/polki-bonus-calc-dialog";
 
 export type PolkiReturnBonusSummaryProps = {
@@ -53,18 +54,27 @@ export function PolkiReturnBonusSummary({
     return <span className="text-[11px] text-muted-foreground">—</span>;
   }
 
-  if (previewPending) {
+  const cellPhase = polkiBonusCellPhase({
+    totalQty,
+    previewPending: Boolean(previewPending),
+    previewError: Boolean(previewError),
+    hasExplicitOrLine: Boolean(explicit || previewLine)
+  });
+
+  if (cellPhase === "pending") {
     return <span className="text-[11px] text-muted-foreground">Расчёт…</span>;
   }
 
-  if (previewError) {
+  if (cellPhase === "error") {
     return (
       <span className="text-[11px] text-destructive">Ошибка расчёта</span>
     );
   }
 
-  if (!explicit && !previewLine) {
-    return <span className="text-[11px] text-muted-foreground">Расчёт…</span>;
+  if (cellPhase === "empty") {
+    return (
+      <span className="text-[11px] text-muted-foreground">Бонус не рассчитан</span>
+    );
   }
 
   const paid = explicit?.paid ?? previewLine?.paid_qty ?? 0;
