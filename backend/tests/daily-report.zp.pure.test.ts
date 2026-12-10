@@ -60,6 +60,34 @@ describe("buildZpOccupancyRows", () => {
     });
   });
 
+  it("slot tartibini kirish tartibida saqlaydi (sort_order)", () => {
+    const rows = buildZpOccupancyRows([
+      {
+        slotId: 20,
+        slotCode: "B",
+        slotType: "agent",
+        branch: "X",
+        userId: 2,
+        userName: "Ikki",
+        startedAt: "2026-10-01T00:00:00.000Z",
+        endedAt: null,
+        superviseeSlotIds: []
+      },
+      {
+        slotId: 10,
+        slotCode: "A",
+        slotType: "agent",
+        branch: "X",
+        userId: 1,
+        userName: "Bir",
+        startedAt: "2026-10-01T00:00:00.000Z",
+        endedAt: null,
+        superviseeSlotIds: []
+      }
+    ]);
+    expect(rows.map((r) => r.slotCode)).toEqual(["B", "A"]);
+  });
+
   it("SVR slotini ham qator qilib chiqaradi", () => {
     const rows = buildZpOccupancyRows([
       {

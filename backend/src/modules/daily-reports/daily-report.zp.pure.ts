@@ -70,7 +70,8 @@ export function buildZpOccupancyRows(links: ZpSlotLink[]): ZpOccupancyRow[] {
     bySlot.set(link.slotId, list);
   }
   const out: ZpOccupancyRow[] = [];
-  const slotIds = [...bySlot.keys()].sort((a, b) => a - b);
+  // Insertion order = query sort_order (slotId bo‘yicha qayta saralamaslik)
+  const slotIds = [...bySlot.keys()];
   for (const slotId of slotIds) {
     const group = (bySlot.get(slotId) ?? []).slice().sort((a, b) => {
       const ae = a.endedAt ? Date.parse(a.endedAt) : Number.POSITIVE_INFINITY;

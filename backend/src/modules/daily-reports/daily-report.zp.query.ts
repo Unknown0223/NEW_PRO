@@ -13,10 +13,16 @@ import {
   type ZpSlotLink
 } from "./daily-report.zp.pure";
 
-function monthRangeTashkent(year: number, month: number): { from: Date; to: Date } {
+/** Oy boshi → MTD (`now`) yoki oy oxiri (agar `now` oydan keyin). UTC+5. */
+function monthRangeTashkent(
+  year: number,
+  month: number,
+  now = new Date()
+): { from: Date; to: Date } {
   const fromMs = Date.UTC(year, month - 1, 1) - 5 * 60 * 60 * 1000;
-  const toMs = Date.UTC(year, month, 1) - 5 * 60 * 60 * 1000;
-  return { from: new Date(fromMs), to: new Date(toMs) };
+  const monthEndMs = Date.UTC(year, month, 1) - 5 * 60 * 60 * 1000;
+  const toMs = Math.min(monthEndMs, now.getTime());
+  return { from: new Date(fromMs), to: new Date(Math.max(fromMs, toMs)) };
 }
 
 function num(v: unknown): number {
@@ -33,7 +39,7 @@ export async function loadZpDashboardFillInput(
   now = new Date()
 ): Promise<ZpFillInput> {
   const { year, month } = zpReportYearMonth(now);
-  const { from, to } = monthRangeTashkent(year, month);
+  const { from, to } = monthRangeTashkent(year, month, now);
   const sheetName = formatZpSheetName(year, month);
 
   const [sources, slots, groups] = await Promise.all([
