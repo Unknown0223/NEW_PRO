@@ -12,7 +12,7 @@ export type PolkiOrderDefaultsPatch = {
   bonusCalcMode: "auto" | "manual";
 };
 
-function matchTradeDirectionValue(
+export function matchTradeDirectionValue(
   stored: string | null | undefined,
   options: Array<{ value: string; label: string }>
 ): string {

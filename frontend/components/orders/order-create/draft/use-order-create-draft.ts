@@ -30,6 +30,7 @@ import {
 import { countPositiveQtyEntries, resolveLockedOrderAgentId } from "../order-edit-header";
 import { preferAssignedAgentId } from "./prefer-assigned-agent";
 import { preferAssignedExpeditorId } from "./prefer-assigned-expeditor";
+import { filterAgentsForClient } from "./filter-agents-for-client.pure";
 import type { PolkiPriceTypeEntryRef } from "../view/polki-shelf-return/polki-price-type-options";
 import { salePriceTypeOptionsFromProfile } from "../view/polki-shelf-return/polki-price-type-options";
 import { useOldPrices } from "../hooks/use-old-prices";
@@ -550,8 +551,13 @@ export function useOrderCreateDraft({
   const selectedClientRow = useMemo(() => {
     const id = Number.parseInt(clientId.trim(), 10);
     if (!Number.isFinite(id) || id < 1) return null;
-    return eligibleClientById.get(id) ?? null;
-  }, [clientId, eligibleClientById]);
+    const fromEligible = eligibleClientById.get(id);
+    if (fromEligible) return fromEligible;
+    /** Polki: qidiruv agentsiz klientni ham tanlashi mumkin — summary dan kaskad. */
+    const summary = clientSummaryQ.data;
+    if (summary && summary.id === id) return summary;
+    return null;
+  }, [clientId, eligibleClientById, clientSummaryQ.data]);
   const clientAssignmentsForLock = useMemo(() => {
     if (selectedClientRow?.agent_assignments?.length) return selectedClientRow.agent_assignments;
     return clientSummaryQ.data?.agent_assignments;
@@ -559,7 +565,7 @@ export function useOrderCreateDraft({
   const selectedClientExpeditorIds = useMemo(() => {
     if (!selectedClientRow) return [] as number[];
     const ids = new Set<number>();
-    for (const row of selectedClientRow.agent_assignments) {
+    for (const row of selectedClientRow.agent_assignments ?? []) {
       if (row.expeditor_user_id != null && row.expeditor_user_id > 0) ids.add(row.expeditor_user_id);
     }
     return Array.from(ids);
@@ -576,6 +582,11 @@ export function useOrderCreateDraft({
     if (!clientId.trim()) return;
     /** Tahrir: klient/agent qulflangan — eligibility reset qilmaymiz. */
     if (isEditMode) return;
+    /**
+     * Polki qaytaruv: klient qidiruvi agentsiz kartani ham tanlaydi; agent-majburiy eligible
+     * filtri bilan agent/ombor loopda tozalanmasin.
+     */
+    if (isPolkiSheet) return;
     const id = Number.parseInt(clientId.trim(), 10);
     if (!Number.isFinite(id) || id < 1) {
       setClientId("");
@@ -614,7 +625,9 @@ export function useOrderCreateDraft({
     selectedWarehouseIdNum,
     selectedExpeditorIdNum,
     createCtxQ.isPlaceholderData,
-    isEditMode
+    isEditMode,
+    isPolkiSheet
+    // onClientInvalidExtra — har render yangi arrow (use-order-create); deps ga qo‘shilmasin
   ]);
 
   const warehouseIdSet = useMemo(() => new Set(warehouses.map((w) => w.id)), [warehouses]);
@@ -693,11 +706,14 @@ export function useOrderCreateDraft({
   }, [isPolkiSheet, warehouses, warehouseId, createCtxQ.isPlaceholderData]);
   const agentUsers = useMemo(() => {
     // `users` — `create-context` linkage (klient, ombor, qabulchi, agent) bo‘yicha serverda kesilgan ro‘yxat.
-    return users.filter((u) => {
+    const roleAgents = users.filter((u) => {
       const role = u.role.trim().toLowerCase();
       return role.includes("agent") && !role.includes("expeditor");
     });
-  }, [users]);
+    /** Klient tanlanganda — faqat kartadagi agentlar (kaskad). */
+    if (!clientId.trim()) return roleAgents;
+    return filterAgentsForClient(roleAgents, selectedClientRow ?? { agent_assignments: [] });
+  }, [users, clientId, selectedClientRow]);
   const agentUserIdSet = useMemo(() => new Set(agentUsers.map((u) => u.id)), [agentUsers]);
   const agentFilterOptions = useMemo(() => {
     const opts = agentUsers.map((u) =>
