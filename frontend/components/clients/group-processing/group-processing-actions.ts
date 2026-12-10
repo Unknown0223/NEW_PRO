@@ -30,8 +30,8 @@ export type GroupProcessingActionDef = {
 export const GROUP_PROCESSING_ACTIONS: GroupProcessingActionDef[] = [
   {
     id: "team",
-    label: "Команда / маршрут",
-    description: "Агент, дни визита и экспедитор",
+    label: "Направления / маршрут",
+    description: "Агент, дни визита и доставщик по направлению",
     kind: "patch"
   },
   {

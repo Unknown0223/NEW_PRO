@@ -108,7 +108,7 @@ type SectionDef = {
 };
 
 const SECTIONS: SectionDef[] = [
-  { id: "team", label: "Команда / маршрут", description: "Агент, дни визита и экспедитор" },
+  { id: "team", label: "Направления / маршрут", description: "Агент, дни визита и доставщик" },
   { id: "active", label: "Активность", description: "Активный / неактивный" },
   { id: "category", label: "Категория", description: "Категория клиента" },
   { id: "type_format", label: "Тип + формат", description: "Тип и формат клиента" },
@@ -303,7 +303,7 @@ export function GroupProcessingInlineDialog({
             {teamMode === "attach" && (
               <>
                 <SelectField label="Агент" value={agentId} onChange={setAgentId} options={refs.agents.map((a) => ({ value: String(a.id), label: a.name }))} />
-                <SelectField label="Экспедитор" value={expeditorId} onChange={setExpeditorId} options={refs.expeditors.map((a) => ({ value: String(a.id), label: a.name }))} />
+                <SelectField label="Доставщик" value={expeditorId} onChange={setExpeditorId} options={refs.expeditors.map((a) => ({ value: String(a.id), label: a.name }))} />
                 <div className="space-y-1">
                   <Label className="text-xs">Дни визита</Label>
                   <div className="flex flex-wrap gap-1">

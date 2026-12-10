@@ -35,7 +35,7 @@ export function ClientEditForm(props: Parameters<typeof useClientEditForm>[0]) {
         description={
           isCreateMode
             ? "Создание клиента: структура и связи как в редактировании, начальные поля пустые."
-            : "На основной вкладке: сверху ввод с клавиатуры, ниже — выбор из справочников. Команда и карта справа."
+            : "На основной вкладке: сверху ввод с клавиатуры, ниже — выбор из справочников. Направления и карта справа."
         }
         actions={
           <Button type="button" variant="outline" size="sm" onClick={onCancel}>

@@ -46,7 +46,7 @@ function toPreviewDto(
     contact_persons: Prisma.JsonValue;
     agent_assignments: Array<{
       slot: number;
-      agent: { name: string } | null;
+      agent: { name: string; trade_direction: string | null } | null;
       expeditor_user: { name: string } | null;
       expeditor_phone: string | null;
     }>;
@@ -104,7 +104,8 @@ function toPreviewDto(
       .sort((x, y) => x.slot - y.slot)
       .slice(0, 5)
       .map((a) => {
-        const team = `Команда ${a.slot}`;
+        const dir = (a.agent?.trade_direction ?? "").trim();
+        const team = dir ? `Направление: ${dir}` : `Направление ${a.slot}`;
         const agent = a.agent?.name?.trim() || "—";
         const exp = a.expeditor_user?.name?.trim() || a.expeditor_phone?.trim() || "—";
         return `${team}|${agent}|${exp}`;
@@ -168,7 +169,7 @@ export async function loadClientPreviewsMap(
           select: {
             slot: true,
             expeditor_phone: true,
-            agent: { select: { name: true } },
+            agent: { select: { name: true, trade_direction: true } },
             expeditor_user: { select: { name: true } }
           }
         }

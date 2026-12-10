@@ -1,4 +1,4 @@
-/** Klient «Команда» dagi dostavchik — uslova/avto-tanlovdan oldin. */
+/** Klient «Направление» dagi dostavchik — uslova/avto-tanlovdan oldin. */
 
 export type PreferAssignedExpeditorClient = {
   agent_id?: number | null;

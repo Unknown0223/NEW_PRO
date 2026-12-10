@@ -227,7 +227,7 @@ export function ClientImportMappingDialog({
     return labels;
   }, [matrix, headerRowIdx]);
 
-  /** Faylda agent/kun ustunlari bo‘lsa — yangilashda «Команда»ni avtomatik yoqamiz (kunlar o‘tkazib yuborilmasin). */
+  /** Faylda agent/kun ustunlari bo‘lsa — yangilashda «Направление»ni avtomatik yoqamiz (kunlar o‘tkazib yuborilmasin). */
   useEffect(() => {
     if (!open || importMode !== "update") return;
     if (detectedTeamKeysFromFile.length === 0) return;
@@ -305,7 +305,7 @@ export function ClientImportMappingDialog({
         !restrictUpdate || mappedTeamKeys.some((k) => updateApplySet.has(k));
       if (teamDaysMapped && !teamApplyOn) {
         setLocalErr(
-          "В файле есть столбцы дней визита, но блок «Команда» не отмечен — нажмите «Вкл. команду», иначе дни (в т.ч. суббота) не обновятся."
+          "В файле есть столбцы дней визита, но блок «Направление» не отмечен — нажмите «Вкл. направление», иначе дни (в т.ч. суббота) не обновятся."
         );
         return;
       }
@@ -342,8 +342,8 @@ export function ClientImportMappingDialog({
                 <span className="break-all">
                   Файл: <strong>{file.name}</strong>
                   {importMode === "update"
-                    ? " — строки с «ИД»; пустые ячейки в обычных полях очищают значение. Команда (агент / дни / экспедитор): пустая ячейка сохраняет текущее назначение; чтобы снять — напишите «очистить». Отметьте нужные поля ниже, включая блок «Команда»."
-                    : " — сопоставьте столбцы. «Команда» (Агент / день / Экспедитор) читается из файла полностью (авто или вручную). ИД необязателен."}
+                    ? " — строки с «ИД»; пустые ячейки в обычных полях очищают значение. Направление (агент / дни / доставщик): пустая ячейка сохраняет текущее назначение; чтобы снять — напишите «очистить». Отметьте нужные поля ниже, включая блок «Направление»."
+                    : " — сопоставьте столбцы. «Направление» (Агент / день / Доставщик) читается из файла полностью (авто или вручную). ИД необязателен."}
                 </span>
               ) : (
                 "Файл не выбран."
@@ -480,7 +480,7 @@ export function ClientImportMappingDialog({
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <p className="text-muted-foreground text-xs">
                               Отметьте только то, что нужно изменить. Если в файле есть столбцы
-                              «Агент / день / Экспедитор», блок «Команда» включается автоматически —
+                              «Агент / день / Доставщик», блок «Направление» включается автоматически —
                               иначе дни визита (Пн…Вс / 1…7) не обновятся.
                             </p>
                             <div className="flex shrink-0 flex-wrap items-center gap-1">
@@ -539,7 +539,7 @@ export function ClientImportMappingDialog({
                             <div className="border-t border-border/50 pt-2">
                               <div className="mb-1 flex flex-wrap items-center justify-between gap-1">
                                 <p className="text-muted-foreground text-[11px] font-semibold uppercase tracking-wide">
-                                  Команда (агент · дни · экспедитор)
+                                  Направление (агент · дни · доставщик)
                                 </p>
                                 <div className="flex gap-1">
                                   <Button
@@ -550,7 +550,7 @@ export function ClientImportMappingDialog({
                                     disabled={isSubmitting || allTeamSelected}
                                     onClick={() => selectTeamUpdateFields()}
                                   >
-                                    Вкл. команду
+                                    Вкл. направление
                                   </Button>
                                   <Button
                                     type="button"
@@ -560,7 +560,7 @@ export function ClientImportMappingDialog({
                                     disabled={isSubmitting || noTeamSelected}
                                     onClick={() => deselectTeamUpdateFields()}
                                   >
-                                    Выкл. команду
+                                    Выкл. направление
                                   </Button>
                                 </div>
                               </div>
@@ -646,13 +646,13 @@ export function ClientImportMappingDialog({
                 <>
                   {detectedTeamFromFile.length > 0 ? (
                     <div className="rounded-md border border-[color-mix(in_srgb,var(--salec-color-status-success)_80%,transparent)] bg-[var(--salec-color-soft-success)]/60 px-3 py-2 text-xs text-[var(--salec-color-soft-on-success)] dark:bg-[var(--salec-color-soft-success)]/30 dark:text-[var(--salec-color-action-primary)]">
-                      <strong>Команда в файле:</strong> {detectedTeamFromFile.slice(0, 12).join(", ")}
+                      <strong>Направление в файле:</strong> {detectedTeamFromFile.slice(0, 12).join(", ")}
                       {detectedTeamFromFile.length > 12
                         ? ` … (+${detectedTeamFromFile.length - 12})`
                         : ""}
                       {importMode === "create"
                         ? " — при импорте новых клиентов эти столбцы читаются полностью."
-                        : " — в обновлении отметьте блок «Команда» выше, если нужно менять назначения."}
+                        : " — в обновлении отметьте блок «Направление» выше, если нужно менять назначения."}
                     </div>
                   ) : null}
                   <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:gap-x-4">

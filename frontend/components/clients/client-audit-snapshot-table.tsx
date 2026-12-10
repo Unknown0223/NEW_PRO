@@ -29,7 +29,7 @@ function TeamBlock({ title, team }: { title: string; team: ClientTeamSnapshot })
           ) : null}
           {team.expeditor ? (
             <p className="text-[var(--salec-color-text-secondary)]">
-              <span className="font-semibold text-[var(--salec-color-text-primary)]">Экспедитор:</span>{" "}
+              <span className="font-semibold text-[var(--salec-color-text-primary)]">Доставщик:</span>{" "}
               {team.expeditor}
             </p>
           ) : null}
@@ -104,7 +104,7 @@ export function ClientAuditSnapshotTable({ clientName, createdBy, createdAtShort
 
             <tr>
               <td className="sticky left-0 z-10 border border-border bg-[var(--salec-color-surface-card)] px-4 py-2.5 align-top text-[var(--salec-color-text-muted)]">
-                Команда
+                Направления
               </td>
               <td className="border border-border" />
               {columns.map((col) => (
@@ -113,10 +113,10 @@ export function ClientAuditSnapshotTable({ clientName, createdBy, createdAtShort
                     <div className="space-y-3">
                       {col.team1 ? (
                         <div className="border-b border-border pb-3">
-                          <TeamBlock title="Команда 1" team={col.team1} />
+                          <TeamBlock title="Направление 1" team={col.team1} />
                         </div>
                       ) : null}
-                      {col.team2 ? <TeamBlock title="Команда 2" team={col.team2} /> : null}
+                      {col.team2 ? <TeamBlock title="Направление 2" team={col.team2} /> : null}
                     </div>
                   ) : null}
                 </td>

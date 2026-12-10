@@ -508,7 +508,7 @@ function TeamsBlock(props: {
         <div className={cn(LABEL_STICKY_CELL, "flex items-center gap-2 px-5 py-3")}>
           <button type="button" onClick={onToggle} className="flex items-center gap-2 text-[13px] font-bold text-slate-700">
             {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-            Команды
+            Направления
           </button>
         </div>
         {displayColumns.map((c, i) => (
@@ -531,9 +531,9 @@ function TeamsBlock(props: {
       {expanded
         ? Array.from({ length: maxTeams }).map((_, teamIdx) => (
             <div key={teamIdx}>
-              <TeamSubRow label="Название команды" teamIdx={teamIdx + 1} part={0} {...props} />
+              <TeamSubRow label="Направление" teamIdx={teamIdx + 1} part={0} {...props} />
               <TeamSubRow label="Агент" teamIdx={teamIdx + 1} part={1} {...props} />
-              <TeamSubRow label="Экспедитор" teamIdx={teamIdx + 1} part={2} {...props} />
+              <TeamSubRow label="Доставщик" teamIdx={teamIdx + 1} part={2} {...props} />
             </div>
           ))
         : null}

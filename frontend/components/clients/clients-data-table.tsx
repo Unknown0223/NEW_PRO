@@ -201,12 +201,24 @@ function cellContent(row: ClientRow, colId: ClientColumnId, maps?: ClientRefDisp
       return TxtMono(formatDigitsGroupedLoose(p));
     }
     case "agent_assignments_badge": {
-      const sorted = [...(row.agent_assignments ?? [])].sort((a, b) => a.slot - b.slot);
+      const sorted = [...(row.agent_assignments ?? [])].sort((a, b) => {
+        const ka = (a.agent_trade_direction ?? "").trim().toLocaleLowerCase("ru");
+        const kb = (b.agent_trade_direction ?? "").trim().toLocaleLowerCase("ru");
+        const aEmpty = !ka;
+        const bEmpty = !kb;
+        if (aEmpty !== bEmpty) return aEmpty ? 1 : -1;
+        const cmp = ka.localeCompare(kb, "ru");
+        return cmp !== 0 ? cmp : a.slot - b.slot;
+      });
       const labels: string[] = [];
       for (const a of sorted) {
+        const dir = a.agent_trade_direction?.trim();
+        if (dir) {
+          labels.push(dir);
+          continue;
+        }
         const name = a.agent_name?.trim();
-        if (!name) continue;
-        labels.push(name);
+        if (name) labels.push(name);
       }
       if (labels.length === 0) {
         const legacy = row.agent_name?.trim();

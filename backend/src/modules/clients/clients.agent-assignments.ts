@@ -25,7 +25,12 @@ export function mapAgentAssignmentsToApi(
     lock_reason?: string | null;
     auto_assign_status?: string;
     work_slot_id?: number | null;
-    agent: { name: string; code: string | null } | null;
+    agent: {
+      name: string;
+      code: string | null;
+      trade_direction: string | null;
+      trade_direction_id: number | null;
+    } | null;
     expeditor_user: { id: number; name: string } | null;
     work_slot?: { slot_code: string } | null;
   }>
@@ -36,6 +41,8 @@ export function mapAgentAssignmentsToApi(
     agent_id: r.agent_id,
     agent_name: r.agent?.name ?? null,
     agent_code: r.agent?.code?.trim() ? r.agent.code.trim() : null,
+    agent_trade_direction: r.agent?.trade_direction?.trim() ? r.agent.trade_direction.trim() : null,
+    agent_trade_direction_id: r.agent?.trade_direction_id ?? null,
     visit_date: r.visit_date?.toISOString() ?? null,
     expeditor_phone: r.expeditor_phone,
     visit_weekdays: parseVisitWeekdaysJson(r.visit_weekdays),
@@ -61,7 +68,7 @@ export const agentAssignmentSelectFields = {
   lock_reason: true,
   auto_assign_status: true,
   work_slot_id: true,
-  agent: { select: { name: true, code: true } },
+  agent: { select: { name: true, code: true, trade_direction: true, trade_direction_id: true } },
   expeditor_user: { select: { id: true, name: true } },
   work_slot: { select: { slot_code: true } }
 } as const;

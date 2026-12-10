@@ -16,7 +16,7 @@ export const CLIENT_TABLE_COLUMNS: ClientColumnDef[] = [
   { id: "legal_name", label: "Юридическое название" },
   { id: "address", label: "Адрес" },
   { id: "phone", label: "Телефон" },
-  { id: "agent_assignments_badge", label: "Агент" },
+  { id: "agent_assignments_badge", label: "Направление" },
   { id: "visit_weekdays_badge", label: "День" },
   { id: "expeditor_assignments_badge", label: "Экспедиторы" },
   { id: "contact_person", label: "Контактное лицо" },

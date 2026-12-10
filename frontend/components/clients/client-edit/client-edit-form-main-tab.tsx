@@ -7,7 +7,16 @@ import { FilterSelect } from "@/components/ui/filter-select";
 import { FilterSearchableSelect } from "@/components/ui/filter-searchable-select";
 import { AssignmentLockPanel } from "@/components/work-slots/assignment-lock-panel";
 import { cn } from "@/lib/utils";
-import { emptyAgentSlot, toggleWeekday, VISIT_DAYS } from "./client-edit-form.utils";
+import { useMemo } from "react";
+import { Trash2 } from "lucide-react";
+import {
+  DUPLICATE_DIRECTION_HINT,
+  directionCardTitle,
+  duplicateDirectionKeys,
+  slotHasDuplicateDirection,
+  sortSlotsByDirectionForDisplay
+} from "@/lib/client-direction-slots.pure";
+import { agentSlotIsLinked, emptyAgentSlot, toggleWeekday, VISIT_DAYS } from "./client-edit-form.utils";
 import { Caption, FieldHint, SpravochnikAdminLink, agentAssignmentsFieldHint } from "./client-edit-form-ui";
 import { YandexCoordinatePicker } from "./yandex-coordinate-picker";
 import { ClientProfilePhotoField } from "@/components/clients/client-profile-photo-card";
@@ -62,6 +71,35 @@ export function ClientEditFormMainTab({ vm }: { vm: ClientEditFormVm }) {
     slot1LockType, setSlot1LockType,
     slot1LockReason, setSlot1LockReason
   } = vm;
+
+  const agentDirectionById = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const u of agentsPickerQ.data ?? []) {
+      const td = (u as { trade_direction?: string | null }).trade_direction?.trim();
+      if (td) m.set(String(u.id), td);
+    }
+    return m;
+  }, [agentsPickerQ.data]);
+
+  const directionSlots = useMemo(
+    () =>
+      agentSlots.map((s) => {
+        const fromPicker = s.agentId ? agentDirectionById.get(s.agentId) ?? "" : "";
+        const label = fromPicker || s.tradeDirectionLabel || "";
+        return {
+          agentId: s.agentId,
+          directionKey: label,
+          directionLabel: label
+        };
+      }),
+    [agentSlots, agentDirectionById]
+  );
+
+  const dupDirectionKeys = useMemo(() => duplicateDirectionKeys(directionSlots), [directionSlots]);
+  const displaySlots = useMemo(
+    () => sortSlotsByDirectionForDisplay(directionSlots),
+    [directionSlots]
+  );
 
   if (tab !== "main") return null;
 
@@ -455,19 +493,18 @@ export function ClientEditFormMainTab({ vm }: { vm: ClientEditFormVm }) {
             </section>
 
             <div id="ce-team-block" className="rounded-lg border bg-card p-4 shadow-sm">
-              <Caption variant="pick">
-                Команда (агент / доставщик — в разделе пользователей)
-              </Caption>
+              <Caption variant="pick">Направления</Caption>
               <p className="mt-1 text-xs text-muted-foreground">
-                Можно добавить любое количество команд. Сохраняются только связанные (агент или
-                доставщик); пустые после сохранения удаляются.
+                Карточка = направление (по агенту). Сохраняются только связанные (агент или
+                доставщик); пустые после сохранения удаляются. Корзина очищает сотрудников в
+                карточке.
               </p>
               {territoryAgentPickerCtxQ.data?.territory_matched ? (
                 <p className="mt-2 text-xs text-muted-foreground">
                   {territoryAgentPickerCtxQ.data.agent_ids.length > 0 ||
                   (territoryAgentPickerCtxQ.data.expeditor_ids?.length ?? 0) > 0
-                    ? "Списки агента и доставщика ограничены территорией по адресу (зона / область / город) и рабочим местам: только сотрудники, привязанные к этой территории; уже выбранные в командах остаются в списке."
-                    : "По адресу территория выбрана, но на рабочих местах (или в «Территории») нет привязанных агентов/доставщиков для этой зоны/области/города. Список пуст — сначала привяжите сотрудника к территории, либо очистите адресный фильтр."}
+                    ? "Списки агента и доставщика ограничены территорией по адресу и рабочим местам."
+                    : "По адресу территория выбрана, но нет привязанных агентов/доставщиков."}
                 </p>
               ) : null}
               {(() => {
@@ -479,97 +516,145 @@ export function ClientEditFormMainTab({ vm }: { vm: ClientEditFormVm }) {
                 ) : null;
               })()}
               <div className="mt-3 space-y-3">
-                {agentSlots.map((slot, idx) => (
-                  <div key={idx} className="rounded-md border bg-background p-3">
-                    <div className="mb-2 flex items-center justify-between gap-2">
-                      <span className="text-xs font-medium text-muted-foreground">Команда {idx + 1}</span>
-                      {agentSlots.length > 1 ? (
+                {displaySlots.map((dSlot, displayIdx) => {
+                  const idx = dSlot.originalIndex;
+                  const slot = agentSlots[idx]!;
+                  const warn = slotHasDuplicateDirection(dSlot, dupDirectionKeys);
+                  return (
+                    <div
+                      key={idx}
+                      title={warn ? DUPLICATE_DIRECTION_HINT : undefined}
+                      className={cn(
+                        "rounded-md border p-3",
+                        warn
+                          ? "border-amber-400 bg-amber-50 ring-1 ring-amber-300 dark:border-amber-500/70 dark:bg-amber-950/40"
+                          : "border-border bg-background"
+                      )}
+                    >
+                      <div className="mb-2 flex items-center justify-between gap-2">
+                        <span
+                          className={cn(
+                            "text-sm font-semibold",
+                            warn ? "text-amber-800 dark:text-amber-200" : "text-foreground"
+                          )}
+                        >
+                          {directionCardTitle(dSlot.directionLabel, displayIdx + 1)}
+                          {warn ? (
+                            <span className="ml-1.5 text-amber-600" aria-hidden>
+                              !
+                            </span>
+                          ) : null}
+                        </span>
                         <Button
                           type="button"
                           variant="ghost"
                           size="sm"
-                          className="h-7 text-xs text-destructive hover:text-destructive"
+                          className="h-7 w-7 p-0 text-destructive hover:text-destructive"
                           disabled={mutation.isPending}
+                          title={
+                            agentSlotIsLinked(slot)
+                              ? "Очистить сотрудников в направлении"
+                              : agentSlots.length > 1
+                                ? "Удалить пустую карточку"
+                                : "Очистить"
+                          }
                           onClick={() => {
-                            setAgentSlots((prev) => (prev.length <= 1 ? prev : prev.filter((_, i) => i !== idx)));
+                            setAgentSlots((prev) => {
+                              const cur = prev[idx];
+                              if (!cur) return prev;
+                              if (agentSlotIsLinked(cur) || prev.length <= 1) {
+                                const next = [...prev];
+                                next[idx] = emptyAgentSlot();
+                                return next;
+                              }
+                              return prev.filter((_, i) => i !== idx);
+                            });
                           }}
                         >
-                          Удалить
+                          <Trash2 className="h-3.5 w-3.5" />
                         </Button>
+                      </div>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="grid gap-1.5">
+                          <Label className="text-xs">Агент</Label>
+                          <FilterSearchableSelect
+                            className={cn(selectCls, "min-w-0 max-w-none")}
+                            emptyLabel="Агент"
+                            value={slot.agentId}
+                            options={agentTeamSelectOptions}
+                            onValueChange={(v) => {
+                              const next = [...agentSlots];
+                              const td = v ? agentDirectionById.get(v) ?? "" : "";
+                              next[idx] = {
+                                ...next[idx]!,
+                                agentId: v,
+                                tradeDirectionLabel: td
+                              };
+                              setAgentSlots(next);
+                            }}
+                            disabled={mutation.isPending || agentsPickerQ.isPending}
+                            searchPlaceholder="Поиск: логин, ФИО"
+                            emptyMessage="Нет вариантов"
+                            minPopoverWidth={320}
+                          />
+                        </div>
+                        <div className="grid gap-1.5">
+                          <Label className="text-xs">Доставщик</Label>
+                          <FilterSearchableSelect
+                            className={cn(selectCls, "min-w-0 max-w-none")}
+                            emptyLabel="Доставщик"
+                            value={slot.expeditorUserId}
+                            options={expeditorTeamSelectOptions}
+                            onValueChange={(v) => {
+                              const next = [...agentSlots];
+                              next[idx] = { ...next[idx]!, expeditorUserId: v };
+                              setAgentSlots(next);
+                            }}
+                            disabled={mutation.isPending || expeditorsPickerQ.isPending}
+                            searchPlaceholder="Поиск: логин, ФИО"
+                            emptyMessage="Нет вариантов"
+                            minPopoverWidth={320}
+                          />
+                        </div>
+                      </div>
+                      <div className="mt-3">
+                        <Label className="text-xs text-muted-foreground">День посещения (неделя)</Label>
+                        <div className="mt-1.5 flex flex-wrap gap-2">
+                          {VISIT_DAYS.map(({ k, l }) => (
+                            <label key={k} className="flex cursor-pointer items-center gap-1.5 text-xs">
+                              <input
+                                type="checkbox"
+                                className="h-3.5 w-3.5 rounded border-input accent-primary"
+                                checked={slot.weekdays.includes(k)}
+                                onChange={() => {
+                                  const next = [...agentSlots];
+                                  next[idx] = {
+                                    ...next[idx]!,
+                                    weekdays: toggleWeekday(next[idx]!, k)
+                                  };
+                                  setAgentSlots(next);
+                                }}
+                                disabled={mutation.isPending}
+                              />
+                              {l}
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+                      {idx === 0 && !isCreateMode ? (
+                        <div className="mt-3">
+                          <AssignmentLockPanel
+                            lockType={slot1LockType}
+                            lockReason={slot1LockReason}
+                            onLockTypeChange={setSlot1LockType}
+                            onLockReasonChange={setSlot1LockReason}
+                            disabled={mutation.isPending}
+                          />
+                        </div>
                       ) : null}
                     </div>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <div className="grid gap-1.5">
-                        <Label className="text-xs">Агент</Label>
-                        <FilterSearchableSelect
-                          className={cn(selectCls, "min-w-0 max-w-none")}
-                          emptyLabel="Агент"
-                          value={slot.agentId}
-                          options={agentTeamSelectOptions}
-                          onValueChange={(v) => {
-                            const next = [...agentSlots];
-                            next[idx] = { ...next[idx], agentId: v };
-                            setAgentSlots(next);
-                          }}
-                          disabled={mutation.isPending || agentsPickerQ.isPending}
-                          searchPlaceholder="Поиск: логин, ФИО"
-                          emptyMessage="Нет вариантов"
-                          minPopoverWidth={320}
-                        />
-                      </div>
-                      <div className="grid gap-1.5">
-                        <Label className="text-xs">Доставщик</Label>
-                        <FilterSearchableSelect
-                          className={cn(selectCls, "min-w-0 max-w-none")}
-                          emptyLabel="Доставщик"
-                          value={slot.expeditorUserId}
-                          options={expeditorTeamSelectOptions}
-                          onValueChange={(v) => {
-                            const next = [...agentSlots];
-                            next[idx] = { ...next[idx], expeditorUserId: v };
-                            setAgentSlots(next);
-                          }}
-                          disabled={mutation.isPending || expeditorsPickerQ.isPending}
-                          searchPlaceholder="Поиск: логин, ФИО"
-                          emptyMessage="Нет вариантов"
-                          minPopoverWidth={320}
-                        />
-                      </div>
-                    </div>
-                    <div className="mt-3">
-                      <Label className="text-xs text-muted-foreground">День посещения (неделя)</Label>
-                      <div className="mt-1.5 flex flex-wrap gap-2">
-                        {VISIT_DAYS.map(({ k, l }) => (
-                          <label key={k} className="flex cursor-pointer items-center gap-1.5 text-xs">
-                            <input
-                              type="checkbox"
-                              className="h-3.5 w-3.5 rounded border-input accent-primary"
-                              checked={slot.weekdays.includes(k)}
-                              onChange={() => {
-                                const next = [...agentSlots];
-                                next[idx] = { ...next[idx], weekdays: toggleWeekday(next[idx], k) };
-                                setAgentSlots(next);
-                              }}
-                              disabled={mutation.isPending}
-                            />
-                            {l}
-                          </label>
-                        ))}
-                      </div>
-                    </div>
-                    {idx === 0 && !isCreateMode ? (
-                      <div className="mt-3">
-                        <AssignmentLockPanel
-                          lockType={slot1LockType}
-                          lockReason={slot1LockReason}
-                          onLockTypeChange={setSlot1LockType}
-                          onLockReasonChange={setSlot1LockReason}
-                          disabled={mutation.isPending}
-                        />
-                      </div>
-                    ) : null}
-                  </div>
-                ))}
+                  );
+                })}
                 <Button
                   type="button"
                   variant="outline"
@@ -577,7 +662,7 @@ export function ClientEditFormMainTab({ vm }: { vm: ClientEditFormVm }) {
                   disabled={mutation.isPending}
                   onClick={() => setAgentSlots((prev) => [...prev, emptyAgentSlot()])}
                 >
-                  Добавить
+                  Добавить направление
                 </Button>
               </div>
             </div>
