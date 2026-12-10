@@ -286,6 +286,7 @@ export function ClientBalancesBulkPaymentDialog({
           const note = isDiscount
             ? buildNote(d.trade_direction, d.consignment, null)
             : buildNote(d.trade_direction, d.consignment, d.note.trim() || null);
+          // trade_direction_id yuborilmaydi → server ledger agent yo‘nalishini oladi.
           const body: Body = {
             client_id: d.client_id,
             order_id: null,

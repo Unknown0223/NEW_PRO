@@ -80,6 +80,31 @@ describe("contracts schemas (unit)", () => {
     ).toBe(true);
   });
 
+  it("createPaymentBodySchema — bulk «Оплаты» trade_direction_id siz ham o‘tadi", () => {
+    // ClientBalancesBulkPaymentDialog: trade_direction_id yubormaydi → agent fallback.
+    const r = createPaymentBodySchema.safeParse({
+      client_id: 42,
+      order_id: null,
+      amount: 227000,
+      payment_type: "Наличные",
+      note: "Направление: POMPI",
+      cash_desk_id: 3,
+      paid_at: "2026-12-10T04:47:00.000Z",
+      client_uuid: "11111111-1111-4111-8111-111111111111",
+      ledger_agent_id: 9
+    });
+    expect(r.success).toBe(true);
+    if (r.success) expect(r.data.trade_direction_id).toBeUndefined();
+    expect(
+      createPaymentBodySchema.safeParse({
+        client_id: 1,
+        amount: 10,
+        payment_type: "cash",
+        trade_direction_id: null
+      }).success
+    ).toBe(true);
+  });
+
   it("createProductBodySchema — category_id majburiy", () => {
     expect(createProductBodySchema.safeParse({ sku: "x", name: "y" }).success).toBe(false);
     expect(
