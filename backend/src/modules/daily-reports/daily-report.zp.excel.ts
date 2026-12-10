@@ -16,8 +16,14 @@ export type ZpKpiFact = {
 export type ZpPayrollAmount = {
   userId: number;
   oylik: number;
+  /** Ishlangan kunlarga prorata oklad (base_salary) */
   fixsa: number;
   dorojniy: number;
+  nollash?: number;
+  kpi1?: number;
+  kpi2?: number;
+  kpi3?: number;
+  kpi4?: number;
 };
 
 export type ZpFillInput = {
@@ -123,13 +129,10 @@ function fillOccupancyRows(ws: ExcelJS.Worksheet, input: ZpFillInput) {
   const pay = input.payroll ?? [];
   const groupIds = input.kpiGroupIds ?? [];
   const startRow = 5;
+  // Shablon formulalarini ham tozalash — qiymatlar tizimdan
   for (let r = startRow; r <= Math.max(ws.rowCount, startRow + rows.length + 5); r++) {
     for (let c = 1; c <= 110; c++) {
-      const cell = ws.getCell(r, c);
-      if (typeof cell.value === "object" && cell.value && "formula" in cell.value) {
-        continue;
-      }
-      cell.value = null;
+      ws.getCell(r, c).value = null;
     }
   }
 
@@ -145,9 +148,14 @@ function fillOccupancyRows(ws: ExcelJS.Worksheet, input: ZpFillInput) {
     if (row.userId != null) {
       const p = pay.find((x) => x.userId === row.userId);
       if (p) {
-        ws.getCell(r, 39).value = p.fixsa || null;
-        ws.getCell(r, 40).value = p.dorojniy || null;
-        ws.getCell(r, 97).value = p.oylik || null;
+        ws.getCell(r, 39).value = p.fixsa || null; // AM FIXSA (worked)
+        ws.getCell(r, 40).value = p.dorojniy || null; // AN
+        ws.getCell(r, 41).value = p.nollash || null; // AO
+        ws.getCell(r, 42).value = p.kpi1 || null;
+        ws.getCell(r, 43).value = p.kpi2 || null;
+        ws.getCell(r, 44).value = p.kpi3 || null;
+        ws.getCell(r, 45).value = p.kpi4 || null;
+        ws.getCell(r, 97).value = p.oylik || null; // CS OYLIK
       }
     }
 

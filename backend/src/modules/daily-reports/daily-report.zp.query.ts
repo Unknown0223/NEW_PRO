@@ -328,18 +328,34 @@ async function loadPayrollAmounts(
 
   return records.map((r) => {
     let dorojniy = 0;
+    let nollash = 0;
+    let kpi1 = 0;
+    let kpi2 = 0;
+    let kpi3 = 0;
+    let kpi4 = 0;
     for (const line of r.lines) {
       const item = itemById.get(line.item_id);
-      const label = `${item?.code ?? ""} ${item?.name ?? ""}`.toLowerCase();
+      const name = (item?.name ?? "").trim();
+      const label = `${item?.code ?? ""} ${name}`.toLowerCase();
+      const amount = num(line.amount);
       if (label.includes("doroj") || label.includes("дорож") || label.includes("yo'l") || label.includes("yol ")) {
-        dorojniy += num(line.amount);
-      }
+        dorojniy += amount;
+      } else if (/ноллаш|nollash/i.test(name)) nollash += amount;
+      else if (/^kpi\s*1$/i.test(name) || name === "KPI 1") kpi1 += amount;
+      else if (/^kpi\s*2$/i.test(name) || name === "KPI 2") kpi2 += amount;
+      else if (/^kpi\s*3$/i.test(name) || name === "KPI 3") kpi3 += amount;
+      else if (/^kpi\s*4$/i.test(name) || name === "KPI 4") kpi4 += amount;
     }
     return {
       userId: r.user_id,
       oylik: num(r.gross),
       fixsa: num(r.base_salary),
-      dorojniy
+      dorojniy,
+      nollash,
+      kpi1,
+      kpi2,
+      kpi3,
+      kpi4
     };
   });
 }
