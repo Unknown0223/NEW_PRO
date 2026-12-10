@@ -15,16 +15,19 @@ const MONTH_LATIN = [
   "DEKABR"
 ] as const;
 
-export type ZpSlotLink = {
+export type ZpSlotMeta = {
   slotId: number;
   slotCode: string;
   slotType: string;
   branch: string;
+  superviseeSlotIds: number[];
+};
+
+export type ZpSlotLink = ZpSlotMeta & {
   userId: number;
   userName: string;
   startedAt: string;
   endedAt: string | null;
-  superviseeSlotIds: number[];
 };
 
 export type ZpOccupancyRow = {
@@ -32,9 +35,9 @@ export type ZpOccupancyRow = {
   slotCode: string;
   slotType: string;
   branch: string;
-  userId: number;
+  userId: number | null;
   userName: string;
-  startedAt: string;
+  startedAt: string | null;
   endedAt: string | null;
   superviseeSlotIds: number[];
   isReplacementLegacy: boolean;
@@ -58,11 +61,34 @@ export function zpReportYearMonth(now: Date, timeZone = "Asia/Tashkent"): { year
   return { year: Number(bag.year), month: Number(bag.month) };
 }
 
+/** Link hisobot oyi `[from, to)` bilan kesishadimi. */
+export function zpLinkOverlapsMonth(
+  startedAt: string,
+  endedAt: string | null,
+  fromIso: string,
+  toIso: string
+): boolean {
+  const start = Date.parse(startedAt);
+  const end = endedAt ? Date.parse(endedAt) : Number.POSITIVE_INFINITY;
+  const from = Date.parse(fromIso);
+  const to = Date.parse(toIso);
+  if (!Number.isFinite(start) || !Number.isFinite(from) || !Number.isFinite(to)) return false;
+  return start < to && end > from;
+}
+
+export function filterZpLinksForMonth(
+  links: ZpSlotLink[],
+  fromIso: string,
+  toIso: string
+): ZpSlotLink[] {
+  return links.filter((l) => zpLinkOverlapsMonth(l.startedAt, l.endedAt, fromIso, toIso));
+}
+
 /**
- * Har slot: oxirgi/ochiq link tepada (kod ko‘rinadi);
- * oydagi oldingi linklar pastda qizil, kod yashirin.
+ * Har slot (tartib saqlanadi): oydagi linklar — yangi tepada;
+ * link yo‘q → bo‘sh o‘rin (kod bor, ism yo‘q).
  */
-export function buildZpOccupancyRows(links: ZpSlotLink[]): ZpOccupancyRow[] {
+export function buildZpOccupancyRows(slots: ZpSlotMeta[], links: ZpSlotLink[]): ZpOccupancyRow[] {
   const bySlot = new Map<number, ZpSlotLink[]>();
   for (const link of links) {
     const list = bySlot.get(link.slotId) ?? [];
@@ -70,19 +96,42 @@ export function buildZpOccupancyRows(links: ZpSlotLink[]): ZpOccupancyRow[] {
     bySlot.set(link.slotId, list);
   }
   const out: ZpOccupancyRow[] = [];
-  // Insertion order = query sort_order (slotId bo‘yicha qayta saralamaslik)
-  const slotIds = [...bySlot.keys()];
-  for (const slotId of slotIds) {
-    const group = (bySlot.get(slotId) ?? []).slice().sort((a, b) => {
+  for (const slot of slots) {
+    const group = (bySlot.get(slot.slotId) ?? []).slice().sort((a, b) => {
       const ae = a.endedAt ? Date.parse(a.endedAt) : Number.POSITIVE_INFINITY;
       const be = b.endedAt ? Date.parse(b.endedAt) : Number.POSITIVE_INFINITY;
       if (ae !== be) return be - ae;
       return Date.parse(b.startedAt) - Date.parse(a.startedAt);
     });
+    if (group.length === 0) {
+      out.push({
+        slotId: slot.slotId,
+        slotCode: slot.slotCode,
+        slotType: slot.slotType,
+        branch: slot.branch,
+        userId: null,
+        userName: "",
+        startedAt: null,
+        endedAt: null,
+        superviseeSlotIds: slot.superviseeSlotIds,
+        isReplacementLegacy: false,
+        showSlotCode: true,
+        red: false
+      });
+      continue;
+    }
     group.forEach((link, index) => {
       const isLegacy = index > 0;
       out.push({
-        ...link,
+        slotId: slot.slotId,
+        slotCode: slot.slotCode,
+        slotType: slot.slotType,
+        branch: slot.branch,
+        userId: link.userId,
+        userName: link.userName,
+        startedAt: link.startedAt,
+        endedAt: link.endedAt,
+        superviseeSlotIds: slot.superviseeSlotIds,
         isReplacementLegacy: isLegacy,
         showSlotCode: !isLegacy,
         red: isLegacy

@@ -2,7 +2,10 @@ import ExcelJS from "exceljs";
 import type { ZpOccupancyRow } from "./daily-report.zp.pure";
 
 export type ZpKpiFact = {
-  userId: number;
+  slotId: number;
+  userId: number | null;
+  /** Link boshlanishi — qator bilan moslash (vacant: null) */
+  startedAt: string | null;
   kpiGroupId: number;
   plan: number;
   orderAmount: number;
@@ -60,6 +63,25 @@ function findHeaderCol(ws: ExcelJS.Worksheet, row: number, label: string): numbe
   return found;
 }
 
+function factForRow(
+  facts: ZpKpiFact[],
+  row: ZpOccupancyRow,
+  kpiGroupId: number
+): ZpKpiFact | undefined {
+  return facts.find(
+    (x) =>
+      x.slotId === row.slotId &&
+      x.kpiGroupId === kpiGroupId &&
+      x.userId === row.userId &&
+      x.startedAt === row.startedAt
+  );
+}
+
+function planForSlot(facts: ZpKpiFact[], slotId: number, kpiGroupId: number): number {
+  const hit = facts.find((x) => x.slotId === slotId && x.kpiGroupId === kpiGroupId && x.plan > 0);
+  return hit?.plan ?? 0;
+}
+
 /** Shablonni ochib: bitta list, oy nomi, FARQ/kons PLAN/% tozalash, KPI nomlari. */
 export async function prepareZpWorkbook(input: ZpFillInput): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
@@ -75,7 +97,6 @@ export async function prepareZpWorkbook(input: ZpFillInput): Promise<Buffer> {
   const farqCol = findHeaderCol(keep, 3, "FARQ");
   if (farqCol) clearColumn(keep, farqCol);
 
-  // Konsignatsiya: AW=PLAN, AX=FACT, AY=FACT% — PLAN va FACT% ni tozalash
   clearColumn(keep, 49); // AW PLAN kons
   clearColumn(keep, 51); // AY FACT%
   keep.getCell("AW2").value = null;
@@ -102,12 +123,10 @@ function fillOccupancyRows(ws: ExcelJS.Worksheet, input: ZpFillInput) {
   const pay = input.payroll ?? [];
   const groupIds = input.kpiGroupIds ?? [];
   const startRow = 5;
-  // Shablon qatorlarini tozalash (header 1–4 qoladi)
   for (let r = startRow; r <= Math.max(ws.rowCount, startRow + rows.length + 5); r++) {
     for (let c = 1; c <= 110; c++) {
       const cell = ws.getCell(r, c);
       if (typeof cell.value === "object" && cell.value && "formula" in cell.value) {
-        // AJ sum formulasini qayta yozamiz
         continue;
       }
       cell.value = null;
@@ -117,32 +136,39 @@ function fillOccupancyRows(ws: ExcelJS.Worksheet, input: ZpFillInput) {
   rows.forEach((row, i) => {
     const r = startRow + i;
     if (row.showSlotCode) ws.getCell(r, 1).value = row.slotCode;
-    ws.getCell(r, 2).value = row.userName;
+    ws.getCell(r, 2).value = row.userName || null;
     ws.getCell(r, 3).value = row.branch;
     ws.getCell(r, 36).value = { formula: `SUM(E${r}:AI${r})` };
-    ws.getCell(r, 38).value = row.slotType === "svr" || /svr/i.test(row.slotType) ? "СВР" : "ТП";
+    const isSvr = row.slotType === "svr" || /svr|supervisor/i.test(row.slotType);
+    ws.getCell(r, 38).value = isSvr ? "СВР" : "ТП";
 
-    const p = pay.find((x) => x.userId === row.userId);
-    if (p) {
-      ws.getCell(r, 39).value = p.fixsa || null; // AM FIXSA
-      ws.getCell(r, 40).value = p.dorojniy || null; // AN
-      ws.getCell(r, 97).value = p.oylik || null; // CS OYLIK
+    if (row.userId != null) {
+      const p = pay.find((x) => x.userId === row.userId);
+      if (p) {
+        ws.getCell(r, 39).value = p.fixsa || null;
+        ws.getCell(r, 40).value = p.dorojniy || null;
+        ws.getCell(r, 97).value = p.oylik || null;
+      }
     }
 
     groupIds.forEach((gid, gi) => {
-      const f = facts.find((x) => x.userId === row.userId && x.kpiGroupId === gid);
+      const f = factForRow(facts, row, gid);
       const planCol = KPI_PLAN_COLS[gi];
       const orderCol = KPI_ORDER_COLS[gi];
       const retCol = KPI_RETURN_COLS[gi];
       const factCol = KPI_FACT_COLS[gi];
       if (!planCol || !orderCol || !retCol || !factCol) return;
-      ws.getCell(r, planCol).value = f?.plan || null;
+      // PLAN — slot to‘liq; faqat asosiy (qizil emas) qatorda, double-count yo‘q
+      if (!row.red) {
+        const plan = f?.plan || planForSlot(facts, row.slotId, gid);
+        ws.getCell(r, planCol).value = plan || null;
+      }
       ws.getCell(r, orderCol).value = f?.orderAmount || null;
       ws.getCell(r, retCol).value = f?.returnAmount || null;
       const fact = (f?.orderAmount ?? 0) - Math.abs(f?.returnAmount ?? 0);
       ws.getCell(r, factCol).value = fact || null;
       if (gi === 0 && f?.consignmentFact) {
-        ws.getCell(r, 50).value = f.consignmentFact; // AX FACT kons
+        ws.getCell(r, 50).value = f.consignmentFact;
       }
     });
 
