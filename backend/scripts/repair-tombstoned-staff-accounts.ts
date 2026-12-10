@@ -20,9 +20,13 @@ import {
 
 const TENANT = 1;
 const APPLY = process.argv.includes("--apply");
-const mode: TombstoneRepairMode = process.argv.includes("deactivate-active-tombstones")
+const hasFlag = (...names: string[]) => names.some((n) => process.argv.includes(n));
+const mode: TombstoneRepairMode = hasFlag(
+  "--deactivate-active-tombstones",
+  "deactivate-active-tombstones"
+)
   ? "deactivate-active-tombstones"
-  : process.argv.includes("revive-active-tombstones")
+  : hasFlag("--revive-active-tombstones", "revive-active-tombstones")
     ? "revive-active-tombstones"
     : "safe";
 
