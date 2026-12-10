@@ -99,7 +99,7 @@ export const settingsSections: SettingsSection[] = [
         slug: "daily-reports",
         href: "/settings/daily-reports",
         status: "available",
-        description: "Telegram: касса и продажи, время отправки"
+        description: "Telegram: касса и продажи — картинки, время отправки"
       }
     ]
   },

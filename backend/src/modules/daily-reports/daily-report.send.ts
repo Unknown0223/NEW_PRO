@@ -1,7 +1,7 @@
 import { prisma } from "../../config/database";
 import { logger } from "../../config/logger";
 import { withLockedTenantSettings } from "../tenant-settings/tenant-settings.atomic";
-import { buildKassaWorkbook, buildSalesWorkbook } from "./daily-report.excel";
+import { buildKassaPng, buildSalesPng } from "./daily-report.image";
 import { loadDailyReportFacts } from "./daily-report.query";
 import {
   applyDailyReportPatch,
@@ -47,12 +47,12 @@ async function markSent(tenantId: number, kind: "kassa" | "sales", iso: string) 
   });
 }
 
-async function sendFile(token: string, chatId: string, filename: string, body: Buffer, caption: string) {
+async function sendPhoto(token: string, chatId: string, filename: string, body: Buffer, caption: string) {
   const fd = new FormData();
   fd.append("chat_id", chatId);
   fd.append("caption", caption);
-  fd.append("document", new Blob([new Uint8Array(body)]), filename);
-  const res = await fetch(`https://api.telegram.org/bot${token}/sendDocument`, { method: "POST", body: fd });
+  fd.append("photo", new Blob([new Uint8Array(body)], { type: "image/png" }), filename);
+  const res = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, { method: "POST", body: fd });
   if (!res.ok) return false;
   const json = (await res.json()) as { ok?: boolean };
   return json.ok === true;
@@ -64,17 +64,17 @@ export async function deliverDailyReport(tenantId: number, kind: "kassa" | "sale
   if (settings.chatIds.length === 0) throw new Error("NO_CHAT");
   const facts = await loadDailyReportFacts(tenantId, iso);
   const stamp = formatReportDate(iso);
-  const file =
+  const photo =
     kind === "kassa"
       ? {
-          name: `kassa-${stamp}.xlsx`,
+          name: `kassa-${stamp}.png`,
           caption: `Kassa hisoboti ${stamp}`,
-          body: await buildKassaWorkbook(iso, buildKassaSheet(facts))
+          body: await buildKassaPng(iso, buildKassaSheet(facts))
         }
       : {
-          name: `savdo-${stamp}.xlsx`,
+          name: `savdo-${stamp}.png`,
           caption: `Savdo hisoboti ${stamp}`,
-          body: await buildSalesWorkbook(
+          body: await buildSalesPng(
             iso,
             buildSalesSheet({
               branchOrder: facts.branchOrder,
@@ -87,7 +87,7 @@ export async function deliverDailyReport(tenantId: number, kind: "kassa" | "sale
         };
   let sent = 0;
   for (const chatId of settings.chatIds) {
-    const ok = await sendFile(settings.botToken, chatId, file.name, file.body, file.caption);
+    const ok = await sendPhoto(settings.botToken, chatId, photo.name, photo.body, photo.caption);
     if (ok) sent += 1;
   }
   if (sent !== settings.chatIds.length) throw new Error("TELEGRAM_FAILED");
