@@ -126,10 +126,11 @@ function enrichSvrFacts(
     const byGroup = new Map<number, ZpKpiFact>();
     for (const f of facts) {
       if (!teamUserIds.has(f.userId)) continue;
+      const own = facts.find((x) => x.userId === row.userId && x.kpiGroupId === f.kpiGroupId);
       const prev = byGroup.get(f.kpiGroupId) ?? {
         userId: row.userId,
         kpiGroupId: f.kpiGroupId,
-        plan: 0,
+        plan: own?.plan ?? 0,
         orderAmount: 0,
         returnAmount: 0,
         consignmentFact: 0
@@ -137,7 +138,6 @@ function enrichSvrFacts(
       prev.orderAmount += f.orderAmount;
       prev.returnAmount += f.returnAmount;
       prev.consignmentFact += f.consignmentFact;
-      prev.plan += f.plan;
       byGroup.set(f.kpiGroupId, prev);
     }
     for (const v of byGroup.values()) {

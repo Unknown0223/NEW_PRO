@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   isTombstonedStaffIdentity,
+  planTombstoneRepairAction,
   resolveAssigneeCodeForSlotAssign
 } from "../src/modules/staff/staff-tombstone.pure";
 
@@ -55,5 +56,37 @@ describe("resolveAssigneeCodeForSlotAssign", () => {
         slotCodeOwnedByOtherUser: false
       })
     ).toEqual({ error: "TOMBSTONED_USER" });
+  });
+});
+
+describe("planTombstoneRepairAction", () => {
+  it("safe — faol DEL- ni tegmaydi (slotdan yechilmasin)", () => {
+    expect(
+      planTombstoneRepairAction({
+        isActive: true,
+        isTombstoned: true,
+        hasDismissedAt: false,
+        mode: "safe"
+      })
+    ).toBe("skip");
+  });
+
+  it("revive / deactivate flaglari", () => {
+    expect(
+      planTombstoneRepairAction({
+        isActive: true,
+        isTombstoned: true,
+        hasDismissedAt: false,
+        mode: "revive-active-tombstones"
+      })
+    ).toBe("revive");
+    expect(
+      planTombstoneRepairAction({
+        isActive: true,
+        isTombstoned: true,
+        hasDismissedAt: false,
+        mode: "deactivate-active-tombstones"
+      })
+    ).toBe("deactivate");
   });
 });

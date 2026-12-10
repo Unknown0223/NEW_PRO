@@ -211,7 +211,7 @@ async function main() {
       });
       await prisma.slotUserLink.updateMany({
         where: { tenant_id: TENANT, user_id: dropId, ended_at: null },
-        data: { ended_at: new Date() }
+        data: { ended_at: new Date(), note: "align-andijon-staff-slots" }
       });
       await prisma.user.update({
         where: { id: dropId },
@@ -225,7 +225,7 @@ async function main() {
   if (orphanIds.length) {
     await prisma.slotUserLink.updateMany({
       where: { tenant_id: TENANT, slot_id: { in: orphanIds }, ended_at: null },
-      data: { ended_at: new Date() }
+      data: { ended_at: new Date(), note: "align-andijon-staff-slots" }
     });
     await prisma.workSlot.updateMany({
       where: { id: { in: orphanIds } },
@@ -293,7 +293,7 @@ async function main() {
         ended_at: null,
         OR: [{ slot_id: slot.id }, { user_id: user.id }]
       },
-      data: { ended_at: new Date() }
+      data: { ended_at: new Date(), note: "align-andijon-staff-slots" }
     });
     await prisma.slotUserLink.create({
       data: { tenant_id: TENANT, slot_id: slot.id, user_id: user.id }

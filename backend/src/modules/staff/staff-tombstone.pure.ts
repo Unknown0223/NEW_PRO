@@ -32,3 +32,32 @@ export function resolveAssigneeCodeForSlotAssign(input: {
   if (input.slotCodeOwnedByOtherUser) return { error: "TOMBSTONED_USER" };
   return { code: slot, revived: true };
 }
+
+export type TombstoneRepairMode =
+  | "safe"
+  | "deactivate-active-tombstones"
+  | "revive-active-tombstones";
+
+export type TombstoneRepairAction = "skip" | "deactivate" | "revive";
+
+/**
+ * Faol + DEL- yozuvlar: default `safe` — slotdan yechmaydi / o‘chirmaydi
+ * (eski repair skript «o‘zini o‘zi» yechib yuborgan edi).
+ */
+export function planTombstoneRepairAction(input: {
+  isActive: boolean;
+  isTombstoned: boolean;
+  hasDismissedAt: boolean;
+  mode: TombstoneRepairMode;
+}): TombstoneRepairAction {
+  if (input.isActive && input.isTombstoned) {
+    if (input.mode === "revive-active-tombstones") return "revive";
+    if (input.mode === "deactivate-active-tombstones") return "deactivate";
+    return "skip";
+  }
+  if (input.isActive && input.hasDismissedAt) {
+    if (input.mode === "deactivate-active-tombstones") return "deactivate";
+    return "skip";
+  }
+  return "skip";
+}
