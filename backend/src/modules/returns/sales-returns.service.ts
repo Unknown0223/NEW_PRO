@@ -277,8 +277,9 @@ export async function createSalesReturn(
   }
 
   const productIds = [...new Set(input.lines.map((l) => l.product_id))];
+  /** Polki/qaytaruv: savdodagi nofaol mahsulot id ham qabul qilinadi. */
   const products = await prisma.product.findMany({
-    where: { tenant_id: tenantId, id: { in: productIds }, is_active: true }
+    where: { tenant_id: tenantId, id: { in: productIds } }
   });
   if (products.length !== productIds.length) throw new Error("BAD_PRODUCT");
 
