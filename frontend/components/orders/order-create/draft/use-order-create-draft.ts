@@ -29,6 +29,7 @@ import {
 } from "../view/polki-shelf-return/polki-apply-order-defaults";
 import { countPositiveQtyEntries, resolveLockedOrderAgentId } from "../order-edit-header";
 import { preferAssignedAgentId } from "./prefer-assigned-agent";
+import { preferAssignedExpeditorId } from "./prefer-assigned-expeditor";
 import type { PolkiPriceTypeEntryRef } from "../view/polki-shelf-return/polki-price-type-options";
 import { salePriceTypeOptionsFromProfile } from "../view/polki-shelf-return/polki-price-type-options";
 import { useOldPrices } from "../hooks/use-old-prices";
@@ -809,6 +810,37 @@ export function useOrderCreateDraft({
     agentId,
     debugOrderCreate,
     selectedClientRow,
+    isEditMode
+  ]);
+
+  useEffect(() => {
+    if (createCtxQ.isPlaceholderData) return;
+    if (isEditMode) return;
+    if (expeditorUserId.trim()) return;
+    /** Bir nechta jamoa dostavchigi — avval agent autoset tugasin (race). */
+    if (!agentId.trim() && selectedClientExpeditorIds.length > 1) return;
+    const preferred = preferAssignedExpeditorId(
+      filteredExpeditors.map((e) => e.id),
+      selectedClientRow,
+      Number.isFinite(selectedAgentIdNum) && selectedAgentIdNum > 0 ? selectedAgentIdNum : null
+    );
+    if (preferred == null) return;
+    debugOrderCreate("expeditor.autoset.by-client", {
+      client_id: selectedClientRow?.id ?? null,
+      expeditor_user_id_from_client: preferred,
+      agent_id: selectedAgentIdNum || null
+    });
+    setExpeditorUserId(String(preferred));
+    setSelectionNotice("Экспедитор выбран автоматически по карточке клиента.");
+  }, [
+    createCtxQ.isPlaceholderData,
+    filteredExpeditors,
+    expeditorUserId,
+    agentId,
+    debugOrderCreate,
+    selectedClientRow,
+    selectedClientExpeditorIds,
+    selectedAgentIdNum,
     isEditMode
   ]);
 

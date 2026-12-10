@@ -203,6 +203,7 @@ export async function updateOrderMeta(
       expeditorResolved = input.expeditor_user_id!;
     } else if (whChanged || agChanged) {
       expeditorResolved = await resolveAutoExpeditorUserId(tx, tenantId, {
+        clientId: existing.client_id,
         client: {
           category: existing.client.category,
           sales_channel: existing.client.sales_channel,

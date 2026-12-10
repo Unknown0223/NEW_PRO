@@ -67,6 +67,7 @@ export async function persistCreateOrderInTransaction(
     expeditorUserId = null;
   } else {
     expeditorUserId = await resolveAutoExpeditorUserId(tx, tenantId, {
+      clientId: client.id,
       client: {
         category: client.category,
         sales_channel: client.sales_channel,
