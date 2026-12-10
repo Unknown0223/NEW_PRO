@@ -87,16 +87,7 @@ export async function syncSkladchikWarehouseLinks(
   ]);
 }
 
-export function tradeDirectionDisplayFromRef(
-  ref: { code: string | null; name: string } | null | undefined,
-  legacy: string | null
-): string | null {
-  if (ref) {
-    const v = (ref.code?.trim() || ref.name).trim();
-    if (v) return v;
-  }
-  return legacy?.trim() || null;
-}
+export { tradeDirectionDisplayFromRef } from "../sales-directions/trade-direction-display.pure";
 
 export async function applyTradeDirectionPatch(
   tenantId: number,

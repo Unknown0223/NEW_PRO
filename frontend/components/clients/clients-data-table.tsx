@@ -201,6 +201,19 @@ function cellContent(row: ClientRow, colId: ClientColumnId, maps?: ClientRefDisp
       return TxtMono(formatDigitsGroupedLoose(p));
     }
     case "agent_assignments_badge": {
+      const sorted = [...(row.agent_assignments ?? [])].sort((a, b) => a.slot - b.slot);
+      const labels: string[] = [];
+      for (const a of sorted) {
+        const name = a.agent_name?.trim();
+        if (name) labels.push(name);
+      }
+      if (labels.length === 0) {
+        const legacy = row.agent_name?.trim();
+        if (legacy) labels.push(legacy);
+      }
+      return <AgentAssignCell labels={labels} />;
+    }
+    case "trade_direction_badge": {
       const sorted = [...(row.agent_assignments ?? [])].sort((a, b) => {
         const ka = (a.agent_trade_direction ?? "").trim().toLocaleLowerCase("ru");
         const kb = (b.agent_trade_direction ?? "").trim().toLocaleLowerCase("ru");
@@ -211,20 +224,16 @@ function cellContent(row: ClientRow, colId: ClientColumnId, maps?: ClientRefDisp
         return cmp !== 0 ? cmp : a.slot - b.slot;
       });
       const labels: string[] = [];
+      const seen = new Set<string>();
       for (const a of sorted) {
         const dir = a.agent_trade_direction?.trim();
-        if (dir) {
-          labels.push(dir);
-          continue;
-        }
-        const name = a.agent_name?.trim();
-        if (name) labels.push(name);
+        if (!dir) continue;
+        const key = dir.toLocaleLowerCase("ru");
+        if (seen.has(key)) continue;
+        seen.add(key);
+        labels.push(dir);
       }
-      if (labels.length === 0) {
-        const legacy = row.agent_name?.trim();
-        if (legacy) labels.push(legacy);
-      }
-      return <AgentAssignCell labels={labels} />;
+      return labels.length ? <AgentAssignCell labels={labels} /> : null;
     }
     case "visit_weekdays_badge": {
       const wdays = getAllVisitWeekdaysForClient(row);
