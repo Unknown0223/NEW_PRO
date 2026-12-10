@@ -116,7 +116,8 @@ export function DailyReportsSettings() {
         <h1 className="text-lg font-medium">Kunlik hisobotlar</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Har kuni belgilangan vaqtda kassa va savdo jadvallari Telegram guruhga rasm (PNG) sifatida
-          tushadi. Ish haftasi 6 kun: dushanba ertalab shanba yuboriladi, yakshanba tushmaydi.
+          tushadi; savdo bilan birga ZP dashboard Excel ham ketadi. Ish haftasi 6 kun: dushanba
+          ertalab shanba yuboriladi, yakshanba tushmaydi.
         </p>
       </div>
       <label className="flex items-center gap-2 text-sm">
