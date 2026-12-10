@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import sharp from "sharp";
 import {
   formatReportDate,
@@ -20,6 +22,41 @@ const C = {
   banner: "#EFEAE1",
   title: "#0F172A"
 };
+
+const FONT_FAMILY = "ReportSans";
+
+function resolveFontFile(fileName: string): string | null {
+  const candidates = [
+    path.join(process.cwd(), "assets", "fonts", fileName),
+    path.join(__dirname, "..", "..", "..", "..", "assets", "fonts", fileName),
+    path.join("/usr/share/fonts/truetype/dejavu", fileName)
+  ];
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  return null;
+}
+
+let cachedFontCss: string | null = null;
+
+function fontFaceCss(): string {
+  if (cachedFontCss != null) return cachedFontCss;
+  const regular = resolveFontFile("DejaVuSans.ttf");
+  const bold = resolveFontFile("DejaVuSans-Bold.ttf");
+  if (!regular || !bold) {
+    cachedFontCss = "";
+    return cachedFontCss;
+  }
+  const regularB64 = fs.readFileSync(regular).toString("base64");
+  const boldB64 = fs.readFileSync(bold).toString("base64");
+  cachedFontCss = [
+    `<defs><style type="text/css"><![CDATA[`,
+    `@font-face{font-family:'${FONT_FAMILY}';src:url(data:font/ttf;base64,${regularB64}) format('truetype');font-weight:400 500;}`,
+    `@font-face{font-family:'${FONT_FAMILY}';src:url(data:font/ttf;base64,${boldB64}) format('truetype');font-weight:600 700;}`,
+    `]]></style></defs>`
+  ].join("");
+  return cachedFontCss;
+}
 
 function esc(s: string): string {
   return s
@@ -53,15 +90,15 @@ function cellSvg(x: number, y: number, w: number, h: number, cell: Cell): string
   const weight = cell.bold ? "700" : "500";
   return [
     `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${cell.fill}" stroke="${C.line}" stroke-width="1"/>`,
-    `<text x="${tx}" y="${y + h / 2 + 5}" text-anchor="${anchor}" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="${weight}" fill="${C.ink}">${esc(cell.text)}</text>`
+    `<text x="${tx}" y="${y + h / 2 + 5}" text-anchor="${anchor}" font-family="${FONT_FAMILY}, DejaVu Sans, sans-serif" font-size="13" font-weight="${weight}" fill="${C.ink}">${esc(cell.text)}</text>`
   ].join("");
 }
 
 function banner(x: number, y: number, w: number, h: number, title: string, subtitle: string): string {
   return [
     `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${C.banner}"/>`,
-    `<text x="${x + w / 2}" y="${y + 28}" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700" fill="${C.title}">${esc(title)}</text>`,
-    `<text x="${x + w / 2}" y="${y + 50}" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="500" fill="${C.muted}">${esc(subtitle)}</text>`
+    `<text x="${x + w / 2}" y="${y + 28}" text-anchor="middle" font-family="${FONT_FAMILY}, DejaVu Sans, sans-serif" font-size="20" font-weight="700" fill="${C.title}">${esc(title)}</text>`,
+    `<text x="${x + w / 2}" y="${y + 50}" text-anchor="middle" font-family="${FONT_FAMILY}, DejaVu Sans, sans-serif" font-size="13" font-weight="500" fill="${C.muted}">${esc(subtitle)}</text>`
   ].join("");
 }
 
@@ -120,6 +157,7 @@ export function buildKassaSvg(iso: string, sheet: KassaSheet): string {
   const height = pad + bannerH + gap + table.height + pad;
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`,
+    fontFaceCss(),
     `<rect width="${width}" height="${height}" fill="${C.page}"/>`,
     `<rect x="12" y="12" width="${width - 24}" height="${height - 24}" rx="16" fill="${C.card}"/>`,
     banner(pad, pad, table.width, bannerH, formatReportDate(iso), "Kassa hisoboti"),
@@ -214,7 +252,7 @@ export function buildSalesSvg(iso: string, sheet: SalesSheet): string {
     const w = sideW * 2;
     mergeLabels.push(
       `<rect x="${mx}" y="${pieceY}" width="${w}" height="34" fill="${C.head}" stroke="${C.line}" stroke-width="1"/>`,
-      `<text x="${mx + w / 2}" y="${pieceY + 22}" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="${C.ink}">${esc(category)}</text>`
+      `<text x="${mx + w / 2}" y="${pieceY + 22}" text-anchor="middle" font-family="${FONT_FAMILY}, DejaVu Sans, sans-serif" font-size="13" font-weight="700" fill="${C.ink}">${esc(category)}</text>`
     );
     mx += w;
   });
@@ -224,6 +262,7 @@ export function buildSalesSvg(iso: string, sheet: SalesSheet): string {
   const height = pieceY + piece.height + pad;
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`,
+    fontFaceCss(),
     `<rect width="${width}" height="${height}" fill="${C.page}"/>`,
     `<rect x="12" y="12" width="${width - 24}" height="${height - 24}" rx="16" fill="${C.card}"/>`,
     banner(pad, pad, contentW, bannerH, formatReportDate(iso), "Savdo hisoboti"),

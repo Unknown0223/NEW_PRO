@@ -43,6 +43,8 @@ describe("daily report image", () => {
     expect(svg).toContain("Кирим Касса");
     expect(svg).toContain("Xorazm");
     expect(svg).toContain("Итого");
+    expect(svg).toContain("@font-face");
+    expect(svg).toContain("ReportSans");
   });
 
   it("savdo svg kategoriya va filialni ko'rsatadi", () => {
