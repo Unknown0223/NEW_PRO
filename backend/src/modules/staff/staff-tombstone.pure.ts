@@ -9,3 +9,26 @@ export function isTombstonedStaffIdentity(input: {
   if (login.startsWith("deleted_")) return true;
   return false;
 }
+
+export type AssigneeCodeResolveOk = { code: string; revived: boolean };
+export type AssigneeCodeResolveErr = { error: "TOMBSTONED_USER" };
+
+/**
+ * Tombstone (DEL- / deleted_) hodimni bo‘sh slot smart-kodiga qayta ochish.
+ * Slot kodi boshqa userga tegishli bo‘lsa — rad.
+ */
+export function resolveAssigneeCodeForSlotAssign(input: {
+  assigneeCode: string | null | undefined;
+  assigneeLogin: string | null | undefined;
+  slotCode: string | null | undefined;
+  slotCodeOwnedByOtherUser: boolean;
+}): AssigneeCodeResolveOk | AssigneeCodeResolveErr {
+  const current = (input.assigneeCode ?? "").trim();
+  if (!isTombstonedStaffIdentity({ code: current, login: input.assigneeLogin })) {
+    return { code: current, revived: false };
+  }
+  const slot = (input.slotCode ?? "").trim().toUpperCase();
+  if (!slot) return { error: "TOMBSTONED_USER" };
+  if (input.slotCodeOwnedByOtherUser) return { error: "TOMBSTONED_USER" };
+  return { code: slot, revived: true };
+}

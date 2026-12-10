@@ -72,12 +72,16 @@ function mapAssignError(reply: Parameters<typeof sendApiError>[0], request: Para
   ) {
     return sendApiError(reply, request, 400, "ValidationError", msg);
   }
-  if (
-    msg === "SLOT_INACTIVE" ||
-    msg === "NO_ACTIVE_USER" ||
-    msg === "SLOT_CODE_OWNER_CONFLICT" ||
-    msg === "TOMBSTONED_USER"
-  ) {
+  if (msg === "TOMBSTONED_USER") {
+    return sendApiError(
+      reply,
+      request,
+      409,
+      "Conflict",
+      "Сотрудник помечен как удалённый (DEL-). Выберите другого или восстановите код на это рабочее место."
+    );
+  }
+  if (msg === "SLOT_INACTIVE" || msg === "NO_ACTIVE_USER" || msg === "SLOT_CODE_OWNER_CONFLICT") {
     return sendApiError(reply, request, 409, "Conflict", msg);
   }
   if (msg === "LOCK_REASON_REQUIRED") {

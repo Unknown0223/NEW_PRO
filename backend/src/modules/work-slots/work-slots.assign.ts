@@ -22,7 +22,7 @@ import {
   syncSupervisorTeamToUsers
 } from "./work-slots.supervisor-team";
 import { assertSlotCodeOwnerNotUsurped } from "./work-slots-code-owner.pure";
-import { isTombstonedStaffIdentity } from "../staff/staff-tombstone.pure";
+import { resolveAssigneeCodeForSlotAssign } from "../staff/staff-tombstone.pure";
 
 /** Slotdan chiqarilganda shaxsiy ekstra ruxsatlar olib tashlanadi — rol standarti qoladi. */
 async function resetLeavingUserAccess(
@@ -73,15 +73,7 @@ export async function assignUserToSlot(
       }
     });
     if (!user) throw new Error("BAD_USER");
-    if (isTombstonedStaffIdentity(user)) throw new Error("TOMBSTONED_USER");
     assertUserMatchesSlotType(user.role, slot.slot_type);
-    const reactivated = !user.is_active || user.dismissed_at != null;
-    if (reactivated) {
-      await tx.user.update({
-        where: { id: user.id },
-        data: { is_active: true, dismissed_at: null, ...(user.hired_at ? {} : { hired_at: new Date() }) }
-      });
-    }
 
     const current = await tx.slotUserLink.findFirst({
       where: { slot_id: slotId, ended_at: null },
@@ -98,17 +90,46 @@ export async function assignUserToSlot(
           select: { code: true }
         })
       : null;
-    const codeOwner = slot.slot_code.trim()
+    const slotCodeTrim = slot.slot_code.trim();
+    const codeOwner = slotCodeTrim
       ? await tx.user.findFirst({
-          where: { tenant_id: tenantId, code: slot.slot_code },
+          where: { tenant_id: tenantId, code: slotCodeTrim },
           select: { id: true }
         })
       : null;
+    const codeResolve = resolveAssigneeCodeForSlotAssign({
+      assigneeCode: user.code,
+      assigneeLogin: user.login,
+      slotCode: slot.slot_code,
+      slotCodeOwnedByOtherUser: Boolean(codeOwner && codeOwner.id !== user.id)
+    });
+    if ("error" in codeResolve) throw new Error(codeResolve.error);
+    const assigneeCode = codeResolve.code;
+    if (codeResolve.revived) {
+      await tx.user.update({
+        where: { id: user.id },
+        data: {
+          code: assigneeCode,
+          is_active: true,
+          dismissed_at: null,
+          ...(user.hired_at ? {} : { hired_at: new Date() })
+        }
+      });
+    }
+
+    const reactivated = !codeResolve.revived && (!user.is_active || user.dismissed_at != null);
+    if (reactivated) {
+      await tx.user.update({
+        where: { id: user.id },
+        data: { is_active: true, dismissed_at: null, ...(user.hired_at ? {} : { hired_at: new Date() }) }
+      });
+    }
+
     assertSlotCodeOwnerNotUsurped({
       slotCode: slot.slot_code,
       currentUserCode: currentUser?.code,
-      newUserCode: user.code,
-      codeOwnerExists: Boolean(codeOwner),
+      newUserCode: assigneeCode,
+      codeOwnerExists: Boolean(codeOwner && codeOwner.id !== user.id),
       force: opts?.force
     });
 
@@ -152,7 +173,8 @@ export async function assignUserToSlot(
       swapping
         ? "Доступы периода работы перенесены новому сотруднику; заказы остаются у прежнего"
         : "Права нового сотрудника сброшены к стандарту роли",
-      reactivated ? "Сотрудник активирован" : null
+      reactivated ? "Сотрудник активирован" : null,
+      codeResolve.revived ? `Код восстановлен с tombstone → ${assigneeCode}` : null
     ].filter(Boolean);
 
     await tx.slotAuditEntry.create({
