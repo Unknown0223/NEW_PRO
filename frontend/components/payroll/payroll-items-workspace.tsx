@@ -23,7 +23,7 @@ import { payrollApi } from "@/lib/payroll/payroll-api";
 import { downloadXlsx } from "@/lib/payroll/payroll-xlsx";
 import { cn } from "@/lib/utils";
 import { useNotice } from "@/components/payroll/payroll-ui";
-import { PayrollPageTitle, PayrollRelatedBar, PayrollSegmentedTabs } from "@/components/payroll/kit/payroll-kit-layout";
+import { PayrollPageTitle, PayrollSegmentedTabs } from "@/components/payroll/kit/payroll-kit-layout";
 import {
   PAYROLL_ICON_BTN,
   PAYROLL_SECONDARY_BTN,
@@ -154,7 +154,6 @@ export function PayrollItemsWorkspace() {
 
   return (
     <PageShell className="payroll-template">
-      <PayrollRelatedBar current="items" />
       <PayrollPageTitle
         title="Надбавки и вычеты к зарплате"
         description="Статьи зарплатной ведомости. Системные статьи (Аванс, Корректировка, Qarzdorlik) заполняются автоматически."

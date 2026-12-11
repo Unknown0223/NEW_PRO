@@ -18,8 +18,7 @@ import { useNotice, useSelection } from "@/components/payroll/payroll-ui";
 import {
   PAYROLL_FILTER_TRIGGER,
   PayrollFilterCard,
-  PayrollFloatSelect,
-  PayrollRelatedBar
+  PayrollFloatSelect
 } from "@/components/payroll/kit/payroll-kit-layout";
 import { PayrollPagination, PayrollTableCard, PayrollTableToolbar, usePagedRows, useSortedRows } from "@/components/payroll/kit/payroll-kit-table";
 import { PayrollMoreMenu } from "@/components/payroll/kit/payroll-kit-menu";
@@ -206,7 +205,6 @@ export function PayrollSheetWorkspace() {
 
   return (
     <PageShell className="payroll-template space-y-3">
-      <PayrollRelatedBar current="salary" />
       <PayrollFilterCard
         title="Зарплата"
         actions={

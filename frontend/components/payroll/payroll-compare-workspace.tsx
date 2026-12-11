@@ -13,7 +13,7 @@ import { currentYm, fmtDateTime, money, payrollApi, STATUS_TONE, ymLabel, ymQuer
 import { cellNumber, cellText, downloadXlsx, readXlsxRows } from "@/lib/payroll/payroll-xlsx";
 import { cn } from "@/lib/utils";
 import { TonePill, useNotice } from "@/components/payroll/payroll-ui";
-import { PayrollFilterCard, PayrollRelatedBar, PayrollSegmentedTabs } from "@/components/payroll/kit/payroll-kit-layout";
+import { PayrollFilterCard, PayrollSegmentedTabs } from "@/components/payroll/kit/payroll-kit-layout";
 import {
   PAYROLL_TABLE,
   PAYROLL_TD as TD,
@@ -154,7 +154,6 @@ export function PayrollCompareWorkspace() {
 
   return (
     <PageShell className="payroll-template">
-      <PayrollRelatedBar current="compare" />
       <PayrollFilterCard
         title="Сверка с Excel"
         description="Пробный месяц: загрузите ведомость, посчитанную по-старому. Система покажет расхождения по каждой колонке и причину: табель, формула, факт/возвраты, план, корректировки, ручные суммы."

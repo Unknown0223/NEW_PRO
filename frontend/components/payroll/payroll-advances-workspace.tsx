@@ -16,7 +16,7 @@ import { StatusBadge, useNotice, useSelection } from "@/components/payroll/payro
 import { PayrollExcelImportDialog, type ImportPreviewRow } from "@/components/payroll/payroll-excel-import-dialog";
 import { PayrollAdvanceFormDialog, type AdvanceEditTarget } from "@/components/payroll/payroll-advance-form-dialog";
 import { PayrollAdvanceLimitsWorkspace } from "@/components/payroll/payroll-advance-limits-workspace";
-import { PayrollFilterCard, PayrollFloatSelect, PayrollRelatedBar, PayrollSegmentedTabs } from "@/components/payroll/kit/payroll-kit-layout";
+import { PayrollFilterCard, PayrollFloatSelect, PayrollSegmentedTabs } from "@/components/payroll/kit/payroll-kit-layout";
 import {
   PAYROLL_TABLE,
   PAYROLL_TD as TD,
@@ -173,7 +173,6 @@ export function PayrollAdvancesWorkspace() {
 
   return (
     <PageShell className="payroll-template">
-      <PayrollRelatedBar current="advances" />
       <PayrollFilterCard
         title="Аванс"
         description="Добавьте аванс вручную или из Excel и отправьте на утверждение. После утверждения его выдаёт кассир филиала по очереди."
