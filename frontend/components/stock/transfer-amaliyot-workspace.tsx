@@ -202,10 +202,11 @@ export function TransferAmaliyotWorkspace() {
       setWhError(null);
       try {
         const params = new URLSearchParams();
+        params.set("purpose", "transfer");
         if (agentFilterId.trim()) params.set("selected_agent_id", agentFilterId.trim());
         const qs = params.toString();
         const res = await apiFetch<{ data?: Warehouse[] }>(
-          `/api/${tenant}/warehouses${qs ? `?${qs}` : ""}`
+          `/api/${tenant}/warehouses?${qs}`
         );
         const list = res.data ?? [];
         const branchMap = new Map<number, string>();

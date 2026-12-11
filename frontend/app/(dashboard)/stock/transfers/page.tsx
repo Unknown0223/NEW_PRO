@@ -313,7 +313,9 @@ export default function TransfersPage() {
     let cancelled = false;
     void (async () => {
       try {
-        const res = await apiFetch<{ data?: WarehouseOption[] }>(`/api/${tenant}/warehouses`);
+        const res = await apiFetch<{ data?: WarehouseOption[] }>(
+          `/api/${tenant}/warehouses?purpose=transfer`
+        );
         if (!cancelled) setWarehouses(res.data ?? []);
       } catch {
         if (!cancelled) setWarehouses([]);

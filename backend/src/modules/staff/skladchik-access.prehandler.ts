@@ -184,6 +184,7 @@ export const WAREHOUSE_DIRECTORY_VIEW_PERMISSIONS = [
   "warehouse.materialnyy_otchet.view",
   "warehouse.postuplenie.view",
   "warehouse.peremeshchenie.view",
+  "warehouse.peremeshchenie_filial.view",
   "warehouse.bloki.view",
   "warehouse.korrektirovka.view"
 ] as const;
