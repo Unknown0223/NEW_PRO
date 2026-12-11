@@ -1,6 +1,4 @@
-import type { FastifyInstance, FastifyRequest } from "fastify";
-import { env } from "../../config/env";
-import { prisma } from "../../config/database";
+import type { FastifyInstance } from "fastify";
 import { sendApiError, zodValidationExtras } from "../../lib/api-error";
 import { ensureTenantContext } from "../../lib/tenant-context";
 import { actorUserIdOrNull } from "../../lib/request-actor";
@@ -11,14 +9,12 @@ import {
 } from "../access/access-directory-scope";
 import { skipWarehouseActorScopeForTransfer } from "../access/warehouse-transfer-list-scope.pure";
 import { ensureAnyPermission } from "../access/ensure-any-permission";
-import { resolveUserPermissionKeys } from "../access/rbac.service";
 import { getAccessUser, jwtAccessVerify, requireRoles } from "../auth/auth.prehandlers";
 import {
   requireRolesOrSkladchikAnyEntitlement,
   SKLADCHIK_ALL_ENTITLEMENT_KEYS,
   WAREHOUSE_DIRECTORY_VIEW_PERMISSIONS
 } from "../staff/skladchik-access.prehandler";
-import { sanitizeWarehouseStaffEntitlements } from "../staff/skladchik-entitlements";
 import { parseSelectedMastersFromQuery, resolveConstraintScope } from "../linkage/linkage.service";
 import { catalogRoles } from "./reference.route.shared";
 import { createWarehouseBody, patchWarehouseBody } from "./reference.route.schemas";
@@ -42,39 +38,6 @@ async function warehouseDirectoryIdsForRequest(
     userId: actorUserIdOrNull(request),
     role: viewer.role
   });
-}
-
-/** Перемещение UI: bog‘lanmagan omborlar ham kerak — actor directory scope ni o‘tkazib yuborish. */
-async function resolveWarehousesListActorIds(
-  request: FastifyRequest,
-  tenantId: number,
-  purpose: string | undefined
-): Promise<number[] | null> {
-  const viewer = getAccessUser(request);
-  const userId = actorUserIdOrNull(request);
-  let permissionKeys = new Set<string>();
-  let skladchikEntitlements: Record<string, boolean> | null = null;
-  if (userId != null && viewer.role !== "admin" && env.RBAC_ENFORCE_PERMISSIONS === "1") {
-    permissionKeys = await resolveUserPermissionKeys(tenantId, userId, viewer.role);
-    if (viewer.role === "skladchik") {
-      const row = await prisma.user.findFirst({
-        where: { id: userId, tenant_id: tenantId, role: "skladchik", is_active: true },
-        select: { warehouse_staff_entitlements: true }
-      });
-      skladchikEntitlements = sanitizeWarehouseStaffEntitlements(
-        (row?.warehouse_staff_entitlements as Record<string, boolean> | null) ?? null
-      );
-    }
-  }
-  const skipActor = skipWarehouseActorScopeForTransfer({
-    purpose,
-    isAdmin: viewer.role === "admin",
-    rbacOff: env.RBAC_ENFORCE_PERMISSIONS !== "1",
-    permissionKeys,
-    skladchikEntitlements
-  });
-  if (skipActor) return null;
-  return warehouseDirectoryIdsForRequest(request, tenantId);
 }
 
 /** Faqat `is_active` (ro'yxatdagi tugma) — «Деактивировать» / «Восстановить»; tahrir formasi — «Изменить». */
@@ -101,7 +64,13 @@ export async function registerReferenceWarehouseRoutes(app: FastifyInstance) {
       const q = request.query as Record<string, string | undefined>;
       const selected = parseSelectedMastersFromQuery(q);
       const scope = await resolveConstraintScope(tenantId, selected);
-      const actorIds = await resolveWarehousesListActorIds(request, tenantId, q.purpose);
+      /**
+       * purpose=transfer: to‘liq tenant katalogi (Dostup/ish o‘rni omborlari emas).
+       * Agent linkage (`selected_agent_id`) bo‘lsa — u hali ham qo‘llanadi.
+       */
+      const actorIds = skipWarehouseActorScopeForTransfer(q.purpose)
+        ? null
+        : await warehouseDirectoryIdsForRequest(request, tenantId);
       const allowed_ids = mergeDirectoryAllowedIds(
         actorIds,
         scope.constrained ? scope.warehouse_ids : undefined
