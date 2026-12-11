@@ -119,7 +119,10 @@ function normalizeHeaderLabel(h: string): string {
     .replace(/[''`«»]/g, "");
 }
 
-function parseImportSlotFromHeader(n: string, stem: "агент" | "экспедитор"): number | null {
+function parseImportSlotFromHeader(
+  n: string,
+  stem: "агент" | "экспедитор" | "доставщик"
+): number | null {
   const m = new RegExp(`^${stem}_?(\\d+)$`).exec(n);
   if (m) {
     const slot = Number.parseInt(m[1], 10);
@@ -133,6 +136,28 @@ function parseImportSlotFromHeader(n: string, stem: "агент" | "экспед
       const slot = Number.parseInt(mShort[1], 10);
       if (Number.isFinite(slot) && slot >= 1 && slot <= AGENT_IMPORT_SLOTS) return slot;
     }
+  }
+  return null;
+}
+
+function isBareRepeatingAssignmentHeader(n: string): "agent" | "days" | "expeditor" | null {
+  if (n === "агент" || n === "agent") return "agent";
+  if (
+    n === "агент_день" ||
+    n === "агент_дни" ||
+    n === "агент_день_посещения" ||
+    n === "агент_дни_посещения"
+  ) {
+    return "days";
+  }
+  if (
+    n === "экспедитор" ||
+    n === "экспедиторы" ||
+    n === "доставщик" ||
+    n === "доставщики" ||
+    n === "эксп"
+  ) {
+    return "expeditor";
   }
   return null;
 }
@@ -168,39 +193,89 @@ export function headerToClientImportKey(header: string): string | null {
   return null;
 }
 
-/** Sarlavha qatoridan avtomatik moslash (birinchi mos kelgan ustun g‘olib). */
-export function suggestColumnMapping(headerCells: string[]): Record<string, number> {
-  const out: Record<string, number> = {};
-  headerCells.forEach((raw, idx) => {
-    const key = headerToClientImportKey(String(raw ?? "")) ?? headerToAgentImportKey(String(raw ?? ""));
-    if (key && out[key] === undefined) out[key] = idx;
-  });
-  return out;
-}
-
 const AGENT_IMPORT_SLOTS = 10;
 
 /** «Агент 1», «Агент 1 день», «Экспедитор 1» — backend `import_agent_*` kalitlari. */
 export function headerToAgentImportKey(header: string): string | null {
   const n = normalizeHeaderLabel(header);
+  if (isBareRepeatingAssignmentHeader(n)) return null;
   const agentSlot = parseImportSlotFromHeader(n, "агент");
   if (agentSlot != null) return `import_agent_${agentSlot}`;
   const daySlot = parseImportAgentDaysSlotFromHeader(n);
   if (daySlot != null) return `import_agent_${daySlot}_days`;
   const expeditorSlot = parseImportSlotFromHeader(n, "экспедитор");
   if (expeditorSlot != null) return `import_expeditor_${expeditorSlot}`;
+  const dostavSlot = parseImportSlotFromHeader(n, "доставщик");
+  if (dostavSlot != null) return `import_expeditor_${dostavSlot}`;
   return null;
+}
+
+/** Sarlavha qatoridan avtomatik moslash (birinchi mos + SD raqamsiz «Агент» takrorlari). */
+export function suggestColumnMapping(headerCells: string[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  let bareAgent = 0;
+  let bareDay = 0;
+  let bareExp = 0;
+  headerCells.forEach((raw, idx) => {
+    const label = String(raw ?? "").trim();
+    if (!label) return;
+    const n = normalizeHeaderLabel(label);
+    const bare = isBareRepeatingAssignmentHeader(n);
+    if (bare === "agent") {
+      bareAgent += 1;
+      if (bareAgent <= AGENT_IMPORT_SLOTS) out[`import_agent_${bareAgent}`] = idx;
+      return;
+    }
+    if (bare === "days") {
+      bareDay += 1;
+      if (bareDay <= AGENT_IMPORT_SLOTS) out[`import_agent_${bareDay}_days`] = idx;
+      return;
+    }
+    if (bare === "expeditor") {
+      bareExp += 1;
+      if (bareExp <= AGENT_IMPORT_SLOTS) out[`import_expeditor_${bareExp}`] = idx;
+      return;
+    }
+    const key = headerToClientImportKey(label) ?? headerToAgentImportKey(label);
+    if (key && out[key] === undefined) out[key] = idx;
+  });
+  return out;
+}
+
+export function scoreSuggestedImportMapping(map: Record<string, number>): number {
+  let score = Object.keys(map).length;
+  if (map.client_db_id != null) score += 100;
+  if (map.name != null) score += 10;
+  return score;
+}
+
+/** 3-qatorli SD shablonida maydonlar odatda 3-qatorda — eng boy sarlavhani tanlaydi. */
+export function suggestHeaderRowOneBased(matrix: unknown[][], scanRows = 20): number {
+  let best = 1;
+  let bestScore = -1;
+  const limit = Math.min(scanRows, matrix.length);
+  for (let i = 0; i < limit; i++) {
+    const row = matrix[i];
+    if (!Array.isArray(row)) continue;
+    const headers = row.map((c) => (c == null ? "" : String(c)));
+    const score = scoreSuggestedImportMapping(suggestColumnMapping(headers));
+    if (score > bestScore) {
+      bestScore = score;
+      best = i + 1;
+    }
+  }
+  return best;
 }
 
 export function mergeAutoClientImportColumns(
   fileHeaders: string[],
   columnMap: Record<string, number>
 ): Record<string, number> {
+  const auto = suggestColumnMapping(fileHeaders);
   const out = { ...columnMap };
-  fileHeaders.forEach((raw, idx) => {
-    const ak = headerToAgentImportKey(String(raw ?? ""));
-    if (ak && out[ak] === undefined) out[ak] = idx;
-  });
+  for (const [key, idx] of Object.entries(auto)) {
+    if (out[key] === undefined) out[key] = idx;
+  }
   return out;
 }
 

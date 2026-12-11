@@ -25,8 +25,8 @@ import {
   teamUpdateApplyFieldKeys
 } from "@/lib/client-import-masks";
 import {
-  headerToAgentImportKey,
   mergeAutoClientImportColumns,
+  suggestHeaderRowOneBased,
   rowToHeaderLabels,
   suggestColumnMapping
 } from "@/lib/client-import-header-match";
@@ -59,7 +59,26 @@ type Props = {
 
 type XlsxNs = typeof import("xlsx");
 
+function expandWorksheetRefToUsedRange(XLSX: XlsxNs, ws: WorkSheet): void {
+  const keys = Object.keys(ws).filter((k) => k[0] !== "!");
+  if (keys.length === 0) return;
+  let maxR = 0;
+  let maxC = 0;
+  for (const k of keys) {
+    const { r, c } = XLSX.utils.decode_cell(k);
+    if (r > maxR) maxR = r;
+    if (c > maxC) maxC = c;
+  }
+  if (ws["!ref"]) {
+    const cur = XLSX.utils.decode_range(ws["!ref"]);
+    if (cur.e.r > maxR) maxR = cur.e.r;
+    if (cur.e.c > maxC) maxC = cur.e.c;
+  }
+  ws["!ref"] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: maxR, c: maxC } });
+}
+
 function sheetToMatrix(XLSX: XlsxNs, ws: WorkSheet): unknown[][] {
+  expandWorksheetRefToUsedRange(XLSX, ws);
   return XLSX.utils.sheet_to_json(ws, {
     header: 1,
     defval: null,
@@ -170,8 +189,15 @@ export function ClientImportMappingDialog({
             return;
           }
           setWorkbook(wb);
-          setSheetName(wb.SheetNames[0] ?? "");
-          setHeaderRowOneBased(1);
+          const firstSheet = wb.SheetNames[0] ?? "";
+          setSheetName(firstSheet);
+          const ws0 = firstSheet ? wb.Sheets[firstSheet] : undefined;
+          if (ws0) {
+            const preview = sheetToMatrix(XLSX, ws0);
+            setHeaderRowOneBased(suggestHeaderRowOneBased(preview));
+          } else {
+            setHeaderRowOneBased(1);
+          }
         } catch {
           setParseError("Не удалось прочитать файл Excel.");
           setWorkbook(null);
@@ -202,29 +228,24 @@ export function ClientImportMappingDialog({
   const detectedTeamKeysFromFile = useMemo(() => {
     const row = matrix[headerRowIdx];
     if (!Array.isArray(row)) return [] as string[];
-    const keys: string[] = [];
-    const seen = new Set<string>();
-    row.forEach((c) => {
-      const raw = c == null ? "" : String(c);
-      const key = headerToAgentImportKey(raw);
-      if (!key || seen.has(key)) return;
-      seen.add(key);
-      keys.push(key);
-    });
-    return keys;
+    const headers = row.map((c) => (c == null ? "" : String(c)));
+    const mapped = suggestColumnMapping(headers);
+    return Object.keys(mapped).filter(
+      (k) => k.startsWith("import_agent_") || k.startsWith("import_expeditor_")
+    );
   }, [matrix, headerRowIdx]);
 
   const detectedTeamFromFile = useMemo(() => {
     const row = matrix[headerRowIdx];
     if (!Array.isArray(row)) return [] as string[];
-    const labels: string[] = [];
-    row.forEach((c) => {
-      const raw = c == null ? "" : String(c);
-      const key = headerToAgentImportKey(raw);
-      if (!key) return;
-      labels.push(raw.trim() || key);
-    });
-    return labels;
+    const headers = row.map((c) => (c == null ? "" : String(c)));
+    const mapped = suggestColumnMapping(headers);
+    return Object.entries(mapped)
+      .filter(([k]) => k.startsWith("import_agent_") || k.startsWith("import_expeditor_"))
+      .map(([key, idx]) => {
+        const raw = headers[idx]?.trim();
+        return raw || key;
+      });
   }, [matrix, headerRowIdx]);
 
   /** Faylda agent/kun ustunlari bo‘lsa — yangilashda «Направление»ni avtomatik yoqamiz (kunlar o‘tkazib yuborilmasin). */
@@ -602,7 +623,15 @@ export function ClientImportMappingDialog({
                     className={selectClass}
                     value={sheetName}
                     disabled={isSubmitting}
-                    onChange={(e) => setSheetName(e.target.value)}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setSheetName(next);
+                      const XLSX = xlsxModRef.current;
+                      const ws = workbook?.Sheets[next];
+                      if (XLSX && ws) {
+                        setHeaderRowOneBased(suggestHeaderRowOneBased(sheetToMatrix(XLSX, ws)));
+                      }
+                    }}
                   >
                     {workbook.SheetNames.map((n) => (
                       <option key={n} value={n}>
