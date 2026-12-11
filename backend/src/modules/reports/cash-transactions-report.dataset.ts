@@ -9,6 +9,7 @@ import {
   resolveCurrencyEntries,
   resolvePaymentMethodEntries
 } from "../tenant-settings/finance-refs";
+import { cashTransactionsDeskSql } from "./cash-transactions-report.desk.pure";
 import { mapCashTransactionsDisplayRow } from "./cash-transactions-report.labels.pure";
 
 export const CASH_TRANSACTIONS_DATASET_CAP = 5000;
@@ -39,9 +40,9 @@ function num(v: unknown): number {
 export async function getCashTransactionsReportDataset(tenantId: number, f: CashTransactionsPivotFilters) {
   const from = new Date(f.date_from);
   const to = new Date(f.date_to);
-  const deskClause = f.cash_desk_id
-    ? Prisma.sql`AND cash_desk_id = ${f.cash_desk_id}`
-    : Prisma.empty;
+  const paymentDesk = cashTransactionsDeskSql("p", f.cash_desk_id);
+  const expenseDesk = cashTransactionsDeskSql("e", f.cash_desk_id);
+  const supplierDesk = cashTransactionsDeskSql("sp", f.cash_desk_id);
 
   const rows = await prisma.$queryRaw<
     Array<{
@@ -78,7 +79,7 @@ export async function getCashTransactionsReportDataset(tenantId: number, f: Cash
         AND p.workflow_status = 'confirmed'
         AND COALESCE(p.paid_at, p.received_at, p.confirmed_at, p.created_at) >= ${from}
         AND COALESCE(p.paid_at, p.received_at, p.confirmed_at, p.created_at) <= ${to}
-        ${deskClause}
+        ${paymentDesk}
       UNION ALL
       SELECT
         e.id,
@@ -100,7 +101,7 @@ export async function getCashTransactionsReportDataset(tenantId: number, f: Cash
         AND e.status = 'approved'
         AND e.expense_date >= ${from}
         AND e.expense_date <= ${to}
-        ${deskClause}
+        ${expenseDesk}
       UNION ALL
       SELECT
         sp.id,
@@ -118,7 +119,7 @@ export async function getCashTransactionsReportDataset(tenantId: number, f: Cash
         AND sp.reversed_at IS NULL
         AND sp.paid_at >= ${from}
         AND sp.paid_at <= ${to}
-        ${deskClause}
+        ${supplierDesk}
     ) t
     ORDER BY t.occurred_at DESC
     LIMIT ${CASH_TRANSACTIONS_DATASET_CAP}
