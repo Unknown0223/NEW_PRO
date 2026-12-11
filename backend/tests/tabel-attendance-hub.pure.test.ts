@@ -6,6 +6,7 @@ import {
   excusedLeft,
   extendedStatusWorkValue,
   normalizeLatenessRules,
+  nextPunchDirection,
   roleForDayMark
 } from "../src/modules/tabel/tabel-engine.pure";
 import {
@@ -64,6 +65,13 @@ describe("Tabel Engine — 15 statuses, punch roles, late allowance", () => {
     expect(roleForDayMark(1, 3, false)).toBe("estimated_out");
     expect(roleForDayMark(2, 3, false)).toBe("estimated_out");
     expect(roleForDayMark(2, 3, true)).toBe("out");
+  });
+
+  it("next punch: first IN then unlimited OUT", () => {
+    expect(nextPunchDirection(0)).toBe("IN");
+    expect(nextPunchDirection(1)).toBe("OUT");
+    expect(nextPunchDirection(2)).toBe("OUT");
+    expect(nextPunchDirection(5)).toBe("OUT");
   });
 
   it("applies monthly late allowance in date order", () => {

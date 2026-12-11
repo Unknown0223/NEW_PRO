@@ -1,0 +1,1 @@
+export { UniversalDiscountsPivotDialogs as LotBalancesPivotDialogs } from "../universal-discounts/universal-discounts-pivot-dialogs";

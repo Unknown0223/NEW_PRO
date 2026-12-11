@@ -146,7 +146,7 @@ export function OpeningBalanceImportDialog({
             </Button>
             <Button
               type="button"
-              className="gap-1.5 bg-teal-600 text-white hover:bg-teal-700"
+              className="gap-1.5 bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)]"
               disabled={busy}
               onClick={() => inputRef.current?.click()}
             >

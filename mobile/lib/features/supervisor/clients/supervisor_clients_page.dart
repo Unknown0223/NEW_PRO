@@ -10,7 +10,7 @@ import '../config/supervisor_config_enforcement.dart';
 import '../shared/supervisor_ui.dart';
 
 final _svClientsProvider = FutureProvider.autoDispose.family<List<Map<String, dynamic>>, String>((ref, q) async {
-  final slug = ref.watch(sessionProvider).tenantSlug ?? '';
+  final slug = watchSessionTenantSlug(ref);
   if (slug.isEmpty) return [];
   return ref.read(supervisorApiProvider).listClients(slug, q: q.isEmpty ? null : q);
 });
@@ -44,6 +44,7 @@ class _SupervisorClientsPageState extends ConsumerState<SupervisorClientsPage> {
       appBar: supervisorAppBar(
         context,
         title: 'База клиентов',
+        showMenu: false,
         actions: [
           IconButton(
             icon: const Icon(Icons.notifications_outlined),

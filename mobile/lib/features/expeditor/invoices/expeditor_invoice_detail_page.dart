@@ -2,14 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../../core/api/expeditor_api.dart';
-import '../../../core/auth/biometric_transaction_confirm.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../agent/shell/agent_app_bar.dart';
 import '../config/expeditor_config_enforcement.dart';
 import '../expeditor_providers.dart';
+import 'expeditor_shipment_confirm_flow.dart';
 
 class ExpeditorInvoiceDetailPage extends ConsumerStatefulWidget {
   final String docId;
@@ -25,35 +24,15 @@ class _ExpeditorInvoiceDetailPageState
   bool _busy = false;
 
   Future<void> _confirm(ExpeditorConfigPolicy policy) async {
-    final ok = await BiometricTransactionConfirm.confirm(
-      ref,
+    await confirmExpeditorShipmentDocument(
+      ref: ref,
       context: context,
-      required: policy.fingerprintRequired,
-      reason: 'Подтвердите отгрузку',
+      docId: widget.docId,
+      policy: policy,
+      setBusy: (busy) {
+        if (mounted) setState(() => _busy = busy);
+      },
     );
-    if (!ok) return;
-    final slug = ref.read(sessionProvider).tenantSlug ?? '';
-    if (slug.isEmpty) return;
-    setState(() => _busy = true);
-    try {
-      await ref
-          .read(expeditorApiProvider)
-          .confirmShipmentDocument(slug, widget.docId);
-      ref.invalidate(expeditorShipmentDetailProvider(widget.docId));
-      ref.invalidate(expeditorShipmentDocsProvider('shipping'));
-      ref.invalidate(expeditorDashboardProvider);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Подтверждено')),);
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('$e'), backgroundColor: AppColors.error),);
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
   }
 
   String _fmtDateTime(String? raw) {

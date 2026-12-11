@@ -39,8 +39,8 @@ export function SalesIconBadge({
   tone?: "teal" | "green" | "blue" | "amber" | "red";
 }) {
   const tones = {
-    teal: "bg-teal-100 text-teal-700 ring-teal-200",
-    green: "bg-emerald-100 text-emerald-700 ring-emerald-200",
+    teal: "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-status-success)] ring-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)]",
+    green: "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-status-success)] ring-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)]",
     blue: "bg-blue-100 text-blue-700 ring-blue-200",
     amber: "bg-amber-100 text-amber-700 ring-amber-200",
     red: "bg-red-100 text-red-700 ring-red-200"

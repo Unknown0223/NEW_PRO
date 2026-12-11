@@ -7,6 +7,7 @@ import {
   mergeDirectoryAllowedIds,
   resolveActorWarehouseDirectoryIds
 } from "../access/access-directory-scope";
+import { skipWarehouseActorScopeForTransfer } from "../access/warehouse-transfer-list-scope.pure";
 import { ensureAnyPermission } from "../access/ensure-any-permission";
 import { getAccessUser, jwtAccessVerify, requireRoles } from "../auth/auth.prehandlers";
 import {
@@ -63,7 +64,13 @@ export async function registerReferenceWarehouseRoutes(app: FastifyInstance) {
       const q = request.query as Record<string, string | undefined>;
       const selected = parseSelectedMastersFromQuery(q);
       const scope = await resolveConstraintScope(tenantId, selected);
-      const actorIds = await warehouseDirectoryIdsForRequest(request, tenantId);
+      /**
+       * purpose=transfer: to‘liq tenant katalogi (Dostup/ish o‘rni omborlari emas).
+       * Agent linkage (`selected_agent_id`) bo‘lsa — u hali ham qo‘llanadi.
+       */
+      const actorIds = skipWarehouseActorScopeForTransfer(q.purpose)
+        ? null
+        : await warehouseDirectoryIdsForRequest(request, tenantId);
       const allowed_ids = mergeDirectoryAllowedIds(
         actorIds,
         scope.constrained ? scope.warehouse_ids : undefined

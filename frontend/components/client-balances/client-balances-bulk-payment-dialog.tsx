@@ -286,6 +286,7 @@ export function ClientBalancesBulkPaymentDialog({
           const note = isDiscount
             ? buildNote(d.trade_direction, d.consignment, null)
             : buildNote(d.trade_direction, d.consignment, d.note.trim() || null);
+          // trade_direction_id yuborilmaydi → server ledger agent yo‘nalishini oladi.
           const body: Body = {
             client_id: d.client_id,
             order_id: null,
@@ -600,7 +601,7 @@ export function ClientBalancesBulkPaymentDialog({
             </button>
             <Button
               type="button"
-              className="bg-teal-600 text-white hover:bg-teal-700"
+              className="bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)]"
               disabled={submitMut.isPending || rowDrafts.length === 0}
               onClick={() => {
                 setFormErr(null);

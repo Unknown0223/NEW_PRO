@@ -25,7 +25,9 @@ RUN test -f dist/src/index.js
 # ─── Stage 2: Production ─────────────────────────────────────
 FROM node:22-bookworm-slim AS production
 
-RUN apt-get update && apt-get install -y openssl ca-certificates && rm -rf /var/lib/apt/lists/*
+# daily-report SVG→PNG: Cyrillic/Latin matn uchun shrift + fontconfig
+RUN apt-get update && apt-get install -y openssl ca-certificates fontconfig fonts-dejavu-core \
+  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
@@ -58,4 +60,6 @@ USER node
 
 EXPOSE 4000
 
-CMD ["./scripts/docker-start.sh"]
+# Absolute path + sh: node image docker-entrypoint otherwise prepends `node` for
+# relative CMD paths (command -v ./scripts/... is empty) and crashes on the .sh file.
+CMD ["sh", "/app/scripts/docker-start.sh"]

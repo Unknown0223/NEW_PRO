@@ -178,7 +178,7 @@ export function PaymentAllocateDialog({ open, onOpenChange, tenantSlug, payment,
 
             {errorMsg ? <p className="text-sm text-destructive">{errorMsg}</p> : null}
             {allocateOk && !errorMsg ? (
-              <p className="text-sm text-emerald-700 dark:text-emerald-400">Распределение выполнено.</p>
+              <p className="text-sm text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]">Распределение выполнено.</p>
             ) : null}
           </div>
         ) : null}

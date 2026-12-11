@@ -22,11 +22,12 @@ const DEFAULT_SHEET = "Pivot";
 const DEFAULT_FILENAME = "pivot-export.xlsx";
 
 function cellDisplayValue(cell: PivotCell, useFormatted: boolean): string | number {
+  // Excelda formatlangan "1 234" text bo‘lib qolmasin — avvalo xom son.
+  if (cell.rawValue != null && Number.isFinite(cell.rawValue)) return cell.rawValue;
+  if (typeof cell.value === "number" && Number.isFinite(cell.value)) return cell.value;
   if (useFormatted) {
     return cell.formatted || (cell.value == null ? "" : String(cell.value));
   }
-  if (cell.rawValue != null && Number.isFinite(cell.rawValue)) return cell.rawValue;
-  if (typeof cell.value === "number" && Number.isFinite(cell.value)) return cell.value;
   return cell.formatted || (cell.value == null ? "" : String(cell.value));
 }
 

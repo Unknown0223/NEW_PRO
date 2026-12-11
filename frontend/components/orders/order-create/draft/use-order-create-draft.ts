@@ -21,8 +21,16 @@ import {
   buildExchangePairRows
 } from "@/components/orders/exchange-order-create-panel";
 import type { OrderCreateProps } from "../types";
-import { matchPaymentMethodSelectId, paymentMethodIdForPriceType, resolvePriceTypeFromOrder } from "../view/polki-shelf-return/polki-apply-order-defaults";
+import {
+  matchPaymentMethodSelectId,
+  paymentMethodIdForPriceType,
+  qarzdorlik2025OrderDefaults,
+  resolvePriceTypeFromOrder
+} from "../view/polki-shelf-return/polki-apply-order-defaults";
 import { countPositiveQtyEntries, resolveLockedOrderAgentId } from "../order-edit-header";
+import { preferAssignedAgentId } from "./prefer-assigned-agent";
+import { preferAssignedExpeditorId } from "./prefer-assigned-expeditor";
+import { filterAgentsForClient } from "./filter-agents-for-client.pure";
 import type { PolkiPriceTypeEntryRef } from "../view/polki-shelf-return/polki-price-type-options";
 import { salePriceTypeOptionsFromProfile } from "../view/polki-shelf-return/polki-price-type-options";
 import { useOldPrices } from "../hooks/use-old-prices";
@@ -361,6 +369,14 @@ export function useOrderCreateDraft({
         pmEntries
       );
       if (mapped) setPaymentMethodRef(mapped);
+      const qarz = qarzdorlik2025OrderDefaults(next, entries);
+      if (qarz) {
+        setOrderIsConsignment(true);
+        setOrderComment(qarz.comment ?? "Qarzdorlik 2025");
+      } else {
+        setOrderIsConsignment(false);
+        setOrderComment((prev) => (prev.trim() === "Qarzdorlik 2025" ? "" : prev));
+      }
     },
     [
       createCtxQ.data?.settings_profile?.references?.price_type_entries,
@@ -535,8 +551,13 @@ export function useOrderCreateDraft({
   const selectedClientRow = useMemo(() => {
     const id = Number.parseInt(clientId.trim(), 10);
     if (!Number.isFinite(id) || id < 1) return null;
-    return eligibleClientById.get(id) ?? null;
-  }, [clientId, eligibleClientById]);
+    const fromEligible = eligibleClientById.get(id);
+    if (fromEligible) return fromEligible;
+    /** Polki: qidiruv agentsiz klientni ham tanlashi mumkin — summary dan kaskad. */
+    const summary = clientSummaryQ.data;
+    if (summary && summary.id === id) return summary;
+    return null;
+  }, [clientId, eligibleClientById, clientSummaryQ.data]);
   const clientAssignmentsForLock = useMemo(() => {
     if (selectedClientRow?.agent_assignments?.length) return selectedClientRow.agent_assignments;
     return clientSummaryQ.data?.agent_assignments;
@@ -544,7 +565,7 @@ export function useOrderCreateDraft({
   const selectedClientExpeditorIds = useMemo(() => {
     if (!selectedClientRow) return [] as number[];
     const ids = new Set<number>();
-    for (const row of selectedClientRow.agent_assignments) {
+    for (const row of selectedClientRow.agent_assignments ?? []) {
       if (row.expeditor_user_id != null && row.expeditor_user_id > 0) ids.add(row.expeditor_user_id);
     }
     return Array.from(ids);
@@ -561,6 +582,11 @@ export function useOrderCreateDraft({
     if (!clientId.trim()) return;
     /** Tahrir: klient/agent qulflangan — eligibility reset qilmaymiz. */
     if (isEditMode) return;
+    /**
+     * Polki qaytaruv: klient qidiruvi agentsiz kartani ham tanlaydi; agent-majburiy eligible
+     * filtri bilan agent/ombor loopda tozalanmasin.
+     */
+    if (isPolkiSheet) return;
     const id = Number.parseInt(clientId.trim(), 10);
     if (!Number.isFinite(id) || id < 1) {
       setClientId("");
@@ -599,7 +625,9 @@ export function useOrderCreateDraft({
     selectedWarehouseIdNum,
     selectedExpeditorIdNum,
     createCtxQ.isPlaceholderData,
-    isEditMode
+    isEditMode,
+    isPolkiSheet
+    // onClientInvalidExtra — har render yangi arrow (use-order-create); deps ga qo‘shilmasin
   ]);
 
   const warehouseIdSet = useMemo(() => new Set(warehouses.map((w) => w.id)), [warehouses]);
@@ -678,11 +706,14 @@ export function useOrderCreateDraft({
   }, [isPolkiSheet, warehouses, warehouseId, createCtxQ.isPlaceholderData]);
   const agentUsers = useMemo(() => {
     // `users` — `create-context` linkage (klient, ombor, qabulchi, agent) bo‘yicha serverda kesilgan ro‘yxat.
-    return users.filter((u) => {
+    const roleAgents = users.filter((u) => {
       const role = u.role.trim().toLowerCase();
       return role.includes("agent") && !role.includes("expeditor");
     });
-  }, [users]);
+    /** Klient kartasi yuklanguncha filtrlamaymiz; yuklangach — faqat bog‘langan agentlar. */
+    if (!clientId.trim() || !selectedClientRow) return roleAgents;
+    return filterAgentsForClient(roleAgents, selectedClientRow);
+  }, [users, clientId, selectedClientRow]);
   const agentUserIdSet = useMemo(() => new Set(agentUsers.map((u) => u.id)), [agentUsers]);
   const agentFilterOptions = useMemo(() => {
     const opts = agentUsers.map((u) =>
@@ -774,23 +805,58 @@ export function useOrderCreateDraft({
   useEffect(() => {
     if (createCtxQ.isPlaceholderData) return;
     if (isEditMode) return;
-    if (agentUsers.length !== 1) return;
     /** Tanlangan agent bor-yo‘qligida majburiylama — placeholder/stale ro‘yxat boshqa agentni yo‘qotmasin. */
     if (agentId.trim()) return;
-    const onlyAgentId = agentUsers[0].id;
+    const preferred = preferAssignedAgentId(
+      agentUsers.map((u) => u.id),
+      selectedClientRow
+    );
+    if (preferred == null) return;
     debugOrderCreate("agent.autoset.by-client", {
       client_id: selectedClientRow?.id ?? null,
-      agent_id_from_client: onlyAgentId,
-      previous_agent_id: null
+      agent_id_from_client: preferred,
+      previous_agent_id: null,
+      available_agents_total: agentUsers.length
     });
-    setAgentId(String(onlyAgentId));
+    setAgentId(String(preferred));
     setSelectionNotice("Агент выбран автоматически по карточке клиента.");
   }, [
     createCtxQ.isPlaceholderData,
     agentUsers,
     agentId,
     debugOrderCreate,
-    selectedClientRow?.id,
+    selectedClientRow,
+    isEditMode
+  ]);
+
+  useEffect(() => {
+    if (createCtxQ.isPlaceholderData) return;
+    if (isEditMode) return;
+    if (expeditorUserId.trim()) return;
+    /** Bir nechta jamoa dostavchigi — avval agent autoset tugasin (race). */
+    if (!agentId.trim() && selectedClientExpeditorIds.length > 1) return;
+    const preferred = preferAssignedExpeditorId(
+      filteredExpeditors.map((e) => e.id),
+      selectedClientRow,
+      Number.isFinite(selectedAgentIdNum) && selectedAgentIdNum > 0 ? selectedAgentIdNum : null
+    );
+    if (preferred == null) return;
+    debugOrderCreate("expeditor.autoset.by-client", {
+      client_id: selectedClientRow?.id ?? null,
+      expeditor_user_id_from_client: preferred,
+      agent_id: selectedAgentIdNum || null
+    });
+    setExpeditorUserId(String(preferred));
+    setSelectionNotice("Экспедитор выбран автоматически по карточке клиента.");
+  }, [
+    createCtxQ.isPlaceholderData,
+    filteredExpeditors,
+    expeditorUserId,
+    agentId,
+    debugOrderCreate,
+    selectedClientRow,
+    selectedClientExpeditorIds,
+    selectedAgentIdNum,
     isEditMode
   ]);
 

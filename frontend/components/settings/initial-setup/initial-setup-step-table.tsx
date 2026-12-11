@@ -170,8 +170,8 @@ function RelationHintsBar({
     });
   if (!items.length) return null;
   return (
-    <div className="rounded-xl border border-emerald-100 bg-emerald-50/50 px-3 py-2.5">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-800/80">
+    <div className="rounded-xl border border-[color-mix(in_srgb,var(--salec-color-status-success)_25%,white)] bg-[var(--salec-color-soft-success)]/50 px-3 py-2.5">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--salec-color-soft-on-success)]/80">
         Связанные данные (выбор)
       </p>
       <div className="mt-1.5 flex flex-wrap gap-2">
@@ -181,7 +181,7 @@ function RelationHintsBar({
             className={cn(
               "inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px]",
               it.count > 0
-                ? "border-emerald-200 bg-white text-emerald-900"
+                ? "border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] bg-white text-[var(--salec-color-soft-on-success)]"
                 : "border-amber-200 bg-amber-50 text-amber-900"
             )}
             title={it.opts
@@ -638,7 +638,7 @@ export function InitialSetupStepTable({
                 key={row.rowIndex}
                 className={cn(
                   "transition-colors",
-                  selectedRowIndexes.has(row.rowIndex) && "bg-teal-50/70",
+                  selectedRowIndexes.has(row.rowIndex) && "bg-[var(--salec-color-soft-success)]/70",
                   row.errors.length
                     ? "bg-destructive/[0.04]"
                     : row.warnings.length
@@ -697,7 +697,7 @@ export function InitialSetupStepTable({
                   ) : row.warnings.length ? (
                     row.warnings.join("; ")
                   ) : (
-                    <span className="font-medium text-emerald-700">OK</span>
+                    <span className="font-medium text-[var(--salec-color-status-success)]">OK</span>
                   )}
                 </td>
                 {!readOnly ? (
@@ -757,7 +757,7 @@ export function InitialSetupStepTable({
       {preview && preview.rows.length > 0 ? (
         <>
           <div className="flex flex-wrap items-center gap-2 text-[11px]">
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 font-medium text-emerald-700">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--salec-color-soft-success)] px-2 py-0.5 font-medium text-[var(--salec-color-status-success)]">
               <CheckCircle2 className="size-3" /> {preview.rows.length - errorCount} OK
             </span>
             {errorCount > 0 ? (
@@ -811,7 +811,7 @@ export function InitialSetupStepTable({
             "rounded-lg px-3 py-2 text-sm",
             isImportFailureMessage(msg)
               ? "border border-destructive/30 bg-destructive/10 font-medium text-destructive"
-              : "border border-emerald-200 bg-emerald-50 text-emerald-800"
+              : "border border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] bg-[var(--salec-color-soft-success)] text-[var(--salec-color-soft-on-success)]"
           )}
           role="alert"
         >

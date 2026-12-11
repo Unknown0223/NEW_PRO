@@ -16,7 +16,12 @@ import { createTerritoryLabelResolver } from "@/lib/territory-filter-labels";
 import type { RefSelectOption } from "@/lib/ref-select-options";
 import type { TerritoryNode } from "@/lib/territory-tree";
 import type { WorkSlotListItem, WorkSlotType } from "@/lib/work-slots-types";
-import { slotCodeMatchesType, slotCodeTypeMismatchMessage } from "@/lib/work-slots-types";
+import {
+  isValidSlotCode,
+  SLOT_CODE_CHARSET_ERROR,
+  slotCodeMatchesType,
+  slotCodeTypeMismatchMessage
+} from "@/lib/work-slots-types";
 import {
   WorkSlotsLocationFields,
   emptyLocationValues,
@@ -216,8 +221,8 @@ export function EditSlotDialog({
       setError("Smart-код обязателен");
       return;
     }
-    if (!/^[A-Z0-9-]{1,32}$/.test(code)) {
-      setError("Код: буквы, цифры или дефис (1–32)");
+    if (!isValidSlotCode(code)) {
+      setError(SLOT_CODE_CHARSET_ERROR);
       return;
     }
     if (!slotCodeMatchesType(code, slotType)) {

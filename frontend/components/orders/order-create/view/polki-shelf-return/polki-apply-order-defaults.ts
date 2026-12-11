@@ -12,7 +12,7 @@ export type PolkiOrderDefaultsPatch = {
   bonusCalcMode: "auto" | "manual";
 };
 
-function matchTradeDirectionValue(
+export function matchTradeDirectionValue(
   stored: string | null | undefined,
   options: Array<{ value: string; label: string }>
 ): string {
@@ -69,6 +69,30 @@ export function resolvePriceTypeFromOrder(
   }
 
   return priceTypeOptions[0]?.key ?? "retail";
+}
+
+/** Qarzdorlik 2025 → Перечисление + izoh; zakaz konsignatsiya. */
+export function qarzdorlik2025OrderDefaults(
+  priceType: string,
+  priceEntries: PolkiPriceTypeEntryRef[] | undefined
+): { isConsignment: boolean; comment: string | null } | null {
+  const pt = priceType.trim();
+  if (!pt) return null;
+  const low = pt.toLowerCase();
+  const hit = (priceEntries ?? []).find((e) => {
+    const key = polkiPriceTypeKey(e);
+    const code = (e.code ?? "").trim();
+    return (
+      key === pt ||
+      key.toLowerCase() === low ||
+      e.id.trim().toLowerCase() === low ||
+      e.name.trim().toLowerCase() === low ||
+      (code !== "" && code.toLowerCase() === low)
+    );
+  });
+  const blob = `${pt} ${hit?.id ?? ""} ${hit?.code ?? ""} ${hit?.name ?? ""} ${hit?.comment ?? ""}`;
+  if (!/qarzdorlik\s*2025|консигнация_4|\bd0_2\b/i.test(blob)) return null;
+  return { isConsignment: true, comment: "Qarzdorlik 2025" };
 }
 
 /** Narx turi kaliti → to‘lov usuli select id (Saqlash effektga qaramasdan). */

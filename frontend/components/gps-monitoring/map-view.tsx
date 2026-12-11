@@ -748,12 +748,12 @@ export default function MapView({
             {LAYER_LABELS.map((l, i) => (
               <div key={l.key}>
                 {(i === 3 || i === 5) && <div className="my-1 h-px bg-slate-100" />}
-                <label className="flex cursor-pointer items-center gap-2.5 rounded-md px-1.5 py-1.5 text-[12px] font-semibold text-ink transition-colors hover:bg-teal-50">
+                <label className="flex cursor-pointer items-center gap-2.5 rounded-md px-1.5 py-1.5 text-[12px] font-semibold text-ink transition-colors hover:bg-[var(--salec-color-soft-success)]">
                   <input
                     type="checkbox"
                     checked={layers[l.key]}
                     onChange={() => setLayers((s) => ({ ...s, [l.key]: !s[l.key] }))}
-                    className="h-3.5 w-3.5 accent-teal-deep"
+                    className="h-3.5 w-3.5 accent-gps-deep"
                   />
                   {l.label}
                 </label>
@@ -769,8 +769,8 @@ export default function MapView({
             className={cn(
               "grid h-10 w-10 place-items-center rounded-xl border shadow-md backdrop-blur transition-colors",
               layersOpen
-                ? "border-teal-brand bg-teal-deep text-white"
-                : "border-slate-200 bg-white/95 text-ink hover:border-teal-brand/60"
+                ? "border-gps-brand bg-gps-deep text-white"
+                : "border-slate-200 bg-white/95 text-ink hover:border-gps-brand/60"
             )}
           >
             <Layers className="h-4 w-4" />
@@ -783,8 +783,8 @@ export default function MapView({
               className={cn(
                 "grid h-10 w-10 place-items-center rounded-xl border shadow-md backdrop-blur transition-colors",
                 funnelOpen || pointFilter !== "all"
-                  ? "border-teal-brand bg-teal-deep text-white"
-                  : "border-slate-200 bg-white/95 text-ink hover:border-teal-brand/60"
+                  ? "border-gps-brand bg-gps-deep text-white"
+                  : "border-slate-200 bg-white/95 text-ink hover:border-gps-brand/60"
               )}
             >
               <Filter className="h-4 w-4" />
@@ -806,17 +806,17 @@ export default function MapView({
                     type="button"
                     onClick={() => setPointFilter(k)}
                     className={cn(
-                      "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12px] font-semibold transition-colors hover:bg-teal-50",
-                      pointFilter === k ? "text-teal-deep" : "text-ink"
+                      "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12px] font-semibold transition-colors hover:bg-[var(--salec-color-soft-success)]",
+                      pointFilter === k ? "text-gps-deep" : "text-ink"
                     )}
                   >
                     <span
                       className={cn(
                         "grid h-3.5 w-3.5 place-items-center rounded-full border",
-                        pointFilter === k ? "border-teal-deep" : "border-slate-300"
+                        pointFilter === k ? "border-gps-deep" : "border-slate-300"
                       )}
                     >
-                      {pointFilter === k && <span className="h-1.5 w-1.5 rounded-full bg-teal-deep" />}
+                      {pointFilter === k && <span className="h-1.5 w-1.5 rounded-full bg-gps-deep" />}
                     </span>
                     {l}
                   </button>

@@ -127,7 +127,7 @@ export function ExcelFileDropZone({
       className={cn(
         "flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-border bg-card py-3 text-sm font-medium text-gray-600 transition-colors",
         "hover:border-border hover:bg-muted",
-        dragging && "border-emerald-500 bg-emerald-50 text-emerald-800 ring-2 ring-emerald-500/30",
+        dragging && "border-[var(--salec-color-status-success)] bg-[var(--salec-color-soft-success)] text-[var(--salec-color-soft-on-success)] ring-2 ring-[color-mix(in_srgb,var(--salec-color-status-success)_30%,transparent)]",
         disabled && "pointer-events-none cursor-not-allowed opacity-60",
         className
       )}
@@ -143,7 +143,7 @@ export function ExcelFileDropZone({
       />
       {children ?? (
         <>
-          <Upload className={cn("h-4 w-4 shrink-0", dragging ? "text-emerald-600" : "text-gray-500")} />
+          <Upload className={cn("h-4 w-4 shrink-0", dragging ? "text-[var(--salec-color-action-primary)]" : "text-gray-500")} />
           <span className="min-w-0 truncate">
             {file ? file.name : dragging ? "Отпустите файл…" : emptyLabel}
           </span>
@@ -223,7 +223,7 @@ export function ExcelDropTarget({
     <div
       className={cn(
         "inline-flex rounded-md transition-shadow",
-        dragging && "ring-2 ring-emerald-500/40 ring-offset-1",
+        dragging && "ring-2 ring-[color-mix(in_srgb,var(--salec-color-status-success)_40%,transparent)] ring-offset-1",
         className
       )}
       onDragEnter={onDragEnter}

@@ -129,7 +129,7 @@ export function conflictLevelForRow(values: string[], opts?: { pinfl?: boolean }
 export function cellTone(level: ConflictLevel): string {
   switch (level) {
     case "safe":
-      return "border-emerald-500/25 bg-emerald-500/[0.06]";
+      return "border-[color-mix(in_srgb,var(--salec-color-status-success)_25%,transparent)] bg-[var(--salec-color-status-success)]/[0.06]";
     case "warning":
       return "border-amber-500/35 bg-amber-500/[0.08]";
     case "critical":

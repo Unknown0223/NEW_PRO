@@ -10,6 +10,12 @@ import { isOperatorLikeWebRole } from "@/lib/distribution-roles";
 import { getUserFacingError, withApiSupportLine } from "@/lib/error-utils";
 import { refEntryLabelByStored } from "@/lib/profile-ref-entries";
 import type { ProductRow } from "@/lib/product-types";
+import {
+  ORDER_BONUS_EDIT_ANY,
+  ORDER_META_EDIT_ANY,
+  ORDER_SOSTAV_EDIT_ANY,
+  hasAnyPermission
+} from "@/lib/order-edit-access";
 import { STALE } from "@/lib/query-stale";
 import { usePermissions } from "@/lib/use-permissions";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -20,9 +26,8 @@ import { OrderBonusSection } from "./order-detail/bonus-section";
 import { ClientInfoCard } from "./order-detail/client-info-card";
 import { OrderInfoCard } from "./order-detail/order-info-card";
 import { OrderDetailSkeleton } from "./order-detail/order-detail-skeleton";
-import { OrderSummaryTiles } from "./order-detail/order-summary-tiles";
+import { OrderSummaryPanel } from "./order-detail/order-summary-panel";
 import { OrderProductsTable } from "./order-detail/products-table";
-import { OrderDetailStatusSection } from "./order-detail/status-section";
 import { OrderApprovalPanel } from "./order-detail/order-approval-panel";
 import { OrderPrintView } from "./order-print-view";
 
@@ -131,6 +136,7 @@ export type OrderStatusLogRow = {
   from_status: string;
   to_status: string;
   user_login: string | null;
+  user_name?: string | null;
   created_at: string;
 };
 
@@ -139,6 +145,7 @@ export type OrderChangeLogRow = {
   action: string;
   payload: unknown;
   user_login: string | null;
+  user_name?: string | null;
   created_at: string;
 };
 
@@ -271,7 +278,10 @@ function patchOrderLinesErrorMessage(err: unknown): string | null {
     );
   }
   if (ax.response?.status === 403) {
-    return withApiSupportLine("Нет прав на редактирование заказа (orders.zakaz.update).", err);
+    return withApiSupportLine(
+      "Нет прав на редактирование заказа (состав / бонус и скидка).",
+      err
+    );
   }
   return null;
 }
@@ -286,7 +296,9 @@ export function OrderDetailView({
   const router = useRouter();
   const role = useEffectiveRole();
   const { has } = usePermissions();
-  const canOperate = has("orders.zakaz.update");
+  const canOperate = hasAnyPermission(has, ORDER_META_EDIT_ANY);
+  const canEditSostavPerm = hasAnyPermission(has, ORDER_SOSTAV_EDIT_ANY);
+  const canEditBonusPerm = hasAnyPermission(has, ORDER_BONUS_EDIT_ANY);
   const [editingLines, setEditingLines] = useState(false);
   const [lines, setLines] = useState<Line[]>([newLine()]);
   const [editError, setEditError] = useState<string | null>(null);
@@ -325,7 +337,15 @@ export function OrderDetailView({
     staleTime: STALE.profile,
     queryFn: async () => {
       const { data: body } = await api.get<{
-        references: { request_type_entries?: unknown };
+        references: {
+          request_type_entries?: unknown;
+          price_type_entries?: Array<{
+            id?: string | null;
+            name?: string | null;
+            code?: string | null;
+            active?: boolean;
+          }>;
+        };
       }>(`/api/${tenantSlug}/settings/profile`);
       return body;
     }
@@ -357,9 +377,12 @@ export function OrderDetailView({
 
   const canEditOrderLines =
     !isOperatorLikeWebRole(role) &&
-    has("orders.zakaz.update") &&
+    canEditSostavPerm &&
     data != null &&
     ORDER_LINES_EDITABLE_STATUSES.has(data.status);
+
+  const canEditOrderBonus =
+    canEditBonusPerm && data != null && ORDER_LINES_EDITABLE_STATUSES.has(data.status);
 
   useEffect(() => {
     if (!autoStartEdit || !canEditOrderLines || !data || autoEditStartedRef.current) return;
@@ -686,19 +709,22 @@ export function OrderDetailView({
           </CardContent>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <div className="space-y-6 lg:col-span-2">
-            <OrderInfoCard
-              data={data}
-              requestTypeLabel={requestTypeLabel}
-              canOperate={canOperate}
-              commentDraft={commentDraft}
-              onCommentChange={setCommentDraft}
-              onCommentSave={() => metaMut.mutate({ comment: commentDraft.trim() || null })}
-              commentSaving={metaMut.isPending}
-              commentSaveError={commentSaveError}
-            />
-            <ClientInfoCard data={data} />
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:gap-4">
+          <div className="min-w-0 space-y-3 lg:col-span-8 xl:col-span-9">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:gap-4">
+              <OrderInfoCard
+                data={data}
+                requestTypeLabel={requestTypeLabel}
+                priceTypeEntries={profileRefsQ.data?.references?.price_type_entries}
+                canOperate={canOperate}
+                commentDraft={commentDraft}
+                onCommentChange={setCommentDraft}
+                onCommentSave={() => metaMut.mutate({ comment: commentDraft.trim() || null })}
+                commentSaving={metaMut.isPending}
+                commentSaveError={commentSaveError}
+              />
+              <ClientInfoCard data={data} />
+            </div>
             <OrderProductsTable
               data={data}
               canEditOrderLines={canEditOrderLines}
@@ -721,14 +747,18 @@ export function OrderDetailView({
               itemAggregates={itemAggregates}
             />
           </div>
-          <div className="space-y-4">
-            <OrderDetailStatusSection
+          <div className="min-w-0 space-y-3 lg:col-span-4 xl:col-span-3">
+            <OrderSummaryPanel
               data={data}
               tenantSlug={tenantSlug}
               effectiveRole={role}
               statusPending={statusMut.isPending}
               statusError={statusError ?? undefined}
               onStatusChange={(id, status) => statusMut.mutate({ status })}
+              volumeM3={itemAggregates.vol}
+              weightKg={itemAggregates.wgt}
+              quantity={data.qty}
+              totalSum={data.total_sum}
             />
             <OrderApprovalPanel
               tenantSlug={tenantSlug}
@@ -736,16 +766,10 @@ export function OrderDetailView({
               orderStatus={data.status}
               approvalStatus={data.approval_status}
             />
-            <OrderSummaryTiles
-              volumeM3={itemAggregates.vol}
-              weightKg={itemAggregates.wgt}
-              quantity={data.qty}
-              totalSum={data.total_sum}
-            />
             <OrderBonusSection
               data={data}
               itemAggregates={itemAggregates}
-              canEditOrderLines={canEditOrderLines}
+              canEditOrderLines={canEditOrderBonus}
               editingLines={editingLines}
               bonusGiftError={bonusGiftError}
               bonusGiftPending={bonusGiftMut.isPending}

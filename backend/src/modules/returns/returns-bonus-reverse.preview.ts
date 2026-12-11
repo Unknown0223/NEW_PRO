@@ -171,8 +171,15 @@ export async function previewPolkiAutoBonusReverse(
     { shrinkLineQtyAfterReturns: true }
   );
 
+  /** Nofaol (merged/eski) mahsulotlar ham qaytariladi — savdo shu id da bo‘lishi mumkin. */
+  const lineProductIds = [
+    ...new Set(input.lines.map((l) => l.product_id).filter((id) => Number.isFinite(id) && id > 0))
+  ];
   const products = await prisma.product.findMany({
-    where: { tenant_id: tenantId, is_active: true },
+    where: {
+      tenant_id: tenantId,
+      OR: [{ is_active: true }, ...(lineProductIds.length ? [{ id: { in: lineProductIds } }] : [])]
+    },
     select: { id: true, sku: true, name: true, unit: true, category_id: true, volume_m3: true }
   });
   const pmap = new Map(products.map((p) => [p.id, p]));

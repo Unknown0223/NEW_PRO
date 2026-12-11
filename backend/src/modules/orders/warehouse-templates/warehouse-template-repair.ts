@@ -49,6 +49,30 @@ export function sanitizeWorksheetCells(ws: ExcelJS.Worksheet): void {
   });
 }
 
+/**
+ * Warehouse / loading andozalarida ba’zan font.strike=true saqlanib qolgan —
+ * Excelda matn o‘rtasidan chiziq. Export oldidan o‘chiriladi.
+ */
+export function stripStrikethroughFonts(ws: ExcelJS.Worksheet): void {
+  ws.eachRow({ includeEmpty: true }, (row) => {
+    row.eachCell({ includeEmpty: true }, (cell) => {
+      if (cell.font?.strike) {
+        cell.font = { ...cell.font, strike: false };
+      }
+      const v = cell.value;
+      if (v == null || typeof v !== "object" || !("richText" in v)) return;
+      const rt = v as ExcelJS.CellRichTextValue;
+      let changed = false;
+      const next = rt.richText.map((p) => {
+        if (!p.font?.strike) return p;
+        changed = true;
+        return { ...p, font: { ...p.font, strike: false } };
+      });
+      if (changed) cell.value = { richText: next };
+    });
+  });
+}
+
 export function repairInvalidMerges(ws: ExcelJS.Worksheet): void {
   const model = ws as ExcelJS.Worksheet & { model?: { merges?: string[] } };
   const merges = model.model?.merges;
@@ -140,6 +164,7 @@ export function repairWorkbookBeforeWrite(wb: ExcelJS.Workbook): void {
   removeEmptyWorksheets(wb);
   for (const ws of wb.worksheets) {
     sanitizeWorksheetCells(ws);
+    stripStrikethroughFonts(ws);
     stripBrokenFormulaCells(ws);
     repairInvalidMerges(ws);
     stripInvalidPageSetupDpi(ws);

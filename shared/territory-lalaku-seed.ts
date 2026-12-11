@@ -95,6 +95,22 @@ export function defaultRegionTerritoryCode(regionDisplayName: string): string | 
  * Viloyat filtri `*_VIL` kodi yoki standart nom bilan kelganda `clients.region` dagi
  * kod / to‘liq nom / apostrof variantlari bilan moslash uchun barcha ehtimoliy qiymatlar.
  */
+/** Filial = oblast filtri (SalesArena). SalesDoc boshqa nom yozishi mumkin. */
+const REGION_ALIAS_GROUPS: ReadonlyArray<readonly string[]> = [
+  ["QOQON", "QOQON SHAXAR", "Коканд", "Qoqon", "Kokand", "Қўқон"],
+  ["ANDIJON VILOYATI", "ANDIJON_VIL", "Андижан", "Andijon", "ANDIJON"],
+  ["NAMANGAN VILOYATI", "NAMANGAN_VIL", "Наманган", "Namangan", "NAMANGAN"]
+];
+
+function regionAliasGroupFor(rawNorm: string, upper: string): readonly string[] | null {
+  for (const group of REGION_ALIAS_GROUPS) {
+    for (const a of group) {
+      if (upper === a.toUpperCase() || rawNorm === normKeyTerritoryMatch(a)) return group;
+    }
+  }
+  return null;
+}
+
 export function lalakuExpandRegionFilterTokens(token: string): string[] {
   const raw = token.trim();
   if (!raw) return [];
@@ -115,6 +131,11 @@ export function lalakuExpandRegionFilterTokens(token: string): string[] {
         out.add("FARG`ONA VILOYATI");
       }
     }
+  }
+
+  const aliasGroup = regionAliasGroupFor(rawNorm, upper);
+  if (aliasGroup) {
+    for (const a of aliasGroup) out.add(a);
   }
 
   return Array.from(out).filter((s) => s.length > 0);

@@ -3,11 +3,15 @@
  * PolkiReturnPolicy — rows / qty / filters / totals / auto-bonus (ADR-008 M1.3).
  */
 import type { ProductRow } from "@/lib/product-types";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PolkiClientItem, PolkiOrderGroup, PolkiPairRowModel } from "../types";
 import { usePolkiAutoBonus } from "../hooks/use-polki-auto-bonus";
 import { usePolkiPeresort } from "../hooks/use-polki-peresort";
 import { computePolkiGridDerived } from "./polki-return-policy.derived";
+import {
+  buildPolkiReturnCategories,
+  polkiRowMatchesSelectedCategory
+} from "./polki-return-categories.pure";
 import {
   buildPolkiRows,
   canShowPolkiGrid as canShowPolkiGridPure,
@@ -125,14 +129,7 @@ export function usePolkiReturnPolicyComposition(args: UsePolkiReturnPolicyCompos
     if (!isPolkiSheet) return null;
     if (polkiContextLoading) return null;
     if (!polkiContextSuccess) return [];
-    if (polkiRowsAll.length === 0) return [];
-    const ids = new Set<number>();
-    for (const r of polkiRowsAll) {
-      if (r.category_id != null && Number.isFinite(r.category_id)) ids.add(r.category_id);
-    }
-    return categories
-      .filter((c) => ids.has(c.id))
-      .sort((a, b) => a.name.localeCompare(b.name, "ru"));
+    return buildPolkiReturnCategories(polkiRowsAll, categories);
   }, [isPolkiSheet, polkiContextLoading, polkiContextSuccess, polkiRowsAll, categories]);
 
   useEffect(() => {
@@ -162,18 +159,33 @@ export function usePolkiReturnPolicyComposition(args: UsePolkiReturnPolicyCompos
     setActiveCatalogCategoryId
   ]);
 
+  // Free polki: agent katalogi bo‘sh bo‘lsa ham savdo kategoriyalarini avtomatik tanla.
+  const polkiAutoCategoriesFreeRef = useRef<string>("");
+  useEffect(() => {
+    if (!isPolkiFree || !polkiReturnCategories?.length) return;
+    const key = `${clientId}|${polkiRowsAll.length}|${polkiReturnCategories.map((c) => c.id).join(",")}`;
+    if (polkiAutoCategoriesFreeRef.current === key) return;
+    polkiAutoCategoriesFreeRef.current = key;
+    const ids = polkiReturnCategories.map((c) => c.id);
+    setSelectedCategoryIds(ids);
+    setActiveCatalogCategoryId(ids[0] ?? null);
+  }, [
+    isPolkiFree,
+    clientId,
+    polkiRowsAll.length,
+    polkiReturnCategories,
+    setSelectedCategoryIds,
+    setActiveCatalogCategoryId
+  ]);
+
   const categoryFilterActive = selectedCategoryIds.length > 0;
 
   const polkiRowsFiltered = useMemo((): PolkiPairRowModel[] => {
     if (!isPolkiSheet || !categoryFilterActive) return [];
     const activeId = activeCatalogCategoryId ?? selectedCategoryIds[0];
     if (activeId == null) return [];
-    return polkiRowsAll.filter((r) => {
-      const cid = r.category_id;
-      if (cid == null || !Number.isFinite(cid)) return false;
-      if (!selectedCategoryIds.includes(cid)) return false;
-      return cid === activeId;
-    });
+    if (!selectedCategoryIds.includes(activeId)) return [];
+    return polkiRowsAll.filter((r) => polkiRowMatchesSelectedCategory(r, activeId));
   }, [isPolkiSheet, polkiRowsAll, categoryFilterActive, activeCatalogCategoryId, selectedCategoryIds]);
 
   const polkiDisplayRows = useMemo((): PolkiPairRowModel[] => {
@@ -213,8 +225,7 @@ export function usePolkiReturnPolicyComposition(args: UsePolkiReturnPolicyCompos
     canShowPolkiGrid,
     clientId,
     priceType,
-    selectedCategoryIds,
-    polkiDisplayRows,
+    polkiRowsAll,
     polkiTotalQty
   });
 

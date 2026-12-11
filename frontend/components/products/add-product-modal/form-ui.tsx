@@ -70,8 +70,8 @@ export function TextInput({
         }}
         placeholder={placeholder}
         className={cn(
-          "h-10 w-full rounded-xl border bg-white px-3.5 text-sm text-slate-800 outline-none transition-all placeholder:text-slate-400",
-          "focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10",
+          "h-10 w-full rounded-xl border bg-white px-3.5 text-sm text-slate-800 outline-none transition-colors placeholder:text-slate-400",
+          "focus:border-[var(--salec-color-action-primary)] focus:ring-4 focus:ring-[color-mix(in_srgb,var(--salec-color-soft-success)_10%,transparent)]",
           error ? "border-rose-400" : "border-slate-200 hover:border-slate-300",
           suffix && "pr-11",
           isNumber && "text-right tabular-nums tracking-tight"
@@ -114,8 +114,8 @@ export function Select({
         type="button"
         onClick={() => setOpen((o) => !o)}
         className={cn(
-          "flex h-10 w-full items-center justify-between rounded-xl border bg-white px-3.5 text-sm outline-none transition-all",
-          "focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10",
+          "flex h-10 w-full items-center justify-between rounded-xl border bg-white px-3.5 text-sm outline-none transition-colors",
+          "focus:border-[var(--salec-color-action-primary)] focus:ring-4 focus:ring-[color-mix(in_srgb,var(--salec-color-soft-success)_10%,transparent)]",
           error ? "border-rose-400" : "border-slate-200 hover:border-slate-300",
           value ? "text-slate-800" : "text-slate-400"
         )}
@@ -135,7 +135,7 @@ export function Select({
               }}
               className={cn(
                 "flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-slate-50",
-                value === opt.value ? "font-medium text-teal-600" : "text-slate-700"
+                value === opt.value ? "font-medium text-[var(--salec-color-action-primary)]" : "text-slate-700"
               )}
             >
               {opt.label}
@@ -183,8 +183,8 @@ export function MultiSelect({
         type="button"
         onClick={() => setOpen((o) => !o)}
         className={cn(
-          "flex min-h-10 w-full items-center justify-between gap-2 rounded-xl border bg-white px-2.5 py-1.5 text-sm outline-none transition-all",
-          "focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10",
+          "flex min-h-10 w-full items-center justify-between gap-2 rounded-xl border bg-white px-2.5 py-1.5 text-sm outline-none transition-colors",
+          "focus:border-[var(--salec-color-action-primary)] focus:ring-4 focus:ring-[color-mix(in_srgb,var(--salec-color-soft-success)_10%,transparent)]",
           error ? "border-rose-400" : "border-slate-200 hover:border-slate-300"
         )}
       >
@@ -195,7 +195,7 @@ export function MultiSelect({
             {values.map((v) => (
               <span
                 key={v}
-                className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2 py-0.5 text-xs font-medium text-teal-700"
+                className="inline-flex items-center gap-1 rounded-lg bg-[var(--salec-color-soft-success)] px-2 py-0.5 text-xs font-medium text-[var(--salec-color-status-success)]"
               >
                 {labelFor(v)}
                 <span
@@ -212,7 +212,7 @@ export function MultiSelect({
                       toggle(v);
                     }
                   }}
-                  className="cursor-pointer text-teal-500 hover:text-teal-800"
+                  className="cursor-pointer text-[var(--salec-color-action-primary)] hover:text-[var(--salec-color-soft-on-success)]"
                 >
                   <X className="h-3 w-3" />
                 </span>
@@ -236,7 +236,7 @@ export function MultiSelect({
                 <span
                   className={cn(
                     "flex h-4 w-4 items-center justify-center rounded border transition-colors",
-                    selected ? "border-teal-500 bg-teal-500 text-white" : "border-slate-300 bg-white"
+                    selected ? "border-[var(--salec-color-action-primary)] bg-[var(--salec-color-action-primary)] text-white" : "border-slate-300 bg-white"
                   )}
                 >
                   {selected ? <Check className="h-3 w-3" /> : null}
@@ -265,12 +265,12 @@ export function Switch({
       <span
         className={cn(
           "relative h-6 w-11 rounded-full transition-colors duration-200",
-          checked ? "bg-teal-500" : "bg-slate-300"
+          checked ? "bg-[var(--salec-color-action-primary)]" : "bg-slate-300"
         )}
       >
         <span
           className={cn(
-            "absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-all duration-200",
+            "absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-colors duration-200",
             checked ? "left-[22px]" : "left-0.5"
           )}
         />
@@ -285,7 +285,7 @@ export function Switch({
 export function SectionTitle({ children }: { children: ReactNode }) {
   return (
     <h3 className="mb-4 flex items-center gap-2 text-sm font-semibold text-slate-800">
-      <span className="h-4 w-1 rounded-full bg-teal-500" />
+      <span className="h-4 w-1 rounded-full bg-[var(--salec-color-action-primary)]" />
       {children}
     </h3>
   );

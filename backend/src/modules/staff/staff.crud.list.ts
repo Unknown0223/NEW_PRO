@@ -68,8 +68,13 @@ export async function listStaff(
   /** Extra Prisma constraints (e.g. Access agent directory scope). Merged via AND. */
   accessScope?: Prisma.UserWhereInput | null
 ): Promise<StaffRow[]> {
+  const requestedRole = filters?.role?.trim().toLowerCase() ?? "";
   const roleFilter: Prisma.StringFilter | string =
-    kind === "operator" ? { in: [...OPERATOR_LIKE_WEB_ROLES] } : kindRole(kind);
+    kind === "operator"
+      ? requestedRole && (OPERATOR_LIKE_WEB_ROLES as readonly string[]).includes(requestedRole)
+        ? requestedRole
+        : { in: [...OPERATOR_LIKE_WEB_ROLES] }
+      : kindRole(kind);
   const where: Prisma.UserWhereInput = { tenant_id: tenantId, role: roleFilter };
   if (filters?.for_picker) {
     const pickerClause: Prisma.UserWhereInput = {

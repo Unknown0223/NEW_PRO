@@ -22,6 +22,7 @@ import { getAccessUser, jwtAccessVerify, requireRoles } from "../auth/auth.preha
 import { resolveOrderStatusRbac, sendOrderStatusPermissionError } from "./order-status-rbac";
 import { ensureAnyPermission } from "../access/ensure-any-permission";
 import { orderCreatePermissionForType } from "./order-create-permissions";
+import { sendOrderInsufficientStock } from "./order-insufficient-stock.http";
 import { createOrder, updateOrderMilestoneAt, updateOrderStatus } from "./orders.service";
 
 const catalogRoles = ADMIN_AND_OPERATOR_LIKE_ROLES;
@@ -88,6 +89,7 @@ export async function registerOrderWriteRoutes(app: FastifyInstance) {
         if (msg === "APPROVAL_REJECTED") {
           return sendApiError(reply, request, 409, "ApprovalRejected");
         }
+        if (msg === "INSUFFICIENT_STOCK") return sendOrderInsufficientStock(reply, request, e);
         throw e;
       }
     }
@@ -182,21 +184,7 @@ export async function registerOrderWriteRoutes(app: FastifyInstance) {
             price_type: ex.price_type ?? "retail"
           });
         }
-        if (msg === "INSUFFICIENT_STOCK") {
-          const ex = e as Error & { product_id?: number; available?: string; requested?: string };
-          return sendApiError(
-            reply,
-            request,
-            400,
-            "InsufficientStock",
-            "На складе не хватает товара.",
-            {
-              product_id: ex.product_id,
-              available: ex.available,
-              requested: ex.requested
-            }
-          );
-        }
+        if (msg === "INSUFFICIENT_STOCK") return sendOrderInsufficientStock(reply, request, e);
         if (msg === "BAD_EXPEDITOR") {
           return sendApiError(reply, request, 400, "BadExpeditor");
         }

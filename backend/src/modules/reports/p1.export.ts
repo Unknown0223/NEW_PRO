@@ -1,4 +1,5 @@
 import * as XLSX from "xlsx";
+import { sheetFromAoa } from "../../lib/excel-aoa";
 import type { ReportActor } from "./client-sales-4-report.service";
 import { parseP1ReportQuery } from "./p1.parse";
 import { monthPeriodLabel } from "./p1.pure";
@@ -85,7 +86,7 @@ export async function exportP1ReportXlsx(
     aoa.push(line);
   }
 
-  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  const ws = sheetFromAoa(aoa);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "P1");
   const buffer = XLSX.write(wb, { type: "buffer", bookType: "xlsx" }) as Buffer;

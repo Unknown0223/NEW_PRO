@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/navigation/pop_or_go_home.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/ui/agent_ui_extended.dart';
@@ -21,7 +22,10 @@ class ExpeditorUnfinishedPage extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       drawer: const ExpeditorDrawer(),
-      appBar: AppBar(title: const Text('Незавершённые заказы')),
+      appBar: AppBar(
+        leading: appBarBackLeading(context),
+        title: const Text('Незавершённые заказы'),
+      ),
       body: orders.when(
         loading: () => const Center(
             child: CircularProgressIndicator(color: AppColors.expeditorAccent),),
@@ -170,7 +174,7 @@ class _UnfinishedCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  Text("${formatMoneySpaced(orderSum)} So'm",
+                  Text("${formatMoneySpaced(orderSum)}",
                       style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,

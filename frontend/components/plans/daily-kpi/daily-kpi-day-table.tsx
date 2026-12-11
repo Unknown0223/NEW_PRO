@@ -37,7 +37,7 @@ function SortButton({
       className={cn(
         "inline-flex items-center gap-1 whitespace-nowrap hover:text-slate-900",
         alignRight && "flex-row-reverse",
-        active && "text-teal-700"
+        active && "text-[var(--salec-color-status-success)]"
       )}
       title="Сортировать"
     >
@@ -257,7 +257,7 @@ export function DailyKpiDayTable({
 
   const titleBlock = (
     <div className="shrink-0">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-teal-600">
+      <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--salec-color-action-primary)]">
         {isRange ? "KPI · период" : "KPI · день"}
       </p>
       <h2 className="text-sm font-semibold text-slate-900">Агенты × группы · {dayLabel}</h2>
@@ -323,7 +323,7 @@ export function DailyKpiDayTable({
                         type="checkbox"
                         checked={visible[m.key]}
                         onChange={(e) => setMetricVisible(m.key, e.target.checked)}
-                        className="size-3.5 rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+                        className="size-3.5 rounded border-slate-300 text-[var(--salec-color-action-primary)] focus:ring-[var(--salec-color-action-primary)]"
                       />
                       {m.label}
                     </label>
@@ -340,7 +340,7 @@ export function DailyKpiDayTable({
               type="button"
               disabled={exporting || agents.length === 0}
               onClick={() => void exportExcel()}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] bg-[var(--salec-color-soft-success)] px-2.5 text-xs font-semibold text-[var(--salec-color-soft-on-success)] hover:bg-[var(--salec-color-soft-success)] disabled:opacity-50"
             >
               {exporting ? (
                 <Loader2 className="size-3.5 animate-spin" />
@@ -419,7 +419,7 @@ export function DailyKpiDayTable({
               </tr>
             ) : (
               agents.map((a) => (
-                <tr key={a.agent_id} className="border-b border-slate-100 hover:bg-teal-50/30">
+                <tr key={a.agent_id} className="border-b border-slate-100 hover:bg-[var(--salec-color-soft-success)]/30">
                   <td
                     style={{ left: stickyLeft[0], minWidth: stickyWidths[0] }}
                     className="sticky z-10 border-r border-slate-100 bg-white px-3 py-2 font-medium text-slate-800"

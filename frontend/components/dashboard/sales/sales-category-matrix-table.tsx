@@ -88,7 +88,7 @@ export function SalesCategoryMatrixTable({
               aria-pressed={dim === d.id}
               className={cn(
                 "rounded-md px-2.5 py-1 text-[11px] font-semibold",
-                dim === d.id ? "bg-teal-700 text-white" : "text-slate-600 hover:text-slate-900"
+                dim === d.id ? "bg-[var(--salec-color-action-primary-hover)] text-white" : "text-slate-600 hover:text-slate-900"
               )}
               onClick={() => setDim(d.id)}
             >

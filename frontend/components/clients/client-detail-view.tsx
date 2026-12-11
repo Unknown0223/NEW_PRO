@@ -551,22 +551,33 @@ export function ClientDetailView({ tenantSlug, clientId }: Props) {
       {tab === "main" ? (
         <div className="space-y-4">
           <DetailSection
-            title="Команда"
+            title="Направления"
             rows={[
               ...(assignmentsVisible.length > 0
-                ? assignmentsVisible.flatMap((a) => {
+                ? [...assignmentsVisible]
+                    .sort((x, y) => {
+                      const kx = (x.agent_trade_direction ?? "").trim().toLocaleLowerCase("ru");
+                      const ky = (y.agent_trade_direction ?? "").trim().toLocaleLowerCase("ru");
+                      const xe = !kx;
+                      const ye = !ky;
+                      if (xe !== ye) return xe ? 1 : -1;
+                      const cmp = kx.localeCompare(ky, "ru");
+                      return cmp !== 0 ? cmp : x.slot - y.slot;
+                    })
+                    .flatMap((a, displayIdx) => {
                     const expName = a.expeditor_name?.trim();
                     const expPhone = a.expeditor_phone?.trim();
                     const hasEx = Boolean(expName || expPhone);
+                    const dir = (a.agent_trade_direction ?? "").trim();
                     const agentRow: DetailRow = {
-                      label: `Команда ${a.slot}`,
+                      label: dir ? `Направление: ${dir}` : `Направление ${displayIdx + 1}`,
                       value: (
                         <div>
                           <div className="text-xs text-muted-foreground">Агент</div>
                           <div className="font-mono text-xs sm:text-sm">{formatAgentAssignmentLine(a)}</div>
                           {hasEx ? (
                             <div className="mt-2">
-                              <div className="text-xs text-muted-foreground">Экспедитор</div>
+                              <div className="text-xs text-muted-foreground">Доставщик</div>
                               <div>
                                 {expName || "—"}
                                 {expPhone ? (

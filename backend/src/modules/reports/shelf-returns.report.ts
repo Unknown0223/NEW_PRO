@@ -6,11 +6,15 @@ import {
   priceTypeEntriesFromUnknown,
   resolveCurrencyEntries,
   resolvePaymentMethodEntries,
-  resolvePaymentMethodRefToLabel,
   resolvePriceTypeKeyToLabel
 } from "../tenant-settings/finance-refs";
+import { clientRefEntriesFromUnknown } from "../tenant-settings/tenant-settings.refs";
 import type { ReportActor } from "./client-sales-4-report.service";
 import { ORDER_STATUS_LABEL_RU, STATUS_CTE } from "./expeditor-returns.helpers";
+import {
+  clientRefDisplayLabel,
+  resolvePivotPaymentMethodLabel
+} from "./pivot-display-labels.pure";
 import type { ShelfReturnsFilters, ShelfReturnsLineRow } from "./shelf-returns.types";
 
 function parseDate(v?: string): Date | null {
@@ -138,6 +142,7 @@ export async function getShelfReturnsReport(tenantId: number, f: ShelfReturnsFil
   const currencyEntries = resolveCurrencyEntries(refs);
   const paymentEntries = resolvePaymentMethodEntries(refs, currencyEntries);
   const priceEntries = priceTypeEntriesFromUnknown(refs.price_type_entries);
+  const requestTypeEntries = clientRefEntriesFromUnknown(refs.request_type_entries);
   const paymentLabelByKey = new Map(
     paymentEntries.map((e) => [paymentMethodStorageKey(e), e.name.trim()] as const)
   );
@@ -245,9 +250,12 @@ export async function getShelfReturnsReport(tenantId: number, f: ShelfReturnsFil
     const pmRaw = (r.payment_method_ref ?? "").split(",")[0]?.trim() ?? "";
     const payment_method =
       paymentLabelByKey.get(pmRaw) ||
-      resolvePaymentMethodRefToLabel(pmRaw, paymentEntries) ||
-      pmRaw;
-    const price_type = resolvePriceTypeKeyToLabel(r.price_type, priceEntries) || r.price_type || "";
+      resolvePivotPaymentMethodLabel(pmRaw, paymentEntries);
+    const ptRaw = (r.price_type ?? "").trim();
+    const price_type =
+      resolvePriceTypeKeyToLabel(ptRaw, priceEntries) ||
+      resolvePivotPaymentMethodLabel(ptRaw, paymentEntries) ||
+      (/^\d+$/.test(ptRaw) ? "" : ptRaw);
     return {
       row_number: offset + idx + 1,
       client_id: r.client_id,
@@ -281,7 +289,7 @@ export async function getShelfReturnsReport(tenantId: number, f: ShelfReturnsFil
       product_category: r.product_category ?? "",
       pack_qty: String(r.pack_qty ?? 0),
       product_volume: decStr(r.product_volume),
-      return_reason: r.return_reason ?? ""
+      return_reason: clientRefDisplayLabel(r.return_reason ?? "", requestTypeEntries)
     };
   });
 

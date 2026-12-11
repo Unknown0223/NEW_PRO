@@ -63,7 +63,7 @@ export function AccessRoleDefaultsWorkspace({
             aria-pressed={bindMode === id}
             className={cn(
               "rounded-md px-3 py-1.5 text-xs font-medium",
-              bindMode === id ? "bg-teal-700 text-white shadow-sm" : "text-muted-foreground hover:text-foreground"
+              bindMode === id ? "salec-action-fill shadow-sm" : "text-muted-foreground hover:text-foreground"
             )}
             onClick={() => setBindMode(id)}
           >

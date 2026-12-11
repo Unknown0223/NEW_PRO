@@ -6,6 +6,7 @@ import {
   type ScopedReportActor
 } from "../access/access-agent-scope";
 import type { ExpenseListQuery, ExpenseListRow } from "./expenses.types";
+import { ensurePayrollFinanceCategories } from "./expenses.payroll-guard";
 import { assertTenantAccess, enrichExpense, resolveNames } from "./expenses.shared";
 
 export async function listExpenses(
@@ -14,6 +15,7 @@ export async function listExpenses(
   actor?: ScopedReportActor
 ): Promise<{ data: ExpenseListRow[]; total: number; page: number; limit: number }> {
   await assertTenantAccess(tenantId);
+  await ensurePayrollFinanceCategories(tenantId);
 
   const where: Prisma.ExpenseWhereInput = { tenant_id: tenantId };
 
@@ -63,7 +65,7 @@ export async function listExpenses(
     })
   ]);
 
-  const { userMap, whMap } = await resolveNames(rows);
+  const { userMap, whMap } = await resolveNames(tenantId, rows);
 
   return {
     total,

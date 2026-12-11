@@ -9,7 +9,12 @@ export const PAYROLL_EXPENSE_TYPES = { advance: "payroll_advance", salary: "payr
 
 const PAYROLL_CATEGORY_ENTRIES = [
   { id: "sys-payroll-salary", code: PAYROLL_EXPENSE_TYPES.salary, name: "Зарплата", sort_order: 9000 },
-  { id: "sys-payroll-advance", code: PAYROLL_EXPENSE_TYPES.advance, name: "Аванс", sort_order: 9001 }
+  { id: "sys-payroll-advance", code: PAYROLL_EXPENSE_TYPES.advance, name: "Аванс", sort_order: 9001 },
+  { id: "sys-exp-rent", code: "rent", name: "Аренда", sort_order: 9010 },
+  { id: "sys-exp-transport", code: "transport", name: "Транспорт", sort_order: 9011 },
+  { id: "sys-exp-office", code: "office", name: "Офис", sort_order: 9012 },
+  { id: "sys-exp-other", code: "other", name: "Прочее", sort_order: 9013 },
+  { id: "sys-exp-handover", code: "cash_handover", name: "Сдача кассы", sort_order: 9020 }
 ];
 
 const PAYROLL_TYPE_WORDS = new Set(["зарплата", "аванс", "oylik", "avans", "maosh", "ish haqi"]);

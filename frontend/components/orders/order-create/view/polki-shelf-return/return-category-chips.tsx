@@ -83,8 +83,12 @@ export const ReturnCategoryChips = memo(function ReturnCategoryChips({
         обновите страницу.
       </p>
     );
-  } else if (categories.length === 0) {
-    body = <p className="text-xs text-slate-500">Нет категорий в продажах для возврата.</p>;
+  } else if (!categories || categories.length === 0) {
+    body = (
+      <p className="text-xs text-slate-500">
+        Продажи есть, но категории не определены — обновите страницу или выберите другого клиента.
+      </p>
+    );
   } else {
     body = (
       <div className="flex max-h-[min(280px,40vh)] flex-wrap gap-2.5 overflow-y-auto overscroll-contain pr-0.5">

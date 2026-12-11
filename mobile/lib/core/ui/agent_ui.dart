@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../l10n/app_strings_ru.dart';
 import '../errors/user_facing_error.dart';
 import '../theme/app_colors.dart';
-import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
+import '../theme/generated/salec_tokens.dart';
 import 'client_photo_thumb.dart';
 
 /// Agent 2.0 shablon UI — umumiy komponentlar.
@@ -470,7 +470,8 @@ class AgentPrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = color ?? AppColors.primary;
+    // Stage 4: default fill is Salec action primary (not Tezyuk cover).
+    final bg = color ?? SalecTokens.actionPrimary;
     return SizedBox(
       width: double.infinity,
       height: height,
@@ -478,9 +479,9 @@ class AgentPrimaryButton extends StatelessWidget {
         onPressed: onPressed,
         style: ElevatedButton.styleFrom(
           backgroundColor: bg,
-          disabledBackgroundColor: const Color(0xFFCBD5E1),
-          disabledForegroundColor: Colors.white,
-          foregroundColor: Colors.white,
+          disabledBackgroundColor: SalecTokens.actionDisabledBg,
+          disabledForegroundColor: SalecTokens.actionDisabledFg,
+          foregroundColor: SalecTokens.actionOnPrimary,
           elevation: onPressed == null ? 0 : 4,
           shadowColor: onPressed == null ? Colors.transparent : bg.withValues(alpha: 0.25),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(borderRadius)),

@@ -39,11 +39,11 @@ class FcmService {
 }
 
 final fcmServiceProvider = Provider<FcmService?>((ref) {
-  final session = ref.watch(sessionProvider);
-  if (session.tenantSlug == null || session.tenantSlug!.isEmpty) return null;
+  final slug = watchSessionTenantSlug(ref);
+  if (slug.isEmpty) return null;
   return FcmService(
     mobileApi: ref.read(mobileApiProvider),
-    slug: session.tenantSlug!,
+    slug: slug,
   );
 });
 
@@ -110,11 +110,11 @@ class FlushResult {
 }
 
 final offlineFlushProvider = Provider<OfflineFlushService?>((ref) {
-  final session = ref.watch(sessionProvider);
-  if (session.tenantSlug == null) return null;
+  final slug = watchSessionTenantSlug(ref);
+  if (slug.isEmpty) return null;
   return OfflineFlushService(
     mobileApi: ref.read(mobileApiProvider),
     db: AppDatabase(),
-    slug: session.tenantSlug!,
+    slug: slug,
   );
 });

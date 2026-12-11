@@ -121,6 +121,7 @@ export async function fetchClientBalanceLedgerTable(
           o.id AS order_id,
           NULL::int AS payment_id,
           o.number AS order_number,
+          NULL::text AS linked_order_number,
           (-(o.total_sum))::decimal(15,2) AS debt_amount,
           NULL::decimal(15,2) AS payment_amount,
           NULLIF(TRIM(o.payment_method_ref), '')::text AS payment_type,
@@ -146,8 +147,7 @@ export async function fetchClientBalanceLedgerTable(
                 AND ocl.created_at <= o.created_at + interval '5 minutes'
               ORDER BY ocl.created_at ASC NULLS LAST, ocl.id ASC
               LIMIT 1
-            ),
-            COALESCE(NULLIF(TRIM(ag.name), ''), NULLIF(TRIM(ag.login), ''))
+            )
           ) AS created_by_login,
           'order'::text AS entry_kind,
           NULL::text AS order_payment_method_ref
@@ -170,6 +170,7 @@ export async function fetchClientBalanceLedgerTable(
           p.order_id AS order_id,
           p.id AS payment_id,
           NULLIF(TRIM(p.number), '')::text AS order_number,
+          NULLIF(TRIM(ord.number), '')::text AS linked_order_number,
           CASE WHEN p.entry_kind = 'client_expense' THEN p.amount ELSE NULL END AS debt_amount,
           CASE WHEN p.entry_kind IN ('payment', 'refund') THEN p.amount ELSE NULL END AS payment_amount,
           p.payment_type,
@@ -178,10 +179,26 @@ export async function fetchClientBalanceLedgerTable(
             ELSE NULL
           END AS is_consignment,
           COALESCE(lag.name, oag.name, cag.name) AS agent_name,
-          pex.name AS expeditor_name,
+          COALESCE(pex.name, oex.name) AS expeditor_name,
           cd.name AS cash_desk_name,
           NULLIF(BTRIM(p.note, E' \t\n\r'), '') AS note,
-          COALESCE(NULLIF(TRIM(p.source_created_by), ''), NULLIF(TRIM(u.name), ''), u.login)::text AS created_by_login,
+          CASE
+            WHEN p.created_by_user_id IS NOT NULL
+              AND NULLIF(TRIM(p.source_created_by), '') IS NOT NULL
+              AND NULLIF(TRIM(COALESCE(u.name, u.login)), '') IS NOT NULL
+              AND strpos(
+                lower(regexp_replace(TRIM(COALESCE(u.name, u.login)), '\s+', ' ', 'g')),
+                lower(regexp_replace(TRIM(p.source_created_by), '\s+', ' ', 'g'))
+              ) = 0
+              AND strpos(
+                lower(regexp_replace(TRIM(p.source_created_by), '\s+', ' ', 'g')),
+                lower(regexp_replace(TRIM(COALESCE(u.name, u.login)), '\s+', ' ', 'g'))
+              ) = 0
+            THEN NULLIF(TRIM(p.source_created_by), '')
+            WHEN p.created_by_user_id IS NOT NULL
+            THEN COALESCE(NULLIF(TRIM(u.name), ''), NULLIF(TRIM(u.login), ''))
+            ELSE NULLIF(TRIM(p.source_created_by), '')
+          END::text AS created_by_login,
           p.entry_kind,
           NULLIF(TRIM(ord.payment_method_ref), '')::text AS order_payment_method_ref
         FROM client_payments p
@@ -191,6 +208,7 @@ export async function fetchClientBalanceLedgerTable(
         LEFT JOIN users oag ON oag.id = ord.agent_id
         LEFT JOIN users cag ON cag.id = c.agent_id
         LEFT JOIN users pex ON pex.id = p.expeditor_user_id
+        LEFT JOIN users oex ON oex.id = ord.expeditor_user_id
         LEFT JOIN cash_desks cd ON cd.id = p.cash_desk_id
         LEFT JOIN users u ON u.id = p.created_by_user_id
         WHERE p.tenant_id = ${tenantId}

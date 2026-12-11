@@ -1,6 +1,5 @@
-import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
-import { env } from "../../config/env";
+import { isReturnStockPurpose } from "./linkage.routing-scope";
 
 export async function resolveByWarehouse(
   tenantId: number,
@@ -12,11 +11,13 @@ export async function resolveByWarehouse(
   cash_desk_ids: Set<number>;
   expeditor_ids: Set<number>;
   product_ids: Set<number>;
+  /** Return ombor — mijoz/agent/ekspeditor kesimini cheklamaydi. */
+  routing_unrestricted?: boolean;
 }> {
   const [warehouse, links, slotOccupants, clientByOrders, agentsByOrders, productByStock] = await Promise.all([
     prisma.warehouse.findFirst({
       where: { id: selectedWarehouseId, tenant_id: tenantId },
-      select: { id: true }
+      select: { id: true, stock_purpose: true }
     }),
     prisma.warehouseUserLink.findMany({
       where: { warehouse_id: selectedWarehouseId },
@@ -61,6 +62,17 @@ export async function resolveByWarehouse(
       cash_desk_ids: new Set<number>(),
       expeditor_ids: new Set<number>(),
       product_ids: new Set<number>()
+    };
+  }
+  if (isReturnStockPurpose(warehouse.stock_purpose)) {
+    return {
+      client_ids: new Set<number>(),
+      agent_ids: new Set<number>(),
+      warehouse_ids: new Set<number>([selectedWarehouseId]),
+      cash_desk_ids: new Set<number>(),
+      expeditor_ids: new Set<number>(),
+      product_ids: new Set<number>(productByStock.map((r) => r.product_id)),
+      routing_unrestricted: true
     };
   }
   const userIds = [...new Set([...links.map((r) => r.user_id), ...slotOccupants.map((r) => r.user_id)])];

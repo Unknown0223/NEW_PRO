@@ -418,7 +418,7 @@ export function CurrencyRatesWorkspace() {
             <Button
               type="button"
               size="sm"
-              className="h-10 gap-1 bg-teal-600 hover:bg-teal-700"
+              className="h-10 gap-1 bg-[var(--salec-color-action-primary)] hover:bg-[var(--salec-color-action-primary-hover)]"
               disabled={profileQ.isLoading}
               onClick={openCreate}
             >

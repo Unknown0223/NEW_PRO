@@ -126,7 +126,7 @@ class _BalanceByAgentSheetState extends ConsumerState<BalanceByAgentSheet> {
                 style:
                     TextStyle(fontSize: 14, color: AppColors.textSecondary),),
             Text(
-              '${formatMoneySpaced(total)} UZS',
+              formatMoneySpaced(total),
               style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
@@ -234,7 +234,7 @@ class _BalanceByAgentSheetState extends ConsumerState<BalanceByAgentSheet> {
                             color: AppColors.expeditorAccent,),),
                   ),
                   const SizedBox(width: 8),
-                  Text('${formatMoneySpaced(bal)} UZS',
+                  Text(formatMoneySpaced(bal),
                       style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
@@ -257,7 +257,7 @@ class _BalanceByAgentSheetState extends ConsumerState<BalanceByAgentSheet> {
                           style: AppTypography.caption
                               .copyWith(color: AppColors.textSecondary),),
                     ),
-                    Text("${formatMoneySpaced(mBal)} So'm",
+                    Text(formatMoneySpaced(mBal),
                         style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,

@@ -4,6 +4,7 @@ import {
   orderListPriceTypeLabel,
   paymentMethodsFromUnknown,
   priceTypeEntriesFromUnknown,
+  resolvePriceTypeKeyToLabel,
   resolveStoredPaymentMethodRef
 } from "../src/modules/tenant-settings/finance-refs";
 
@@ -114,6 +115,29 @@ describe("orderListPriceTypeLabel", () => {
 
   it("returns null for empty", () => {
     expect(orderListPriceTypeLabel("  ", pmEntries, ptEntries)).toBeNull();
+  });
+});
+
+describe("resolvePriceTypeKeyToLabel", () => {
+  it("maps id/code/name to catalog name", () => {
+    expect(resolvePriceTypeKeyToLabel("pt-naxt", ptEntries)).toBe("Naxt");
+    expect(resolvePriceTypeKeyToLabel("NAXT", ptEntries)).toBe("Naxt");
+    expect(resolvePriceTypeKeyToLabel("Naxt", ptEntries)).toBe("Naxt");
+    expect(resolvePriceTypeKeyToLabel("1", ptEntries)).toBeNull();
+  });
+
+  it("maps numeric catalog id to name", () => {
+    const numeric = priceTypeEntriesFromUnknown([
+      {
+        id: "1",
+        name: "NAQD PUL",
+        code: "NAQD",
+        payment_method_id: "pm-nal",
+        kind: "sale",
+        active: true
+      }
+    ]);
+    expect(resolvePriceTypeKeyToLabel("1", numeric)).toBe("NAQD PUL");
   });
 });
 

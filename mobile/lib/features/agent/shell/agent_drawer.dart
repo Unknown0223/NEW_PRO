@@ -14,6 +14,18 @@ import 'agent_menu_config.dart';
 import '../warehouse/warehouse_stock_providers.dart';
 import '../orders/create_order_exit_guard.dart';
 
+/// Menyu → root navigator overlay (back stack saqlanadi).
+const _agentMenuPushPaths = <String>{
+  '/attendance',
+  '/cover',
+  '/settings',
+  '/tabel',
+  '/draft',
+  '/map',
+  '/clients/new',
+  '/orders/special',
+};
+
 /// Menyu ekrani — salec-agent-mobile-ui-design shablon.
 class AgentDrawer extends ConsumerStatefulWidget {
   const AgentDrawer({super.key});
@@ -88,6 +100,11 @@ class _AgentDrawerState extends ConsumerState<AgentDrawer> {
       final container = ProviderScope.containerOf(context);
       Navigator.pop(context);
       await WidgetsBinding.instance.endOfFrame;
+      // Root overlay sahifalar — push (stack + orqaga). Tab/shell — go.
+      if (_agentMenuPushPaths.any((p) => path == p || path.startsWith('$p?'))) {
+        router.push(path);
+        return;
+      }
       await leaveCreateOrderThenGo(
         container: container,
         go: router.go,

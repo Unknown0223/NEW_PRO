@@ -183,6 +183,8 @@ export type CreateSalesReturnInput = {
   number?: string | null;
   /** Offline/retry UUID */
   client_uuid?: string | null;
+  /** Snapshot yo‘nalish; HTTP da majburiy (null = Без направления) */
+  trade_direction_id?: number | null;
   lines: { product_id: number; qty: number }[];
 };
 
@@ -192,6 +194,22 @@ export async function createSalesReturn(
   actorUserId: number | null
 ): Promise<SalesReturnListRow> {
   if (!input.lines.length) throw new Error("EMPTY_LINES");
+
+  const { resolveRequiredTradeDirectionForTenant } = await import(
+    "../payments/trade-direction-tenant"
+  );
+  const { resolveTradeDirectionIdForAgent } = await import(
+    "../payments/payment-allocations.direction.pure"
+  );
+  let tradeDirectionId: number | null;
+  if (input.trade_direction_id !== undefined) {
+    tradeDirectionId = await resolveRequiredTradeDirectionForTenant(
+      tenantId,
+      input.trade_direction_id
+    );
+  } else {
+    tradeDirectionId = null; // filled after order/client resolve below
+  }
 
   const { normalizeClientUuid } = await import("../orders/domain/order-idempotency.pure");
   const clientUuid = normalizeClientUuid(input.client_uuid);
@@ -217,18 +235,51 @@ export async function createSalesReturn(
   }
 
   const orderId: number | null = input.order_id != null && input.order_id > 0 ? input.order_id : null;
+  let orderTradeDirectionId: number | null = null;
+  let orderAgentId: number | null = null;
   if (orderId != null) {
     const ord = await prisma.order.findFirst({
-      where: { id: orderId, tenant_id: tenantId }
+      where: { id: orderId, tenant_id: tenantId },
+      select: {
+        client_id: true,
+        agent_id: true,
+        trade_direction_id: true
+      }
     });
     if (!ord) throw new Error("BAD_ORDER");
     if (clientId == null) clientId = ord.client_id;
     if (clientId != null && ord.client_id !== clientId) throw new Error("BAD_ORDER_CLIENT");
+    orderTradeDirectionId = ord.trade_direction_id ?? null;
+    orderAgentId = ord.agent_id ?? null;
+  }
+
+  if (input.trade_direction_id === undefined) {
+    if (orderTradeDirectionId != null) {
+      tradeDirectionId = orderTradeDirectionId;
+    } else {
+      let agentId = orderAgentId;
+      if (agentId == null && clientId != null) {
+        const c = await prisma.client.findFirst({
+          where: { id: clientId, tenant_id: tenantId },
+          select: { agent_id: true }
+        });
+        agentId = c?.agent_id ?? null;
+      }
+      const agent =
+        agentId != null
+          ? await prisma.user.findFirst({
+              where: { id: agentId, tenant_id: tenantId },
+              select: { trade_direction_id: true }
+            })
+          : null;
+      tradeDirectionId = resolveTradeDirectionIdForAgent(agent);
+    }
   }
 
   const productIds = [...new Set(input.lines.map((l) => l.product_id))];
+  /** Polki/qaytaruv: savdodagi nofaol mahsulot id ham qabul qilinadi. */
   const products = await prisma.product.findMany({
-    where: { tenant_id: tenantId, id: { in: productIds }, is_active: true }
+    where: { tenant_id: tenantId, id: { in: productIds } }
   });
   if (products.length !== productIds.length) throw new Error("BAD_PRODUCT");
 
@@ -276,6 +327,7 @@ export async function createSalesReturn(
               : null,
           created_by_user_id: uid,
           client_uuid: clientUuid,
+          trade_direction_id: tradeDirectionId,
           lines: {
             create: input.lines.map((l) => ({
               product_id: l.product_id,

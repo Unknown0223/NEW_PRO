@@ -3,6 +3,7 @@
 import { OrderDetailView, type OrderDetailRow } from "@/components/orders/order-detail-view";
 import { OrderDetailBreadcrumbs } from "@/components/orders/order-detail/order-detail-breadcrumbs";
 import { OrderDetailHeader } from "@/components/orders/order-detail/order-detail-header";
+import { OrderDetailNakladnoyActions } from "@/components/orders/order-detail/order-detail-nakladnoy-actions";
 import { PageShell } from "@/components/dashboard/page-shell";
 import { api } from "@/lib/api";
 import { useAuthStore, useAuthStoreHydrated } from "@/lib/auth-store";
@@ -43,7 +44,15 @@ function OrderDetailPageInner() {
       {!invalid ? (
         <>
           <OrderDetailBreadcrumbs orderNumber={titleNumber} />
-          <OrderDetailHeader orderNumber={titleNumber} orderId={orderId} />
+          <OrderDetailHeader
+            orderNumber={titleNumber}
+            orderId={orderId}
+            actions={
+              tenantSlug ? (
+                <OrderDetailNakladnoyActions tenantSlug={tenantSlug} orderId={orderId} />
+              ) : null
+            }
+          />
         </>
       ) : null}
 

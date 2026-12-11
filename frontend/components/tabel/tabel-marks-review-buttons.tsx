@@ -22,7 +22,7 @@ export function TabelMarksReviewButtons({
       <Button
         size="sm"
         variant="outline"
-        className="h-7 px-2 text-[11px] text-emerald-700"
+        className="h-7 px-2 text-[11px] text-[var(--salec-color-status-success)]"
         disabled={pending}
         onClick={() =>
           void onReview(row.id, "approved").catch((e) => {

@@ -1,90 +1,17 @@
 import { Prisma } from "@prisma/client";
-import {
-  type AgentAssignmentPatch,
-  type ClientAgentAssignmentApi,
-  parseVisitWeekdaysJson
-} from "./clients.types";
+import { type AgentAssignmentPatch, parseVisitWeekdaysJson } from "./clients.types";
 import { MAX_AGENT_ASSIGNMENT_SLOTS } from "./clients.helpers";
 import { mergeAgentAssignmentPatches } from "./clients.agent-assignments.merge";
+
+export {
+  agentAssignmentSelectFields,
+  mapAgentAssignmentsToApi,
+  mergeAgentDisplayFromAssignments
+} from "./clients.agent-assignments.map";
 
 function visitWeekdaysToPrismaJson(days: number[]): Prisma.InputJsonValue {
   const clean = parseVisitWeekdaysJson(days);
   return clean as unknown as Prisma.InputJsonValue;
-}
-
-export function mapAgentAssignmentsToApi(
-  rows: Array<{
-    id?: number;
-    slot: number;
-    agent_id: number | null;
-    visit_date: Date | null;
-    expeditor_phone: string | null;
-    visit_weekdays: unknown;
-    expeditor_user_id: number | null;
-    lock_type?: string;
-    lock_reason?: string | null;
-    auto_assign_status?: string;
-    work_slot_id?: number | null;
-    agent: { name: string; code: string | null } | null;
-    expeditor_user: { id: number; name: string } | null;
-    work_slot?: { slot_code: string } | null;
-  }>
-): ClientAgentAssignmentApi[] {
-  return rows.map((r) => ({
-    id: r.id,
-    slot: r.slot,
-    agent_id: r.agent_id,
-    agent_name: r.agent?.name ?? null,
-    agent_code: r.agent?.code?.trim() ? r.agent.code.trim() : null,
-    visit_date: r.visit_date?.toISOString() ?? null,
-    expeditor_phone: r.expeditor_phone,
-    visit_weekdays: parseVisitWeekdaysJson(r.visit_weekdays),
-    expeditor_user_id: r.expeditor_user_id,
-    expeditor_name: r.expeditor_user?.name ?? null,
-    lock_type: r.lock_type ?? "none",
-    lock_reason: r.lock_reason ?? null,
-    auto_assign_status: r.auto_assign_status ?? "assigned",
-    work_slot_id: r.work_slot_id ?? null,
-    work_slot_code: r.work_slot?.slot_code ?? null
-  }));
-}
-
-export const agentAssignmentSelectFields = {
-  id: true,
-  slot: true,
-  agent_id: true,
-  visit_date: true,
-  expeditor_phone: true,
-  visit_weekdays: true,
-  expeditor_user_id: true,
-  lock_type: true,
-  lock_reason: true,
-  auto_assign_status: true,
-  work_slot_id: true,
-  agent: { select: { name: true, code: true } },
-  expeditor_user: { select: { id: true, name: true } },
-  work_slot: { select: { slot_code: true } }
-} as const;
-
-export function mergeAgentDisplayFromAssignments(
-  legacyAgentId: number | null,
-  legacyAgentName: string | null,
-  legacyVisitIso: string | null,
-  assignments: ClientAgentAssignmentApi[]
-): { agent_id: number | null; agent_name: string | null; visit_date: string | null } {
-  const s1 = assignments.find((a) => a.slot === 1);
-  if (s1) {
-    return {
-      agent_id: s1.agent_id,
-      agent_name: s1.agent_name,
-      visit_date: s1.visit_date
-    };
-  }
-  return {
-    agent_id: legacyAgentId,
-    agent_name: legacyAgentName,
-    visit_date: legacyVisitIso
-  };
 }
 
 type ReplaceClientAgentAssignmentsOptions = {

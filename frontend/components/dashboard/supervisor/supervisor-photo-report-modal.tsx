@@ -62,10 +62,23 @@ function formatModalDate(isoYmd: string): string {
   return `${m[3]}/${m[2]}/${m[1].slice(2)}`;
 }
 
+export function buildSupervisorPhotoReportTitle(input: {
+  agentName: string;
+  agentCode?: string | null;
+  date: string;
+}): string {
+  const dateLabel = formatModalDate(input.date);
+  const code = input.agentCode?.trim();
+  if (code) return `Фотоотчет: ${code} · [${input.agentName}] ${dateLabel}`;
+  return `Фотоотчет: [${input.agentName}] ${dateLabel}`;
+}
+
 function buildModalTitle(target: SupervisorPhotoReportModalTarget, date: string): string {
-  const code = target.agentCode?.trim() || "—";
-  const dateLabel = formatModalDate(date);
-  return `Фотоотчет: 01 - ${code} - [${target.agentName}] ${dateLabel}`;
+  return buildSupervisorPhotoReportTitle({
+    agentName: target.agentName,
+    agentCode: target.agentCode,
+    date
+  });
 }
 
 type SupervisorPhotoReportModalProps = {
@@ -229,7 +242,7 @@ export function SupervisorPhotoReportModal({
                 type="button"
                 disabled={!reportQ.data?.all_photos.length}
                 onClick={openAllPhotos}
-                className="inline-flex h-10 items-center gap-2 rounded-xl bg-teal-600 px-4 text-sm font-medium text-white hover:bg-teal-500 disabled:opacity-50"
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--salec-color-action-primary)] px-4 text-sm font-medium text-white hover:bg-[var(--salec-color-action-primary-hover)] disabled:opacity-50"
               >
                 Все картинки
               </button>
@@ -271,8 +284,8 @@ export function SupervisorPhotoReportModal({
                           <tr
                             key={`${row.client_id}-${cat.label}`}
                             className={cn(
-                              "transition-colors hover:bg-teal-50/40 dark:hover:bg-teal-950/20",
-                              rowIdx === 0 && catIdx === 0 && "bg-teal-50/30 dark:bg-teal-950/15"
+                              "transition-colors hover:bg-[var(--salec-color-soft-success)]/40 dark:hover:bg-[var(--salec-color-soft-success)]/20",
+                              rowIdx === 0 && catIdx === 0 && "bg-[var(--salec-color-soft-success)]/30 dark:bg-[var(--salec-color-soft-success)]/15"
                             )}
                           >
                             {catIdx === 0 ? (
@@ -288,7 +301,7 @@ export function SupervisorPhotoReportModal({
                                     {row.client_name}
                                     <button
                                       type="button"
-                                      className="text-muted-foreground hover:text-teal-600"
+                                      className="text-muted-foreground hover:text-[var(--salec-color-action-primary)]"
                                       onClick={() => void copyText(row.client_name)}
                                       aria-label="Копировать имя клиента"
                                     >
@@ -307,7 +320,7 @@ export function SupervisorPhotoReportModal({
                             <td className="px-4 py-3">
                               <button
                                 type="button"
-                                className="text-left text-teal-600 hover:text-teal-500 hover:underline dark:text-teal-400"
+                                className="text-left text-[var(--salec-color-action-primary)] hover:text-[var(--salec-color-action-primary)] hover:underline dark:text-[var(--salec-color-action-primary)]"
                                 onClick={() =>
                                   void openGalleryWithFetch(
                                     cat.photos.map((p) => ({

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/session.dart';
 import '../../../core/errors/error_reporter.dart';
+import '../../../core/errors/user_facing_error.dart';
 import '../../../core/format/money_display.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
@@ -153,9 +154,13 @@ class _HeldOrderSyncSheetState extends ConsumerState<HeldOrderSyncSheet> {
       );
       if (!mounted) return;
       setState(() => _sending = false);
+      final msg = UserFacingError.from(
+        e,
+        context: 'Не удалось отправить заказ',
+      ).snackbarText;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Не удалось отправить заказ'),
+        SnackBar(
+          content: Text(msg),
           behavior: SnackBarBehavior.floating,
         ),
       );

@@ -13,7 +13,6 @@ import { branchLabelLookup, branchVisibleName, type BranchRefRow } from "@/lib/b
 import { cn } from "@/lib/utils";
 import { useNotice } from "@/components/payroll/payroll-ui";
 import { PayrollPageTitle, PayrollSegmentedTabs } from "@/components/payroll/kit/payroll-kit-layout";
-import { PayrollRelatedBar } from "@/components/payroll/kit/payroll-kit-related";
 import { usePayrollConfirm } from "@/components/payroll/kit/payroll-kit-modal";
 import { PAYROLL_CARD, PAYROLL_TABLE, PAYROLL_TD as TD, PAYROLL_TH as TH, PAYROLL_THEAD, PAYROLL_TR, PayrollEmptyRow } from "@/components/payroll/kit/payroll-kit-table";
 import { SchemeOptionsCtx, type SchemeOptions } from "@/components/payroll/schemes/scheme-fields";
@@ -166,7 +165,6 @@ export function PayrollSchemesWorkspace() {
 
   return (
     <PageShell className="payroll-template">
-      <PayrollRelatedBar current="schemes" />
       <PayrollPageTitle
         title="Схемы расчёта"
         description="Кому и как начисляется зарплата: оклад, надбавки, KPI-фонд со шкалой, ставки и условия. Вся настройка — в одном месте, с проверкой на реальном сотруднике."

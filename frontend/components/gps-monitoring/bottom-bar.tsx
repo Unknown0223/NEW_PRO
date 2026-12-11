@@ -112,8 +112,8 @@ export default function BottomBar({
             onClick={togglePlay}
             aria-label={playing ? "Пауза" : "Воспроизвести маршрут"}
             className={cn(
-              "grid h-9 w-9 shrink-0 place-items-center rounded-full text-white shadow-md transition-all hover:-translate-y-0.5 disabled:opacity-40",
-              playing ? "bg-amber-500" : "bg-teal-deep hover:bg-teal-brand"
+              "grid h-9 w-9 shrink-0 place-items-center rounded-full text-white shadow-md transition-colors hover:-translate-y-0.5 disabled:opacity-40",
+              playing ? "bg-amber-500" : "bg-gps-deep hover:bg-gps-brand"
             )}
           >
             {playing ? (
@@ -128,7 +128,7 @@ export default function BottomBar({
             onClick={resetToStart}
             aria-label="В начало маршрута"
             title={`В начало (${fmtHour(start)})`}
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-slate-200 bg-white text-ink-soft shadow-sm transition-colors hover:text-teal-deep disabled:opacity-40"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-slate-200 bg-white text-ink-soft shadow-sm transition-colors hover:text-gps-deep disabled:opacity-40"
           >
             <SkipBack className="h-3.5 w-3.5" />
           </button>
@@ -138,13 +138,13 @@ export default function BottomBar({
             onClick={jumpToEnd}
             aria-label="Конец маршрута"
             title={`Конец (${fmtHour(end)})`}
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-slate-200 bg-white text-ink-soft shadow-sm transition-colors hover:text-teal-deep disabled:opacity-40"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-slate-200 bg-white text-ink-soft shadow-sm transition-colors hover:text-gps-deep disabled:opacity-40"
           >
             <RotateCcw className="h-3.5 w-3.5" />
           </button>
 
           <div className="flex min-w-[4.5rem] flex-col items-center leading-none">
-            <span className="font-display text-[15px] font-bold tabular-nums text-teal-deep">
+            <span className="font-display text-[15px] font-bold tabular-nums text-gps-deep">
               {fmtHour(clamped)}
             </span>
             <span className="mt-0.5 text-[9px] font-bold uppercase tracking-wide text-ink-soft/70">
@@ -156,7 +156,7 @@ export default function BottomBar({
             <div className="relative mb-1.5 px-0.5">
               <div className="relative h-2 rounded-full bg-slate-100">
                 <div
-                  className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-teal-deep to-teal-brand transition-[width] duration-75 ease-linear"
+                  className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-gps-deep to-gps-brand transition-[width] duration-75 ease-linear"
                   style={{ width: `${progressPct}%` }}
                 />
                 {visitMarks.map((m) => {
@@ -175,7 +175,7 @@ export default function BottomBar({
                       }}
                       className={cn(
                         "absolute top-1/2 z-[1] h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow",
-                        reached ? "bg-teal-deep" : "bg-slate-300"
+                        reached ? "bg-gps-deep" : "bg-slate-300"
                       )}
                       style={{ left: `${left}%` }}
                     />
@@ -213,11 +213,11 @@ export default function BottomBar({
                       onHour(h);
                     }}
                     className={cn(
-                      "min-w-[28px] shrink-0 rounded-md px-1 py-1 text-center font-display text-[10.5px] font-semibold tabular-nums transition-all disabled:opacity-40",
+                      "min-w-[28px] shrink-0 rounded-md px-1 py-1 text-center font-display text-[10.5px] font-semibold tabular-nums transition-colors disabled:opacity-40",
                       active
-                        ? "scale-110 bg-teal-deep text-white shadow-[0_4px_12px_-3px_rgba(11,124,112,0.7)]"
+                        ? "scale-110 bg-gps-deep text-white shadow-[0_4px_12px_-3px_rgba(11,124,112,0.7)]"
                         : past
-                          ? "bg-teal-50 text-teal-deep hover:bg-teal-100"
+                          ? "bg-[var(--salec-color-soft-success)] text-gps-deep hover:bg-[var(--salec-color-soft-success)]"
                           : "text-ink-soft/60 hover:bg-slate-100 hover:text-ink"
                     )}
                   >

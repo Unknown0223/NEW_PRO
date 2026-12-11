@@ -17,7 +17,7 @@ function CardRow({ label, value }: { label: string; value: number }) {
       <span
         className={cn(
           "font-medium tabular-nums",
-          value < 0 ? "text-red-600" : value > 0 ? "text-emerald-600" : "text-gray-700"
+          value < 0 ? "text-red-600" : value > 0 ? "text-[var(--salec-color-action-primary)]" : "text-gray-700"
         )}
       >
         {fmtUZS(value)}
@@ -42,7 +42,7 @@ export function BalanceDetailCards({ cards, selectedId, onSelect }: Props) {
             type="button"
             onClick={() => onSelect(card.id)}
             className={cn(
-              "w-[280px] shrink-0 rounded-lg bg-white text-left transition-all",
+              "w-[280px] shrink-0 rounded-lg bg-white text-left transition-colors",
               isSelected
                 ? "border-2 border-[#1aa096] shadow-[0_0_0_3px_rgba(26,160,150,0.12)]"
                 : "border border-gray-200 hover:border-gray-300 hover:shadow-sm"
@@ -73,7 +73,7 @@ export function BalanceDetailCards({ cards, selectedId, onSelect }: Props) {
               <div
                 className={cn(
                   "mt-1 pl-[26px] text-[20px] font-bold leading-7 tabular-nums",
-                  isNegative ? "text-red-600" : card.amount > 0 ? "text-emerald-600" : "text-gray-900"
+                  isNegative ? "text-red-600" : card.amount > 0 ? "text-[var(--salec-color-action-primary)]" : "text-gray-900"
                 )}
               >
                 {fmtMoney(card.amount)} сум

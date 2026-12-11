@@ -1,5 +1,6 @@
 services:
   postgres:
+    # Diskdagi ma'lumot PostgreSQL 16. 18-image shu katalogni ocholmaydi.
     image: postgres:16
     container_name: savdo_postgres
     env_file:
@@ -19,7 +20,7 @@ services:
       timeout: 5s
       retries: 10
     volumes:
-      # Loyiha ildizidagi SALES/postgres-data (infrastructure dan ../SALES)
+      # PG 16 data katalogi shu joyda (PG_VERSION=16).
       - ../SALES/postgres-data:/var/lib/postgresql/data
 
   redis:

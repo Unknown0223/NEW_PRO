@@ -12,6 +12,7 @@ import { ensureTenantContext } from "../../lib/tenant-context";
 import { jwtAccessVerify, requireRoles } from "../auth/auth.prehandlers";
 import { requireRolesOrSkladchikEntitlement } from "../staff/skladchik-access.prehandler";
 import { applyStockAdjustment } from "./stock.service";
+import { correctionFailure } from "./warehouse-correction.notice.pure";
 import {
   createWarehouseCorrectionBulk,
   listCorrectionWorkspaceRows,
@@ -29,7 +30,7 @@ import {
 export async function registerStockCorrectionRoutes(app: FastifyInstance) {
   app.get(
     "/api/:slug/stock/correction-price-types",
-    { preHandler: [jwtAccessVerify, requireRolesOrSkladchikEntitlement(adminRoles, "correction_list")] },
+    { preHandler: [jwtAccessVerify, requireRolesOrSkladchikEntitlement(adminRoles, "correction_list", ["warehouse.korrektirovka.view"])] },
     async (request, reply) => {
       if (!ensureTenantContext(request, reply)) return;
       const types = await listDistinctPriceTypesForTenant(request.tenant!.id);
@@ -39,7 +40,7 @@ export async function registerStockCorrectionRoutes(app: FastifyInstance) {
 
   app.get(
     "/api/:slug/stock/corrections",
-    { preHandler: [jwtAccessVerify, requireRolesOrSkladchikEntitlement(adminRoles, "correction_list")] },
+    { preHandler: [jwtAccessVerify, requireRolesOrSkladchikEntitlement(adminRoles, "correction_list", ["warehouse.korrektirovka.view"])] },
     async (request, reply) => {
       if (!ensureTenantContext(request, reply)) return;
       const parsed = correctionsQuerySchema.safeParse(request.query);
@@ -67,7 +68,7 @@ export async function registerStockCorrectionRoutes(app: FastifyInstance) {
 
   app.get(
     "/api/:slug/stock/correction-workspace",
-    { preHandler: [jwtAccessVerify, requireRolesOrSkladchikEntitlement(adminRoles, "correction_list")] },
+    { preHandler: [jwtAccessVerify, requireRolesOrSkladchikEntitlement(adminRoles, "correction_list", ["warehouse.korrektirovka.view"])] },
     async (request, reply) => {
       if (!ensureTenantContext(request, reply)) return;
       const parsed = correctionWorkspaceQuerySchema.safeParse(request.query);
@@ -123,7 +124,7 @@ export async function registerStockCorrectionRoutes(app: FastifyInstance) {
 
   app.post(
     "/api/:slug/stock/corrections/bulk",
-    { preHandler: [jwtAccessVerify, requireRolesOrSkladchikEntitlement(adminRoles, "correction_add")] },
+    { preHandler: [jwtAccessVerify, requireRolesOrSkladchikEntitlement(adminRoles, "correction_add", ["warehouse.korrektirovka.create"])] },
     async (request, reply) => {
       if (!ensureTenantContext(request, reply)) return;
       const parsed = correctionBulkBodySchema.safeParse(request.body);
@@ -170,15 +171,8 @@ export async function registerStockCorrectionRoutes(app: FastifyInstance) {
         return reply.status(201).send(result);
       } catch (e) {
         if (isDocumentEditPeriodLockedError(e)) return sendDocumentEditPeriodLocked(reply, request, e);
-        const msg = e instanceof Error ? e.message : "";
-        if (msg === "BAD_WAREHOUSE") return sendApiError(reply, request, 400, "BadWarehouse");
-        if (msg === "BAD_PRODUCT") return sendApiError(reply, request, 400, "BadProduct");
-        if (msg === "BAD_DELTA") return sendApiError(reply, request, 400, "BadDelta");
-        if (msg === "NEGATIVE_QTY") return sendApiError(reply, request, 400, "NegativeQty");
-        if (msg === "BELOW_RESERVED") return sendApiError(reply, request, 400, "BelowReserved");
-        if (msg === "EMPTY_ITEMS") return sendApiError(reply, request, 400, "EmptyItems");
-        if (msg === "TOO_MANY_LINES") return sendApiError(reply, request, 400, "TooManyLines");
-        if (msg === "BAD_KIND") return sendApiError(reply, request, 400, "BadKind");
+        const failure = correctionFailure(e);
+        if (failure) return sendApiError(reply, request, failure.status, failure.code, failure.message);
         throw e;
       }
     }
@@ -208,12 +202,8 @@ export async function registerStockCorrectionRoutes(app: FastifyInstance) {
         );
         return reply.status(200).send({ ok: true, ...result });
       } catch (e) {
-        const msg = e instanceof Error ? e.message : "";
-        if (msg === "BAD_WAREHOUSE") return sendApiError(reply, request, 400, "BadWarehouse");
-        if (msg === "BAD_PRODUCT") return sendApiError(reply, request, 400, "BadProduct");
-        if (msg === "BAD_DELTA") return sendApiError(reply, request, 400, "BadDelta");
-        if (msg === "NEGATIVE_QTY") return sendApiError(reply, request, 400, "NegativeQty");
-        if (msg === "BELOW_RESERVED") return sendApiError(reply, request, 400, "BelowReserved");
+        const failure = correctionFailure(e);
+        if (failure) return sendApiError(reply, request, failure.status, failure.code, failure.message);
         throw e;
       }
     }

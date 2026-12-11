@@ -158,11 +158,18 @@ function buildWriteDraft(intent: string, slots: AiSlots, question: string): Writ
       if (!slots.name) missing.push("xodim ismi");
       if (!slots.login) missing.push("login");
       if (!slots.password) missing.push("parol (kamida 8 belgi)");
+      const nameParts = String(slots.name ?? "")
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+      const first_name = nameParts[0];
+      const last_name = nameParts.length > 1 ? nameParts.slice(1).join(" ") : undefined;
       return {
         tool: "write.create_employee",
         params: {
           staffKind: slots.staffKind ?? "agent",
-          first_name: slots.name,
+          first_name,
+          ...(last_name ? { last_name } : {}),
           login: slots.login,
           password: slots.password,
           phone: slots.phone

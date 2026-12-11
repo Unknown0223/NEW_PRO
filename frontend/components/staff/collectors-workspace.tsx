@@ -23,8 +23,9 @@ import { StaffPasswordChangeDialog } from "@/components/staff/staff-password-cha
 import { messageFromStaffCreateError } from "@/lib/staff-api-errors";
 import { AgentIconButton, AgentTemplateConfirmDialog } from "@/components/staff/agent-workspace-template-ui";
 import { StaffBulkFloatingBar } from "@/components/staff/staff-bulk-floating-bar";
+import { activeBranchNamesFromProfile } from "@/lib/branch-options";
+import { StaffListFiltersRow } from "@/components/staff/staff-list-filters-row";
 import {
-  StaffFilterSelect,
   StaffWorkspaceFilterPanel,
   StaffWorkspaceHeader,
   StaffWorkspaceLayout,
@@ -115,11 +116,12 @@ export function CollectorsWorkspace({ tenantSlug }: Props) {
   const qc = useQueryClient();
   const [tab, setTab] = useState<"active" | "inactive">("active");
   const [search, setSearch] = useState("");
+  const [draftBranch, setDraftBranch] = useState("");
   const [draftOblast, setDraftOblast] = useState("");
   const [draftCity, setDraftCity] = useState("");
+  const [appliedBranch, setAppliedBranch] = useState("");
   const [appliedOblast, setAppliedOblast] = useState("");
-  const [appliedCity, setAppliedCity] = useState("");
-  const [page, setPage] = useState(1);
+  const [appliedCity, setAppliedCity] = useState("");  const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [columnDialogOpen, setColumnDialogOpen] = useState(false);
   const [editRow, setEditRow] = useState<CollectorRow | null>(null);
@@ -165,14 +167,21 @@ export function CollectorsWorkspace({ tenantSlug }: Props) {
     staleTime: STALE.profile,
     queryFn: async () => {
       const { data } = await api.get<{
-        references: { territory_nodes?: TerritoryNode[] };
+        references: {
+          territory_nodes?: TerritoryNode[];
+          branches?: Array<{ id: string; name: string; active?: boolean }>;
+        };
       }>(`/api/${tenantSlug}/settings/profile`);
       return data;
     }
   });
 
-  const territoryNodes = profileQ.data?.references?.territory_nodes;
-  const hasTerritoryTree = (territoryNodes?.length ?? 0) > 0;
+  const branchOptions = useMemo(
+    () => activeBranchNamesFromProfile(profileQ.data?.references.branches),
+    [profileQ.data]
+  );
+
+  const territoryNodes = profileQ.data?.references?.territory_nodes;  const hasTerritoryTree = (territoryNodes?.length ?? 0) > 0;
 
   const oblastOptions = useMemo(() => {
     if (hasTerritoryTree) {
@@ -204,20 +213,19 @@ export function CollectorsWorkspace({ tenantSlug }: Props) {
   }, [cityOptions, draftCity]);
 
   const listQ = useQuery({
-    queryKey: ["collectors", tenantSlug, tab, appliedOblast, appliedCity],
+    queryKey: ["collectors", tenantSlug, tab, appliedBranch, appliedOblast, appliedCity],
     enabled: Boolean(tenantSlug),
     staleTime: STALE.list,
     queryFn: async () => {
       const p = new URLSearchParams();
       p.set("is_active", tab === "active" ? "true" : "false");
+      if (appliedBranch.trim()) p.set("branch", appliedBranch.trim());
       if (appliedOblast.trim()) p.set("territory_oblast", appliedOblast.trim());
       if (appliedCity.trim()) p.set("territory_city", appliedCity.trim());
       const { data } = await api.get<{ data: CollectorRow[] }>(`/api/${tenantSlug}/collectors?${p.toString()}`);
       return data.data;
     }
-  });
-
-  const patchMut = useMutation({
+  });  const patchMut = useMutation({
     mutationFn: async (vars: { id: number; body: Record<string, unknown> }) => {
       const { data } = await api.patch<CollectorRow>(`/api/${tenantSlug}/collectors/${vars.id}`, vars.body);
       return data;
@@ -294,26 +302,27 @@ export function CollectorsWorkspace({ tenantSlug }: Props) {
 
   useEffect(() => {
     setPage(1);
-  }, [tab, appliedOblast, appliedCity, search, pageSize]);
+  }, [tab, appliedBranch, appliedOblast, appliedCity, search, pageSize]);
 
   useEffect(() => {
     setSelected(new Set());
-  }, [tab, appliedOblast, appliedCity, safePage, pageSize]);
+  }, [tab, appliedBranch, appliedOblast, appliedCity, safePage, pageSize]);
 
   const applyFilters = () => {
+    setAppliedBranch(draftBranch);
     setAppliedOblast(draftOblast);
     setAppliedCity(draftCity);
   };
 
   const resetFilters = () => {
+    setDraftBranch("");
     setDraftOblast("");
     setDraftCity("");
+    setAppliedBranch("");
     setAppliedOblast("");
     setAppliedCity("");
     setPage(1);
-  };
-
-  const toggleSelection = (id: number, checked: boolean) => {
+  };  const toggleSelection = (id: number, checked: boolean) => {
     setSelected((prev) => {
       const next = new Set(prev);
       if (checked) next.add(id);
@@ -434,40 +443,22 @@ export function CollectorsWorkspace({ tenantSlug }: Props) {
       />
 
       <StaffWorkspaceFilterPanel
+        filtersLayout="clients-row"
         filters={
-          <>
-            <StaffFilterSelect
-              label="Область"
-              value={draftOblast}
-              onChange={(v) => {
-                setDraftOblast(v);
-                setDraftCity("");
-              }}
-              emptyLabel="Все области"
-            >
-              {oblastOptions.map((x) => (
-                <option key={`obl-${x}`} value={x}>
-                  {x}
-                </option>
-              ))}
-            </StaffFilterSelect>
-            <StaffFilterSelect
-              label="Город"
-              value={draftCity}
-              onChange={setDraftCity}
-              emptyLabel="Все города"
-            >
-              {cityOptions.map((x) => (
-                <option key={`city-${x}`} value={x}>
-                  {x}
-                </option>
-              ))}
-            </StaffFilterSelect>
-          </>
+          <StaffListFiltersRow
+            draftBranch={draftBranch}
+            onDraftBranch={setDraftBranch}
+            branchOptions={branchOptions}
+            draftOblast={draftOblast}
+            onDraftOblast={setDraftOblast}
+            oblastOptions={oblastOptions}
+            draftCity={draftCity}
+            onDraftCity={setDraftCity}
+            cityOptions={cityOptions}
+          />
         }
         onReset={resetFilters}
-        onApply={applyFilters}
-        tab={tab}
+        onApply={applyFilters}        tab={tab}
         onTabChange={setTab}
         pageSize={pageSize}
         onPageSizeChange={(n) => tablePrefs.setPageSize(n)}

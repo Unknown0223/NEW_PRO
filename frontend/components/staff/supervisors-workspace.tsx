@@ -32,6 +32,7 @@ import {
   StaffWorkspaceLayout,
   StaffWorkspaceTable
 } from "@/components/staff/staff-workspace-shell";
+import { StaffListFiltersRow } from "@/components/staff/staff-list-filters-row";
 import { StaffImportDialog } from "@/components/staff/staff-import-dialog";
 import { useStaffExcelImport } from "@/components/staff/use-staff-excel-import";
 import { useStaffKomandaBulk } from "@/hooks/use-staff-komanda-bulk";
@@ -146,7 +147,7 @@ function SuperviseeCell({ list }: { list: SuperviseeRow[] }) {
       {visibleActive.map((a) => (
         <span
           key={a.id}
-          className="rounded-md bg-teal-50 px-2 py-0.5 text-[11px] font-medium text-teal-700 ring-1 ring-teal-200"
+          className="rounded-md bg-[var(--salec-color-soft-success)] px-2 py-0.5 text-[11px] font-medium text-[var(--salec-color-status-success)] ring-1 ring-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)]"
         >
           {formatPersonDisplayName(a)}
         </span>
@@ -180,13 +181,16 @@ export function SupervisorsWorkspace({ tenantSlug, initialCreateOpen = false }: 
   const qc = useQueryClient();
   const [tab, setTab] = useState<"active" | "inactive">("active");
   const [search, setSearch] = useState("");
+  const [filterBranch, setFilterBranch] = useState("");
+  const [appliedBranch, setAppliedBranch] = useState("");
   const [columnDialogOpen, setColumnDialogOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Set<number>>(new Set());
 
   useEffect(() => {
     setSelected(new Set());
-  }, [tab]);
+    setPage(1);
+  }, [tab, appliedBranch, search]);
 
   const tablePrefs = useUserTablePrefs({
     tenantSlug,
@@ -222,12 +226,13 @@ export function SupervisorsWorkspace({ tenantSlug, initialCreateOpen = false }: 
   );
 
   const listQ = useQuery({
-    queryKey: ["supervisors", tenantSlug, tab],
+    queryKey: ["supervisors", tenantSlug, tab, appliedBranch],
     enabled: Boolean(tenantSlug),
     staleTime: STALE.list,
     queryFn: async () => {
       const params = new URLSearchParams();
       params.set("is_active", tab === "active" ? "true" : "false");
+      if (appliedBranch.trim()) params.set("branch", appliedBranch.trim());
       const { data } = await api.get<{ data: SupervisorRow[] }>(
         `/api/${tenantSlug}/supervisors?${params.toString()}`
       );
@@ -411,10 +416,23 @@ export function SupervisorsWorkspace({ tenantSlug, initialCreateOpen = false }: 
       />
 
       <StaffWorkspaceFilterPanel
-        filters={null}
-        onReset={() => setPage(1)}
-        onApply={() => setPage(1)}
-        tab={tab}
+        filtersLayout="clients-row"
+        filters={
+          <StaffListFiltersRow
+            draftBranch={filterBranch}
+            onDraftBranch={setFilterBranch}
+            branchOptions={branchOptions}
+          />
+        }
+        onReset={() => {
+          setFilterBranch("");
+          setAppliedBranch("");
+          setPage(1);
+        }}
+        onApply={() => {
+          setAppliedBranch(filterBranch);
+          setPage(1);
+        }}        tab={tab}
         onTabChange={setTab}
         pageSize={pageSize}
         onPageSizeChange={(n) => tablePrefs.setPageSize(n)}

@@ -28,6 +28,7 @@ import {
   type SlotWorkplaceConfigTabId,
   type WorkSlotsColumnId
 } from "./work-slots-utils";
+import { WorkSlotLoginLockControl } from "./work-slot-login-lock-control";
 import { SlotBadge } from "./slot-badge";
 import { WorkSlotsTerritoryOverflowCell } from "./work-slots-territory-overflow-cell";
 
@@ -40,6 +41,7 @@ export function renderWorkSlotDataCell(
     onOpenDetail?: (id: number) => void;
     onOpenSessions?: (slot: WorkSlotListItem) => void;
     onToggleRequireFaceLogin?: (slot: WorkSlotListItem, next: boolean) => void;
+    onLoginUnlocked?: (slot: WorkSlotListItem) => void;
     faceToggleBusy?: boolean;
     canToggleFace?: boolean;
     tenantSlug?: string;
@@ -89,6 +91,20 @@ export function renderWorkSlotDataCell(
       ) : (
         <span className="italic text-muted-foreground">Пусто</span>
       );
+    case "login_lock":
+      if (!opts.tenantSlug || !slot.active_user_id) {
+        return <span className="text-muted-foreground">—</span>;
+      }
+      return (
+        <WorkSlotLoginLockControl
+          key={`${slot.active_user_id}-${slot.active_user_login_locked}-${slot.active_user_locked_until ?? ""}`}
+          tenantSlug={opts.tenantSlug}
+          userId={slot.active_user_id}
+          loginLocked={slot.active_user_login_locked === true}
+          lockedUntil={slot.active_user_locked_until}
+          onUnlocked={() => opts.onLoginUnlocked?.(slot)}
+        />
+      );
     case "territory_zone":
       return <WorkSlotsTerritoryOverflowCell raw={slot.active_territory_zone} resolve={resolve} />;
     case "territory_oblast":
@@ -109,7 +125,7 @@ export function renderWorkSlotDataCell(
       return (
         <button
           type="button"
-          className="tabular-nums text-teal-700 hover:underline"
+          className="tabular-nums text-[var(--salec-color-status-success)] hover:underline"
           title="Активные сессии"
           onClick={() => opts.onOpenSessions?.(slot)}
         >
@@ -150,7 +166,7 @@ export function renderWorkSlotDataCell(
       return <span className="text-slate-600">{slotTypeLabel(slot.slot_type)}</span>;
     case "status":
       return slot.is_active ? (
-        <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-[10px] text-emerald-800">
+        <Badge variant="outline" className="border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] bg-[var(--salec-color-soft-success)] text-[10px] text-[var(--salec-color-soft-on-success)]">
           Активно
         </Badge>
       ) : (
@@ -201,7 +217,7 @@ export function WorkSlotRowActions({ slot, onOpenSection, onEdit, onAssign, onOp
             <Icon
               className={
                 s.id === "mobile"
-                  ? "h-4 w-4 text-teal-600"
+                  ? "h-4 w-4 text-[var(--salec-color-action-primary)]"
                   : s.id === "limits"
                     ? "h-4 w-4 text-slate-600"
                     : s.id === "prices"
@@ -214,7 +230,7 @@ export function WorkSlotRowActions({ slot, onOpenSection, onEdit, onAssign, onOp
       })}
       {slot.active_user_id && onOpenSessions ? (
         <AgentIconButton title="Активные сессии" onClick={onOpenSessions}>
-          <MonitorSmartphone className="h-4 w-4 text-teal-700" />
+          <MonitorSmartphone className="h-4 w-4 text-[var(--salec-color-status-success)]" />
         </AgentIconButton>
       ) : null}
       <AgentIconButton

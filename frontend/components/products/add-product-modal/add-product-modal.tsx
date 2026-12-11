@@ -198,7 +198,7 @@ export function ProductAddModal({ open, onOpenChange, tenantSlug, onDone }: Prop
       {toast ? (
         <div className="animate-add-product-toast fixed bottom-6 left-1/2 z-[60] -translate-x-1/2">
           <div className="flex items-center gap-2.5 rounded-2xl bg-slate-900 px-5 py-3.5 text-sm font-medium text-white shadow-2xl">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-teal-500">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--salec-color-action-primary)]">
               <Check className="h-3.5 w-3.5" />
             </span>
             {toast}
@@ -217,7 +217,7 @@ export function ProductAddModal({ open, onOpenChange, tenantSlug, onDone }: Prop
             <p
               className={cn(
                 "text-xs transition-opacity",
-                draftSaved ? "text-teal-600 opacity-100" : "text-slate-400"
+                draftSaved ? "text-[var(--salec-color-action-primary)] opacity-100" : "text-slate-400"
               )}
             >
               {draftSaved ? "✓ Черновик сохранён" : "Данные сохраняются автоматически"}
@@ -244,7 +244,7 @@ export function ProductAddModal({ open, onOpenChange, tenantSlug, onDone }: Prop
                     <div
                       className={cn(
                         "mx-3 h-0.5 flex-1 rounded-full transition-colors duration-300",
-                        done || current ? "bg-teal-500" : "bg-slate-200"
+                        done || current ? "bg-[var(--salec-color-action-primary)]" : "bg-slate-200"
                       )}
                     />
                   ) : null}
@@ -255,11 +255,11 @@ export function ProductAddModal({ open, onOpenChange, tenantSlug, onDone }: Prop
                   >
                     <span
                       className={cn(
-                        "flex h-9 w-9 items-center justify-center rounded-xl transition-all duration-300",
+                        "flex h-9 w-9 items-center justify-center rounded-xl transition-colors duration-300",
                         done
-                          ? "bg-teal-500 text-white"
+                          ? "bg-[var(--salec-color-action-primary)] text-white"
                           : current
-                            ? "bg-teal-50 text-teal-600 ring-2 ring-teal-500"
+                            ? "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-action-primary)] ring-2 ring-[var(--salec-color-action-primary)]"
                             : "bg-slate-100 text-slate-400 group-hover:bg-slate-200"
                       )}
                     >
@@ -268,7 +268,7 @@ export function ProductAddModal({ open, onOpenChange, tenantSlug, onDone }: Prop
                     <span
                       className={cn(
                         "hidden text-sm font-medium sm:block",
-                        current ? "text-teal-700" : done ? "text-slate-700" : "text-slate-400"
+                        current ? "text-[var(--salec-color-status-success)]" : done ? "text-slate-700" : "text-slate-400"
                       )}
                     >
                       {s.label}
@@ -280,7 +280,7 @@ export function ProductAddModal({ open, onOpenChange, tenantSlug, onDone }: Prop
           </div>
           <div className="mt-3 h-1 overflow-hidden rounded-full bg-slate-100">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-teal-500 to-emerald-400 transition-all duration-500"
+              className="h-full rounded-full bg-gradient-to-r from-[var(--salec-color-action-primary)] to-[var(--salec-color-status-success)] transition-colors duration-500"
               style={{ width: `${Math.max(progress, 5)}%` }}
             />
           </div>
@@ -322,7 +322,7 @@ export function ProductAddModal({ open, onOpenChange, tenantSlug, onDone }: Prop
               <button
                 type="button"
                 onClick={next}
-                className="rounded-xl bg-teal-500 px-6 py-2.5 text-sm font-semibold text-white shadow-lg shadow-teal-500/25 transition-all hover:bg-teal-600 active:scale-[0.98]"
+                className="rounded-xl bg-[var(--salec-color-action-primary)] px-6 py-2.5 text-sm font-semibold text-white shadow-lg transition-colors hover:bg-[var(--salec-color-action-primary-hover)] active:scale-[0.98]"
               >
                 Далее →
               </button>
@@ -331,7 +331,7 @@ export function ProductAddModal({ open, onOpenChange, tenantSlug, onDone }: Prop
                 type="button"
                 onClick={save}
                 disabled={saveMut.isPending}
-                className="rounded-xl bg-teal-500 px-6 py-2.5 text-sm font-semibold text-white shadow-lg shadow-teal-500/25 transition-all hover:bg-teal-600 active:scale-[0.98] disabled:opacity-60"
+                className="rounded-xl bg-[var(--salec-color-action-primary)] px-6 py-2.5 text-sm font-semibold text-white shadow-lg transition-colors hover:bg-[var(--salec-color-action-primary-hover)] active:scale-[0.98] disabled:opacity-60"
               >
                 {saveMut.isPending ? "Сохранение…" : "Сохранить"}
               </button>

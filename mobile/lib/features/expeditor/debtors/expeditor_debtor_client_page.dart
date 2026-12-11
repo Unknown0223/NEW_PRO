@@ -279,7 +279,7 @@ class _ExpeditorDebtorClientPageState
             ),
             Expanded(
               child: Text(
-                "${formatMoneySpaced(balance)} So'm",
+                "${formatMoneySpaced(balance)}",
                 textAlign: TextAlign.right,
                 style: TextStyle(
                   fontWeight: FontWeight.w800,
@@ -853,7 +853,7 @@ class _PaymentGroupCard extends StatelessWidget {
                       style: AppTypography.bodyMedium
                           .copyWith(color: AppColors.textMuted),),
                   Expanded(
-                    child: Text('${formatMoneySpaced(byMethod[m]!)} UZS',
+                    child: Text('${formatMoneySpaced(byMethod[m]!)}',
                         textAlign: TextAlign.right,
                         style: const TextStyle(
                             fontWeight: FontWeight.w800,
@@ -871,7 +871,7 @@ class _PaymentGroupCard extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                       color: AppColors.textHeadline,),),
               Expanded(
-                child: Text('${formatMoneySpaced(total)} UZS',
+                child: Text('${formatMoneySpaced(total)}',
                     textAlign: TextAlign.right,
                     style: const TextStyle(
                         fontWeight: FontWeight.w800,
@@ -984,7 +984,7 @@ class _PaymentCard extends StatelessWidget {
                   style: AppTypography.bodyMedium
                       .copyWith(color: AppColors.textMuted),),
               Expanded(
-                child: Text('${formatMoneySpaced(amount)} UZS',
+                child: Text('${formatMoneySpaced(amount)}',
                     textAlign: TextAlign.right,
                     style: const TextStyle(
                         fontWeight: FontWeight.w800,
@@ -1095,7 +1095,7 @@ class _ReturnCard extends StatelessWidget {
                   style: AppTypography.bodyMedium
                       .copyWith(color: AppColors.textMuted),),
               Expanded(
-                child: Text("${formatMoneySpaced(sum)} So'm",
+                child: Text("${formatMoneySpaced(sum)}",
                     textAlign: TextAlign.right,
                     style: const TextStyle(
                         fontWeight: FontWeight.w800,

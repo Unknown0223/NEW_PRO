@@ -4,6 +4,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
 import { getRedisForApp, invalidateStock } from "../../lib/redis-cache";
 import { appendTenantAuditEvent, AuditEntityType } from "../../lib/tenant-audit";
+import { stockShortageError } from "./warehouse-correction.notice.pure";
 import { assertAvailable } from "./stock-reservation";
 
 export type StockReceiptInput = {
@@ -169,8 +170,16 @@ export async function applyStockAdjustmentInTx(
     }
   });
   const before = row?.qty ?? new Prisma.Decimal(0);
+  const reserved = row?.reserved_qty ?? new Prisma.Decimal(0);
   const after = before.add(delta);
-  if (after.lt(0)) throw new Error("NEGATIVE_QTY");
+  const shortage = {
+    productName: p.name,
+    warehouseName: wh.name,
+    qty: before.toString(),
+    reserved: reserved.toString(),
+    delta: delta.toString()
+  };
+  if (after.lt(0)) throw stockShortageError("NEGATIVE_QTY", shortage);
   if (delta.lt(0)) {
     try {
       await assertAvailable(tx, {
@@ -180,7 +189,7 @@ export async function applyStockAdjustmentInTx(
       });
     } catch (e) {
       if ((e as Error)?.message === "INSUFFICIENT_STOCK") {
-        throw new Error("BELOW_RESERVED");
+        throw stockShortageError("BELOW_RESERVED", shortage);
       }
       throw e;
     }

@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { PageHeader } from "@/components/dashboard/page-header";
 import { PageShell } from "@/components/dashboard/page-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -530,26 +531,26 @@ export function ClientMergeWorkspace() {
     <TabsList className="h-auto flex-wrap justify-end gap-1 rounded-xl bg-card p-1 shadow-sm ring-1 ring-slate-200/70">
       <TabsTrigger
         value="fields"
-        className="rounded-lg px-4 py-2 text-[13px] font-medium data-[state=inactive]:text-slate-500 data-[state=active]:bg-emerald-600 data-[state=active]:text-white data-[state=active]:shadow-sm"
+        className="rounded-lg px-4 py-2 text-[13px] font-medium data-[state=inactive]:text-slate-500 data-[state=active]:bg-[var(--salec-color-action-primary)] data-[state=active]:text-white data-[state=active]:shadow-sm"
       >
         По полям
       </TabsTrigger>
       <TabsTrigger
         value="geo"
-        className="rounded-lg px-4 py-2 text-[13px] font-medium data-[state=inactive]:text-slate-500 data-[state=active]:bg-emerald-600 data-[state=active]:text-white data-[state=active]:shadow-sm"
+        className="rounded-lg px-4 py-2 text-[13px] font-medium data-[state=inactive]:text-slate-500 data-[state=active]:bg-[var(--salec-color-action-primary)] data-[state=active]:text-white data-[state=active]:shadow-sm"
       >
         По местоположению
       </TabsTrigger>
       <TabsTrigger
         value="saved"
-        className="rounded-lg px-4 py-2 text-[13px] font-medium data-[state=inactive]:text-slate-500 data-[state=active]:bg-emerald-600 data-[state=active]:text-white data-[state=active]:shadow-sm"
+        className="rounded-lg px-4 py-2 text-[13px] font-medium data-[state=inactive]:text-slate-500 data-[state=active]:bg-[var(--salec-color-action-primary)] data-[state=active]:text-white data-[state=active]:shadow-sm"
       >
         Сохранённые
       </TabsTrigger>
       {canHistory ? (
         <TabsTrigger
           value="merged"
-          className="rounded-lg px-4 py-2 text-[13px] font-medium data-[state=inactive]:text-slate-500 data-[state=active]:bg-emerald-600 data-[state=active]:text-white data-[state=active]:shadow-sm"
+          className="rounded-lg px-4 py-2 text-[13px] font-medium data-[state=inactive]:text-slate-500 data-[state=active]:bg-[var(--salec-color-action-primary)] data-[state=active]:text-white data-[state=active]:shadow-sm"
         >
           Объединённые
         </TabsTrigger>
@@ -561,10 +562,12 @@ export function ClientMergeWorkspace() {
     <Tabs value={mainTab} onValueChange={(v) => setMainTab(v as MainTab)} className="flex min-h-0 flex-1 flex-col bg-muted">
       <PageShell className="flex flex-col space-y-0 bg-muted pb-8">
         <div className="px-4 pb-4 pt-3 sm:px-6">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <h1 className="text-[20px] font-semibold text-slate-800">Объединение клиентов</h1>
-            {tabTriggers}
-          </div>
+          <PageHeader
+            headingId="client-merge-title"
+            className="border-0 pb-0"
+            title="Объединение клиентов"
+            actions={tabTriggers}
+          />
         </div>
 
         {banner ? (
@@ -572,7 +575,7 @@ export function ClientMergeWorkspace() {
             className={cn(
               "mx-4 mt-2 rounded-md border px-3 py-2 text-sm",
               banner.kind === "ok"
-                ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-900 dark:text-emerald-100"
+                ? "border-[color-mix(in_srgb,var(--salec-color-status-success)_40%,transparent)] bg-[var(--salec-color-status-success)]/10 text-[var(--salec-color-soft-on-success)] dark:text-[var(--salec-color-action-primary)]"
                 : "border-destructive/40 bg-destructive/10 text-destructive"
             )}
           >
@@ -687,7 +690,7 @@ export function ClientMergeWorkspace() {
                   </TableRow>
                 ) : savedQuery.data?.length ? (
                   savedQuery.data.map((r) => (
-                    <TableRow key={r.id} className="even:bg-emerald-50/40 hover:bg-emerald-50/70">
+                    <TableRow key={r.id} className="even:bg-[var(--salec-color-soft-success)]/40 hover:bg-[var(--salec-color-soft-success)]/70">
                       <TableCell className="whitespace-nowrap text-sm">{formatRuShortDateTime(r.created_at)}</TableCell>
                       <TableCell>
                         <Link href={`/clients/${r.master_client_id}`} className="text-primary hover:underline">
@@ -768,7 +771,7 @@ export function ClientMergeWorkspace() {
                   </TableRow>
                 ) : mergedQuery.data?.data.length ? (
                   mergedQuery.data.data.map((r, idx) => (
-                    <TableRow key={`${r.master_client_id}-${r.merged_at}-${idx}`} className="even:bg-emerald-50/40 hover:bg-emerald-50/70">
+                    <TableRow key={`${r.master_client_id}-${r.merged_at}-${idx}`} className="even:bg-[var(--salec-color-soft-success)]/40 hover:bg-[var(--salec-color-soft-success)]/70">
                       <TableCell>
                         <Link href={`/clients/${r.master_client_id}`} className="text-primary hover:underline">
                           {r.master_name}
@@ -910,7 +913,7 @@ function DupCandidatesSection(props: {
             <TableHead className="text-right text-[12.5px] font-medium text-slate-500">
               <span className="inline-flex items-center gap-1">
                 Кол-во похожих
-                <ChevronDown className="h-3 w-3 text-emerald-600" />
+                <ChevronDown className="h-3 w-3 text-[var(--salec-color-action-primary)]" />
               </span>
             </TableHead>
           </TableRow>
@@ -944,11 +947,11 @@ function DupCandidatesSection(props: {
                   key={`${g.reason}-${g.key}`}
                   className={cn(
                     "text-[13px] text-slate-700",
-                    idx % 2 === 0 ? "bg-emerald-50/40" : "bg-card",
-                    "hover:bg-emerald-50/70"
+                    idx % 2 === 0 ? "bg-[var(--salec-color-soft-success)]/40" : "bg-card",
+                    "hover:bg-[var(--salec-color-soft-success)]/70"
                   )}
                 >
-                  <TableCell className="max-w-[200px] font-medium text-emerald-700">
+                  <TableCell className="max-w-[200px] font-medium text-[var(--salec-color-status-success)]">
                     <Link href={`/clients/${p.id}`} className="hover:underline">
                       {p.name}
                     </Link>
@@ -969,7 +972,7 @@ function DupCandidatesSection(props: {
                     <button
                       type="button"
                       onClick={() => props.onOpenMerge(g)}
-                      className="inline-flex items-center gap-1.5 rounded-md bg-emerald-50 px-2 py-1 text-[12px] font-medium text-emerald-700 ring-1 ring-emerald-100 transition hover:bg-emerald-100 hover:ring-emerald-200"
+                      className="inline-flex items-center gap-1.5 rounded-md bg-[var(--salec-color-soft-success)] px-2 py-1 text-[12px] font-medium text-[var(--salec-color-status-success)] ring-1 ring-[color-mix(in_srgb,var(--salec-color-status-success)_25%,white)] transition hover:bg-[var(--salec-color-soft-success)] hover:ring-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)]"
                     >
                       <Store className="h-3.5 w-3.5" />
                       {g.count}
@@ -985,7 +988,7 @@ function DupCandidatesSection(props: {
       <div className={MERGE_TABLE_PAGINATION_CLASS}>
         <span>
           Показано{" "}
-          <span className="font-medium text-emerald-700">
+          <span className="font-medium text-[var(--salec-color-status-success)]">
             {from} - {to} / {props.total}
           </span>
         </span>
@@ -1028,7 +1031,7 @@ function MergedPagination(props: {
     <div className={MERGE_TABLE_PAGINATION_CLASS}>
       <span>
         Показано{" "}
-        <span className="font-medium text-emerald-700">
+        <span className="font-medium text-[var(--salec-color-status-success)]">
           {from} - {to} / {props.total}
         </span>
       </span>

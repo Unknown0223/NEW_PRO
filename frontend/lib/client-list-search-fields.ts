@@ -13,6 +13,7 @@ const SEARCHABLE_COLUMN_IDS: string[] = [
   "address",
   "phone",
   "agent_assignments_badge",
+  "trade_direction_badge",
   "visit_weekdays_badge",
   "expeditor_assignments_badge",
   "contact_person",

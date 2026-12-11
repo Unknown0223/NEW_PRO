@@ -1,16 +1,72 @@
-import type { GpsEmployeeType } from "./gps-monitoring.types";
+import {
+  DEFAULT_TENANT_TIMEZONE,
+  utcOffsetHoursForTimezone
+} from "../tenant-settings/tenant-timezone";
+import type { GpsEmployeeType, GpsVisitModule } from "./gps-monitoring.types";
 
-export function startOfLocalDay(isoDate: string): Date {
+/** Spravochnik tanlovi: faqat inson o‘qiydigan nom (kod qo‘shilmaydi). */
+export function supervisorPickerLabel(name: string | null | undefined, fallback = "—"): string {
+  const n = (name ?? "").trim();
+  return n || fallback;
+}
+
+/**
+ * Marshrut stop → VisitModule.
+ * `module` / `kind` / `stop_type` yoki nomdagi ishora (склад, АЗС).
+ */
+export function inferGpsStopModule(stop: {
+  module?: unknown;
+  kind?: unknown;
+  stop_type?: unknown;
+  client_name?: unknown;
+  name?: unknown;
+  sort_order?: unknown;
+  index?: unknown;
+}): GpsVisitModule {
+  const raw = [stop.module, stop.kind, stop.stop_type]
+    .map((v) => String(v ?? "").trim().toLowerCase())
+    .find((v) => v.length > 0);
+  if (raw === "warehouse" || raw === "sklad" || raw === "склад") return "warehouse";
+  if (raw === "fuel" || raw === "azs" || raw === "азс" || raw === "gas") return "fuel";
+  if (raw === "cash" || raw === "kassa" || raw === "касса") return "cash";
+  if (raw === "start" || raw === "base" || raw === "baza") return "start";
+  if (raw === "client" || raw === "tt" || raw === "торг") return "client";
+
+  const title = `${String(stop.client_name ?? "")} ${String(stop.name ?? "")}`.toLowerCase();
+  if (/(склад|warehouse|sklad)/i.test(title)) return "warehouse";
+  if (/(азс|azs|fuel|заправк|бензо)/i.test(title)) return "fuel";
+  if (/(касс|cash|инкасс)/i.test(title)) return "cash";
+  if (/(база|start|офис|office)/i.test(title)) return "start";
+
+  // Massiv indeksi (0-based): birinchi stop — start (sort_order 1-based bo‘lishi mumkin)
+  const idx = Number(stop.index);
+  if (Number.isFinite(idx) && idx === 0) return "start";
+  return "client";
+}
+
+/**
+ * Kalendar kun boshi — tenant IANA TZ (default Asia/Tashkent).
+ * Server OS timezone ga bog‘lanmaydi (prod Windows/UTC xavfini yopadi).
+ */
+export function startOfLocalDay(
+  isoDate: string,
+  timeZone: string = DEFAULT_TENANT_TIMEZONE
+): Date {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
   if (!m) throw new Error("InvalidDate");
   const y = Number(m[1]);
   const mo = Number(m[2]) - 1;
   const d = Number(m[3]);
-  return new Date(y, mo, d, 0, 0, 0, 0);
+  const noonUtc = new Date(Date.UTC(y, mo, d, 12, 0, 0, 0));
+  const offsetH = utcOffsetHoursForTimezone(timeZone, noonUtc);
+  return new Date(Date.UTC(y, mo, d) - offsetH * 3600_000);
 }
 
-export function endOfLocalDay(isoDate: string): Date {
-  const start = startOfLocalDay(isoDate);
+export function endOfLocalDay(
+  isoDate: string,
+  timeZone: string = DEFAULT_TENANT_TIMEZONE
+): Date {
+  const start = startOfLocalDay(isoDate, timeZone);
   return new Date(start.getTime() + 24 * 60 * 60 * 1000 - 1);
 }
 

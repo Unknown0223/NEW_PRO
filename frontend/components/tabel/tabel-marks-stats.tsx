@@ -49,10 +49,10 @@ export function TabelMarksStats({
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
       {[
-        { label: "Приход", value: stats.inn, icon: LogIn, chip: "bg-emerald-50 text-emerald-700" },
+        { label: "Приход", value: stats.inn, icon: LogIn, chip: "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-status-success)]" },
         { label: "Примерный уход", value: stats.mid, icon: Timer, chip: "bg-amber-50 text-amber-800" },
         { label: "Официальный уход", value: stats.out, icon: LogOut, chip: "bg-sky-50 text-sky-800" },
-        { label: "С фото или видео", value: stats.withMedia, icon: Camera, chip: "bg-teal-50 text-teal-800" }
+        { label: "С фото или видео", value: stats.withMedia, icon: Camera, chip: "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-soft-on-success)]" }
       ].map((c) => (
         <Card key={c.label} className="flex items-center gap-2.5 p-3">
           <div className={cn("grid size-9 shrink-0 place-items-center rounded-lg", c.chip)}>

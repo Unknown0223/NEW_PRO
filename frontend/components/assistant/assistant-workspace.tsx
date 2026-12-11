@@ -11,6 +11,7 @@ import { PromptCard, TypingIndicator } from "@/components/assistant/message-part
 import { QUICK_PROMPTS } from "@/components/assistant/prompts";
 import { AssistantMobileSections, AssistantRightRail } from "@/components/assistant/right-rail";
 import { useAssistantChat } from "@/components/assistant/use-assistant-chat";
+import { PageHeader } from "@/components/dashboard/page-header";
 import { PageShell } from "@/components/dashboard/page-shell";
 import { useAuthStore, useEffectiveRole } from "@/lib/auth-store";
 import { usePermissions } from "@/lib/use-permissions";
@@ -42,47 +43,48 @@ export function AssistantWorkspace() {
 
   return (
     <PageShell className="assistant-workspace space-y-4">
-      <section className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="relative shrink-0">
-            <div className="absolute -inset-1 rounded-[18px] bg-[#35c8ae]/20 blur-md" />
-            <SalecAiIcon size={42} className="relative" />
-          </div>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-[21px] font-extrabold tracking-[-0.03em] text-[var(--ai-text)] sm:text-[23px]">
-                AI Yordamchi
-              </h1>
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#bfe4dc] bg-[var(--ai-teal-soft)] px-2 py-0.5 text-[9px] font-bold text-[var(--ai-teal)]">
-                <span className="size-1.5 rounded-full bg-[var(--ai-teal)]" /> Lokal
-              </span>
-            </div>
-            <p className="mt-0.5 max-w-[560px] text-[11.5px] leading-relaxed text-[var(--ai-muted)]">
-              Savdo, qarz, kassa va ombor bo‘yicha savol bering — javob faqat sizning ruxsatingiz
-              doirasidagi ma&apos;lumotdan olinadi.
-            </p>
-          </div>
+      <section className="flex flex-wrap items-start gap-3">
+        <div className="relative shrink-0 pt-1">
+          <div className="absolute -inset-1 rounded-[18px] bg-[#35c8ae]/20 blur-md" />
+          <SalecAiIcon size={42} className="relative" />
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          {[
-            { icon: LockKeyhole, label: "Tenant izolyatsiya" },
-            { icon: ShieldCheck, label: "RBAC" },
-            { icon: History, label: "Audit" }
-          ].map((b) => (
-            <span
-              key={b.label}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--ai-line)] bg-[var(--ai-surface)] px-2.5 py-1.5 text-[10px] font-semibold text-[var(--ai-muted)]"
-            >
-              <b.icon size={11} className="text-[var(--ai-teal)]" /> {b.label}
-            </span>
-          ))}
-          <button
-            type="button"
-            onClick={chat.newChat}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#16233f] px-3 py-2 text-[10.5px] font-semibold text-white transition hover:bg-[#1e63c9]"
-          >
-            <Plus size={13} /> Yangi suhbat
-          </button>
+        <div className="min-w-0 flex-1">
+          <PageHeader
+            headingId="assistant-workspace-title"
+            className="border-0 pb-0"
+            title={
+              <span className="inline-flex flex-wrap items-center gap-2 text-[var(--ai-text)]">
+                AI Yordamchi
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#bfe4dc] bg-[var(--ai-teal-soft)] px-2 py-0.5 text-[9px] font-bold text-[var(--ai-teal)]">
+                  <span className="size-1.5 rounded-full bg-[var(--ai-teal)]" /> Lokal
+                </span>
+              </span>
+            }
+            description="Savdo, qarz, kassa va ombor bo‘yicha savol bering — javob faqat sizning ruxsatingiz doirasidagi ma'lumotdan olinadi."
+            actions={
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[
+                  { icon: LockKeyhole, label: "Tenant izolyatsiya" },
+                  { icon: ShieldCheck, label: "RBAC" },
+                  { icon: History, label: "Audit" }
+                ].map((b) => (
+                  <span
+                    key={b.label}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--ai-line)] bg-[var(--ai-surface)] px-2.5 py-1.5 text-[10px] font-semibold text-[var(--ai-muted)]"
+                  >
+                    <b.icon size={11} className="text-[var(--ai-teal)]" /> {b.label}
+                  </span>
+                ))}
+                <button
+                  type="button"
+                  onClick={chat.newChat}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#16233f] px-3 py-2 text-[10.5px] font-semibold text-white transition hover:bg-[#1e63c9]"
+                >
+                  <Plus size={13} /> Yangi suhbat
+                </button>
+              </div>
+            }
+          />
         </div>
       </section>
 

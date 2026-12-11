@@ -67,6 +67,9 @@ export type AccessUserRow = {
   code: string | null;
   /** GET /access/users?include_access_manage=true — «Предоставление доступа» / modal. */
   has_access_manage?: boolean;
+  failed_login_count?: number;
+  locked_until?: string | null;
+  login_locked?: boolean;
   scope?: {
     branches: string[];
     warehouses: number[];

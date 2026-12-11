@@ -49,9 +49,11 @@ describe("signToken / verifyToken", () => {
 });
 
 describe("tokenBelongsTo", () => {
-  const p = { sub: 42, tid: 7 } as any;
-  expect(tokenBelongsTo(p, 42, 7)).toBe(true);
-  expect(tokenBelongsTo(p, 43, 7)).toBe(false);
-  expect(tokenBelongsTo(p, 42, 8)).toBe(false);
-  expect(tokenBelongsTo(p, null, 7)).toBe(false);
+  it("sub/tid mosligini tekshiradi", () => {
+    const p = { sub: 42, tid: 7 } as any;
+    expect(tokenBelongsTo(p, 42, 7)).toBe(true);
+    expect(tokenBelongsTo(p, 43, 7)).toBe(false);
+    expect(tokenBelongsTo(p, 42, 8)).toBe(false);
+    expect(tokenBelongsTo(p, null, 7)).toBe(false);
+  });
 });

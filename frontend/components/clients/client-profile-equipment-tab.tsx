@@ -123,7 +123,7 @@ export function ClientProfileEquipmentTab({ tenantSlug, clientId }: { tenantSlug
         {canCreate ? (
           <button
             type="button"
-            className={cn(buttonVariants({ size: "sm" }), "gap-1.5 bg-teal-600 text-white hover:bg-teal-700")}
+            className={cn(buttonVariants({ size: "sm" }), "gap-1.5 bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)]")}
             onClick={() => setAddOpen((v) => !v)}
           >
             <PlusCircle className="h-4 w-4" />
@@ -184,7 +184,7 @@ export function ClientProfileEquipmentTab({ tenantSlug, clientId }: { tenantSlug
             <div className="flex flex-wrap gap-2 sm:col-span-2">
               <button
                 type="button"
-                className={cn(buttonVariants({ size: "sm" }), "bg-teal-600 text-white hover:bg-teal-700")}
+                className={cn(buttonVariants({ size: "sm" }), "bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)]")}
                 disabled={(!(selectedProduct?.name?.trim() || inventoryType.trim())) || createM.isPending}
                 onClick={() => void createM.mutateAsync()}
               >

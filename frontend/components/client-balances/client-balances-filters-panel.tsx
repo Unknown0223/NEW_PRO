@@ -340,7 +340,7 @@ export function ClientBalancesFiltersPanel({
             <button
               type="button"
               onClick={onApply}
-              className="h-8 flex-1 whitespace-nowrap rounded-md bg-emerald-500 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-emerald-600 xl:min-w-[8rem] xl:flex-none"
+              className="h-8 flex-1 whitespace-nowrap rounded-md bg-[var(--salec-color-status-success)] text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[var(--salec-color-action-primary)] xl:min-w-[8rem] xl:flex-none"
             >
               Применить
             </button>

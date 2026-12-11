@@ -12,6 +12,9 @@ export type ClientAgentAssignmentRow = {
   agent_name: string | null;
   /** Kod agenta (`User.code`), masalan GGTR006 */
   agent_code?: string | null;
+  /** Направление торговли агента — заголовок карточки «Направление» */
+  agent_trade_direction?: string | null;
+  agent_trade_direction_id?: number | null;
   visit_date: string | null;
   expeditor_phone: string | null;
   /** 1=Du … 7=Ya */

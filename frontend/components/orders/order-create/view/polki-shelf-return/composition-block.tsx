@@ -54,6 +54,7 @@ export const CompositionBlock = memo(function CompositionBlock({
     isPolkiFree,
     canShowPolkiGrid,
     categories,
+    polkiReturnCategories,
     selectedCategoryIds,
     activeCatalogCategoryId,
     setActiveCatalogCategoryId,
@@ -115,8 +116,10 @@ export const CompositionBlock = memo(function CompositionBlock({
                 className="mt-3 flex flex-wrap border-b border-border"
               >
                 {selectedCategoryIds.map((cid) => {
-                  const row = categories.find((c) => c.id === cid);
-                  const label = row?.name ?? `#${cid}`;
+                  const row =
+                    polkiReturnCategories?.find((c) => c.id === cid) ??
+                    categories.find((c) => c.id === cid);
+                  const label = row?.name?.trim() || (cid < 0 ? "Без категории" : "Категория");
                   const active = (activeCatalogCategoryId ?? selectedCategoryIds[0]) === cid;
                   return (
                     <button

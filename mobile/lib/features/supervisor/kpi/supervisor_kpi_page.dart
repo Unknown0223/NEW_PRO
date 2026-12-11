@@ -82,6 +82,7 @@ class SupervisorKpiPage extends ConsumerWidget {
       appBar: supervisorAppBar(
         context,
         title: 'KPI',
+        showMenu: false,
         actions: [
           TextButton(
             onPressed: () => _pickMonth(ref, context),

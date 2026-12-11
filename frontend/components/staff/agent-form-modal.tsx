@@ -344,12 +344,12 @@ export function AgentFormModal({
                 Консигнация и лимит — в{" "}
                 <Link
                   href="/settings/spravochnik/consignment"
-                  className="font-semibold text-teal-700 underline"
+                  className="font-semibold text-[var(--salec-color-status-success)] underline"
                 >
                   Пользователи → Консигнация
                 </Link>
                 ; типы цен и ограничения продуктов — в{" "}
-                <Link href="/work-slots" className="font-semibold text-teal-700 underline">
+                <Link href="/work-slots" className="font-semibold text-[var(--salec-color-status-success)] underline">
                   Рабочее место
                 </Link>
               </p>
@@ -377,7 +377,7 @@ export function AgentFormModal({
               (isNew && password.length < 6)
             }
             onClick={() => void handleSave()}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-teal-700 disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--salec-color-action-primary)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[var(--salec-color-action-primary-hover)] disabled:opacity-60"
           >
             {isNew ? "Добавить" : "Сохранить"}
           </button>

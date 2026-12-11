@@ -39,7 +39,7 @@ export function RiskZoneFrontValue({ okb, akb }: { okb: number; akb: number }) {
 export function RiskZoneBack({ risk }: { risk: RiskZone | undefined }) {
   const rows: Row[] = risk
     ? [
-        { label: "Заказ", clients: risk.with_order, barClass: "bg-emerald-500" },
+        { label: "Заказ", clients: risk.with_order, barClass: "bg-[var(--salec-color-status-success)]" },
         { label: "Отказ", clients: risk.with_refusal, barClass: "bg-amber-500" },
         ...(risk.visited_only > 0
           ? [{ label: "Визит без заказа", clients: risk.visited_only, barClass: "bg-slate-400" }]

@@ -94,7 +94,7 @@ function StatusBadge({ ok, label }: { ok: boolean; label: string }) {
     <span
       className={cn(
         "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium",
-        ok ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900"
+        ok ? "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-soft-on-success)]" : "bg-amber-100 text-amber-900"
       )}
     >
       {label}
@@ -357,7 +357,7 @@ export function SystemMigrationWorkspace() {
           className={cn(
             "flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm",
             toast.kind === "ok"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+              ? "border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] bg-[var(--salec-color-soft-success)] text-[var(--salec-color-soft-on-success)]"
               : "border-red-200 bg-red-50 text-red-900"
           )}
           role="status"
@@ -365,7 +365,7 @@ export function SystemMigrationWorkspace() {
           <span>{toast.text}</span>
           <button
             type="button"
-            className={cn("underline", toast.kind === "ok" ? "text-emerald-700" : "text-red-700")}
+            className={cn("underline", toast.kind === "ok" ? "text-[var(--salec-color-status-success)]" : "text-red-700")}
             onClick={() => setToast(null)}
           >
             Закрыть
@@ -500,7 +500,7 @@ export function SystemMigrationWorkspace() {
               <div className="space-y-3 rounded-md border bg-muted/30 p-3 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
                   {preview.valid ? (
-                    <CheckCircle2 className="size-4 text-emerald-600" />
+                    <CheckCircle2 className="size-4 text-[var(--salec-color-action-primary)]" />
                   ) : (
                     <AlertTriangle className="size-4 text-amber-600" />
                   )}
@@ -806,7 +806,7 @@ export function SystemMigrationWorkspace() {
           </DialogHeader>
 
           <div className="space-y-3 text-sm">
-            <div className="rounded-md border border-emerald-200 bg-emerald-50/80 px-3 py-2 space-y-1.5">
+            <div className="rounded-md border border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] bg-[var(--salec-color-soft-success)]/80 px-3 py-2 space-y-1.5">
               <p className="font-medium text-foreground">Принять полностью (рекомендуется)</p>
               <p className="text-xs text-muted-foreground">
                 Записи с одинаковыми ключами обновляются из архива; заказы/оплаты/визиты/фото также

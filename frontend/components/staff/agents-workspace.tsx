@@ -85,6 +85,7 @@ export type AgentRow = {
   login: string;
   is_active: boolean;
   filter_visible?: boolean;
+  supervisor_name?: string | null;
   max_sessions: number;
   active_session_count: number;
   kpi_color: string | null;
@@ -549,6 +550,7 @@ export function AgentsWorkspace({ tenantSlug }: Props) {
       />
 
       <StaffWorkspaceFilterPanel
+        filtersLayout="clients-row"
         filters={
           <AgentsFiltersRow
             draftBranch={draftBranch}
@@ -566,8 +568,7 @@ export function AgentsWorkspace({ tenantSlug }: Props) {
           />
         }
         onReset={resetFilters}
-        onApply={applyFilters}
-        tab={tab}
+        onApply={applyFilters}        tab={tab}
         onTabChange={setTab}
         pageSize={pageSize}
         onPageSizeChange={(n) => tablePrefs.setPageSize(n)}

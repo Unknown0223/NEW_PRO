@@ -24,6 +24,7 @@ import {
   OPERATOR_LIKE_WEB_ROLES,
   WEB_PANEL_STAFF_ROLES
 } from "../../lib/tenant-user-roles";
+import { collapsePersonNameParts } from "./person-name.pure";
 import type { AgentEntitlements, ExpeditorAssignmentRules, StaffKind } from "./staff.shared.types";
 import { SKLADCHIK_WAREHOUSE_LINK_ROLE } from "./staff.shared.types";
 
@@ -86,16 +87,7 @@ export async function syncSkladchikWarehouseLinks(
   ]);
 }
 
-export function tradeDirectionDisplayFromRef(
-  ref: { code: string | null; name: string } | null | undefined,
-  legacy: string | null
-): string | null {
-  if (ref) {
-    const v = (ref.code?.trim() || ref.name).trim();
-    if (v) return v;
-  }
-  return legacy?.trim() || null;
-}
+export { tradeDirectionDisplayFromRef } from "../sales-directions/trade-direction-display.pure";
 
 export async function applyTradeDirectionPatch(
   tenantId: number,
@@ -162,8 +154,7 @@ export async function resolveLoginForPatch(
 }
 
 export function toFio(u: { first_name: string | null; last_name: string | null; middle_name: string | null; name: string }) {
-  const parts = [u.last_name, u.first_name, u.middle_name].filter((x) => x && x.trim().length > 0);
-  return parts.length > 0 ? parts.join(" ") : u.name;
+  return collapsePersonNameParts(u).display || u.name;
 }
 
 export function normalizePriceTypes(values: string[]): string[] {

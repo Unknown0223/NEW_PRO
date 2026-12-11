@@ -1,66 +1,83 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
 import { clampPct } from "./dashboard.helpers";
-import { salesReceivableScopeSql } from "./dashboard.sales.scope";
+import { loadLedgerCardNetByClient } from "../client-balances/client-balances.ledger";
+import {
+  DEBT_AGE_BUCKETS,
+  debtAgingFromClientNets
+} from "./dashboard.sales.debt-aging.pure";
 import type { SalesDashboardSnapshot } from "./dashboard.sales.types";
 import type { SalesSnapshotQueryCtx } from "./dashboard.sales.snapshot.types";
 
-type DebtAgingRow = {
-  total: Prisma.Decimal;
-  debtors: bigint;
-  d0_7: Prisma.Decimal;
-  d8_14: Prisma.Decimal;
-  d15_21: Prisma.Decimal;
-  d22_30: Prisma.Decimal;
-  d30_plus: Prisma.Decimal;
-};
+function hasNarrowingFilter(ctx: SalesSnapshotQueryCtx): boolean {
+  const f = ctx.filters;
+  return (
+    f.payment_types.length > 0 ||
+    f.supervisor_ids.length > 0 ||
+    f.agent_ids.length > 0 ||
+    f.trade_directions.length > 0 ||
+    f.territory_1_list.length > 0 ||
+    f.territory_2_list.length > 0 ||
+    f.territory_3_list.length > 0 ||
+    f.category_ids.length > 0 ||
+    f.manufacturer_ids.length > 0 ||
+    f.group_ids.length > 0 ||
+    f.brand_ids.length > 0 ||
+    f.territory_ids.length > 0 ||
+    ctx.territoryTerms.length > 0
+  );
+}
 
-const BUCKET_KEYS = ["d0_7", "d8_14", "d15_21", "d22_30", "d30_plus"] as const;
-
-/** Qarz yoshi — `delivered` bo‘lgan kundan bugungacha (to‘lov taqsimotidan keyingi qoldiq). */
+/** Qarz — mijoz kartasidagi manfiy qoldiq. Sana filtri emas, bugungi karta. */
 export async function fetchSalesSnapshotDebtBlock(
   ctx: SalesSnapshotQueryCtx
 ): Promise<SalesDashboardSnapshot["debt_aging"]> {
-  const scope = salesReceivableScopeSql(ctx.tenantId, ctx.filters, ctx.territoryTerms);
-  const [row] = await prisma.$queryRaw<DebtAgingRow[]>`
-    WITH alloc AS (
-      SELECT pa.order_id, SUM(pa.amount)::numeric(15,2) AS s
-      FROM payment_allocations pa
-      WHERE pa.tenant_id = ${ctx.tenantId}
-      GROUP BY pa.order_id
-    ),
-    debt AS (
-      SELECT
-        o.client_id,
-        GREATEST(o.total_sum - COALESCE(a.s, 0), 0)::numeric(15,2) AS amt,
-        (CURRENT_DATE - COALESCE(
-          (SELECT MAX(sl.created_at) FROM order_status_logs sl
-            WHERE sl.order_id = o.id AND sl.to_status = 'delivered'),
-          o.updated_at
-        )::date) AS age_days
+  const clientIds = hasNarrowingFilter(ctx)
+    ? (
+        await prisma.$queryRaw<Array<{ client_id: number }>>`
+          SELECT DISTINCT o.client_id
+          FROM orders o
+          JOIN users u ON u.id = o.agent_id
+          JOIN clients c ON c.id = o.client_id
+          WHERE ${ctx.salesScope}
+        `
+      ).map((r) => Number(r.client_id))
+    : (
+        await prisma.client.findMany({
+          where: { tenant_id: ctx.tenantId },
+          select: { id: true }
+        })
+      ).map((c) => c.id);
+
+  const nets = await loadLedgerCardNetByClient(ctx.tenantId, clientIds);
+  const debtorIds = [...nets.entries()].filter(([, net]) => net.lt(0)).map(([id]) => id);
+  const ageByClient = new Map<number, number>();
+  if (debtorIds.length > 0) {
+    const ages = await prisma.$queryRaw<Array<{ client_id: number; age_days: number }>>`
+      SELECT o.client_id,
+        (CURRENT_DATE - MIN(o.created_at)::date)::int AS age_days
       FROM orders o
-      JOIN users u ON u.id = o.agent_id
-      JOIN clients c ON c.id = o.client_id
-      LEFT JOIN alloc a ON a.order_id = o.id
-      WHERE ${scope}
-    )
-    SELECT
-      COALESCE(SUM(amt), 0)::numeric(15,2) AS total,
-      COUNT(DISTINCT client_id)::bigint AS debtors,
-      COALESCE(SUM(amt) FILTER (WHERE age_days <= 7), 0)::numeric(15,2) AS d0_7,
-      COALESCE(SUM(amt) FILTER (WHERE age_days BETWEEN 8 AND 14), 0)::numeric(15,2) AS d8_14,
-      COALESCE(SUM(amt) FILTER (WHERE age_days BETWEEN 15 AND 21), 0)::numeric(15,2) AS d15_21,
-      COALESCE(SUM(amt) FILTER (WHERE age_days BETWEEN 22 AND 30), 0)::numeric(15,2) AS d22_30,
-      COALESCE(SUM(amt) FILTER (WHERE age_days > 30), 0)::numeric(15,2) AS d30_plus
-    FROM debt
-    WHERE amt > 0
-  `;
-  const total = row?.total ?? new Prisma.Decimal(0);
+      WHERE o.tenant_id = ${ctx.tenantId}
+        AND o.order_type = 'order'
+        AND o.status = 'delivered'
+        AND o.client_id IN (${Prisma.join(debtorIds)})
+      GROUP BY o.client_id
+    `;
+    for (const row of ages) ageByClient.set(Number(row.client_id), Number(row.age_days));
+  }
+
+  const aged = debtAgingFromClientNets(
+    debtorIds.map((id) => ({
+      net: Number(nets.get(id)?.toString() ?? 0),
+      ageDays: ageByClient.get(id) ?? 31
+    }))
+  );
+  const total = new Prisma.Decimal(aged.total.toFixed(2));
   return {
     total_debt: total.toString(),
-    debtors_count: Number(row?.debtors ?? 0n),
-    buckets: BUCKET_KEYS.map((key) => {
-      const sum = row?.[key] ?? new Prisma.Decimal(0);
+    debtors_count: aged.debtors,
+    buckets: DEBT_AGE_BUCKETS.map((key) => {
+      const sum = new Prisma.Decimal(aged.buckets[key].toFixed(2));
       return {
         key,
         sum: sum.toString(),

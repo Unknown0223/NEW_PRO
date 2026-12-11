@@ -3,6 +3,8 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb, kReleaseMode;
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
+import '../config/app_env_resolve.dart';
+
 /// Emulyatorda `127.0.0.1` → `10.0.2.2`. Haqiqiy telefonda o'zgartirilmaydi.
 String? _androidEmulatorHost;
 
@@ -10,19 +12,21 @@ void configureApiHostForAndroidEmulator(bool isEmulator) {
   _androidEmulatorHost = isEmulator ? '10.0.2.2' : null;
 }
 
+/// AVD / emulyator — GPS `isMocked` bo‘lishi normal (geo fix).
+bool isAndroidEmulatorConfigured() => _androidEmulatorHost != null;
+
 String resolveApiBaseUrl() {
-  var url = dotenv.env['API_BASE_URL']?.trim();
-  // Release: lokal fallback taqiqlangan — production API
-  if (url == null || url.isEmpty) {
-    url = kReleaseMode
-        ? 'https://backend-production-3cf2.up.railway.app'
-        : 'http://127.0.0.1:18080';
-  }
+  const dartDefineUrl = String.fromEnvironment('API_BASE_URL');
+  var url = resolveApiBaseUrlRaw(
+    dartDefineUrl: dartDefineUrl,
+    dotenvUrl: dotenv.env['API_BASE_URL'],
+    releaseMode: kReleaseMode,
+  );
 
   // Production URL ni hech qachon emulyator localhost ga almashtirmaslik
   final uriCheck = Uri.tryParse(url);
-  final isProdHost = uriCheck != null &&
-      uriCheck.host.contains('railway.app');
+  final isProdHost =
+      uriCheck != null && isProtectedApiHost(uriCheck.host);
 
   if (!kIsWeb &&
       Platform.isAndroid &&

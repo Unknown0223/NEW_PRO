@@ -92,7 +92,7 @@ function ProductTreeColumn({
         </p>
       ) : null}
       <div className="relative min-h-[14rem] max-h-[min(24rem,45vh)] min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-3 py-2">
-        <div className="pointer-events-none absolute right-1 top-2 bottom-2 w-1 rounded-full bg-teal-600/80" aria-hidden />
+        <div className="pointer-events-none absolute right-1 top-2 bottom-2 w-1 rounded-full bg-[var(--salec-color-action-primary)]/80" aria-hidden />
         <BonusRuleProductCategoryTree
           tenantSlug={tenantSlug}
           value={selectedIds}

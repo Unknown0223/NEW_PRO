@@ -423,7 +423,7 @@ function WarehouseFormDialog({
               <label className="flex cursor-pointer items-center gap-3 text-sm">
                 <input
                   type="checkbox"
-                  className="size-4 accent-teal-600"
+                  className="size-4 accent-[var(--salec-color-action-primary)]"
                   checked={form.van_selling}
                   onChange={(e) => setForm((f) => ({ ...f, van_selling: e.target.checked }))}
                 />
@@ -432,7 +432,7 @@ function WarehouseFormDialog({
               <label className="flex cursor-pointer items-center gap-3 text-sm">
                 <input
                   type="checkbox"
-                  className="size-4 accent-teal-600"
+                  className="size-4 accent-[var(--salec-color-action-primary)]"
                   checked={form.is_active}
                   onChange={(e) => setForm((f) => ({ ...f, is_active: e.target.checked }))}
                 />
@@ -449,7 +449,7 @@ function WarehouseFormDialog({
               <Button
                 type="button"
                 variant="outline"
-                className="h-11 w-full border-2 border-teal-600/45 text-sm font-medium text-teal-800 shadow-none hover:bg-teal-50 disabled:opacity-60 dark:border-teal-500/50 dark:text-teal-300 dark:hover:bg-teal-950/40"
+                className="h-11 w-full border-2 border-[color-mix(in_srgb,var(--salec-color-action-primary)_45%,transparent)] text-sm font-medium text-[var(--salec-color-soft-on-success)] shadow-none hover:bg-[var(--salec-color-soft-success)] disabled:opacity-60 dark:border-[color-mix(in_srgb,var(--salec-color-soft-success)_50%,transparent)] dark:text-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-soft-success)]/40"
                 disabled={detailLoading}
                 onClick={() => {
                   setDraftLinkSets(cloneRoleSets(WH_ROLE_KEYS, linkSets));
@@ -469,7 +469,7 @@ function WarehouseFormDialog({
           </Button>
           <Button
             type="button"
-            className="min-h-10 min-w-[7rem] bg-teal-600 text-white hover:bg-teal-700 dark:bg-teal-600 dark:hover:bg-teal-500"
+            className="min-h-10 min-w-[7rem] bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)] dark:bg-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-action-primary-hover)]"
             disabled={!form.name.trim() || saveMut.isPending || detailLoading}
             onClick={() => saveMut.mutate()}
           >

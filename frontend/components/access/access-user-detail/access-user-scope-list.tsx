@@ -42,7 +42,7 @@ function ScopeRow({
     >
       <input
         type="checkbox"
-        className="h-4 w-4 shrink-0 accent-teal-700"
+        className="h-4 w-4 shrink-0 accent-[var(--salec-color-action-primary)]"
         checked={on}
         disabled={readOnly || pending}
         aria-label={on ? `Оставить ${item.label}` : `Вернуть ${item.label}`}
@@ -105,7 +105,7 @@ export function AccessScopeAttachedList({
         <li className="flex items-center gap-3 bg-muted/40 px-3 py-2 text-xs">
           <input
             type="checkbox"
-            className="h-4 w-4 accent-teal-700"
+            className="h-4 w-4 accent-[var(--salec-color-action-primary)]"
             checked={allShownOn}
             disabled={pending}
             aria-label="Отметить все видимые"
@@ -149,7 +149,7 @@ export function AccessScopeAttachedList({
                     <label className="flex shrink-0 cursor-pointer items-center gap-1.5 px-1 text-[11px] text-muted-foreground">
                       <input
                         type="checkbox"
-                        className="h-3.5 w-3.5 accent-teal-700"
+                        className="h-3.5 w-3.5 accent-[var(--salec-color-action-primary)]"
                         checked={allIn}
                         disabled={pending}
                         aria-label={`Отметить всех: ${staffRoleGroupLabel(role)}`}

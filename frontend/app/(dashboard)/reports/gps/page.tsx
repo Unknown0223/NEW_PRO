@@ -339,7 +339,7 @@ export default function ReportGpsPage() {
           <Button
             type="button"
             size="sm"
-            className="h-8 bg-teal-700 px-4 text-xs font-semibold hover:bg-teal-800"
+            className="h-8 bg-[var(--salec-color-action-primary)] px-4 text-xs font-semibold hover:bg-[var(--salec-color-action-primary-hover)]"
             onClick={() => setApplied({ ...draft, page: 1 })}
           >
             Применить
@@ -382,7 +382,7 @@ export default function ReportGpsPage() {
               <Button
                 type="button"
                 size="sm"
-                className="h-8 gap-1.5 bg-emerald-600 text-xs font-semibold hover:bg-emerald-700"
+                className="h-8 gap-1.5 bg-[var(--salec-color-action-primary)] text-xs font-semibold hover:bg-[var(--salec-color-action-primary-hover)]"
                 disabled={exporting || reportQ.isFetching}
                 onClick={() => void exportExcel()}
               >

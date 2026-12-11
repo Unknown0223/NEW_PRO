@@ -11,12 +11,15 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'core/api/api_base_url.dart';
 import 'core/api/dio_client.dart';
 import 'core/auth/mobile_session_guard.dart';
+import 'core/auth/session.dart';
 import 'core/config/env_loader.dart';
 import 'core/database/app_database.dart';
 import 'core/errors/error_reporter.dart';
 import 'core/notifications/mobile_local_notification_service.dart';
 import 'core/prefs/app_prefs.dart';
+import 'core/config/app_product.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/tezyuk_theme.dart';
 import 'core/sync/sync_engine.dart';
 import 'core/time/server_clock.dart';
 import 'core/time/work_region_time.dart';
@@ -102,13 +105,19 @@ class _SalesDocAppState extends ConsumerState<SalesDocApp> {
     // Keep autoFlush alive by reading it in build
     ref.watch(autoFlushProvider);
 
+    final tezyuk = isTezyukProduct;
+    // Stage 4+ strangler: role accent on ThemeExtension; action primary stays SalecTokens.
+    final sessionRole = ref.watch(sessionProvider.select((s) => s.user?.role));
+    final roleKey = sessionRole ?? 'agent';
+    final salesTheme = AppTheme.roleTheme(roleKey);
+    final salesDark = AppTheme.darkRoleTheme(roleKey);
     return MobileSessionGuard(
       child: MaterialApp.router(
-        title: 'Sales Arena',
+        title: tezyuk ? 'TezYuk' : 'Sales Arena',
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.lightTheme,
-        darkTheme: AppTheme.darkTheme,
-        themeMode: themeMode,
+        theme: tezyuk ? buildTezyukTheme() : salesTheme,
+        darkTheme: tezyuk ? buildTezyukTheme() : salesDark,
+        themeMode: tezyuk ? ThemeMode.light : themeMode,
         routerConfig: router,
         builder: (context, child) => AppUpdateListener(
           child: BiometricSetupListener(

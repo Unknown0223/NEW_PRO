@@ -259,15 +259,20 @@ final sessionProvider =
   return SessionManager(ref.read(secureStorageProvider));
 });
 
+/// Faqat kompaniya slugi. Butun sessiyani watch qilish sinxron va config
+/// yangilanishida sahifani qayta-qayta «loading» holatiga tushiradi.
+String watchSessionTenantSlug(Ref ref) =>
+    ref.watch(sessionProvider.select((s) => s.tenantSlug ?? ''));
+
 /// Joriy mobil konfiguratsiya (bootstrap dan keyin doim mavjud bo‘lishi kerak).
 final mobileConfigProvider = Provider<MobileConfig>((ref) {
-  return ref.watch(sessionProvider).mobileConfig ?? const MobileConfig();
+  return ref.watch(sessionProvider.select((s) => s.mobileConfig)) ?? const MobileConfig();
 });
 
 final agentLimitsProvider = Provider<AgentLimits>((ref) {
-  return ref.watch(sessionProvider).agentLimits;
+  return ref.watch(sessionProvider.select((s) => s.agentLimits));
 });
 
 final agentCitiesProvider = Provider<List<AgentCityOption>>((ref) {
-  return ref.watch(sessionProvider).agentCities;
+  return ref.watch(sessionProvider.select((s) => s.agentCities));
 });

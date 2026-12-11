@@ -25,13 +25,12 @@ String formatMoneySpaced(double v) {
   return negative ? '−$s' : s;
 }
 
-String formatMoneyUz(double v, {String currency = 'UZS'}) =>
-    '${formatMoneySpaced(v)} $currency';
+String formatMoneyUz(double v, {String currency = ''}) => formatMoneySpaced(v);
 
 /// Mijoz balansi: manfiy = qarz (−), musbat = haqdor.
-String formatClientBalanceAmount(double balance, {String currency = 'UZS'}) {
-  if (balance.abs() < 0.0001) return '0 $currency';
-  return formatMoneyUz(balance, currency: currency);
+String formatClientBalanceAmount(double balance, {String currency = ''}) {
+  if (balance.abs() < 0.0001) return '0';
+  return formatMoneyUz(balance);
 }
 
 String formatClientBalanceFromMap(
@@ -41,9 +40,9 @@ String formatClientBalanceFromMap(
     formatClientBalanceAmount(parseMoneyAmount(client['balance']), currency: currency);
 
 /// Qarz summasi (musbat qiymat → − belgisi bilan).
-String formatDebtMoney(double v, {String currency = 'UZS'}) {
-  if (v <= 0) return formatMoneyUz(0, currency: currency);
-  return '−${formatMoneySpaced(v)} $currency';
+String formatDebtMoney(double v, {String currency = ''}) {
+  if (v <= 0) return formatMoneyUz(0);
+  return '−${formatMoneySpaced(v)}';
 }
 
 /// Mijoz balansi rangi: qarz — qizil, haqdor/0 — standart matn rangi.
@@ -66,7 +65,7 @@ class ClientBalanceText extends StatelessWidget {
   const ClientBalanceText({
     super.key,
     required this.amount,
-    this.currency = 'UZS',
+    this.currency = '',
     this.style,
     this.fontWeight = FontWeight.w800,
   });

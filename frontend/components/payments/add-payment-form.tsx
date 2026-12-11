@@ -48,7 +48,8 @@ type LinkageScope = {
 type PaymentBlock = {
   key: string;
   paid_at_local: string;
-  trade_direction: string;
+  /** Snapshot direction id; bo‘sh = Без направления (null API ga) */
+  trade_direction_id: string;
   cash_desk_id: string;
   payment_type: string;
   amount: string;
@@ -73,7 +74,7 @@ function newBlock(): PaymentBlock {
   return {
     key: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
     paid_at_local: local,
-    trade_direction: "",
+    trade_direction_id: "",
     cash_desk_id: "",
     payment_type: "",
     amount: "",
@@ -177,7 +178,7 @@ export function AddPaymentForm({
   });
 
   const tradeDirectionsCatalog = useActiveTradeDirectionsCatalog(tenantSlug, "add-payment-form");
-  const tradeDirectionOptions = tradeDirectionsCatalog.labels;
+  const tradeDirectionRows = tradeDirectionsCatalog.rows;
 
   const selectedAgentIdNum = agentFilterId.trim() ? Number.parseInt(agentFilterId.trim(), 10) : NaN;
   const selectedCashDeskIdNum = useMemo(() => {
@@ -341,10 +342,9 @@ export function AddPaymentForm({
         clientPickerLocked && Number.isFinite(laParsedLocked) && laParsedLocked > 0
           ? laParsedLocked
           : undefined;
-      // Tanlangan ochiq zakaz(lar) yoki agent filtri — ledger ni mijozning joriy agentiga yopishtirmaymiz.
-      const ledger_agent_id =
-        filterAgentId ??
-        (selectedOrderIds.length > 0 ? undefined : ledgerFromCard);
+      // Agent majburiy: filtr yoki vedoma kartasidagi agent.
+      const ledger_agent_id = filterAgentId ?? ledgerFromCard;
+      if (ledger_agent_id == null) throw new Error("NO_AGENT");
 
       const payloads: Array<{
         client_id: number;
@@ -359,6 +359,7 @@ export function AddPaymentForm({
         allocation_order_ids?: number[];
         allocation_agent_id?: number;
         client_uuid?: string;
+        trade_direction_id: number | null;
       }> = [];
 
       for (const b of blocks) {
@@ -366,16 +367,16 @@ export function AddPaymentForm({
         if (!Number.isFinite(amt) || amt <= 0) continue;
         const pt = (b.payment_type || defaultPayType).trim();
         if (!pt) throw new Error("payment_type");
-        let note = b.note.trim() || null;
-        if (b.trade_direction.trim()) {
-          const td = `Направление: ${b.trade_direction.trim()}`;
-          note = note ? `${td}. ${note}` : td;
-        }
+        const note = b.note.trim() || null;
         const deskRaw = b.cash_desk_id.trim();
         const deskId = deskRaw ? Number.parseInt(deskRaw, 10) : NaN;
         if (!Number.isFinite(deskId) || deskId < 1) throw new Error("NO_CASH_DESK");
         const cash_desk_id = deskId;
         const paid_at = toIsoFromLocal(b.paid_at_local);
+        const tdRaw = b.trade_direction_id.trim();
+        const tdParsed = tdRaw ? Number.parseInt(tdRaw, 10) : NaN;
+        const trade_direction_id =
+          Number.isFinite(tdParsed) && tdParsed > 0 ? tdParsed : null;
         payloads.push({
           client_id: cid,
           order_id,
@@ -386,8 +387,9 @@ export function AddPaymentForm({
           paid_at,
           allocation_mode: allocationMode,
           client_uuid: newClientUuid(),
+          trade_direction_id,
           ...(selectedOrderIds.length > 0 ? { allocation_order_ids: selectedOrderIds } : {}),
-          ...(ledger_agent_id != null ? { ledger_agent_id } : {}),
+          ledger_agent_id,
           ...(filterAgentId != null ? { allocation_agent_id: filterAgentId } : {})
         });
       }
@@ -407,6 +409,10 @@ export function AddPaymentForm({
     onError: (e: unknown) => {
       if (e instanceof Error && e.message === "NO_CLIENT") {
         setFormErr("Выберите клиента.");
+        return;
+      }
+      if (e instanceof Error && e.message === "NO_AGENT") {
+        setFormErr("Выберите агента.");
         return;
       }
       if (e instanceof Error && e.message === "NO_LINES") {
@@ -445,6 +451,10 @@ export function AddPaymentForm({
         }
         if (code === "BadLedgerAgent") {
           setFormErr("Указан несуществующий или неактивный агент.");
+          return;
+        }
+        if (code === "LedgerAgentRequired") {
+          setFormErr(data?.message?.trim() || "Выберите агента.");
           return;
         }
         const flat = getZodFlattenFromApiErrorBody(e.response?.data);
@@ -498,26 +508,25 @@ export function AddPaymentForm({
             </div>
             <div className="space-y-2">
               <Label htmlFor="add-pay-ledger-agent" className="text-sm font-medium">
-                Агент (ведомость)
+                Агент <span className="text-destructive">*</span>
               </Label>
               <FilterSelect
                 id="add-pay-ledger-agent"
                 className="flex h-10 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm"
-                emptyLabel="Как у клиента в карточке"
+                emptyLabel="Выберите агента"
                 value={ledgerAgentUserId}
-                onChange={(e) => setLedgerAgentUserId(e.target.value)}
+                onChange={(e) => {
+                  setLedgerAgentUserId(e.target.value);
+                  setFormErr(null);
+                }}
                 disabled={submitMut.isPending}
               >
                 {(agentsQ.data ?? []).map((a) => (
                   <option key={a.id} value={String(a.id)}>
                     {a.fio}
-
                   </option>
                 ))}
               </FilterSelect>
-              <p className="text-xs text-muted-foreground">
-                Если не выбрано — в таблице подставится агент из карточки клиента (или из заказа).
-              </p>
             </div>
           </>
         ) : (
@@ -529,8 +538,14 @@ export function AddPaymentForm({
               emptyLabel="Выберите клиента"
               value={clientId}
               onChange={(e) => {
-                setClientId(e.target.value);
+                const next = e.target.value;
+                setClientId(next);
                 setFormErr(null);
+                const cid = Number.parseInt(next, 10);
+                const row = (clientsQ.data ?? []).find((c) => c.id === cid);
+                if (row?.agent_id != null && row.agent_id > 0 && !agentFilterId.trim()) {
+                  setAgentFilterId(String(row.agent_id));
+                }
               }}
               disabled={submitMut.isPending || clientsQ.isLoading}
             >
@@ -547,13 +562,15 @@ export function AddPaymentForm({
         <div className={cn("grid grid-cols-1 gap-4", !clientPickerLocked && "md:grid-cols-2")}>
           {!clientPickerLocked ? (
             <div className="space-y-2">
-              <Label className="leading-snug">Агент (фильтр списка клиентов)</Label>
+              <Label className="leading-snug">
+                Агент <span className="text-destructive">*</span>
+              </Label>
               <p className="text-xs text-muted-foreground">
-                Сужает список клиентов. Уже выбранный клиент не сбрасывается, если он относится к этому агенту.
+                Обязательно. Сужает список клиентов и фиксируется в оплате (ведомость).
               </p>
               <FilterSelect
                 className="flex h-10 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm"
-                emptyLabel="Все агенты"
+                emptyLabel="Выберите агента"
                 value={agentFilterId}
                 onChange={(e) => {
                   const nextAgent = e.target.value;
@@ -574,7 +591,6 @@ export function AddPaymentForm({
                 {(agentsQ.data ?? []).map((a) => (
                   <option key={a.id} value={String(a.id)}>
                     {a.fio}
-
                   </option>
                 ))}
               </FilterSelect>
@@ -720,17 +736,17 @@ export function AddPaymentForm({
                 </p>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">Направление торговли</Label>
+                <Label className="text-xs text-muted-foreground">Направление *</Label>
                 <FilterSelect
                   className="flex h-10 w-full rounded-md border border-input bg-background px-2 text-sm"
-                  emptyLabel="Не указано"
-                  value={b.trade_direction}
-                  onChange={(e) => updateBlock(b.key, { trade_direction: e.target.value })}
+                  emptyLabel="Без направления"
+                  value={b.trade_direction_id}
+                  onChange={(e) => updateBlock(b.key, { trade_direction_id: e.target.value })}
                   disabled={submitMut.isPending}
                 >
-                  {tradeDirectionOptions.map((td) => (
-                    <option key={td} value={td}>
-                      {td}
+                  {tradeDirectionRows.map((td) => (
+                    <option key={td.id ?? td.name} value={td.id != null ? String(td.id) : ""}>
+                      {td.name}
                     </option>
                   ))}
                 </FilterSelect>

@@ -23,6 +23,8 @@ export type WorkSlotsFilterState = {
   cashDeskIdList: string[];
   slotType: WorkSlotType;
   activeStatusList: string[];
+  /** Faqat login qulfidagi occupantlar. */
+  loginLockedOnly: boolean;
 };
 
 type PickerOpt = { id: number; name: string };
@@ -32,7 +34,10 @@ type Props = {
   onDraftChange: (next: WorkSlotsFilterState) => void;
   /** Rol — darhol qo‘llanadi (Применить kutmasdan) */
   onSlotTypeChange?: (slotType: WorkSlotType) => void;
+  /** Login qulfi filtri — darhol qo‘llanadi */
+  onLoginLockedOnlyChange?: (loginLockedOnly: boolean) => void;
   appliedSlotType?: WorkSlotType;
+  appliedLoginLockedOnly?: boolean;
   onReset?: () => void;
   onApply?: () => void;
   branches: string[];
@@ -60,7 +65,9 @@ export function WorkSlotsFilterBar({
   draft,
   onDraftChange,
   onSlotTypeChange,
+  onLoginLockedOnlyChange,
   appliedSlotType,
+  appliedLoginLockedOnly,
   onReset,
   onApply,
   branches,
@@ -71,6 +78,7 @@ export function WorkSlotsFilterBar({
 }: Props) {
   const set = (patch: Partial<WorkSlotsFilterState>) => onDraftChange({ ...draft, ...patch });
   const activeSlotType = appliedSlotType ?? draft.slotType;
+  const loginLockedOnly = appliedLoginLockedOnly ?? draft.loginLockedOnly;
 
   const applySlotType = (value: WorkSlotType) => {
     if (onSlotTypeChange) onSlotTypeChange(value);
@@ -89,7 +97,7 @@ export function WorkSlotsFilterBar({
         className={cn(
           "shrink-0 rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
           active
-            ? "bg-teal-600 text-white shadow-sm"
+            ? "bg-[var(--salec-color-action-primary)] text-white shadow-sm"
             : "text-slate-600 hover:bg-white hover:text-slate-900"
         )}
         onClick={() => applySlotType(o.value)}
@@ -171,6 +179,27 @@ export function WorkSlotsFilterBar({
         />
       </div>
 
+      <div className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-3">
+        <span className="shrink-0 text-xs font-medium text-slate-500">Вход</span>
+        <button
+          type="button"
+          className={cn(
+            "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
+            loginLockedOnly
+              ? "bg-amber-500 text-white shadow-sm"
+              : "border border-border/80 bg-card text-slate-600 hover:bg-muted"
+          )}
+          aria-pressed={loginLockedOnly}
+          onClick={() => {
+            const next = !loginLockedOnly;
+            if (onLoginLockedOnlyChange) onLoginLockedOnlyChange(next);
+            else set({ loginLockedOnly: next });
+          }}
+        >
+          Заблокирован
+        </button>
+      </div>
+
       <div className="flex flex-col gap-2 border-t border-border/60 pt-3 sm:flex-row sm:items-center sm:gap-3">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <span className="shrink-0 text-xs font-medium text-slate-500">Роль</span>
@@ -228,7 +257,7 @@ export function WorkSlotsFilterBar({
               <button
                 type="button"
                 onClick={onApply}
-                className="flex h-8 items-center rounded-lg bg-teal-600 px-4 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-teal-700"
+                className="flex h-8 items-center rounded-lg bg-[var(--salec-color-action-primary)] px-4 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[var(--salec-color-action-primary-hover)]"
               >
                 Применить
               </button>

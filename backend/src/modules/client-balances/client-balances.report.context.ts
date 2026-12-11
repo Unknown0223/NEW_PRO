@@ -1,3 +1,6 @@
+import type { Prisma } from "@prisma/client";
+import { buildClientAccessScopeWhereForActor } from "../access/access-agent-scope";
+import type { ScopedReportActor } from "../access/access-staff-scope";
 import type { ClientBalanceListQuery } from "./client-balances.types";
 import { makePerfMarker, tashkentDayEndUtc } from "./client-balances.date";
 import { buildClientWhere } from "./client-balances.where";
@@ -17,7 +20,8 @@ export type ClientBalancesReportContext = {
 
 export async function buildClientBalancesReportContext(
   tenantId: number,
-  q: ClientBalanceListQuery
+  q: ClientBalanceListQuery,
+  actor?: ScopedReportActor
 ): Promise<ClientBalancesReportContext> {
   const perf = makePerfMarker(`client-balances t=${tenantId} view=${q.view}`);
   const page = Math.max(1, q.page);
@@ -28,7 +32,10 @@ export async function buildClientBalancesReportContext(
   const odFrom = q.order_date_from?.trim() || null;
   const odTo = q.order_date_to?.trim() || null;
   const skipBal = q.view === "clients_delivery";
-  const where = await buildClientWhere(tenantId, q, { skipBalanceFilter: skipBal });
+  const whereBase = await buildClientWhere(tenantId, q, { skipBalanceFilter: skipBal });
+  const accessWhere = actor ? await buildClientAccessScopeWhereForActor(tenantId, actor) : null;
+  const where: Prisma.ClientWhereInput =
+    accessWhere != null ? { AND: [whereBase, accessWhere] } : whereBase;
   perf("where-ready", { page, limit, hasSearch: Boolean(q.search?.trim()) });
   return { tenantId, q, perf, page, limit, asOfEnd, odFrom, odTo, skipBal, where };
 }

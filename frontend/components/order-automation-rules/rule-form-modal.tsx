@@ -17,7 +17,7 @@ const CONSIGNATION_UI = [
 ];
 
 const INPUT_CLASS =
-  "w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-gray-700 transition-colors hover:border-border focus:border-transparent focus:outline-none focus:ring-2 focus:ring-teal-500";
+  "w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-gray-700 transition-colors hover:border-border focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[var(--salec-color-action-primary)]";
 
 const LABEL_CLASS = "mb-1 block text-xs font-medium text-gray-500";
 
@@ -81,7 +81,7 @@ function NameField({ value, onChange }: { value: string; onChange: (v: string) =
         />
         <button
           type="button"
-          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-teal-500 hover:text-teal-700"
+          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--salec-color-action-primary)] hover:text-[var(--salec-color-status-success)]"
           title="Сгенерировать"
           tabIndex={-1}
         >
@@ -110,7 +110,7 @@ function ConsignmentRadio({
               name="consignment_mode"
               checked={value === opt.value}
               onChange={() => onChange(opt.value)}
-              className="h-4 w-4 border-border text-teal-600 focus:ring-teal-500"
+              className="h-4 w-4 border-border text-[var(--salec-color-action-primary)] focus:ring-[var(--salec-color-action-primary)]"
             />
             {opt.label}
           </label>
@@ -130,7 +130,7 @@ function ActiveSwitch({ active, onChange }: { active: boolean; onChange: (v: boo
         aria-checked={active}
         onClick={() => onChange(!active)}
         className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
-          active ? "bg-teal-500" : "bg-gray-300"
+          active ? "bg-[var(--salec-color-action-primary)]" : "bg-gray-300"
         }`}
       >
         <span
@@ -172,7 +172,7 @@ function CheckboxGroup({
                 if (e.target.checked) onChange([...value, opt.value]);
                 else onChange(value.filter((v) => v !== opt.value));
               }}
-              className="h-4 w-4 rounded border-border text-teal-600 focus:ring-teal-500"
+              className="h-4 w-4 rounded border-border text-[var(--salec-color-action-primary)] focus:ring-[var(--salec-color-action-primary)]"
             />
             <span>{opt.label}</span>
           </label>
@@ -300,7 +300,7 @@ export function RuleFormModal({
         type="submit"
         form="rule-form-modal"
         disabled={saving || !form.name.trim() || refsLoading}
-        className="rounded-lg bg-teal-600 px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-teal-700 disabled:opacity-50"
+        className="rounded-lg bg-[var(--salec-color-action-primary)] px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[var(--salec-color-action-primary-hover)] disabled:opacity-50"
       >
         {submitLabel}
       </button>
@@ -310,7 +310,7 @@ export function RuleFormModal({
       type="submit"
       form="rule-form-modal"
       disabled={saving || !form.name.trim() || refsLoading}
-      className="w-full rounded-lg bg-teal-600 py-2.5 text-sm font-medium text-white transition-colors hover:bg-teal-700 disabled:opacity-50"
+      className="w-full rounded-lg bg-[var(--salec-color-action-primary)] py-2.5 text-sm font-medium text-white transition-colors hover:bg-[var(--salec-color-action-primary-hover)] disabled:opacity-50"
     >
       {submitLabel}
     </button>

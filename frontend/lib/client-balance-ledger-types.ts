@@ -42,6 +42,15 @@ export type AgentBalanceCard = {
   ledger_general_payment_total: string;
 };
 
+export type DirectionBalanceCard = {
+  trade_direction_id: number | null;
+  direction_name: string;
+  remaining_on_orders: string;
+  payment_by_type: ClientBalancePaymentTypeSummary[];
+  ledger_general_debt_total: string;
+  ledger_general_payment_total: string;
+};
+
 export type ClientBalanceLedgerResponse = {
   client: {
     id: number;
@@ -57,6 +66,8 @@ export type ClientBalanceLedgerResponse = {
   ledger_net_balance: string;
   summary_payment_by_type: ClientBalancePaymentTypeSummary[];
   agent_cards: AgentBalanceCard[];
+  /** Snapshot направление bo‘yicha kartochkalar (asosiy UI). */
+  direction_cards?: DirectionBalanceCard[];
   rows: ClientLedgerRow[];
   total: number;
   page: number;

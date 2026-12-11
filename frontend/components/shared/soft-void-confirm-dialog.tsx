@@ -108,7 +108,7 @@ export function SoftVoidConfirmDialog({
               rows={3}
               disabled={pending}
               placeholder={reasonPlaceholder}
-              className="w-full resize-none rounded-lg border border-border px-3 py-2.5 text-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-200 disabled:opacity-60"
+              className="w-full resize-none rounded-lg border border-border px-3 py-2.5 text-sm focus:border-[var(--salec-color-action-primary)] focus:outline-none focus:ring-1 focus:ring-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] disabled:opacity-60"
             />
           </div>
 

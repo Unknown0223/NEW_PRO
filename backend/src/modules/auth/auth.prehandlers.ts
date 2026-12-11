@@ -73,20 +73,26 @@ export async function jwtAccessVerify(request: FastifyRequest, reply: FastifyRep
 
   /** Barcha rollar: deaktiv user 15m oynada ham yura olmasin (Redis 30s kesh). */
   const userCacheKey = `auth:user-active:${userId}`;
-  type UserActiveCache = { is_active: boolean; app_access: boolean | null };
+  type UserActiveCache = {
+    is_active: boolean;
+    dismissed: boolean;
+    app_access: boolean | null;
+  };
   let userRow = await getAppCache<UserActiveCache>(userCacheKey);
-  if (!userRow) {
+  // Eski keshda `dismissed` yo‘q — qayta o‘qiymiz (login ochiq qolmasin).
+  if (!userRow || typeof userRow.dismissed !== "boolean") {
     const db = await prisma.user.findUnique({
       where: { id: userId },
-      select: { app_access: true, is_active: true }
+      select: { app_access: true, is_active: true, dismissed_at: true }
     });
     userRow = {
       is_active: Boolean(db?.is_active),
+      dismissed: db?.dismissed_at != null,
       app_access: db?.app_access ?? null
     };
     await setAppCache(userCacheKey, userRow, AUTH_STATUS_CACHE_TTL_SEC).catch(() => undefined);
   }
-  if (!userRow.is_active) {
+  if (!userRow.is_active || userRow.dismissed) {
     return sendApiError(reply, request, 403, "APP_ACCESS_DENIED", APP_ACCESS_DENIED_MESSAGE);
   }
 

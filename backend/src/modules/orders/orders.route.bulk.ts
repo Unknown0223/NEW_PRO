@@ -59,6 +59,7 @@ import {
   updateOrderMeta,
   updateOrderStatus
 } from "./orders.service";
+import { replyNakladnoyExportError } from "./orders.route.nakladnoy-errors";
 
 const catalogRoles = ADMIN_AND_OPERATOR_LIKE_ROLES;
 
@@ -239,35 +240,7 @@ export async function registerOrderBulkRoutes(app: FastifyInstance) {
           .header("Content-Disposition", attachmentContentDisposition(result.filename))
           .send(result.buffer);
       } catch (e) {
-        const msg = e instanceof Error ? e.message : "";
-        if (msg === "ORDERS_NOT_FOUND") {
-          const ex = e as Error & { missing_ids?: number[] };
-          return sendApiError(reply, request, 400, "OrdersNotFound", undefined, { missing_ids: ex.missing_ids ?? [] });
-        }
-        if (msg === "EMPTY_ORDER_IDS") {
-          return sendApiError(reply, request, 400, "EmptyOrderIds");
-        }
-        if (msg === "TOO_MANY_ORDERS") {
-          return sendApiError(reply, request, 400, "TooManyOrders");
-        }
-        if (msg === "INVALID_NAKLADNOY_TEMPLATE") {
-          return sendApiError(reply, request, 400, "InvalidNakladnoyTemplate");
-        }
-        if (msg === "INVALID_WAREHOUSE_LAYOUT" || msg === "WAREHOUSE_LAYOUT_XLSX_ONLY") {
-          return sendApiError(reply, request, 400, "InvalidWarehouseLayout");
-        }
-        if (
-          msg.startsWith("WAREHOUSE_TEMPLATE_ASSET_MISSING:") ||
-          msg.startsWith("EXPEDITOR_LOADING_TEMPLATE_ASSET_MISSING:")
-        ) {
-          return sendApiError(
-            reply,
-            request,
-            500,
-            "NakladnoyTemplateMissing",
-            "Шаблон Excel для этой накладной не найден на сервере."
-          );
-        }
+        if (replyNakladnoyExportError(reply, request, e, "export")) return reply;
         throw e;
       }
     }
@@ -302,41 +275,7 @@ export async function registerOrderBulkRoutes(app: FastifyInstance) {
         );
         return reply.send(preview);
       } catch (e) {
-        const msg = e instanceof Error ? e.message : "";
-        if (msg === "ORDERS_NOT_FOUND") {
-          const ex = e as Error & { missing_ids?: number[] };
-          return sendApiError(reply, request, 400, "OrdersNotFound", undefined, { missing_ids: ex.missing_ids ?? [] });
-        }
-        if (msg === "EMPTY_ORDER_IDS") {
-          return sendApiError(reply, request, 400, "EmptyOrderIds");
-        }
-        if (msg === "TOO_MANY_ORDERS") {
-          return sendApiError(reply, request, 400, "TooManyOrders");
-        }
-        if (msg === "PREVIEW_LAYOUT_NOT_SUPPORTED" || msg === "PREVIEW_PDF_NOT_SUPPORTED") {
-          return sendApiError(reply, request, 400, "PreviewNotSupported");
-        }
-        if (
-          msg === "INVALID_NAKLADNOY_TEMPLATE" ||
-          msg === "INVALID_WAREHOUSE_LAYOUT" ||
-          msg === "INVALID_EXPEDITOR_LOADING_LAYOUT" ||
-          msg === "WAREHOUSE_LAYOUT_XLSX_ONLY" ||
-          msg === "EXPEDITOR_LOADING_LAYOUT_XLSX_ONLY"
-        ) {
-          return sendApiError(reply, request, 400, "InvalidNakladnoyPreview");
-        }
-        if (
-          msg.startsWith("WAREHOUSE_TEMPLATE_ASSET_MISSING:") ||
-          msg.startsWith("EXPEDITOR_LOADING_TEMPLATE_ASSET_MISSING:")
-        ) {
-          return sendApiError(
-            reply,
-            request,
-            500,
-            "NakladnoyTemplateMissing",
-            "Шаблон Excel для этой накладной не найден на сервере."
-          );
-        }
+        if (replyNakladnoyExportError(reply, request, e, "preview")) return reply;
         throw e;
       }
     }
@@ -367,29 +306,7 @@ export async function registerOrderBulkRoutes(app: FastifyInstance) {
           .header("Content-Disposition", attachmentContentDisposition(result.filename))
           .send(result.buffer);
       } catch (e) {
-        const msg = e instanceof Error ? e.message : "";
-        if (msg === "ORDERS_NOT_FOUND") {
-          const ex = e as Error & { missing_ids?: number[] };
-          return sendApiError(reply, request, 400, "OrdersNotFound", undefined, { missing_ids: ex.missing_ids ?? [] });
-        }
-        if (msg === "EMPTY_ORDER_IDS") {
-          return sendApiError(reply, request, 400, "EmptyOrderIds");
-        }
-        if (msg === "TOO_MANY_ORDERS") {
-          return sendApiError(reply, request, 400, "TooManyOrders");
-        }
-        if (msg === "INVALID_EXPEDITOR_LOADING_LAYOUT") {
-          return sendApiError(reply, request, 400, "InvalidExpeditorLoadingLayout");
-        }
-        if (msg.startsWith("EXPEDITOR_LOADING_TEMPLATE_ASSET_MISSING:")) {
-          return sendApiError(
-            reply,
-            request,
-            500,
-            "NakladnoyTemplateMissing",
-            "Шаблон Excel для этой накладной не найден на сервере."
-          );
-        }
+        if (replyNakladnoyExportError(reply, request, e, "export")) return reply;
         throw e;
       }
     }
@@ -419,17 +336,7 @@ export async function registerOrderBulkRoutes(app: FastifyInstance) {
           .header("Content-Disposition", attachmentContentDisposition(result.filename))
           .send(result.buffer);
       } catch (e) {
-        const msg = e instanceof Error ? e.message : "";
-        if (msg === "ORDERS_NOT_FOUND") {
-          const ex = e as Error & { missing_ids?: number[] };
-          return sendApiError(reply, request, 400, "OrdersNotFound", undefined, { missing_ids: ex.missing_ids ?? [] });
-        }
-        if (msg === "EMPTY_ORDER_IDS") {
-          return sendApiError(reply, request, 400, "EmptyOrderIds");
-        }
-        if (msg === "TOO_MANY_ORDERS") {
-          return sendApiError(reply, request, 400, "TooManyOrders");
-        }
+        if (replyNakladnoyExportError(reply, request, e, "export")) return reply;
         throw e;
       }
     }

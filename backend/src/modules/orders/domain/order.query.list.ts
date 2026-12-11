@@ -476,7 +476,13 @@ export async function listOrdersPaged(
           }
         },
         warehouse: { select: { name: true } },
-        warehouse_block: { select: { id: true, name: true } },
+        warehouse_block: {
+          select: {
+            id: true,
+            name: true,
+            gruzchik_user: { select: { id: true, name: true } }
+          }
+        },
         agent: {
           select: {
             login: true,
@@ -636,6 +642,12 @@ export async function listOrdersPaged(
       warehouse_name: o.warehouse?.name ?? null,
       warehouse_block_id: (o as { warehouse_block_id?: number | null }).warehouse_block_id ?? null,
       warehouse_block_name: (o as { warehouse_block?: { name: string } | null }).warehouse_block?.name ?? null,
+      gruzchik_display:
+        (
+          o as {
+            warehouse_block?: { gruzchik_user?: { name: string | null } | null } | null;
+          }
+        ).warehouse_block?.gruzchik_user?.name?.trim() || null,
       agent_id: o.agent_id,
       agent_name: o.agent?.name ?? null,
       agent_code: o.agent?.code ?? null,

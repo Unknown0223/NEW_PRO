@@ -853,7 +853,7 @@ export function OrderDebtsWorkspace() {
             className={cn(
               "tabular-nums font-medium",
               parseAmount(r.client_balance) < 0 && "text-destructive",
-              parseAmount(r.client_balance) > 0 && "text-emerald-700 dark:text-emerald-400"
+              parseAmount(r.client_balance) > 0 && "text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]"
             )}
           >
             {formatNumberGrouped(r.client_balance, { maxFractionDigits: 2 })}

@@ -21,6 +21,8 @@ import {
   syncAfterAgentSlotOccupancyChange,
   syncSupervisorTeamToUsers
 } from "./work-slots.supervisor-team";
+import { assertSlotCodeOwnerNotUsurped } from "./work-slots-code-owner.pure";
+import { resolveAssigneeCodeForSlotAssign } from "../staff/staff-tombstone.pure";
 
 /** Slotdan chiqarilganda shaxsiy ekstra ruxsatlar olib tashlanadi — rol standarti qoladi. */
 async function resetLeavingUserAccess(
@@ -46,29 +48,32 @@ export async function assignUserToSlot(
   slotId: number,
   newUserId: number,
   actorId: number | null,
-  note?: string | null
+  note?: string | null,
+  opts?: { force?: boolean }
 ) {
   return prisma.$transaction(async (tx) => {
     const slot = await tx.workSlot.findFirst({
       where: { id: slotId, tenant_id: tenantId },
-      select: { id: true, slot_type: true, is_active: true }
+      select: { id: true, slot_type: true, is_active: true, slot_code: true }
     });
     if (!slot) throw new Error("NOT_FOUND");
     if (!slot.is_active) throw new Error("SLOT_INACTIVE");
 
     const user = await tx.user.findFirst({
       where: { id: newUserId, tenant_id: tenantId },
-      select: { id: true, role: true, branch: true, is_active: true, hired_at: true }
+      select: {
+        id: true,
+        role: true,
+        branch: true,
+        is_active: true,
+        hired_at: true,
+        code: true,
+        login: true,
+        dismissed_at: true
+      }
     });
     if (!user) throw new Error("BAD_USER");
     assertUserMatchesSlotType(user.role, slot.slot_type);
-    const reactivated = !user.is_active;
-    if (reactivated) {
-      await tx.user.update({
-        where: { id: user.id },
-        data: { is_active: true, dismissed_at: null, ...(user.hired_at ? {} : { hired_at: new Date() }) }
-      });
-    }
 
     const current = await tx.slotUserLink.findFirst({
       where: { slot_id: slotId, ended_at: null },
@@ -78,6 +83,55 @@ export async function assignUserToSlot(
     if (current?.user_id === newUserId) {
       return current;
     }
+
+    const currentUser = current
+      ? await tx.user.findFirst({
+          where: { id: current.user_id, tenant_id: tenantId },
+          select: { code: true }
+        })
+      : null;
+    const slotCodeTrim = slot.slot_code.trim();
+    const codeOwner = slotCodeTrim
+      ? await tx.user.findFirst({
+          where: { tenant_id: tenantId, code: slotCodeTrim },
+          select: { id: true }
+        })
+      : null;
+    const codeResolve = resolveAssigneeCodeForSlotAssign({
+      assigneeCode: user.code,
+      assigneeLogin: user.login,
+      slotCode: slot.slot_code,
+      slotCodeOwnedByOtherUser: Boolean(codeOwner && codeOwner.id !== user.id)
+    });
+    if ("error" in codeResolve) throw new Error(codeResolve.error);
+    const assigneeCode = codeResolve.code;
+    if (codeResolve.revived) {
+      await tx.user.update({
+        where: { id: user.id },
+        data: {
+          code: assigneeCode,
+          is_active: true,
+          dismissed_at: null,
+          ...(user.hired_at ? {} : { hired_at: new Date() })
+        }
+      });
+    }
+
+    const reactivated = !codeResolve.revived && (!user.is_active || user.dismissed_at != null);
+    if (reactivated) {
+      await tx.user.update({
+        where: { id: user.id },
+        data: { is_active: true, dismissed_at: null, ...(user.hired_at ? {} : { hired_at: new Date() }) }
+      });
+    }
+
+    assertSlotCodeOwnerNotUsurped({
+      slotCode: slot.slot_code,
+      currentUserCode: currentUser?.code,
+      newUserCode: assigneeCode,
+      codeOwnerExists: Boolean(codeOwner && codeOwner.id !== user.id),
+      force: opts?.force
+    });
 
     const swapping = current != null && current.user_id !== newUserId;
     const accessSnap = swapping
@@ -119,7 +173,8 @@ export async function assignUserToSlot(
       swapping
         ? "Доступы периода работы перенесены новому сотруднику; заказы остаются у прежнего"
         : "Права нового сотрудника сброшены к стандарту роли",
-      reactivated ? "Сотрудник активирован" : null
+      reactivated ? "Сотрудник активирован" : null,
+      codeResolve.revived ? `Код восстановлен с tombstone → ${assigneeCode}` : null
     ].filter(Boolean);
 
     await tx.slotAuditEntry.create({

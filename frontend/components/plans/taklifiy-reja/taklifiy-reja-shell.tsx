@@ -29,6 +29,7 @@ import { SettingsModal } from "@taklifiy/components/settings-modal";
 import { OutcomePanel } from "@taklifiy/components/outcome-panel";
 import { DraftsPanel } from "@taklifiy/components/drafts-panel";
 import { Badge, Button, cx } from "@taklifiy/components/ui";
+import { PageHeader } from "@/components/dashboard/page-header";
 import { cn } from "@/lib/utils";
 import "./taklifiy-reja.css";
 
@@ -90,14 +91,20 @@ export function TaklifiyRejaShell({ tab }: Props) {
     <div className="taklifiy-root space-y-3">
       <div className="space-y-3 rounded-lg border border-slate-200 bg-white px-5 py-3 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-lg font-semibold text-slate-800">{meta.title}</h1>
-              <Badge tone={c.liveMeta ? "green" : "amber"}>{c.liveMeta ? "LIVE" : "…"}</Badge>
-              {c.saving ? <Badge tone="neutral">Saqlanmoqda…</Badge> : null}
-            </div>
-            <p className="mt-0.5 text-[11px] text-slate-500">{meta.subtitle}</p>
-            {c.error ? <p className="mt-1 text-[11px] text-red-600">{c.error}</p> : null}
+          <div className="min-w-0 flex-1">
+            <PageHeader
+              headingId="plans-taklifiy-reja-title"
+              className="border-0 pb-0"
+              title={
+                <span className="inline-flex min-w-0 flex-wrap items-center gap-2">
+                  <span className="min-w-0">{meta.title}</span>
+                  <Badge tone={c.liveMeta ? "green" : "amber"}>{c.liveMeta ? "LIVE" : "…"}</Badge>
+                  {c.saving ? <Badge tone="neutral">Saqlanmoqda…</Badge> : null}
+                </span>
+              }
+              description={meta.subtitle}
+              meta={c.error ? <p className="text-[11px] text-red-600">{c.error}</p> : null}
+            />
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {tab === "calculator" && (
@@ -118,7 +125,7 @@ export function TaklifiyRejaShell({ tab }: Props) {
             )}
             <Link
               href="/plans/setup"
-              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-800"
+              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-[color-mix(in_srgb,var(--salec-color-status-success)_45%,white)] hover:bg-[var(--salec-color-soft-success)] hover:text-[var(--salec-color-soft-on-success)]"
             >
               Установка планов
             </Link>
@@ -140,14 +147,14 @@ export function TaklifiyRejaShell({ tab }: Props) {
               className={cn(
                 "relative flex shrink-0 items-center gap-1.5 px-3 py-2 text-[12px] font-medium transition",
                 tab === id
-                  ? "text-teal-800 after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-teal-600"
-                  : "text-slate-500 hover:text-teal-700"
+                  ? "text-[var(--salec-color-soft-on-success)] after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-[var(--salec-color-action-primary)]"
+                  : "text-slate-500 hover:text-[var(--salec-color-status-success)]"
               )}
             >
               <Icon size={13} />
               {label}
               {id === "drafts" && c.sharedDrafts.length > 0 && (
-                <span className="rounded bg-teal-50 px-1 text-[9px] text-teal-700">
+                <span className="rounded bg-[var(--salec-color-soft-success)] px-1 text-[9px] text-[var(--salec-color-status-success)]">
                   {c.sharedDrafts.length}
                 </span>
               )}
@@ -235,7 +242,7 @@ export function TaklifiyRejaShell({ tab }: Props) {
           ) : c.toast.tone === "info" ? (
             <Info size={17} className="mt-0.5 shrink-0 text-sky-500" />
           ) : (
-            <CheckCircle2 size={17} className="mt-0.5 shrink-0 text-teal-600" />
+            <CheckCircle2 size={17} className="mt-0.5 shrink-0 text-[var(--salec-color-action-primary)]" />
           )}
           <p className="text-xs leading-5 text-slate-600">{c.toast.message}</p>
           <button

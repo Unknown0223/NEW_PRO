@@ -1,5 +1,5 @@
 import { Prisma } from "@prisma/client";
-import { haversineKm, hourFloatFromDate, num } from "./gps-monitoring.helpers";
+import { haversineKm, hourFloatFromDate, inferGpsStopModule, num } from "./gps-monitoring.helpers";
 import {
   asStops,
   toPhotoDto,
@@ -14,7 +14,6 @@ import type {
   GpsVisitPointDto,
   GpsVisitStatus
 } from "./gps-monitoring.types";
-
 type GeoClient = { id: number; name: string; address: string | null; latitude: unknown; longitude: unknown };
 
 export function assembleGpsMonitoringDay(input: {
@@ -75,6 +74,7 @@ export function assembleGpsMonitoringDay(input: {
   }>;
   refusalLabels: Map<string, string>;
   requestTypeLabels: Map<string, string>;
+  trackTruncated?: boolean;
 }): GpsDayResponse {
   const {
     employee,
@@ -184,16 +184,17 @@ export function assembleGpsMonitoringDay(input: {
     const cid = num(s.client_id);
     const lat = num(s.latitude) ?? 41.31;
     const lng = num(s.longitude) ?? 69.26;
+    const stopName = s.client_name?.trim() || s.name?.trim() || `Точка ${i + 1}`;
     upsert(keyOf(cid, `stop-${i}`), {
       clientId: cid,
-      name: s.client_name?.trim() || `Точка ${i + 1}`,
+      name: stopName,
       address: "—",
       lat,
       lng,
       planned: 8.8 + i * 0.45,
       arrived: null,
       status: "missed",
-      module: i === 0 ? "start" : "client"
+      module: inferGpsStopModule({ ...s, index: i, client_name: stopName })
     });
   });
 
@@ -392,6 +393,7 @@ export function assembleGpsMonitoringDay(input: {
     employee,
     points,
     track,
-    date: dateIso
+    date: dateIso,
+    trackTruncated: Boolean(input.trackTruncated)
   };
 }

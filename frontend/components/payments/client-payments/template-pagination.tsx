@@ -31,7 +31,7 @@ export function TemplatePagination({
     <div className="flex flex-wrap items-center justify-between gap-4 text-sm text-slate-600">
       <div className="flex items-center gap-2">
         <span>Показано</span>
-        <span className="font-medium text-teal-700">
+        <span className="font-medium text-[var(--salec-color-action-primary)]">
           {start} - {end} / {total}
         </span>
       </div>

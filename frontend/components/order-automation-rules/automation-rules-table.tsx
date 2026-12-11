@@ -263,7 +263,7 @@ export function AutomationRulesTable({
                     <button
                       type="button"
                       onClick={() => onEdit(row)}
-                      className="rounded p-1 text-gray-400 transition-colors hover:bg-teal-50 hover:text-teal-600"
+                      className="rounded p-1 text-gray-400 transition-colors hover:bg-[var(--salec-color-soft-success)] hover:text-[var(--salec-color-action-primary)]"
                       title="Редактировать"
                     >
                       <Pencil size={14} />
@@ -292,7 +292,7 @@ export function AutomationRulesTable({
                               className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-muted"
                             >
                               <span
-                                className={`h-2 w-2 rounded-full ${row.is_active ? "bg-red-400" : "bg-emerald-400"}`}
+                                className={`h-2 w-2 rounded-full ${row.is_active ? "bg-red-400" : "bg-[var(--salec-color-status-success)]"}`}
                               />
                               {row.is_active ? "Деактивировать" : "Активировать"}
                             </button>

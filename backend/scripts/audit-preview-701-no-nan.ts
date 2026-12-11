@@ -16,6 +16,8 @@ const mock: NakladnoyOrderPayload = {
   clientBalanceNum: null,
   clientAddress: "A",
   clientLandmark: null,
+  clientLat: null,
+  clientLng: null,
   orderComment: null,
   discountSum: 0,
   currencyLabel: "UZS",

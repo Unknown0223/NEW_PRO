@@ -88,7 +88,7 @@ export function InitialSetupBulkToolbar({
       <div
         role="dialog"
         aria-label="Массовое редактирование"
-        className="pointer-events-auto w-full max-w-4xl rounded-xl border border-border/80 bg-card shadow-lg ring-1 ring-teal-600/15"
+        className="pointer-events-auto w-full max-w-4xl rounded-xl border border-border/80 bg-card shadow-lg ring-1 ring-[color-mix(in_srgb,var(--salec-color-action-primary)_15%,transparent)]"
       >
         <div className="flex flex-wrap items-center gap-2 border-b border-border/70 px-3 py-2 sm:px-4">
           <Button

@@ -19,7 +19,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 export { defaultMonitoringDraft } from "@/components/dashboard/monitoring/utils";
 
 const selectCls =
-  "flex h-9 min-w-0 w-full items-center justify-between rounded-lg border border-border bg-card px-3 text-[13px] font-medium text-slate-700 shadow-none outline-none transition hover:border-teal-300 focus-visible:ring-2 focus-visible:ring-teal-500/30";
+  "flex h-9 min-w-0 w-full items-center justify-between rounded-lg border border-border bg-card px-3 text-[13px] font-medium text-slate-700 shadow-none outline-none transition hover:border-[color-mix(in_srgb,var(--salec-color-status-success)_45%,white)] focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--salec-color-soft-success)_30%,transparent)]";
 
 export const MonitoringFiltersBar = memo(function MonitoringFiltersBar(props: {
   appliedDraft: MonitoringDraft;
@@ -107,7 +107,7 @@ export const MonitoringFiltersBar = memo(function MonitoringFiltersBar(props: {
               className="flex h-9 min-w-[8.75rem] items-center justify-center gap-1.5 px-3 text-[13px] font-medium text-slate-700 hover:bg-muted sm:min-w-[10rem]"
               onClick={() => setPeriodPickerOpen((o) => !o)}
             >
-              <Calendar className="h-3.5 w-3.5 shrink-0 text-teal-600" />
+              <Calendar className="h-3.5 w-3.5 shrink-0 text-[var(--salec-color-action-primary)]" />
               <span className="truncate tabular-nums">{formatMonthYearRu(draft.month, draft.year)}</span>
             </button>
             <button

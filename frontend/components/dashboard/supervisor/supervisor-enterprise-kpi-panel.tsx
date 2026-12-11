@@ -28,9 +28,9 @@ function visitKpiTone(pct: number, variant: "visit" | "success" | "gps" | "photo
   }
   if (variant === "photo" || (variant === "success" && v >= 70)) {
     return {
-      border: "border-emerald-300 dark:border-emerald-500/50",
-      bg: "bg-emerald-50/80 dark:bg-emerald-950/20",
-      text: "text-emerald-600 dark:text-emerald-400"
+      border: "border-[color-mix(in_srgb,var(--salec-color-status-success)_40%,white)] dark:border-[color-mix(in_srgb,var(--salec-color-status-success)_50%,transparent)]",
+      bg: "bg-[var(--salec-color-soft-success)]/80 dark:bg-[var(--salec-color-soft-success)]/20",
+      text: "text-[var(--salec-color-action-primary)] dark:text-[var(--salec-color-action-primary)]"
     };
   }
   if (v < 25) {
@@ -48,9 +48,9 @@ function visitKpiTone(pct: number, variant: "visit" | "success" | "gps" | "photo
     };
   }
   return {
-    border: "border-emerald-300 dark:border-emerald-500/50",
-    bg: "bg-emerald-50/80 dark:bg-emerald-950/20",
-    text: "text-emerald-600 dark:text-emerald-400"
+    border: "border-[color-mix(in_srgb,var(--salec-color-status-success)_40%,white)] dark:border-[color-mix(in_srgb,var(--salec-color-status-success)_50%,transparent)]",
+    bg: "bg-[var(--salec-color-soft-success)]/80 dark:bg-[var(--salec-color-soft-success)]/20",
+    text: "text-[var(--salec-color-action-primary)] dark:text-[var(--salec-color-action-primary)]"
   };
 }
 

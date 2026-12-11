@@ -5,8 +5,21 @@ import { READ_TOOLS_EXTRA } from "../src/modules/ai/ai.tools.read.extra";
 describe("READ_TOOLS_EXTRA catalog", () => {
   const ids = READ_TOOLS_EXTRA.map((t) => t.id);
 
-  it("8 ta qo'shimcha o'qish tool bor", () => {
-    expect(ids.length).toBe(8);
+  it("9 ta qo'shimcha o'qish tool bor", () => {
+    expect(ids.length).toBe(9);
+    expect(ids).toEqual(
+      expect.arrayContaining([
+        "orders.detail",
+        "returns.detail",
+        "consignment.list",
+        "reports.visits",
+        "tabel.marks",
+        "kpi.plan",
+        "price.matrix",
+        "stock.transfer",
+        "price.as-of"
+      ])
+    );
   });
 
   it("har birida id, kind, domain, anyOf, schema, path, format bor", () => {
@@ -44,17 +57,15 @@ describe("READ_TOOLS_EXTRA catalog", () => {
     expect(parsed.success).toBe(true);
   });
 
-  it("branch.stats → branch_id optional", () => {
-    const tool = READ_TOOLS_EXTRA.find((t) => t.id === "branch.stats");
+  it("reports.visits → period schema", () => {
+    const tool = READ_TOOLS_EXTRA.find((t) => t.id === "reports.visits");
     expect(tool).toBeDefined();
-    const parsed = tool!.schema.safeParse({ branch_id: 5 });
+    const parsed = tool!.schema.safeParse({ from: "2026-11-01", to: "2026-11-30" });
     expect(parsed.success).toBe(true);
-    const parsed2 = tool!.schema.safeParse({});
-    expect(parsed2.success).toBe(true);
   });
 
-  it("tabel.list → year/month required", () => {
-    const tool = READ_TOOLS_EXTRA.find((t) => t.id === "tabel.list");
+  it("tabel.marks → year/month required", () => {
+    const tool = READ_TOOLS_EXTRA.find((t) => t.id === "tabel.marks");
     expect(tool).toBeDefined();
     const parsed = tool!.schema.safeParse({ year: 2026, month: 11 });
     expect(parsed.success).toBe(true);
@@ -76,8 +87,8 @@ describe("READ_TOOLS_EXTRA catalog", () => {
     expect(parsed.success).toBe(true);
   });
 
-  it("inventory.turnover → period schema", () => {
-    const tool = READ_TOOLS_EXTRA.find((t) => t.id === "inventory.turnover");
+  it("stock.transfer → period schema", () => {
+    const tool = READ_TOOLS_EXTRA.find((t) => t.id === "stock.transfer");
     expect(tool).toBeDefined();
     const parsed = tool!.schema.safeParse({ from: "2026-10-01", to: "2026-10-31" });
     expect(parsed.success).toBe(true);
@@ -87,9 +98,9 @@ describe("READ_TOOLS_EXTRA catalog", () => {
     const ordersDetail = READ_TOOLS_EXTRA.find((t) => t.id === "orders.detail")!;
     expect(ordersDetail.path({ order_id: 42 })).toBe("/orders/42");
 
-    const tabel = READ_TOOLS_EXTRA.find((t) => t.id === "tabel.list")!;
-    expect(tabel.path({ year: 2026, month: 11 })).toContain("year=2026");
-    expect(tabel.path({ year: 2026, month: 11 })).toContain("month=11");
+    const marks = READ_TOOLS_EXTRA.find((t) => t.id === "tabel.marks")!;
+    expect(marks.path({ year: 2026, month: 11 })).toContain("year=2026");
+    expect(marks.path({ year: 2026, month: 11 })).toContain("month=11");
 
     const priceMatrix = READ_TOOLS_EXTRA.find((t) => t.id === "price.matrix")!;
     expect(priceMatrix.path({ search: "Olma" })).toContain("search=Olma");

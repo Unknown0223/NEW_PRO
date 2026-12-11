@@ -21,7 +21,7 @@ export function FaceScanIndicator({ progress = 0, mode, compact }: Props) {
       <span
         className={`flex items-center justify-center rounded-full text-white shadow-xl ring-4 ${size} animate-in zoom-in-50 duration-300 ${
           mode === "success"
-            ? "bg-emerald-500 ring-emerald-200/60"
+            ? "bg-[var(--salec-color-status-success)] ring-[color-mix(in_srgb,var(--salec-color-status-success)_60%,transparent)]"
             : "bg-red-500 ring-red-200/60"
         }`}
       >
@@ -52,9 +52,9 @@ export function FaceScanIndicator({ progress = 0, mode, compact }: Props) {
   if (mode === "server") {
     return (
       <span
-        className={`relative flex items-center justify-center rounded-full bg-slate-900/70 text-teal-300 shadow-xl ring-4 ring-teal-200/40 ${size}`}
+        className={`relative flex items-center justify-center rounded-full bg-slate-900/70 text-[var(--salec-color-action-primary)] shadow-xl ring-4 ring-[color-mix(in_srgb,var(--salec-color-action-primary)_40%,transparent)] ${size}`}
       >
-        <span className="absolute inset-1 animate-spin rounded-full border-2 border-teal-400/30 border-t-teal-300" />
+        <span className="absolute inset-1 animate-spin rounded-full border-2 border-[color-mix(in_srgb,var(--salec-color-action-primary)_30%,transparent)] border-t-[var(--salec-color-action-primary)]" />
         <svg viewBox="0 0 24 24" className="relative h-6 w-6" fill="none">
           <path
             d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"
@@ -71,7 +71,7 @@ export function FaceScanIndicator({ progress = 0, mode, compact }: Props) {
     <span className={`relative flex items-center justify-center ${size}`}>
       <span
         className={`absolute inset-0 rounded-full ${
-          mode === "align" ? "animate-ping bg-teal-400/25" : "animate-pulse bg-teal-500/20"
+          mode === "align" ? "animate-ping bg-[var(--salec-color-action-primary)]/25" : "animate-pulse bg-[var(--salec-color-action-primary)]/20"
         }`}
       />
       <svg viewBox="0 0 48 48" className="relative h-full w-full -rotate-90">

@@ -173,7 +173,7 @@ export function DailyReturnWaybillModal({
               <span
                 className={
                   status === "posted"
-                    ? "text-emerald-600"
+                    ? "text-[var(--salec-color-action-primary)]"
                     : status === "cancelled"
                       ? "text-rose-600"
                       : "text-amber-600"
@@ -196,7 +196,7 @@ export function DailyReturnWaybillModal({
             {canAccept && isPending && !confirmStep && (
               <Button
                 size="sm"
-                className="h-8 bg-emerald-600 text-white hover:bg-emerald-700"
+                className="h-8 bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)]"
                 disabled={!detail}
                 onClick={() => {
                   setError(null);
@@ -345,7 +345,7 @@ export function DailyReturnWaybillModal({
                 <div className="mt-3 flex items-center gap-2">
                   <Button
                     size="sm"
-                    className="h-8 bg-emerald-600 text-white hover:bg-emerald-700"
+                    className="h-8 bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)]"
                     disabled={acceptMut.isPending}
                     onClick={() => acceptMut.mutate()}
                   >

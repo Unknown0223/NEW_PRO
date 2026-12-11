@@ -12,11 +12,9 @@ import {
 import { buildScopedAgentWhereForActor } from "../access/access-agent-scope";
 import {
   filterTerritoryRowsByTerms,
-  pruneTerritoryNodesByTerms,
   resolveFilterOptionsScope
 } from "../access/access-filter-options-scope";
-import type { AgentOrdersFilters, TerritoryNode } from "./agent-orders.types";
-import { buildTerritoryIndexFromNodes, parseTerritoryNodes } from "./agent-orders.helpers";
+import type { AgentOrdersFilters } from "./agent-orders.types";
 
 export async function getAgentOrdersFilterOptions(
   tenantId: number,
@@ -101,11 +99,6 @@ export async function getAgentOrdersFilterOptions(
   const t1 = [...new Set(territories.map((x) => (x.t1 ?? "").trim()).filter(Boolean))].sort();
   const t2 = [...new Set(territories.map((x) => (x.t2 ?? "").trim()).filter(Boolean))].sort();
   const t3 = [...new Set(territories.map((x) => (x.t3 ?? "").trim()).filter(Boolean))].sort();
-  const territoryNodes = pruneTerritoryNodesByTerms(
-    parseTerritoryNodes(refs.territory_nodes),
-    scope.territoryTerms
-  );
-  const territoryFromSettings = buildTerritoryIndexFromNodes(territoryNodes);
   const territory2By1FromData = new Map<string, Set<string>>();
   const territory3By2FromData = new Map<string, Set<string>>();
   for (const row of territories) {
@@ -123,18 +116,19 @@ export async function getAgentOrdersFilterOptions(
       territory3By2FromData.set(region, set);
     }
   }
-  const territory_2_by_1 =
-    Object.keys(territoryFromSettings.territory_2_by_1).length > 0
-      ? territoryFromSettings.territory_2_by_1
-      : (Object.fromEntries(
-          [...territory2By1FromData.entries()].map(([zone, set]) => [zone, [...set].sort((a, b) => a.localeCompare(b, "ru"))])
-        ) as Record<string, string[]>);
-  const territory_3_by_2 =
-    Object.keys(territoryFromSettings.territory_3_by_2).length > 0
-      ? territoryFromSettings.territory_3_by_2
-      : (Object.fromEntries(
-          [...territory3By2FromData.entries()].map(([region, set]) => [region, [...set].sort((a, b) => a.localeCompare(b, "ru"))])
-        ) as Record<string, string[]>);
+  // Filtr: faqat has-data (mijoz DISTINCT); settings daraxti bo‘sh oblastlarni to‘ldirmasin.
+  const territory_2_by_1 = Object.fromEntries(
+    [...territory2By1FromData.entries()].map(([zone, set]) => [
+      zone,
+      [...set].sort((a, b) => a.localeCompare(b, "ru"))
+    ])
+  ) as Record<string, string[]>;
+  const territory_3_by_2 = Object.fromEntries(
+    [...territory3By2FromData.entries()].map(([region, set]) => [
+      region,
+      [...set].sort((a, b) => a.localeCompare(b, "ru"))
+    ])
+  ) as Record<string, string[]>;
   const paymentMethodsFromSettings = paymentEntries
     .filter((e) => e.active !== false)
     .map((e) => ({ id: paymentMethodStorageKey(e), label: e.name.trim() }))
@@ -190,9 +184,9 @@ export async function getAgentOrdersFilterOptions(
     price_types: normalizedPriceTypes,
     price_type_options: priceTypeOptions,
     payment_methods: paymentMethods,
-    territory_1: territoryFromSettings.territory_1.length > 0 ? territoryFromSettings.territory_1 : t1,
-    territory_2: territoryFromSettings.territory_2.length > 0 ? territoryFromSettings.territory_2 : t2,
-    territory_3: territoryFromSettings.territory_3.length > 0 ? territoryFromSettings.territory_3 : t3,
+    territory_1: t1,
+    territory_2: t2,
+    territory_3: t3,
     territory_2_by_1,
     territory_3_by_2
   };

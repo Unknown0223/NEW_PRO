@@ -91,7 +91,8 @@ const defaultFilterState = (): WorkSlotsFilterState => ({
   warehouseIdList: [],
   cashDeskIdList: [],
   slotType: "agent",
-  activeStatusList: ["active"]
+  activeStatusList: ["active"],
+  loginLockedOnly: false
 });
 
 export function WorkSlotsWorkspace() {
@@ -308,9 +309,10 @@ export function WorkSlotsWorkspace() {
         page,
         limit
       });
+      const qsLocked = filterApplied.loginLockedOnly ? `${qs}&login_locked=true` : qs;
 
       const [list, pend, cnt, agentList] = await Promise.all([
-        apiFetch<WorkSlotListResponse>(`/api/${tenant}/work-slots?${qs}`),
+        apiFetch<WorkSlotListResponse>(`/api/${tenant}/work-slots?${qsLocked}`),
         apiFetch<{ data: PendingRow[] }>(`/api/${tenant}/client-agent-assignments/pending?limit=20`),
         apiFetch<{ count: number }>(`/api/${tenant}/work-slots/pending-count`),
         apiFetch<{ data: StaffPick[] }>(`/api/${tenant}/agents?limit=500`).catch(() => ({
@@ -598,7 +600,9 @@ export function WorkSlotsWorkspace() {
             draft={filterDraft}
             onDraftChange={setFilterDraft}
             appliedSlotType={filterApplied.slotType}
+            appliedLoginLockedOnly={filterApplied.loginLockedOnly}
             onSlotTypeChange={(slotType) => applyFilterPatch({ slotType })}
+            onLoginLockedOnlyChange={(loginLockedOnly) => applyFilterPatch({ loginLockedOnly })}
             onReset={clearFilters}
             onApply={applyFilters}
             branches={branchOptions}
@@ -765,7 +769,20 @@ export function WorkSlotsWorkspace() {
                 }
               })();
             },
-            tenantSlug: tenant
+            tenantSlug: tenant,
+            onLoginUnlocked: (s) => {
+              setRows((prev) =>
+                prev.map((r) =>
+                  r.id === s.id
+                    ? {
+                        ...r,
+                        active_user_login_locked: false,
+                        active_user_locked_until: null
+                      }
+                    : r
+                )
+              );
+            }
           });
         }}
         renderActions={(row) => {

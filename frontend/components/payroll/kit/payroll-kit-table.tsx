@@ -132,7 +132,7 @@ export function PayrollTableToolbar({
       ) : null}
       {onExport ? (
         <button type="button" className={PAYROLL_SECONDARY_BTN} disabled={exporting} onClick={onExport}>
-          {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileSpreadsheet className="h-4 w-4 text-emerald-600" />}
+          {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileSpreadsheet className="h-4 w-4 text-[var(--salec-color-action-primary)]" />}
           Excel
         </button>
       ) : null}
@@ -279,7 +279,7 @@ export const PAYROLL_TR = "border-t border-[var(--pr-line)] transition-colors du
 const ACTION_TONE = {
   edit: "text-amber-500 hover:border-amber-200 hover:bg-amber-50 hover:text-amber-600",
   danger: "text-rose-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700",
-  success: "text-emerald-600 hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700",
+  success: "text-[var(--salec-color-action-primary)] hover:border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] hover:bg-[var(--salec-color-soft-success)] hover:text-[var(--salec-color-status-success)]",
   neutral: "text-muted-foreground hover:bg-muted hover:text-foreground"
 } as const;
 

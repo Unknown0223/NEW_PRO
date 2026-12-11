@@ -815,7 +815,7 @@ export function ExpeditorPaymentRequestsWorkspace() {
             <span className="flex items-center gap-1">
               {r.created_via_mobile ? (
                 <Smartphone
-                  className="size-3.5 shrink-0 text-teal-600"
+                  className="size-3.5 shrink-0 text-[var(--salec-color-action-primary)]"
                   aria-label="Создано в мобильном приложении"
                 />
               ) : null}
@@ -894,7 +894,7 @@ export function ExpeditorPaymentRequestsWorkspace() {
               className={cn(
                 "inline-flex rounded-full px-2 py-0.5 font-medium",
                 pending && "bg-amber-50 text-amber-700",
-                r.workflow_status === "confirmed" && "bg-emerald-50 text-emerald-700",
+                r.workflow_status === "confirmed" && "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-status-success)]",
                 rejected && "bg-red-50 text-red-700",
                 !pending && r.workflow_status !== "confirmed" && !rejected && "bg-muted text-slate-600"
               )}
@@ -1120,7 +1120,7 @@ export function ExpeditorPaymentRequestsWorkspace() {
                       checked={allSelectableSelected}
                       onChange={toggleAllPage}
                       disabled={!canAct || selectableOnPage.length === 0}
-                      className="accent-teal-600"
+                      className="accent-[var(--salec-color-action-primary)]"
                       aria-label="Выбрать все на странице"
                       title="Выбрать все на текущей странице (не весь отфильтрованный список)"
                     />
@@ -1150,9 +1150,9 @@ export function ExpeditorPaymentRequestsWorkspace() {
                             <span className="min-w-0 flex-1 truncate">{def?.label ?? colId}</span>
                             {active ? (
                               sortDir === "asc" ? (
-                                <ArrowUp className="size-3.5 shrink-0 text-teal-600 dark:text-teal-400" aria-hidden />
+                                <ArrowUp className="size-3.5 shrink-0 text-[var(--salec-color-action-primary)] dark:text-[var(--salec-color-action-primary)]" aria-hidden />
                               ) : (
-                                <ArrowDown className="size-3.5 shrink-0 text-teal-600 dark:text-teal-400" aria-hidden />
+                                <ArrowDown className="size-3.5 shrink-0 text-[var(--salec-color-action-primary)] dark:text-[var(--salec-color-action-primary)]" aria-hidden />
                               )
                             ) : (
                               <ArrowUpDown
@@ -1409,7 +1409,7 @@ export function ExpeditorPaymentRequestsWorkspace() {
             </Button>
             <Button
               type="button"
-              className="bg-teal-700 text-white hover:bg-teal-800"
+              className="bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)]"
               disabled={restoreBusy || selected.size === 0 || !restoreComment.trim()}
               onClick={confirmRestore}
             >

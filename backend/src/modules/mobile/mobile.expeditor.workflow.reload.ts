@@ -4,7 +4,6 @@
 import { prisma } from "../../config/database";
 import { Prisma } from "@prisma/client";
 import { loadTenantLedgerPaymentContext } from "../clients/client-balance-ledger.helpers";
-import { updateOrderStatus } from "../orders/domain/order.lifecycle";
 import { resolvePaymentMethodRefToLabel } from "../tenant-settings/finance-refs";
 
 const SHIPPING_STATUSES = ["picking", "delivering"] as const;
@@ -153,33 +152,6 @@ export async function getMobileExpeditorShipmentDocumentDetail(
   };
 }
 
-/** Nakladnoy tasdiqlash — picking → delivering. */
-export async function confirmMobileExpeditorShipmentDocument(
-  tenantId: number,
-  expeditorUserId: number,
-  documentId: string
-) {
-  const detail = await getMobileExpeditorShipmentDocumentDetail(tenantId, expeditorUserId, documentId);
-  if (detail.doc_type !== "shipping") throw new Error("BAD_DOC_TYPE");
-  if (detail.status !== "waiting_confirmation") throw new Error("ALREADY_CONFIRMED");
-
-  const pickingIds = await prisma.order.findMany({
-    where: {
-      tenant_id: tenantId,
-      expeditor_user_id: expeditorUserId,
-      id: { in: detail.order_ids },
-      status: "picking"
-    },
-    select: { id: true }
-  });
-
-  for (const o of pickingIds) {
-    await updateOrderStatus(tenantId, o.id, "delivering", expeditorUserId, "expeditor");
-  }
-
-  return { id: documentId, confirmed_count: pickingIds.length };
-}
-
 /**
  * Kassir tomonidan ekspeditorga «qaytarilgan» to'lovlar (xato to'lov) — faol taymerli.
  * Ekspeditor shu vaqt ichida to'g'rilab qayta yuborishi kerak; muddat tugasa ro'yxatdan tushadi.
@@ -231,16 +203,21 @@ export async function listMobileExpeditorReturnedPayments(tenantId: number, expe
 
 /**
  * Mijoz balansi — agent (owner) va to'lov usuli bo'yicha taqsimot.
- * Reference «Баланс по агенту» sheet uchun. Manfiy = qarz.
+ * Umumiy summa qarzdorlar kartasidagi `client_balances` bilan bir xil. Manfiy = qarz.
  */
 export async function getMobileExpeditorClientBalanceDetail(
   tenantId: number,
   _expeditorUserId: number,
   clientId: number
 ) {
-  const { getClientBalanceLedger } = await import("../clients/client-balance-ledger.get");
-  const ledgerRes = await getClientBalanceLedger(tenantId, clientId, { page: 1, limit: 1 });
-  const total = Number.parseFloat(ledgerRes.ledger_net_balance || ledgerRes.account_balance || "0");
+  const stored = await prisma.clientBalance.findFirst({
+    where: { tenant_id: tenantId, client_id: clientId },
+    select: { balance: true }
+  });
+  const { courierShownClientBalance, sharesOfBalance } = await import(
+    "./courier-client-balance-detail.pure"
+  );
+  const total = courierShownClientBalance(Number(stored?.balance ?? 0));
 
   const orders = await prisma.order.findMany({
     where: {
@@ -260,6 +237,7 @@ export async function getMobileExpeditorClientBalanceDetail(
   const { paymentMethodEntries } = await loadTenantLedgerPaymentContext(tenantId);
 
   type Agg = {
+    key: number;
     id: number | null;
     name: string;
     code: string | null;
@@ -267,13 +245,14 @@ export async function getMobileExpeditorClientBalanceDetail(
     byMethod: Map<string, number>;
   };
   const byAgent = new Map<number, Agg>();
-  let totalOrderSum = 0;
+  const orderParts: { agentKey: number; sum: number }[] = [];
   for (const o of orders) {
     const aid = o.agent_id ?? 0;
     const sum = Number(o.total_sum);
-    totalOrderSum += sum;
+    orderParts.push({ agentKey: aid, sum });
     if (!byAgent.has(aid)) {
       byAgent.set(aid, {
+        key: aid,
         id: o.agent?.id ?? null,
         name: o.agent?.name ?? "—",
         code: o.agent?.code ?? null,
@@ -287,10 +266,10 @@ export async function getMobileExpeditorClientBalanceDetail(
     agg.byMethod.set(label, (agg.byMethod.get(label) ?? 0) + sum);
   }
 
+  const ownerShare = sharesOfBalance(total, orderParts);
   const owners = [...byAgent.values()]
     .map((a) => {
-      const share = totalOrderSum > 0 ? a.orderSum / totalOrderSum : 0;
-      const ownerBalance = total * share;
+      const ownerBalance = ownerShare.get(a.key) ?? 0;
       const payment_methods = [...a.byMethod.entries()].map(([name, methodSum]) => {
         const mShare = a.orderSum > 0 ? methodSum / a.orderSum : 0;
         return { name, balance: ownerBalance * mShare };

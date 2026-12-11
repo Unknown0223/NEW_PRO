@@ -56,8 +56,8 @@ export function AccessBulkBottomBar({
         data-bulk-variant={variant}
         aria-busy={busy || undefined}
         className={cn(
-          "pointer-events-auto flex h-9 w-full min-w-0 max-w-full flex-nowrap items-center gap-1.5 rounded-md border border-border/80 bg-gradient-to-r from-emerald-50/70 via-background to-background py-0 pl-1.5 pr-1.5 shadow-sm ring-1 ring-teal-600/10 dark:from-emerald-950/40 dark:via-card dark:to-card dark:border-border dark:ring-emerald-500/15 sm:gap-2 sm:pl-2 sm:pr-2",
-          "border-l-[3px] border-l-teal-600",
+          "pointer-events-auto flex h-9 w-full min-w-0 max-w-full flex-nowrap items-center gap-1.5 rounded-md border border-border/80 bg-gradient-to-r from-[color-mix(in_srgb,var(--salec-color-soft-success)_70%,transparent)] via-background to-background py-0 pl-1.5 pr-1.5 shadow-sm ring-1 ring-[color-mix(in_srgb,var(--salec-color-action-primary)_10%,transparent)] dark:via-card dark:to-card dark:border-border sm:gap-2 sm:pl-2 sm:pr-2",
+          "border-l-[3px] border-l-[var(--salec-color-action-primary)]",
           busy && "opacity-[0.88]"
         )}
       >
@@ -82,7 +82,7 @@ export function AccessBulkBottomBar({
         <div className="ml-auto flex shrink-0 flex-nowrap items-center gap-1">
           {busy ? (
             <span
-              className="flex shrink-0 items-center gap-1 text-[10px] text-teal-700 dark:text-emerald-400"
+              className="flex shrink-0 items-center gap-1 text-[10px] text-[var(--salec-color-action-primary)]"
               aria-live="polite"
               title="Сохранение"
             >
@@ -94,7 +94,7 @@ export function AccessBulkBottomBar({
               type="button"
               size="sm"
               variant="outline"
-              className="h-7 shrink-0 whitespace-nowrap border-teal-700/25 bg-background/90 px-2 text-[11px] font-medium leading-none shadow-none hover:bg-emerald-50/80 hover:border-teal-600/35 dark:border-emerald-600/30 dark:hover:bg-emerald-950/50 sm:px-2.5"
+              className="h-7 shrink-0 whitespace-nowrap border-[color-mix(in_srgb,var(--salec-color-action-primary)_25%,transparent)] bg-background/90 px-2 text-[11px] font-medium leading-none shadow-none hover:bg-[var(--salec-color-soft-success)]/80 hover:border-[color-mix(in_srgb,var(--salec-color-action-primary)_35%,transparent)] sm:px-2.5"
               disabled={busy}
               title={denyTitle ?? "Запретить для выбранных строк"}
               onClick={onDeny}

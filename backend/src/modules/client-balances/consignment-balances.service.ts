@@ -1,5 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
+import { buildClientAccessScopeWhereForActor } from "../access/access-agent-scope";
+import type { ScopedReportActor } from "../access/access-staff-scope";
 import { supervisorDisplayNameOrNull } from "../access/access-supervisor-display";
 import { ORDER_STATUSES_OUTSTANDING_RECEIVABLE } from "../orders/order-status";
 import {
@@ -201,7 +203,8 @@ async function loadConsignmentDebtByClient(
  */
 export async function listConsignmentBalancesReport(
   tenantId: number,
-  q: ClientBalanceListQuery
+  q: ClientBalanceListQuery,
+  actor?: ScopedReportActor
 ): Promise<ConsignmentBalanceListResponse> {
   const perf = makePerfMarker(`consignment-balances t=${tenantId}`);
   const page = Math.max(1, q.page);
@@ -216,7 +219,10 @@ export async function listConsignmentBalancesReport(
     allow_large_export: q.allow_large_export
   };
 
-  const where = await buildClientWhere(tenantId, qConsign, { skipBalanceFilter: true });
+  const whereBase = await buildClientWhere(tenantId, qConsign, { skipBalanceFilter: true });
+  const accessWhere = actor ? await buildClientAccessScopeWhereForActor(tenantId, actor) : null;
+  const where: Prisma.ClientWhereInput =
+    accessWhere != null ? { AND: [whereBase, accessWhere] } : whereBase;
 
   const allClients = await prisma.client.findMany({
     where,

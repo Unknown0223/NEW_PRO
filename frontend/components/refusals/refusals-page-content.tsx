@@ -245,8 +245,8 @@ export function RefusalsPageContent() {
                       setPerPageOpen(false);
                     }}
                     className={cn(
-                      "w-full px-3 py-1.5 text-left text-xs hover:bg-teal-50 dark:hover:bg-teal-950/40",
-                      perPage === opt && "font-semibold text-teal-700 dark:text-teal-400"
+                      "w-full px-3 py-1.5 text-left text-xs hover:bg-[var(--salec-color-soft-success)] dark:hover:bg-[var(--salec-color-soft-success)]/40",
+                      perPage === opt && "font-semibold text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]"
                     )}
                   >
                     {opt}
@@ -263,7 +263,7 @@ export function RefusalsPageContent() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Поиск"
-              className="w-[180px] rounded-lg border border-border bg-background py-1.5 pl-8 pr-3 text-xs focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+              className="w-[180px] rounded-lg border border-border bg-background py-1.5 pl-8 pr-3 text-xs focus:border-[var(--salec-color-action-primary)] focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--salec-color-soft-success)_20%,transparent)]"
             />
           </div>
 
@@ -272,7 +272,7 @@ export function RefusalsPageContent() {
               type="button"
               disabled={listQ.isFetching || exporting}
               onClick={() => void exportExcel()}
-              className="flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-card px-3 py-1.5 text-xs font-medium text-emerald-700 shadow-sm transition-colors hover:bg-emerald-50 disabled:opacity-60 dark:border-emerald-800 dark:text-emerald-400 dark:hover:bg-emerald-950/40"
+              className="flex items-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--salec-color-status-success)_40%,white)] bg-card px-3 py-1.5 text-xs font-medium text-[var(--salec-color-status-success)] shadow-sm transition-colors hover:bg-[var(--salec-color-soft-success)] disabled:opacity-60 dark:border-[var(--salec-color-action-primary)] dark:text-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-soft-success)]/40"
             >
               <FileSpreadsheet className="size-3.5" />
               Excel
@@ -286,7 +286,7 @@ export function RefusalsPageContent() {
             className="flex size-8 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors hover:bg-muted"
           >
             <RefreshCw
-              className={cn("size-3.5", listQ.isFetching && "animate-spin text-teal-600")}
+              className={cn("size-3.5", listQ.isFetching && "animate-spin text-[var(--salec-color-action-primary)]")}
               aria-hidden
             />
           </button>
@@ -334,7 +334,7 @@ export function RefusalsPageContent() {
                   className={cn(
                     "flex size-7 items-center justify-center rounded-lg text-xs font-medium",
                     page === p
-                      ? "bg-teal-600 text-white shadow-sm"
+                      ? "bg-[var(--salec-color-action-primary)] text-white shadow-sm"
                       : "text-muted-foreground hover:bg-muted"
                   )}
                 >

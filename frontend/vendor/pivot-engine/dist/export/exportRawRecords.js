@@ -1,4 +1,20 @@
 import * as XLSX from "xlsx";
+function parseMoneyish(raw) {
+    let s = raw.trim();
+    if (!s || /[a-zA-Zа-яА-ЯёЁ_]/.test(s))
+        return null;
+    if (/^\d{1,4}[./-]\d{1,2}[./-]\d{1,4}/.test(s))
+        return null;
+    s = s.replace(/^[−–—]/u, "-");
+    const normalized = s.replace(/[\s\u00A0\u202F]/g, "").replace(",", ".");
+    if (!/^-?\d+(\.\d+)?$/.test(normalized))
+        return null;
+    const intPart = normalized.replace(/^-/, "").split(".")[0] ?? "";
+    if (intPart.length >= 11)
+        return null;
+    const n = Number(normalized);
+    return Number.isFinite(n) ? n : null;
+}
 function formatExportCell(value) {
     if (value == null)
         return "";
@@ -6,7 +22,11 @@ function formatExportCell(value) {
         return value;
     if (value instanceof Date)
         return value.toISOString().slice(0, 10);
-    return String(value);
+    if (typeof value === "boolean")
+        return value ? 1 : 0;
+    const raw = String(value).trim();
+    const n = parseMoneyish(raw);
+    return n === null ? raw : n;
 }
 /** Drill-through yoki xom qatorlarni Excel/CSV ga eksport qilish. */
 export function exportRawRecordsToExcel(records, columns, options = {}) {

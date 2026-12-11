@@ -35,7 +35,7 @@ import {
   syncSupervisorTeamToUsers,
   validateSuperviseeAgentSlotIds
 } from "./work-slots.supervisor-team";
-import { assertSlotCodeMatchesType, normalizeSlotCode } from "./work-slots.codes";
+import { assertSlotCodeMatchesType, isValidSlotCode, normalizeSlotCode } from "./work-slots.codes";
 
 export { suggestNextSlotCode } from "./work-slots.codes";
 
@@ -75,7 +75,7 @@ export async function createWorkSlot(
   actorUserId?: number | null
 ) {
   const code = normalizeSlotCode(body.slot_code);
-  if (!code) throw new Error("VALIDATION");
+  if (!code || !isValidSlotCode(code)) throw new Error("VALIDATION");
   const slotType = body.slot_type ?? "agent";
   assertSlotCodeMatchesType(code, slotType);
 

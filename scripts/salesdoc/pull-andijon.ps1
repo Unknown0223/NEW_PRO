@@ -259,20 +259,21 @@ if (Want "4") {
     store_type = @()
     price_type = $null
   }
-  $otherIds = @("2", "5", "6", "7", "8", "9", "10", "11")
-  $andijonStock = @()
+  # Faqat shu diler ustuni (1=Andijon, 5=Qoqon, ...).
+  $keepCol = "$DealerId"
+  $dealerStock = @()
   foreach ($row in @($stock.data)) {
     $copy = [ordered]@{}
     foreach ($p in $row.PSObject.Properties) {
-      if ($otherIds -contains $p.Name) { continue }
+      if ($p.Name -match '^\d+$' -and $p.Name -ne $keepCol) { continue }
       $copy[$p.Name] = $p.Value
     }
-    $andijonStock += [pscustomobject]$copy
+    $dealerStock += [pscustomobject]$copy
   }
   Save-Json "04-ombor" "stock-$To.json" @{
-    note = "Qoldiq hisoboti, qator tarixi emas. Ustun 1 = Andijon."
+    note = "Qoldiq hisoboti, qator tarixi emas. Ustun $keepCol = $DealerName."
     result = $stock.result
-    data = $andijonStock
+    data = $dealerStock
   }
   $script:chunks = @()
   Each-Month ([datetime]::Parse($From)) ([datetime]::Parse($To)) {
@@ -460,4 +461,6 @@ if (Want "8") {
   }
 }
 
+# Bir necha dilerni solishtirish: returns SHA bir xil bo‘lsa diler filtri yiqilgan.
+Write-Host "Eslatma: boshqa diler bilan returns fayl SHA bir xil bo‘lsa nusxani tashlang (Task1 gate)."
 Write-Host "Tayyor: $OutDir"

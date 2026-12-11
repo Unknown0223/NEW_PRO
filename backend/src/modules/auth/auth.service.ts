@@ -96,8 +96,9 @@ export async function login(app: FastifyInstance, input: LoginInput) {
 
   await assertNotLocked(user);
   const ok = await verifyLoginPassword(user, input.password);
-  if (!user || !user.is_active || !ok) {
-    if (user?.is_active) await recordFailedLogin(user);
+  const { isLoginAccountOpen } = await import("./login-account-open.pure");
+  if (!user || !isLoginAccountOpen(user) || !ok) {
+    if (user && isLoginAccountOpen(user)) await recordFailedLogin(user);
     throw new Error("INVALID_CREDENTIALS");
   }
 
@@ -188,7 +189,8 @@ export async function refresh(app: FastifyInstance, input: RefreshInput) {
       throw new Error("REFRESH_REUSE_DETECTED");
     }
 
-    if (!existing.tenant.is_active || !existing.user.is_active) {
+    const { isLoginAccountOpen } = await import("./login-account-open.pure");
+    if (!existing.tenant.is_active || !isLoginAccountOpen(existing.user)) {
       throw new Error("INVALID_REFRESH");
     }
 

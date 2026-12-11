@@ -160,7 +160,7 @@ function ConfigCheckRow({
     >
       <input
         type="checkbox"
-        className="mt-0.5 size-[17px] shrink-0 rounded border-2 border-muted-foreground/35 bg-background accent-teal-600"
+        className="mt-0.5 size-[17px] shrink-0 rounded border-2 border-muted-foreground/35 bg-background accent-[var(--salec-color-action-primary)]"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
       />
@@ -576,8 +576,8 @@ export function AgentConfigurationsDialog({
           const appliedLimit = effectiveDailyVisitLimit(draft.route?.daily_visit_limit);
           return (
           <div className="space-y-6 text-[13px]">
-            <div className="rounded-lg border border-teal-500/30 bg-teal-500/5 px-4 py-3 text-[12px] leading-relaxed text-foreground/90">
-              <p className="font-medium text-teal-800 dark:text-teal-200">Как это работает</p>
+            <div className="rounded-lg border border-[color-mix(in_srgb,var(--salec-color-soft-success)_30%,transparent)] bg-[var(--salec-color-action-primary)]/5 px-4 py-3 text-[12px] leading-relaxed text-foreground/90">
+              <p className="font-medium text-[var(--salec-color-soft-on-success)] dark:text-[var(--salec-color-action-primary)]">Как это работает</p>
               <ul className="mt-2 list-disc space-y-1 pl-4 text-muted-foreground">
                 <li>
                   <strong>0</strong> — клиент каждый день снова появляется на карте маршрута (без паузы).
@@ -750,16 +750,28 @@ export function AgentConfigurationsDialog({
                 label="Включить функцию «Начало/Завершение визита»"
               />
               <ConfigCheckRow
-                checked={draft.misc?.require_within_outlet_radius_m === 250}
+                  checked={
+                  draft.misc?.require_within_outlet_radius_m != null &&
+                  draft.misc.require_within_outlet_radius_m > 0 &&
+                  draft.misc.require_within_outlet_radius_m < 10_000_000
+                }
                 onChange={(v) =>
                   setDraft((d) =>
                     setDraftPath(d, "misc", (m) => ({
                       ...m,
+                      // Off → null (server ham cheklovni o‘chiradi). On → 250 m.
                       require_within_outlet_radius_m: v ? 250 : null
                     }))
                   )
                 }
-                label="Обязательное нахождение на территории торговой точки в радиусе 250 метров"
+                label={
+                  draft.misc?.require_within_outlet_radius_m != null &&
+                  draft.misc.require_within_outlet_radius_m > 0 &&
+                  draft.misc.require_within_outlet_radius_m < 10_000_000 &&
+                  draft.misc.require_within_outlet_radius_m !== 250
+                    ? `Обязательное нахождение на территории торговой точки в радиусе ${draft.misc.require_within_outlet_radius_m} метров`
+                    : "Обязательное нахождение на территории торговой точки в радиусе 250 метров"
+                }
               />
               {!hideAgentOnlyMisc ? (
                 <>
@@ -935,8 +947,8 @@ export function AgentConfigurationsDialog({
             </div>
             <div className="space-y-3">
               <ConfigSectionTitle>Окно синхронизации</ConfigSectionTitle>
-              <div className="rounded-lg border border-teal-500/30 bg-teal-500/5 px-4 py-3">
-                <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-teal-800/80 dark:text-teal-200/90">
+              <div className="rounded-lg border border-[color-mix(in_srgb,var(--salec-color-soft-success)_30%,transparent)] bg-[var(--salec-color-action-primary)]/5 px-4 py-3">
+                <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--salec-color-soft-on-success)]/80 dark:text-[var(--salec-color-action-primary)]/90">
                   Текущее окно
                 </p>
                 <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-foreground">
@@ -1013,7 +1025,7 @@ export function AgentConfigurationsDialog({
                       className={cn(
                         "rounded-full border px-4 py-2 text-[12px] font-semibold transition-colors",
                         active
-                          ? "border-teal-600 bg-teal-600 text-white"
+                          ? "border-[var(--salec-color-action-primary)] bg-[var(--salec-color-action-primary)] text-white"
                           : "border-border/80 bg-background text-foreground hover:bg-muted/60"
                       )}
                       onClick={() =>
@@ -1267,7 +1279,7 @@ export function AgentConfigurationsDialog({
                 : (
                   <>
                     Склад, филиал и территория — в{" "}
-                    <Link href="/work-slots" className="font-semibold text-teal-700 underline">
+                    <Link href="/work-slots" className="font-semibold text-[var(--salec-color-status-success)] underline">
                       Рабочее место
                     </Link>
                     . Здесь только настройки мобильного приложения.
@@ -1280,7 +1292,7 @@ export function AgentConfigurationsDialog({
               Показаны стандартные настройки. При сохранении изменятся только отредактированные поля у
               выбранных агентов.
               {patchSectionCount > 0 ? (
-                <span className="mt-1 block font-medium text-teal-700 dark:text-teal-300">
+                <span className="mt-1 block font-medium text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]">
                   Изменено разделов: {patchSectionCount}
                 </span>
               ) : null}
@@ -1310,7 +1322,7 @@ export function AgentConfigurationsDialog({
                 className={cn(
                   "mb-0.5 w-full rounded-md px-2.5 py-2 text-left text-[12px] font-medium leading-snug transition-colors",
                   tab === t.id
-                    ? "bg-teal-600 text-white shadow-sm dark:bg-teal-600"
+                    ? "bg-[var(--salec-color-action-primary)] text-white shadow-sm dark:bg-[var(--salec-color-action-primary)]"
                     : "text-foreground/90 hover:bg-card/70 dark:hover:bg-muted/60"
                 )}
               >
@@ -1343,7 +1355,7 @@ export function AgentConfigurationsDialog({
             </Button>
             <Button
               type="button"
-              className="shrink-0 bg-teal-600 text-white hover:bg-teal-700 dark:bg-teal-600 dark:hover:bg-teal-500"
+              className="shrink-0 bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)] dark:bg-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-action-primary-hover)]"
               onClick={() => void handleSave("full")}
               disabled={saving}
               title="Записывает всю конфигурацию как на экране и заменяет остальные настройки"

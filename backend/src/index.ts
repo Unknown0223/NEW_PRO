@@ -26,6 +26,7 @@ import { startPayrollOrderHook } from "./modules/payroll/payroll.auto-hooks";
 import { startMonthEndDueBackfill } from "./modules/client-balances/client-balances.consignment-due";
 import { startFinishedReturnOrderBackfill } from "./modules/returns/returns-finished-order-backfill";
 import { startTgApp, stopTgApp } from "./modules/tg-app/tg-runner";
+import { disableDailyReportCron, enableDailyReportCron } from "./lib/daily-report-cron";
 
 async function main() {
   await prisma.$connect();
@@ -61,12 +62,15 @@ async function main() {
   const stopPayrollOrderHook = startPayrollOrderHook();
   enablePayrollCron();
   app.log.info("Payroll auto-recalc cron enabled.");
+  enableDailyReportCron();
+  app.log.info("Daily Telegram report cron enabled.");
   void startTgApp();
 
   const shutdown = async () => {
     stopTgApp();
     stopPayrollOrderHook();
     disablePayrollCron();
+    disableDailyReportCron();
     disableAutoClose();
     disableProductPriceScheduleCron();
     disablePaymentReturnFinalizeCron();

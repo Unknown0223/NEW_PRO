@@ -27,7 +27,7 @@ final plannedDailyRouteProvider = FutureProvider<List<RouteMapStop>>((ref) async
   final routeStart = packed[1] as RouteMapStop?;
   final visitedIds = packed[2] as Set<int>;
   final lastActivity = packed[3] as Map<int, DateTime>;
-  final routeCfg = ref.watch(sessionProvider).mobileConfig?.route ?? const RouteConfig();
+  final routeCfg = ref.watch(sessionProvider.select((s) => s.mobileConfig?.route)) ?? const RouteConfig();
 
   final rawStops = <RouteMapStop>[];
   final stopsRaw = (route?['stops'] as List?) ?? [];

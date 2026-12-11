@@ -95,7 +95,7 @@ export function AccessUsersBulkOpsDialog({
                 onClick={() => setMode(m)}
                 className={cn(
                   "rounded px-3 py-1 text-xs",
-                  mode === m ? (m === "grant" ? "bg-teal-700 text-white" : "bg-rose-600 text-white") : "text-muted-foreground hover:bg-muted"
+                  mode === m ? (m === "grant" ? "salec-action-fill" : "bg-rose-600 text-white") : "text-muted-foreground hover:bg-muted"
                 )}
               >
                 {label}
@@ -144,7 +144,7 @@ export function AccessUsersBulkOpsDialog({
             type="button"
             size="sm"
             disabled={pending || picked.size === 0}
-            className={mode === "grant" ? "bg-teal-700 text-white hover:bg-teal-800" : "bg-rose-600 text-white hover:bg-rose-700"}
+            className={mode === "grant" ? "salec-action-fill" : "bg-rose-600 text-white hover:bg-rose-700"}
             onClick={() => void apply()}
           >
             {pending ? "Сохранение…" : mode === "grant" ? "Выдать операции" : "Запретить операции"}

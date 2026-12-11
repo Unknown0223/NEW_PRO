@@ -89,15 +89,16 @@ export async function listGpsMonitoringOverview(
   const agents: GpsOverviewAgentDto[] = users.map((u) => {
     const region = regionOfTerritory(u.territory ?? u.branch);
     const ping = pingBy.get(u.id);
+    const hasGps = ping != null;
     const fb = fallbackForRegion(region);
-    const lat = ping ? Number(ping.latitude) : fb.lat;
-    const lng = ping ? Number(ping.longitude) : fb.lng;
+    const lat = hasGps ? Number(ping.latitude) : fb.lat;
+    const lng = hasGps ? Number(ping.longitude) : fb.lng;
     const type = mapDbRoleToType(u.role, {
       vanSelling: u.warehouse_id != null && vanWh.has(u.warehouse_id),
       agentType: u.agent_type
     });
     const online =
-      ping != null && now - new Date(ping.recorded_at).getTime() <= ONLINE_MAX_AGE_MS;
+      hasGps && now - new Date(ping.recorded_at).getTime() <= ONLINE_MAX_AGE_MS;
     return {
       id: String(u.id),
       code: (u.code?.trim() || u.login).toUpperCase(),
@@ -106,34 +107,32 @@ export async function listGpsMonitoringOverview(
       lng,
       region,
       type,
-      online
+      online,
+      hasGps
     };
   });
 
-  // Geo-grid cluster (bir nuqta / yaqin joylar) — son bilan
+  // Cluster faqat haqiqiy GPS pinlaridan — bo‘sh tenant uchun soxta regionlar yo‘q
   const buckets = new Map<string, { lat: number; lng: number; count: number; label: string }>();
   for (const a of agents) {
+    if (!a.hasGps) continue;
     const key = gridKey(a.lat, a.lng);
     const prev = buckets.get(key);
     if (!prev) {
       buckets.set(key, { lat: a.lat, lng: a.lng, count: 1, label: a.region });
     } else {
       prev.count += 1;
-      // Label: agar bir nechta region — eng ko‘p uchragan yoki birinchi
       if (prev.count === 2 && prev.label !== a.region) prev.label = `${prev.label}+`;
     }
   }
 
-  const clusters: GpsOverviewClusterDto[] =
-    buckets.size > 0
-      ? [...buckets.entries()].map(([id, b], i) => ({
-          id: `g-${i}-${id}`,
-          lat: b.lat,
-          lng: b.lng,
-          count: b.count,
-          label: b.label
-        }))
-      : FALLBACK_CLUSTERS;
+  const clusters: GpsOverviewClusterDto[] = [...buckets.entries()].map(([id, b], i) => ({
+    id: `g-${i}-${id}`,
+    lat: b.lat,
+    lng: b.lng,
+    count: b.count,
+    label: b.label
+  }));
 
   return { clusters, agents };
 }

@@ -35,7 +35,7 @@ export function useNotice() {
     <div
       className={cn(
         "flex items-start gap-2 rounded-md border px-3 py-2 text-sm",
-        notice.kind === "ok" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-red-200 bg-red-50 text-red-800"
+        notice.kind === "ok" ? "border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] bg-[var(--salec-color-soft-success)] text-[var(--salec-color-soft-on-success)]" : "border-red-200 bg-red-50 text-red-800"
       )}
     >
       {notice.kind === "ok" ? <CheckCircle2 className="mt-0.5 size-4 shrink-0" /> : <AlertTriangle className="mt-0.5 size-4 shrink-0" />}

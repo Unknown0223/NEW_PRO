@@ -1,13 +1,22 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
+import 'app_env_resolve.dart';
+
 /// Debug → `.env.local`, release → `.env.production`.
 /// Dart-define: `--dart-define=APP_ENV=local|production`
 Future<void> loadAppEnv() async {
-  final file = _resolveEnvFileName();
+  const appEnv = String.fromEnvironment('APP_ENV');
+  final file = resolveEnvFileName(
+    appEnvDefine: appEnv,
+    releaseMode: kReleaseMode,
+  );
   try {
     await dotenv.load(fileName: file);
-    debugPrint('[SalesDoc] muhit: $file → ${dotenv.env['API_BASE_URL']}');
+    debugPrint(
+      '[SalesDoc] muhit: $file (APP_ENV=${appEnv.isEmpty ? "<empty>" : appEnv}) '
+      '→ ${dotenv.env['API_BASE_URL']}',
+    );
     return;
   } catch (_) {}
 
@@ -17,11 +26,4 @@ Future<void> loadAppEnv() async {
   } catch (e) {
     debugPrint('[SalesDoc] env yuklanmadi: $e');
   }
-}
-
-String _resolveEnvFileName() {
-  const override = String.fromEnvironment('APP_ENV');
-  if (override == 'production') return '.env.production';
-  if (override == 'local') return '.env.local';
-  return kReleaseMode ? '.env.production' : '.env.local';
 }

@@ -102,7 +102,7 @@ export function MonitoringSkuTable({
                     case "sum_shipped":
                       return <td key={id} className="px-2 py-1.5 text-right tabular-nums">{fmtMoney(r.sum_shipped)}</td>;
                     case "sum_delivered":
-                      return <td key={id} className="px-2 py-1.5 text-right tabular-nums text-emerald-700/90">{fmtMoney(r.sum_delivered)}</td>;
+                      return <td key={id} className="px-2 py-1.5 text-right tabular-nums text-[var(--salec-color-status-success)]/90">{fmtMoney(r.sum_delivered)}</td>;
                     case "sum_returned":
                       return <td key={id} className="px-2 py-1.5 text-right tabular-nums">{fmtMoney(r.sum_returned)}</td>;
                     default:

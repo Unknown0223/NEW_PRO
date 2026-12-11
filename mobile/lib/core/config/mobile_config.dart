@@ -314,6 +314,7 @@ class ExpeditorConfig {
   final bool acceptPaymentOnDelivery;
   final bool acceptPaymentFromDebtors;
   final bool fingerprintRequiredForShipmentConfirm;
+  final bool photoRequiredForShipmentConfirm;
   final bool deliveryPaymentMethodStrict;
   final bool requirePhotoReportBeforeVisit;
   final String currencySymbol;
@@ -325,6 +326,7 @@ class ExpeditorConfig {
     this.acceptPaymentOnDelivery = true,
     this.acceptPaymentFromDebtors = false,
     this.fingerprintRequiredForShipmentConfirm = false,
+    this.photoRequiredForShipmentConfirm = false,
     this.deliveryPaymentMethodStrict = false,
     this.requirePhotoReportBeforeVisit = false,
     this.currencySymbol = "so'm",
@@ -337,6 +339,7 @@ class ExpeditorConfig {
         acceptPaymentOnDelivery: j['accept_payment_on_delivery'] ?? true,
         acceptPaymentFromDebtors: j['accept_payment_from_debtors'] ?? false,
         fingerprintRequiredForShipmentConfirm: j['fingerprint_required_for_shipment_confirm'] ?? false,
+        photoRequiredForShipmentConfirm: j['photo_required_for_shipment_confirm'] ?? false,
         deliveryPaymentMethodStrict: j['delivery_payment_method_strict'] ?? false,
         requirePhotoReportBeforeVisit: j['require_photo_report_before_visit'] ?? false,
         currencySymbol: j['currency_symbol']?.toString() ?? "so'm",

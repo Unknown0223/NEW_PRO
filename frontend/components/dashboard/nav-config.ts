@@ -1,6 +1,4 @@
 import { NAV_PERM } from "@/components/dashboard/nav-permission-keys";
-import { REPORT_MENU_STUBS } from "@/lib/report-menu-stubs";
-
 export type NavItem = {
   href: string;
   label: string;
@@ -141,8 +139,9 @@ export const dashboardInvoicesNav: {
       href: "/invoices/returns",
       label: "Возвратные накладные",
       showIfAnyPermission: [...NAV_PERM.invoicesReturns]
-    },
-    { href: "#", label: "Списания накладные", placeholder: true }
+    }
+    // «Списания накладные» (списание долга) — sahifa va API hali yo‘q: soxta band ko‘rsatilmaydi.
+    // Sahifa tayyor bo‘lganda shu yerga haqiqiy `href` + `NAV_PERM` bilan qaytariladi.
   ]
 };
 
@@ -268,6 +267,11 @@ export const dashboardUsersNav: {
           showIfAnyPermission: [...NAV_PERM.staffExpeditor]
         },
         {
+          href: "/settings/expeditor-partners",
+          label: "Ulashish partnyorlari",
+          showIfAnyPermission: [...NAV_PERM.staffExpeditor]
+        },
+        {
           href: "/settings/spravochnik/supervisors",
           label: "Супервайзер",
           showIfAnyPermission: [...NAV_PERM.staffSupervisor]
@@ -374,9 +378,11 @@ export const dashboardPayrollNav: {
       items: [
         { href: "/settings/payroll/adjustments", label: "1. Надбавки и вычеты", showIfAnyPermission: [...NAV_PERM.staffPayroll] },
         { href: "/users/salary/formulas", label: "2. Формулы", showIfAnyPermission: [...NAV_PERM.staffPayroll] },
-        { href: "/users/bonus-and-salary-settings", label: "Настройки бонусов и зарплат", showIfAnyPermission: [...NAV_PERM.staffPayroll] },
+        { href: "/users/bonus-and-salary-settings", label: "2б. Настройки бонусов и зарплат", showIfAnyPermission: [...NAV_PERM.staffPayroll] },
+        { href: "/users/salary/schemes", label: "2в. Схемы расчёта", showIfAnyPermission: [...NAV_PERM.staffPayroll] },
         { href: "/users/salary/role-salaries", label: "3. Базовые оклады", showIfAnyPermission: [...NAV_PERM.staffPayroll] },
         { href: "/users/salary", label: "4. Зарплата", showIfAnyPermission: [...NAV_PERM.staffPayroll] },
+        { href: "/settings/payroll", label: "4б. Параметры модуля", showIfAnyPermission: [...NAV_PERM.staffPayroll] },
         { href: "/users/advances", label: "5. Аванс", showIfAnyPermission: [...NAV_PERM.staffAdvances] },
         { href: "/finance/advances/approval", label: "6. Утверждение авансов", showIfAnyPermission: [...NAV_PERM.financeAdvances] },
         { href: "/finance/cashier-queue", label: "7. Выдача аванса и зарплаты", showIfAnyPermission: [...NAV_PERM.cashPayrollQueue] },
@@ -410,9 +416,9 @@ export const dashboardClientsNav: { sectionTitle: string; items: NavItem[] } = {
       showIfAnyPermission: [...NAV_PERM.clientsRetailStock]
     },
     {
-      href: "/reports/soon/tare",
+      href: "/reports/tare",
       label: "Отчёт по таре",
-      showIfAnyPermission: [...NAV_PERM.reports]
+      showIfAnyPermission: [...NAV_PERM.reportTare]
     }
   ]
 };
@@ -520,6 +526,51 @@ export const dashboardReportsNav: { sectionTitle: string; items: NavItem[] } = {
       showIfAnyPermission: [...NAV_PERM.reportInventory]
     },
     {
+      href: "/reports/inventory-dashboard",
+      label: "Отчет по инвентарю (Дашборд)",
+      showIfAnyPermission: [...NAV_PERM.reportInventory]
+    },
+    {
+      href: "/reports/stock-balances",
+      label: "Остатки товаров (Pivot)",
+      showIfAnyPermission: [...NAV_PERM.stockBalances]
+    },
+    {
+      href: "/reports/lot-balances",
+      label: "Остатки по партиям (Pivot)",
+      showIfAnyPermission: [...NAV_PERM.stockBalances]
+    },
+    {
+      href: "/reports/stock-receipts",
+      label: "Отчёт по приходам (Pivot)",
+      showIfAnyPermission: [...NAV_PERM.stockReceipts]
+    },
+    {
+      href: "/reports/cash-transactions",
+      label: "Операции кассы (Pivot)",
+      showIfAnyPermission: [...NAV_PERM.cashReports]
+    },
+    {
+      href: "/reports/expenses-pivot",
+      label: "Расходы (Pivot)",
+      showIfAnyPermission: [...NAV_PERM.cashExpenses]
+    },
+    {
+      href: "/reports/plan-agents",
+      label: "План по агентам (Pivot)",
+      showIfAnyPermission: [...NAV_PERM.dailyKpi]
+    },
+    {
+      href: "/reports/equipment-pivot",
+      label: "Список оборудования (Pivot)",
+      showIfAnyPermission: [...NAV_PERM.clientsEquipment]
+    },
+    {
+      href: "/reports/user-access",
+      label: "Доступ пользователей (Pivot)",
+      showIfAnyPermission: ["access.upravlenie.view"]
+    },
+    {
       href: "/reports/photo",
       label: "Фотоотчёты",
       showIfAnyPermission: [...NAV_PERM.reportPhoto]
@@ -597,6 +648,11 @@ export const dashboardReportsNav: { sectionTitle: string; items: NavItem[] } = {
       showIfAnyPermission: [...NAV_PERM.reportUniversalSales]
     },
     {
+      href: "/reports/sales-detail",
+      label: "Детальный отчёт по продажам (Pivot)",
+      showIfAnyPermission: [...NAV_PERM.reportUniversalSales]
+    },
+    {
       href: "/reports/universal-discounts",
       label: "Универсальный отчет по скидкам",
       showIfAnyPermission: [...NAV_PERM.reportUniversalDiscounts]
@@ -629,11 +685,21 @@ export const dashboardReportsNav: { sectionTitle: string; items: NavItem[] } = {
       ? []
       : []),
     { href: "/reports/settings", label: "Настройки отчетов", showIfAnyPermission: [...NAV_PERM.reports] },
-    ...REPORT_MENU_STUBS.map((item) => ({
-      href: `/reports/soon/${item.slug}`,
-      label: item.label,
-      showIfAnyPermission: [...NAV_PERM.reports]
-    }))
+    {
+      href: "/reports/tare",
+      label: "По тарам",
+      showIfAnyPermission: [...NAV_PERM.reportTare]
+    },
+    {
+      href: "/reports/feedback",
+      label: "Отчёт обратной связи (бот акт сверки)",
+      showIfAnyPermission: [...NAV_PERM.reportFeedback]
+    },
+    {
+      href: "/reports/nr",
+      label: "НР отчёты",
+      showIfAnyPermission: [...NAV_PERM.reportNr]
+    }
   ]
 };
 

@@ -189,6 +189,21 @@ export async function parseStockImportMultipart(request: FastifyRequest): Promis
   return { buf, defaultWarehouseId };
 }
 
+export const correctionUpdateBodySchema = z.object({
+  warehouse_id: z.number().int().positive().optional(),
+  comment: z.string().max(2000).optional().nullable(),
+  items: z
+    .array(
+      z.object({
+        product_id: z.number().int().positive(),
+        delta: z.number().refine((n) => Number.isFinite(n) && n !== 0),
+        price_unit: z.number().optional().nullable()
+      })
+    )
+    .min(1)
+    .max(500)
+});
+
 export const correctionBulkBodySchema = z.object({
   warehouse_id: z.number().int().positive(),
   kind: z.enum(["correction"]),

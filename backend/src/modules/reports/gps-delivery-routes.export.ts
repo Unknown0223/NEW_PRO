@@ -1,4 +1,5 @@
 import * as XLSX from "xlsx";
+import { sheetFromAoa } from "../../lib/excel-aoa";
 import type { ReportActor } from "./client-sales-4-report.service";
 import { GPS_DELIVERY_EXPORT_CAP } from "./gps-delivery-routes.types";
 import { parseGpsDeliveryRoutesQuery } from "./gps-delivery-routes.parse";
@@ -44,7 +45,7 @@ export async function exportGpsDeliveryRoutesXlsx(
   const truncated = payload.total > GPS_DELIVERY_EXPORT_CAP;
   const rows = truncated ? payload.rows.slice(0, GPS_DELIVERY_EXPORT_CAP) : payload.rows;
 
-  const sheet = XLSX.utils.aoa_to_sheet([[...HEADERS]]);
+  const sheet = sheetFromAoa([[...HEADERS]]);
 
   rows.forEach((r, i) => {
     const row = i + 2; // 1-based, header = 1

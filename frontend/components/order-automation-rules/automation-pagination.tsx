@@ -44,7 +44,7 @@ export function AutomationPagination({
         <select
           value={itemsPerPage}
           onChange={(e) => onItemsPerPageChange(Number(e.target.value))}
-          className="cursor-pointer rounded-lg border border-border px-2 py-1 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-teal-500"
+          className="cursor-pointer rounded-lg border border-border px-2 py-1 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-[var(--salec-color-action-primary)]"
         >
           <option value={10}>10</option>
           <option value={25}>25</option>
@@ -66,7 +66,7 @@ export function AutomationPagination({
               type="button"
               onClick={() => onPageChange(page)}
               className={`h-7 min-w-[28px] rounded-lg px-1.5 text-sm transition-colors ${
-                page === currentPage ? "bg-teal-600 text-white" : "text-gray-600 hover:bg-muted"
+                page === currentPage ? "bg-[var(--salec-color-action-primary)] text-white" : "text-gray-600 hover:bg-muted"
               }`}
             >
               {page}

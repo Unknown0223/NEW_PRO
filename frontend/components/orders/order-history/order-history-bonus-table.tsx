@@ -15,7 +15,7 @@ export function OrderHistoryBonusTable({ section }: { section: OrderHistoryBonus
           className={cn(
             "rounded-md px-2.5 py-1 font-medium",
             autoBonusApplied
-              ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200"
+              ? "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-soft-on-success)] dark:bg-[var(--salec-color-soft-success)]/50 dark:text-[var(--salec-color-action-primary)]"
               : "bg-muted text-muted-foreground"
           )}
         >
@@ -31,7 +31,7 @@ export function OrderHistoryBonusTable({ section }: { section: OrderHistoryBonus
           className={cn(
             "rounded-md px-2.5 py-1 font-medium",
             hasBonusLines
-              ? "bg-teal-100 text-teal-800 dark:bg-teal-950/50 dark:text-teal-200"
+              ? "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-soft-on-success)] dark:bg-[var(--salec-color-soft-success)]/50 dark:text-[var(--salec-color-action-primary)]"
               : "bg-muted text-muted-foreground"
           )}
         >
@@ -97,7 +97,7 @@ export function OrderHistoryBonusTable({ section }: { section: OrderHistoryBonus
 
 function BonusActionLabel({ action }: { action: OrderHistoryBonusSection["entries"][0]["action"] }) {
   const styles: Record<string, string> = {
-    Создано: "text-emerald-700 dark:text-emerald-300",
+    Создано: "text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]",
     Изменено: "text-amber-700 dark:text-amber-300",
     Удалено: "text-destructive",
     "Не начислен": "text-muted-foreground"

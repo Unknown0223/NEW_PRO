@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, Lock, LockOpen, Plus, Save, Target, Trash2, UserPlus } from "lucide-react";
+import { PageHeader } from "@/components/dashboard/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
@@ -210,24 +211,35 @@ export function TabelAgentNormWorkspace() {
 
   return (
     <div className="tabel-theme space-y-4">
-      <div className="flex flex-wrap items-start gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-extrabold tracking-tight">
+      <PageHeader
+        headingId="tabel-agent-norm-title"
+        className="border-0 pb-0"
+        title={
+          <span className="inline-flex items-center gap-2">
             <Target className="size-6 text-primary" /> Норматив агентов
-          </h1>
-          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-            Авто-табель по дневным продажам: общая норма для всех и отдельные условия для выбранных агентов.
-            Сумма дня = заказы − отказы − возвраты. Ручная правка в табеле важнее автоматики.
-          </p>
-        </div>
-        {canEdit ? (
-          <Button className="ml-auto" size="sm" disabled={save.isPending} onClick={() => void submit()}>
-            <Save className="mr-1.5 size-4" /> Сохранить всё
-          </Button>
-        ) : null}
-      </div>
-      {msg ? <div className="rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800">{msg}</div> : null}
-      {error ? <p className="text-xs font-medium text-rose-600">{error}</p> : null}
+          </span>
+        }
+        description="Авто-табель по дневным продажам: общая норма для всех и отдельные условия для выбранных агентов. Сумма дня = заказы − отказы − возвраты. Ручная правка в табеле важнее автоматики."
+        meta={
+          <>
+            {msg ? (
+              <div className="rounded-lg bg-[color-mix(in_srgb,var(--salec-color-status-success)_12%,white)] px-3 py-2 text-xs text-[var(--salec-color-status-success)]">
+                {msg}
+              </div>
+            ) : null}
+            {error ? (
+              <p className="text-xs font-medium text-[var(--salec-color-status-danger)]">{error}</p>
+            ) : null}
+          </>
+        }
+        actions={
+          canEdit ? (
+            <Button size="sm" disabled={save.isPending} onClick={() => void submit()}>
+              <Save className="mr-1.5 size-4" /> Сохранить всё
+            </Button>
+          ) : null
+        }
+      />
 
       <section className="rounded-xl border bg-card p-4 shadow-sm">
         <h2 className="text-sm font-bold">Общая норма (для всех агентов)</h2>
@@ -251,7 +263,7 @@ export function TabelAgentNormWorkspace() {
           </Field>
           <Field label="Консигнация открыта">
             <div className="relative">
-              <LockOpen className="absolute left-2 top-2.5 size-3.5 text-emerald-600" />
+              <LockOpen className="absolute left-2 top-2.5 size-3.5 text-[var(--salec-color-action-primary)]" />
               <Input className="h-9 pl-7 pr-10 text-right font-mono font-bold" value={d.open} disabled={!canEdit} onChange={(e) => setD({ ...d, open: fmtNormSum(parseNormSum(e.target.value)) })} />
               <span className="absolute right-2 top-2 text-xs text-muted-foreground">сум</span>
             </div>

@@ -8,7 +8,7 @@ import '../home/sync_count_provider.dart';
 
 /// Majburiy sinxron talab qilinadimi.
 final mustMandatorySyncProvider = FutureProvider<bool>((ref) async {
-  final sync = ref.watch(sessionProvider).mobileConfig?.sync ?? const SyncConfig();
+  final sync = ref.watch(sessionProvider.select((s) => s.mobileConfig?.sync)) ?? const SyncConfig();
   final count = await ref.watch(syncCountTodayProvider.future);
   return checkMandatorySyncBlock(sync: sync, syncCountToday: count) != null;
 });

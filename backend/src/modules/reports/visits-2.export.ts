@@ -1,4 +1,5 @@
 import * as XLSX from "xlsx";
+import { sheetFromAoa } from "../../lib/excel-aoa";
 import type { ReportActor } from "./client-sales-4-report.service";
 import { EXPORT_CAP } from "./visits-2.constants";
 import { runVisits2Core } from "./visits-2.core";
@@ -13,7 +14,7 @@ export async function exportVisits2Xlsx(
   const { rows, total } = await runVisits2Core(tenantId, f, actor, { offset: 0, limit: EXPORT_CAP });
   const truncated = total > EXPORT_CAP;
 
-  const sheet = XLSX.utils.aoa_to_sheet([
+  const sheet = sheetFromAoa([
     [
       "№",
       "Ид клиента",

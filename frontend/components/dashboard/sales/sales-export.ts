@@ -1,5 +1,6 @@
 import { fileToken, formatReasonLabel } from "@/components/dashboard/sales/format";
 import type { SalesDashboardSnapshot, SalesFilterDraft } from "@/components/dashboard/sales/types";
+import { coerceExcelAoa } from "@/lib/excel-cell-value.pure";
 
 async function exportSheetsToXlsx(
   fileName: string,
@@ -8,7 +9,7 @@ async function exportSheetsToXlsx(
   const XLSX = await import("xlsx");
   const wb = XLSX.utils.book_new();
   for (const s of sheets) {
-    const ws = XLSX.utils.aoa_to_sheet(s.rows);
+    const ws = XLSX.utils.aoa_to_sheet(coerceExcelAoa(s.rows));
     XLSX.utils.book_append_sheet(wb, ws, s.name);
   }
   XLSX.writeFile(wb, `${fileName}.xlsx`, { bookType: "xlsx", compression: true });

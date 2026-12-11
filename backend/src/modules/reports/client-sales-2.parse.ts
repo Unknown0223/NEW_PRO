@@ -39,7 +39,7 @@ export function parseClientSales2Query(q: Record<string, string | undefined>): C
     consignment_mode: consignmentMode,
     client_categories: strList(q.client_categories),
     client_category: q.client_category?.trim() || undefined,
-    tag_ids: intList(q.tag_ids),
+    tag_ids: [...new Set([...intList(q.tag_ids), ...intList(q.client_tag_ids)])],
     inventory_mode: inventoryMode,
     territory_1_list: strList(q.territory_1_list),
     territory_2_list: strList(q.territory_2_list),

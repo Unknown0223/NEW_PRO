@@ -17,7 +17,11 @@ import {
 import { appendTenantAuditEvent, AuditEntityType } from "../../../lib/tenant-audit";
 import { enqueueOrderStatusNotifyJob } from "../../jobs/jobs.service";
 import { getProductPrice } from "../../products/product-prices.service";
-import { resolveEffectiveOrderPriceType } from "../order-price-type.resolve.pure";
+import {
+  resolveEffectiveOrderPriceType,
+  saleCatalogPriceTypeKeys
+} from "../order-price-type.resolve.pure";
+import { loadPriceTypeEntriesForResolve } from "../../tenant-settings/tenant-settings.profile.read";
 import { parseBonusStackPolicy } from "../bonus-stack-policy";
 import {
   fetchClientUsedAutoBonusRuleIds,
@@ -194,9 +198,11 @@ export async function createOrder(
     };
   }
 
+  const catalogPriceTypes = saleCatalogPriceTypeKeys(await loadPriceTypeEntriesForResolve(tenantId));
   const priceType = resolveEffectiveOrderPriceType({
     requested: input.price_type,
     clientPriceType: client.price_type,
+    catalogPriceTypes,
     fallback: "retail"
   });
 

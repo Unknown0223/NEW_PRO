@@ -113,7 +113,7 @@ describe("resolveAllowedAgentIdsForActor — deny-by-default", () => {
   });
 });
 
-describe("buildOrderAgentScopeWhere — agent ∪ ombor", () => {
+describe("buildOrderAgentScopeWhere — agent ustuvor, aks holda ombor", () => {
   it("kassir bindsiz — hech narsa", () => {
     const actor: ScopedReportActor = { userId: 2, role: "cashier", bound_agent_ids: [] };
     expect(buildOrderAgentScopeWhere(actor)).toEqual({ agent_id: { in: [] } });
@@ -129,16 +129,14 @@ describe("buildOrderAgentScopeWhere — agent ∪ ombor", () => {
     expect(buildOrderAgentScopeWhere(actor)).toEqual({ warehouse_id: { in: [5] } });
   });
 
-  it("agent + ombor — OR", () => {
+  it("agent + ombor — hodim biriktirilganda faqat agent (ombor kengaytirmasin)", () => {
     const actor: ScopedReportActor = {
       userId: 7,
       role: "operator",
       bound_agent_ids: [10],
       warehouse_ids: [5]
     };
-    expect(buildOrderAgentScopeWhere(actor)).toEqual({
-      OR: [{ agent_id: { in: [10] } }, { warehouse_id: { in: [5] } }]
-    });
+    expect(buildOrderAgentScopeWhere(actor)).toEqual({ agent_id: { in: [10] } });
   });
 });
 
@@ -178,6 +176,24 @@ describe("buildActorPaymentGrantOr", () => {
   it("hech narsa — bo‘sh", () => {
     const actor: ScopedReportActor = { userId: 2, role: "cashier", bound_agent_ids: [], cash_desk_ids: [] };
     expect(buildActorPaymentGrantOr(actor)).toEqual({ id: { in: [] } });
+  });
+
+  it("operator: agent + kassa — faqat agent (kassa orqali begona agent ochilmasin)", () => {
+    const actor: ScopedReportActor = {
+      userId: 83,
+      role: "operator",
+      bound_agent_ids: [39, 40],
+      cash_desk_ids: [4],
+      warehouse_ids: [7]
+    };
+    expect(buildActorPaymentGrantOr(actor)).toEqual({
+      client: {
+        OR: [
+          { agent_id: { in: [39, 40] } },
+          { agent_assignments: { some: { agent_id: { in: [39, 40] } } } }
+        ]
+      }
+    });
   });
 });
 

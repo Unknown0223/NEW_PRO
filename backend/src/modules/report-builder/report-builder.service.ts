@@ -12,15 +12,18 @@ import { listDistinctPriceTypesForTenant } from "../reference/reference.service"
 import { referencesWithResolvedTerritoryNodes } from "../tenant-settings/tenant-settings.service";
 import { activeBranchNamesFromReferences } from "../tenant-settings/tenant-settings.refs";
 import {
-  orderListPriceTypeLabel,
   priceTypeEntriesFromUnknown,
   resolveCurrencyEntries,
   resolvePaymentMethodEntries,
-  resolvePaymentMethodRefToLabel,
   resolvePriceTypeKeyToLabel,
   type PaymentMethodEntryDto,
   type PriceTypeEntryDto
 } from "../tenant-settings/finance-refs";
+import { clientRefEntriesFromUnknown } from "../tenant-settings/tenant-settings.refs";
+import {
+  resolvePivotPaymentMethodLabel,
+  type PivotClientRefEntry
+} from "../reports/pivot-display-labels.pure";
 import { asRecord } from "../tenant-settings/tenant-settings.shared";
 import { enrichScopedReportActor, buildClientAgentScopeWhere } from "../access/access-agent-scope";
 import {
@@ -49,6 +52,7 @@ import type {
 } from "./report-builder.types";
 import { ReportBuilderHttpError } from "./report-builder.validate";
 import type { ReportBuilderDatasetRequest } from "./report-builder.types";
+import { applyReportBuilderRowDisplayLabels } from "./report-builder.display-labels.pure";
 
 export type ReportBuilderPreviewResponse = ReportBuilderPreviewResult & {
   matrix?: ReportBuilderMatrixView;
@@ -71,22 +75,11 @@ function serializeRows(rows: Record<string, unknown>[]): Record<string, unknown>
   });
 }
 
-/** Tip ceny / to‘lov usuli — kod o‘rniga spravochnik nomi. */
-function resolveFinanceDisplayLabel(
-  raw: unknown,
-  pmEntries: PaymentMethodEntryDto[],
-  ptEntries: PriceTypeEntryDto[]
-): string {
-  const key = String(raw ?? "").trim();
-  if (!key) return "";
-  const asPt = resolvePriceTypeKeyToLabel(key, ptEntries);
-  if (asPt && asPt !== key) return asPt;
-  return orderListPriceTypeLabel(key, pmEntries, ptEntries) ?? key;
-}
-
 async function loadTenantFinanceLabelEntries(tenantId: number): Promise<{
   pmEntries: PaymentMethodEntryDto[];
   ptEntries: PriceTypeEntryDto[];
+  requestTypes: PivotClientRefEntry[];
+  refusalReasons: PivotClientRefEntry[];
 }> {
   const tenantRow = await prisma.tenant.findUnique({
     where: { id: tenantId },
@@ -95,27 +88,9 @@ async function loadTenantFinanceLabelEntries(tenantId: number): Promise<{
   const refs = asRecord(asRecord(tenantRow?.settings).references);
   const pmEntries = resolvePaymentMethodEntries(refs, resolveCurrencyEntries(refs));
   const ptEntries = priceTypeEntriesFromUnknown(refs.price_type_entries);
-  return { pmEntries, ptEntries };
-}
-
-function applyFinanceLabelsToRows(
-  rows: Record<string, unknown>[],
-  pmEntries: PaymentMethodEntryDto[],
-  ptEntries: PriceTypeEntryDto[]
-): Record<string, unknown>[] {
-  return rows.map((row) => {
-    const next = { ...row };
-    if ("price_type_ref" in next) {
-      next.price_type_ref = resolveFinanceDisplayLabel(next.price_type_ref, pmEntries, ptEntries);
-    }
-    if ("payment_method" in next) {
-      const pmRaw = String(next.payment_method ?? "").trim();
-      next.payment_method = pmRaw
-        ? resolvePaymentMethodRefToLabel(pmRaw, pmEntries) ?? pmRaw
-        : "";
-    }
-    return next;
-  });
+  const requestTypes = clientRefEntriesFromUnknown(refs.request_type_entries);
+  const refusalReasons = clientRefEntriesFromUnknown(refs.refusal_reason_entries);
+  return { pmEntries, ptEntries, requestTypes, refusalReasons };
 }
 
 export async function getReportBuilderFilterOptions(
@@ -290,10 +265,13 @@ export async function getReportBuilderFilterOptions(
     resolveCurrencyEntries(settingsRefsForLabels)
   );
   const ptEntriesForLabels = priceTypeEntriesFromUnknown(settingsRefsForLabels.price_type_entries);
-  const payment_methods = paymentRows.map((r) => ({
-    id: r.ref,
-    label: resolvePaymentMethodRefToLabel(r.ref, pmEntriesForLabels) ?? r.ref
-  }));
+  const payment_methods = paymentRows.map((r) => {
+    const label = resolvePivotPaymentMethodLabel(r.ref, pmEntriesForLabels);
+    return {
+      id: r.ref,
+      label: label || (/^\d+$/.test(r.ref) ? "—" : r.ref)
+    };
+  });
   const price_types = catalogPriceTypes.map((id) => ({
     id,
     label: resolvePriceTypeKeyToLabel(id, ptEntriesForLabels) ?? id
@@ -402,7 +380,12 @@ export async function reportBuilderDataset(
     runReportBuilderDataset(tenantId, filters, scopedActor),
     loadTenantFinanceLabelEntries(tenantId)
   ]);
-  const labeled = applyFinanceLabelsToRows(raw.rows, finance.pmEntries, finance.ptEntries);
+  const labeled = applyReportBuilderRowDisplayLabels(
+    raw.rows,
+    finance.pmEntries,
+    finance.ptEntries,
+    { requestTypes: finance.requestTypes, refusalReasons: finance.refusalReasons }
+  );
   return {
     ...raw,
     rows: serializeRows(labeled)
@@ -415,9 +398,19 @@ export async function reportBuilderPreview(
   actor?: ReportActor
 ): Promise<ReportBuilderPreviewResponse> {
   const scopedActor = actor ? await enrichScopedReportActor(tenantId, actor) : undefined;
-  const raw = await runReportBuilderPreview(tenantId, config, scopedActor, {});
-  const matrix = buildMatrixView(config, raw);
-  const rows = serializeRows(raw.rows);
+  const [raw, finance] = await Promise.all([
+    runReportBuilderPreview(tenantId, config, scopedActor, {}),
+    loadTenantFinanceLabelEntries(tenantId)
+  ]);
+  const labeledRows = applyReportBuilderRowDisplayLabels(
+    raw.rows,
+    finance.pmEntries,
+    finance.ptEntries,
+    { requestTypes: finance.requestTypes, refusalReasons: finance.refusalReasons }
+  );
+  const labeled = { ...raw, rows: labeledRows };
+  const matrix = buildMatrixView(config, labeled);
+  const rows = serializeRows(labeledRows);
   return {
     columns: raw.columns,
     rows,
@@ -433,8 +426,17 @@ export async function reportBuilderExportXlsx(
   actor?: ReportActor
 ): Promise<{ buffer: Buffer; truncated: boolean; totalRowCount: number }> {
   const scopedActor = actor ? await enrichScopedReportActor(tenantId, actor) : undefined;
-  const raw = await runReportBuilderPreview(tenantId, config, scopedActor, { exportMode: true });
-  const rows = serializeRows(raw.rows);
+  const [raw, finance] = await Promise.all([
+    runReportBuilderPreview(tenantId, config, scopedActor, { exportMode: true }),
+    loadTenantFinanceLabelEntries(tenantId)
+  ]);
+  const labeledRows = applyReportBuilderRowDisplayLabels(
+    raw.rows,
+    finance.pmEntries,
+    finance.ptEntries,
+    { requestTypes: finance.requestTypes, refusalReasons: finance.refusalReasons }
+  );
+  const rows = serializeRows(labeledRows);
   const sheet = XLSX.utils.json_to_sheet(rows.length ? rows : [{}]);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, sheet, "report");

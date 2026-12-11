@@ -1,6 +1,9 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../../config/database";
-import { orderListPriceTypeLabel } from "../../tenant-settings/finance-refs";
+import {
+  orderListPriceTypeLabel,
+  resolvePriceTypeKeyToLabel
+} from "../../tenant-settings/finance-refs";
 import {
   loadPaymentMethodEntriesForResolve,
   loadPriceTypeEntriesForResolve
@@ -22,14 +25,13 @@ import {
 } from "./order.creation-channel";
 
 export function toDetailRow(o: OrderDetailLoaded, viewerRole?: string): OrderDetailRow {
-  const agentDisplay = o.agent ? `${o.agent.login} (${o.agent.name})` : null;
+  const agentDisplay = o.agent?.name?.trim() || o.agent?.login?.trim() || null;
   const exp = o.expeditor_user;
   const expeditorDisplay = exp
     ? exp.name?.trim() || exp.login?.trim() || null
     : null;
   const agentTradeDir =
     o.agent?.trade_direction_row?.name?.trim() ||
-    o.agent?.trade_direction_row?.code?.trim() ||
     o.agent?.trade_direction?.trim() ||
     null;
   const cl = o.client;
@@ -40,6 +42,7 @@ export function toDetailRow(o: OrderDetailLoaded, viewerRole?: string): OrderDet
     creationChannel: o.creation_channel,
     agentName: o.agent?.name,
     agentLogin: o.agent?.login,
+    firstLogName: firstLogWithUser?.user?.name,
     firstLogLogin: firstLogWithUser?.user?.login,
     firstLogAtMs: firstLogWithUser?.created_at?.getTime() ?? null,
     orderCreatedAtMs: o.created_at.getTime()
@@ -125,6 +128,7 @@ export function toDetailRow(o: OrderDetailLoaded, viewerRole?: string): OrderDet
       from_status: l.from_status,
       to_status: l.to_status,
       user_login: l.user?.login ?? null,
+      user_name: l.user?.name?.trim() || null,
       created_at: l.created_at.toISOString()
     })),
     change_logs: [...o.change_logs].reverse().map((l) => ({
@@ -132,6 +136,7 @@ export function toDetailRow(o: OrderDetailLoaded, viewerRole?: string): OrderDet
       action: l.action,
       payload: l.payload,
       user_login: l.user?.login ?? null,
+      user_name: l.user?.name?.trim() || null,
       created_at: l.created_at.toISOString()
     })),
     client_gps_text: cl.gps_text?.trim() || null,
@@ -298,7 +303,12 @@ export async function enrichOrderDetailRow(
     discount_sum: effectiveDiscountSum.toString(),
     discount_debt_note: discountDebtNote,
     payment_method_label,
-    price_type: o.price_type?.trim() || payment_method_label,
+    // Tip narx — katalog nomi (kod emas); bo‘sh bo‘lsa to‘lov usuli yorlig‘i
+    price_type:
+      resolvePriceTypeKeyToLabel(o.price_type?.trim() || null, ptEntries) ||
+      payment_method_label ||
+      o.price_type?.trim() ||
+      null,
     bonus_gift_selections,
     bonus_gift_swap_options: swap,
     shipped_at: x?.shipped_at ?? base.shipped_at,

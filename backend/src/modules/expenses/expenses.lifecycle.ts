@@ -111,7 +111,7 @@ export async function approveExpense(
     payload: { expense_id: expenseId, amount: expense.amount.toString() }
   });
 
-  const { userMap, whMap } = await resolveNames([{
+  const { userMap, whMap } = await resolveNames(tenantId, [{
     id: expense.id,
     agent_id: expense.agent_id,
     warehouse_id: expense.warehouse_id,
@@ -162,7 +162,7 @@ export async function rejectExpense(
     payload: { expense_id: expenseId, rejection_note: note.trim() }
   });
 
-  const { userMap, whMap } = await resolveNames([{
+  const { userMap, whMap } = await resolveNames(tenantId, [{
     id: expense.id,
     agent_id: expense.agent_id,
     warehouse_id: expense.warehouse_id,

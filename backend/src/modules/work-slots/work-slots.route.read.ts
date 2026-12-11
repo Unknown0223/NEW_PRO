@@ -5,6 +5,7 @@ import { ensureTenantContext } from "../../lib/tenant-context";
 import { actorUserIdOrNull } from "../../lib/request-actor";
 import { ADMIN_AND_OPERATOR_LIKE_ROLES, TENANT_ADMIN_ROLE } from "../../lib/tenant-user-roles";
 import { jwtAccessVerify, requireRoles } from "../auth/auth.prehandlers";
+import { resolveWorkSlotAccessScope } from "./work-slots.access-scope";
 import { loadBranchLabelSources } from "../tenant-settings/tenant-settings.refs";
 import { expandBranchFilterKeys } from "../tenant-settings/branch-display.pure";
 import {
@@ -71,7 +72,16 @@ function mapAssignError(reply: Parameters<typeof sendApiError>[0], request: Para
   ) {
     return sendApiError(reply, request, 400, "ValidationError", msg);
   }
-  if (msg === "SLOT_INACTIVE" || msg === "NO_ACTIVE_USER") {
+  if (msg === "TOMBSTONED_USER") {
+    return sendApiError(
+      reply,
+      request,
+      409,
+      "Conflict",
+      "Сотрудник помечен как удалённый (DEL-). Выберите другого или восстановите код на это рабочее место."
+    );
+  }
+  if (msg === "SLOT_INACTIVE" || msg === "NO_ACTIVE_USER" || msg === "SLOT_CODE_OWNER_CONFLICT") {
     return sendApiError(reply, request, 409, "Conflict", msg);
   }
   if (msg === "LOCK_REASON_REQUIRED") {
@@ -160,6 +170,7 @@ export async function registerWorkSlotListRoutes(app: FastifyInstance) {
     const territoryCities = splitCsv(q.territory_cities);
     const warehouseIds = splitCsvInts(q.warehouse_ids);
     const cashDeskIds = splitCsvInts(q.cash_desk_ids);
+    const accessScope = await resolveWorkSlotAccessScope(request, request.tenant!.id);
     const data = await listWorkSlots(request.tenant!.id, {
       branch_code: branchCodes.length === 0 ? q.branch_code : undefined,
       branch_codes: branchCodes.length ? branchCodes : undefined,
@@ -188,6 +199,8 @@ export async function registerWorkSlotListRoutes(app: FastifyInstance) {
       cash_desk_id:
         cashDeskIds.length === 0 && q.cash_desk_id ? Number.parseInt(q.cash_desk_id, 10) : undefined,
       cash_desk_ids: cashDeskIds.length ? cashDeskIds : undefined,
+      access_scope: accessScope,
+      login_locked: q.login_locked === "true" ? true : undefined,
       page: q.page ? parseInt(q.page, 10) : 1,
       limit: q.limit ? parseInt(q.limit, 10) : 50
     });

@@ -64,7 +64,7 @@ export function FinanceFiltersBar(props: {
     <section className="relative z-40 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-5">
       <div className="mb-4 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
         <div className="min-w-0">
-          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-teal-600">Финансы</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[var(--salec-color-action-primary)]">Финансы</p>
           <h1 className="text-2xl font-bold tracking-tight text-slate-950">Финансы</h1>
         </div>
         <div className="flex min-w-0 flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-end">

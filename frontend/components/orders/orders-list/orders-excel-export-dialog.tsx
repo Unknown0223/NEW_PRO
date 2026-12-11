@@ -75,7 +75,7 @@ export function OrdersExcelExportDialog({
             className="flex w-full items-start gap-3 rounded-lg border border-border bg-card px-3 py-3 text-left transition-colors hover:bg-muted/40 disabled:opacity-60"
             onClick={() => void runExport("detailed")}
           >
-            <ListTree className="mt-0.5 size-5 shrink-0 text-teal-700 dark:text-teal-400" aria-hidden />
+            <ListTree className="mt-0.5 size-5 shrink-0 text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]" aria-hidden />
             <span>
               <span className="block text-sm font-semibold text-foreground">Детальный</span>
               <span className="mt-0.5 block text-xs text-muted-foreground">
@@ -89,7 +89,7 @@ export function OrdersExcelExportDialog({
             className="flex w-full items-start gap-3 rounded-lg border border-border bg-card px-3 py-3 text-left transition-colors hover:bg-muted/40 disabled:opacity-60"
             onClick={() => void runExport("simple")}
           >
-            <FileSpreadsheet className="mt-0.5 size-5 shrink-0 text-teal-700 dark:text-teal-400" aria-hidden />
+            <FileSpreadsheet className="mt-0.5 size-5 shrink-0 text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]" aria-hidden />
             <span>
               <span className="block text-sm font-semibold text-foreground">Обычный</span>
               <span className="mt-0.5 block text-xs text-muted-foreground">

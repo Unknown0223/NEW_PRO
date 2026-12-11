@@ -19,7 +19,7 @@ export default function StockReceiptNewPage() {
     return (
       <div className="space-y-2 p-4">
         <p className="text-sm text-muted-foreground">Недостаточно прав.</p>
-        <Link href="/stock/receipts" className="text-sm text-teal-600 underline">
+        <Link href="/stock/receipts" className="text-sm text-[var(--salec-color-action-primary)] underline">
           К списку
         </Link>
       </div>

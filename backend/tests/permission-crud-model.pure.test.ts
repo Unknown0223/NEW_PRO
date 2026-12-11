@@ -46,6 +46,7 @@ describe("permission-model (CRUD struktura)", () => {
     expect(whSections).toContain("peremeshchenie");
     expect(whSections).toContain("korrektirovka");
     expect(whSections).toContain("materialnyy_otchet");
+    expect(PERMISSION_SECTIONS.some((s) => s.module === "cash" && s.section === "rashody")).toBe(true);
   });
 
   it("kalitlar takrorlanmaydi", () => {
@@ -68,9 +69,40 @@ describe("legacy-key-map (eski → yangi)", () => {
 
   it("excel/skachat → copy, import → import", () => {
     expect(mapLegacyKeyToStructured("clients.import_fayla_excel_klient")).toBe("clients.klient.import");
-    expect(mapLegacyKeyToStructured("invoices.otgruzochnye_nakladnye.otgruzochnyy_nakladnoy_skachat_excel_217")).toBe(
-      "invoices.otgruzochnye.copy"
+  });
+
+  it("nakladnoy chop/Excel legacy kalitlari backend guard (`orders.zakaz.copy`) ga o‘tadi", () => {
+    for (const legacy of [
+      "orders.drugie_operytsii.pechat_nakladnyh",
+      "invoices.otgruzochnye_nakladnye.otgruzochnyy_nakladnoy_skachat_excel_217",
+      "invoices.otgruzochnye_nakladnye.otgruzochnyy_nakladnoy_skachat_excel_520",
+      "invoices.sborochnye_nakladnye.sborochnyy_nakladnoy_skachat_excel"
+    ]) {
+      expect(mapLegacyKeyToStructured(legacy), legacy).toBe("orders.zakaz.copy");
+    }
+  });
+
+  it("«Возврат накладной — Подтверждение» → invoices.vozvratnye.approve (accept route kaliti)", () => {
+    expect(mapLegacyKeyToStructured("invoices.vozvratnye_nakladnye.vozvrat_nakladnoy_podtverzhdenie")).toBe(
+      "invoices.vozvratnye.approve"
     );
+  });
+
+  it("invoice legacy «Список» → structured view; xarita maqsadlari katalogda mavjud", () => {
+    const catalog = new Set(buildStructuredPermissionCatalog().map((e) => e.key));
+    expect(mapLegacyKeyToStructured("invoices.sborochnye_nakladnye.sborochnyy_nakladnoy_spisok")).toBe(
+      "invoices.sborochnye.view"
+    );
+    for (const legacy of [
+      "orders.drugie_operytsii.pechat_nakladnyh",
+      "invoices.otgruzochnye_nakladnye.otgruzochnyy_nakladnoy_skachat_excel_217",
+      "invoices.vozvratnye_nakladnye.vozvrat_nakladnoy_podtverzhdenie",
+      "invoices.sborochnye_nakladnye.sborochnyy_nakladnoy_spisok",
+      "invoices.otgruzochnye_nakladnye.otgruzochnyy_nakladnoy_spisok",
+      "invoices.vozvratnye_nakladnye.vozvrat_nakladnoy_spisok"
+    ]) {
+      expect(catalog.has(mapLegacyKeyToStructured(legacy) ?? ""), legacy).toBe(true);
+    }
   });
 
   it("cash balanslar → balansy_klientov (otchety emas)", () => {
@@ -101,6 +133,13 @@ describe("route-permission-guard matchRule", () => {
     expect(matchRule("PATCH", "/api/acme/orders/5")?.anyOf).toContain("orders.zakaz.update");
     expect(matchRule("PATCH", "/api/acme/payments/9")?.anyOf).toContain("cash.oplaty_klientov.update");
     expect(matchRule("POST", "/api/acme/orders/12/status")?.anyOf).toContain("orders.status_cancelled.status");
+  });
+
+  it("«Накладные» ro‘yxatlari: faqat invoice view bor foydalanuvchi ham `GET /orders` ni o‘qiy oladi", () => {
+    const orders = matchRule("GET", "/api/:slug/orders")?.anyOf ?? [];
+    expect(orders).toContain("invoices.sborochnye.view");
+    expect(orders).toContain("invoices.otgruzochnye.view");
+    expect(orders).not.toContain("invoices.vozvratnye.view");
   });
 
   it("clients bulk-active → activate/deactivate", () => {

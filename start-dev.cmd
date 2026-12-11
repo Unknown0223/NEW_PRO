@@ -27,15 +27,35 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
+REM backend/.env aksit uchun odatda localhost:15433 — bu compose emas, savdo_postgres18.
+set NEED_PG18=0
+findstr /R /C:":15433/" "backend\.env" "backend\.env.local" >nul 2>&1
+if not errorlevel 1 set NEED_PG18=1
+if "%NEED_PG18%"=="1" (
+  echo Aksit DB: savdo_postgres18 ^(15433^) yoqilmoqda...
+  docker start savdo_postgres18 >nul 2>&1
+  if errorlevel 1 (
+    echo [XATO] savdo_postgres18 topilmadi yoki ishga tushmadi. backend/.env 15433 ga qaraydi.
+    pause
+    exit /b 1
+  )
+)
 echo Servislar health holatini kutish...
 set /a _tries=0
 :wait_health
 set /a _tries+=1
 for /f %%h in ('docker inspect --format "{{.State.Health.Status}}" savdo_postgres 2^>nul') do set PGH=%%h
 for /f %%h in ('docker inspect --format "{{.State.Health.Status}}" savdo_redis 2^>nul') do set RDSH=%%h
-if "%PGH%"=="healthy" if "%RDSH%"=="healthy" goto health_ok
+set PG18OK=1
+if "%NEED_PG18%"=="1" (
+  set PG18OK=0
+  for /f %%s in ('docker inspect --format "{{.State.Status}}" savdo_postgres18 2^>nul') do if "%%s"=="running" set PG18OK=1
+  docker exec savdo_postgres18 pg_isready -U postgres -d savdo_db >nul 2>&1
+  if errorlevel 1 set PG18OK=0
+)
+if "%PGH%"=="healthy" if "%RDSH%"=="healthy" if "%PG18OK%"=="1" goto health_ok
 if %_tries% GEQ 30 (
-  echo [XATO] Postgres/Redis health timeout. PG=%PGH% REDIS=%RDSH%
+  echo [XATO] Postgres/Redis health timeout. PG=%PGH% REDIS=%RDSH% PG18OK=%PG18OK%
   pause
   exit /b 1
 )

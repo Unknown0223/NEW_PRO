@@ -147,6 +147,8 @@ export type AgentMobileExpeditorConfig = {
   delivery_payment_method_strict?: boolean;
   /** Отгрузочная накладная: отпечаток при подтверждении */
   fingerprint_required_for_shipment_confirm?: boolean;
+  /** Отгрузочная накладная: фотоотчёт при приёмке груза */
+  photo_required_for_shipment_confirm?: boolean;
   /** Обязательный фотоотчёт перед началом визита */
   require_photo_report_before_visit?: boolean;
 };

@@ -15,7 +15,11 @@ import { currentYm, payrollApi, RECORD_STATUS, roleLabel, ymLabel, ymQuery, ymTo
 import { downloadXlsx } from "@/lib/payroll/payroll-xlsx";
 import { cn } from "@/lib/utils";
 import { useNotice, useSelection } from "@/components/payroll/payroll-ui";
-import { PAYROLL_FILTER_TRIGGER, PayrollFilterCard, PayrollFloatSelect } from "@/components/payroll/kit/payroll-kit-layout";
+import {
+  PAYROLL_FILTER_TRIGGER,
+  PayrollFilterCard,
+  PayrollFloatSelect
+} from "@/components/payroll/kit/payroll-kit-layout";
 import { PayrollPagination, PayrollTableCard, PayrollTableToolbar, usePagedRows, useSortedRows } from "@/components/payroll/kit/payroll-kit-table";
 import { PayrollMoreMenu } from "@/components/payroll/kit/payroll-kit-menu";
 import {
@@ -67,6 +71,7 @@ export function PayrollSheetWorkspace() {
   const [expanded, setExpanded] = useState<Set<SheetGroup>>(new Set(["allowances", "deductions"]));
   const [colsOpen, setColsOpen] = useState(false);
   const [openId, setOpenId] = useState<number | null>(null);
+  const [focusItemId, setFocusItemId] = useState<import("@/lib/payroll/payroll-record-dialog.logic").PayrollRecordFocus>(null);
   const [transferOpen, setTransferOpen] = useState(false);
   const [formulaOpen, setFormulaOpen] = useState(false);
 
@@ -199,7 +204,7 @@ export function PayrollSheetWorkspace() {
     });
 
   return (
-    <PageShell className="payroll-template">
+    <PageShell className="payroll-template space-y-3">
       <PayrollFilterCard
         title="Зарплата"
         actions={
@@ -342,7 +347,10 @@ export function PayrollSheetWorkspace() {
           selected={sel.ids}
           onToggle={sel.toggle}
           onToggleAll={(on) => sel.setAll(paged.pageRows.map((r) => r.id), on)}
-          onOpen={(r) => setOpenId(r.id)}
+          onOpen={(r, focus) => {
+            setOpenId(r.id);
+            setFocusItemId(focus ?? null);
+          }}
         />
         <PayrollPagination page={paged.page} pageSize={prefs.pageSize} total={paged.total} onPage={paged.setPage} />
       </PayrollTableCard>
@@ -359,7 +367,15 @@ export function PayrollSheetWorkspace() {
         onReset={prefs.resetColumnLayout}
         saving={prefs.saving}
       />
-      <PayrollRecordDialog recordId={openId} items={itemsQ.data ?? []} onClose={() => { setOpenId(null); refresh(); }} />
+      <PayrollRecordDialog
+        recordId={openId}
+        focusItemId={focusItemId}
+        onClose={() => {
+          setOpenId(null);
+          setFocusItemId(null);
+          refresh();
+        }}
+      />
       <PayrollTransferDialog
         open={transferOpen}
         onOpenChange={setTransferOpen}

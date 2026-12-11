@@ -24,6 +24,11 @@ import {
   RETURN_CREATE_ANY_PERMISSIONS,
   RETURN_SHELF_PERMISSION
 } from "../orders/order-create-permissions";
+import {
+  ORDER_BONUS_EDIT_ANY_PERMISSIONS,
+  ORDER_LINES_PATCH_ANY_PERMISSIONS,
+  ORDER_META_EDIT_ANY_PERMISSIONS
+} from "../orders/order-edit-permissions";
 import { PAYROLL_ROUTE_PERMISSION_RULES } from "./route-permission-guard.payroll";
 import { SETTINGS_PROFILE_WRITE_KEYS } from "./permission-settings-write";
 import { TABEL_ROUTE_PERMISSION_RULES } from "./route-permission-guard.tabel";
@@ -69,18 +74,33 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
   r(WRITE, /\/orders\/bulk\/(expeditor)$/, "orders.zakaz.assign"),
   r(WRITE, /\/orders\/bulk\/(nakladnoy)/, "orders.zakaz.copy"),
   r(WRITE, /\/orders\/bulk\/(consignment)$/, "orders.drugie_operacii.update"),
-  r(WRITE, /\/orders\/bulk\/(bonus-refresh)$/, "orders.zakaz.update", "orders.obnovlenie_bonusa.update"),
+  r(WRITE, /\/orders\/bulk\/(bonus-refresh)$/, ...ORDER_BONUS_EDIT_ANY_PERMISSIONS),
   r(WRITE, /\/orders\/:id\/status$/, ...ORDER_STATUS_CHANGE_PERMISSIONS),
   r(WRITE, /\/orders\/:id\/milestone-at$/, ORDER_STATUS_DATE_PERMISSION),
-  r(["POST"], /\/orders\/bonus-preview$/, "orders.zakaz.update", "orders.obnovlenie_bonusa.update", ORDER_CREATE_PERMISSION),
+  r(
+    ["POST"],
+    /\/orders\/bonus-preview$/,
+    ...ORDER_BONUS_EDIT_ANY_PERMISSIONS,
+    ORDER_CREATE_PERMISSION
+  ),
   // Yaratish: kamida bitta yaratish kaliti; aniq tur (`order_type`) handlerda tekshiriladi.
   r(["POST"], /\/orders$/, ...ORDER_CREATE_ANY_PERMISSIONS),
-  r(["PUT", "PATCH"], /\/orders\/:id(\/meta)?$/, "orders.zakaz.update", "orders.obnovlenie_bonusa.update"),
+  r(["PUT", "PATCH"], /\/orders\/:id\/meta$/, ...ORDER_META_EDIT_ANY_PERMISSIONS),
+  r(["PUT", "PATCH"], /\/orders\/:id$/, ...ORDER_LINES_PATCH_ANY_PERMISSIONS),
   // Yaratish sahifalari ma'lumotlari — «Заявки» ro'yxatini ko'rish ruxsatisiz ham ochiladi.
   r(READ, /\/orders\/(create-context|create-catalog|prices-as-of)$/, "orders.zakaz.view", ...ORDER_CREATE_ANY_PERMISSIONS),
   r(READ, /\/orders\/exchange-source-availability$/, "orders.zakaz.view", ORDER_EXCHANGE_PERMISSION),
   // «По заказу» va «Обмен» — mijozning zakazlarini tanlash uchun ro'yxat.
-  r(READ, /\/orders$/, "orders.zakaz.view", RETURN_BY_ORDER_PERMISSION, ORDER_EXCHANGE_PERMISSION),
+  // «Накладные → Сборочные/Отгрузочные» ro‘yxatlari shu endpointdan o‘qiydi (UI navda ko‘rinadi → API ham ochiq).
+  r(
+    READ,
+    /\/orders$/,
+    "orders.zakaz.view",
+    RETURN_BY_ORDER_PERMISSION,
+    ORDER_EXCHANGE_PERMISSION,
+    "invoices.sborochnye.view",
+    "invoices.otgruzochnye.view"
+  ),
   r(READ, /\/orders(\/|$)/, "orders.zakaz.view"),
 
   // ─────────── Возвраты (returns) ───────────
@@ -97,6 +117,8 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
   r(READ, /\/returns(\/|$)/, "invoices.vozvratnye.view", ...RETURN_CREATE_ANY_PERMISSIONS),
 
   // ─────────── Склад (stock/warehouse) ───────────
+  r(READ, /\/stock\/corrections\/:id\/history$/, "warehouse.korrektirovka.history"),
+  r(["PATCH"], /\/stock\/corrections\/:id$/, "warehouse.korrektirovka.update"),
   r(WRITE, /\/stock\/corrections/, "warehouse.korrektirovka.create", "warehouse.korrektirovka.update"),
   r(WRITE, /\/stock\/adjustment$/, "warehouse.korrektirovka.update"),
   r(READ, /\/stock\/correction/, "warehouse.korrektirovka.view"),
@@ -114,8 +136,8 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
   r(["POST"], /\/stock\/receipts$/, "warehouse.postuplenie.create"),
   r(READ, /\/stock\/receipts$/, "warehouse.postuplenie.view"),
   r(READ, /\/stock(\/|$)/, "warehouse.ostatki.view"),
-  r(WRITE, /\/goods-receipts\/:id\/status$/, "warehouse.postuplenie.status"),
-  r(["POST"], /\/goods-receipts\/:id\/restore$/, "warehouse.postuplenie.delete"),
+  r(WRITE, /\/goods-receipts\/:id\/status$/, "warehouse.postuplenie.status", "warehouse.postuplenie.restore"),
+  r(["POST"], /\/goods-receipts\/:id\/restore$/, "warehouse.postuplenie.restore", "warehouse.postuplenie.delete"),
   r(["POST"], /\/goods-receipts$/, "warehouse.postuplenie.create"),
   r(["PUT", "PATCH"], /\/goods-receipts\/:id$/, "warehouse.postuplenie.update"),
   r(["DELETE"], /\/goods-receipts\/:id$/, "warehouse.postuplenie.delete"),
@@ -183,12 +205,12 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
   r(WRITE, /\/currency-rates/, "cash.kurs_valyuty.create", "cash.kurs_valyuty.update"),
   r(DEL, /\/currency-rates/, "cash.kurs_valyuty.update"),
   r(READ, /\/currency-rates/, "cash.kurs_valyuty.view"),
-  r(WRITE, /\/expenses\/:id\/(approve|reject)$/, "cash.zayavki_na_oplatu.approve"),
-  r(["POST"], /\/expenses\/:id\/restore$/, "cash.rashody_klienta.delete"),
-  r(["POST"], /\/expenses$/, "cash.rashody_klienta.create"),
-  r(["PUT", "PATCH"], /\/expenses\/:id$/, "cash.rashody_klienta.update"),
-  r(["DELETE"], /\/expenses\/:id$/, "cash.rashody_klienta.delete"),
-  r(READ, /\/expenses(\/|$)/, "cash.rashody_klienta.view"),
+  r(WRITE, /\/expenses\/:id\/(approve|reject)$/, "cash.rashody.approve", "cash.zayavki_na_oplatu.approve"),
+  r(["POST"], /\/expenses\/:id\/restore$/, "cash.rashody.delete", "cash.rashody_klienta.delete"),
+  r(["POST"], /\/expenses$/, "cash.rashody.create", "cash.rashody_klienta.create"),
+  r(["PUT", "PATCH"], /\/expenses\/:id$/, "cash.rashody.update", "cash.rashody_klienta.update"),
+  r(["DELETE"], /\/expenses\/:id$/, "cash.rashody.delete", "cash.rashody_klienta.delete"),
+  r(READ, /\/expenses(\/|$)/, "cash.rashody.view", "cash.rashody.history", "cash.rashody_klienta.view"),
   // Balanslar: yangi `balansy_klientov`; `otchety.view` — eski grantlar uchun moslik.
   r(READ, /\/client-balances(\/|$)/, "cash.balansy_klientov.view", "cash.otchety.view", "cash.otchety.spisok_balansy_klientov", "cash.otchety.spisok_balansy_klientov_po_konsignatsii", "cash.otchety.detal_balans_klienta", "cash.otchety.detal_balans_klienta_po_konsignatsii", "cash.balansy.view"),
   r(WRITE, /\/opening-balances/, "cash.nachalnye_balansy.create", "cash.nachalnye_balansy.update", "cash.nachalnye_balansy.void", "cash.nachalnye_balansy.restore"),
@@ -289,6 +311,16 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
     "orders.sozdanie.create",
     "clients.oborudovanie.view",
     "clients.ostatki_tt.view"
+  ),
+  r(["POST"], /\/settings\/daily-reports\/send$/, "settings.kunlik_hisobot.update", "settings.profil_kompanii.update"),
+  r(WRITE, /\/settings\/daily-reports$/, "settings.kunlik_hisobot.update", "settings.profil_kompanii.update"),
+  r(
+    READ,
+    /\/settings\/daily-reports$/,
+    "settings.kunlik_hisobot.view",
+    "settings.kunlik_hisobot.update",
+    "settings.profil_kompanii.view",
+    "settings.profil_kompanii.update"
   ),
   r(WRITE, /\/settings\/profile$/, ...SETTINGS_PROFILE_WRITE_KEYS),
   r(READ, /\/settings\/profile$/, "settings.profil_kompanii.view", "settings.tipy_zadach.view", ...SETTINGS_PROFILE_WRITE_KEYS),
@@ -432,6 +464,15 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
     "clients.foto.view"
   ),
   r(READ, /\/dashboard\/supervisor/, "dashboard.supervayzer.view", "dashboard.supervayzer"),
+  r(
+    READ,
+    /\/dashboard\/dealers-daily/,
+    "dashboard.view",
+    "dashboard.supervayzer.view",
+    "dashboard.supervayzer",
+    "dashboard.prodazhi.view",
+    "dashboard.plan_fakt.view"
+  ),
   r(READ, /\/dashboard(\/|$)/, "dashboard.prodazhi.view"),
 
   // ─────────── Отчёты ───────────
@@ -510,6 +551,8 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
   // ─────────── Полевые / GPS / маршруты ───────────
   // Xodim turi (agent, dostavshik, ...) va trek — handlerda (`resolveGpsAccess`) filtrlanadi.
   r(READ, /\/gps-monitoring(\/|$)/, ...GPS_MONITORING_VIEW_PERMISSIONS),
+  // Endpoint kirish: GPS monitoring type|trek (OR). Boshqa agent trekini o‘qish — handlerda `gps.trek.view`.
+  r(READ, /\/agent-locations$/, ...GPS_MONITORING_VIEW_PERMISSIONS),
   // `PUT /agent-route-days` — agent/ekspeditor o'z marshrutini saqlaydi; boshqasiga `gps.marshrut.update` handlerda.
   r(READ, /\/agent-route-days\/(suggest|agents)$/, "gps.marshrut.view", "gps.marshrut.update"),
 

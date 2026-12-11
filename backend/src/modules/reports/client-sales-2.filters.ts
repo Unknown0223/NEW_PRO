@@ -164,6 +164,7 @@ export async function getClientSales2FilterOptions(tenantId: number, actor?: Rep
     segments,
     brands,
     tags,
+    client_tags: tags,
     payment_methods,
     inventory_modes: [
       { id: "all", label: "По инвентарю" },

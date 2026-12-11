@@ -32,9 +32,10 @@ describe("genericTable", () => {
       { title: "Mahsulotlar", summary: "1 ta", preferred: ["name", "price"] }
     );
     expect(out.title).toBe("Mahsulotlar");
-    expect(out.columns).toContain("name");
-    expect(out.columns).toContain("price");
-    expect(isSecretKey("password") && out.columns).toBe(true);
+    expect(out.columns).toContain("Nomi");
+    expect(out.columns).toContain("Narx");
+    expect(out.columns).not.toContain("password");
+    expect(isSecretKey("password")).toBe(true);
     expect(out.rows[0]?.[0]).toBe("Olma");
   });
   it("yo‘q ma’lumot → Xulosa?", () => {
@@ -51,7 +52,7 @@ describe("rawTable / table", () => {
   });
   it("table({keys, rows})", () => {
     const out = table({ keys: ["sku", "name"], rows: [["S1", "Olma"]] });
-    expect(out.columns).toEqual(["sku", "name"]);
+    expect(out.columns).toEqual(["SKU", "Nomi"]);
   });
 });
 

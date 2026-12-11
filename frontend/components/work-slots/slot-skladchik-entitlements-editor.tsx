@@ -40,7 +40,7 @@ export function SlotSkladchikEntitlementsEditor({ value, onChange }: Props) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-medium">Разрешения панели складчика</p>
         <div className="flex flex-wrap items-center gap-2 text-[11px]">
-          <button type="button" className="text-teal-700 underline-offset-2 hover:underline" onClick={selectAll}>
+          <button type="button" className="text-[var(--salec-color-status-success)] underline-offset-2 hover:underline" onClick={selectAll}>
             Выбрать все
           </button>
           <span className="text-border" aria-hidden>
@@ -53,7 +53,7 @@ export function SlotSkladchikEntitlementsEditor({ value, onChange }: Props) {
           >
             Снять все
           </button>
-          <span className="rounded bg-teal-600/12 px-1.5 py-0.5 font-semibold tabular-nums text-teal-900 dark:bg-teal-400/15 dark:text-teal-100">
+          <span className="rounded bg-[var(--salec-color-action-primary)]/12 px-1.5 py-0.5 font-semibold tabular-nums text-[var(--salec-color-soft-on-success)] dark:bg-[var(--salec-color-action-primary)]/15 dark:text-[var(--salec-color-action-primary)]">
             {selectedTotal}/{allKeys.length}
           </span>
         </div>
@@ -66,11 +66,11 @@ export function SlotSkladchikEntitlementsEditor({ value, onChange }: Props) {
           return (
             <section
               key={group.title}
-              className="overflow-hidden rounded-lg border border-teal-900/12 bg-card dark:border-teal-600/20"
+              className="overflow-hidden rounded-lg border border-[color-mix(in_srgb,var(--salec-color-action-primary)_12%,transparent)] bg-card dark:border-[color-mix(in_srgb,var(--salec-color-action-primary)_20%,transparent)]"
               aria-labelledby={groupHeadingId}
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-teal-900/10 bg-muted/50 px-3 py-2">
-                <h3 id={groupHeadingId} className="text-xs font-semibold uppercase tracking-wide text-teal-900 dark:text-teal-200">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[color-mix(in_srgb,var(--salec-color-action-primary)_10%,transparent)] bg-muted/50 px-3 py-2">
+                <h3 id={groupHeadingId} className="text-xs font-semibold uppercase tracking-wide text-[var(--salec-color-soft-on-success)] dark:text-[var(--salec-color-action-primary)]">
                   {group.title}
                 </h3>
                 <div className="flex items-center gap-2">
@@ -79,7 +79,7 @@ export function SlotSkladchikEntitlementsEditor({ value, onChange }: Props) {
                   </span>
                   <button
                     type="button"
-                    className="text-[11px] text-teal-700 underline-offset-2 hover:underline"
+                    className="text-[11px] text-[var(--salec-color-status-success)] underline-offset-2 hover:underline"
                     onClick={() => selectAllInGroup(keys, true)}
                   >
                     Все
@@ -102,13 +102,13 @@ export function SlotSkladchikEntitlementsEditor({ value, onChange }: Props) {
                         className={cn(
                           "flex cursor-pointer items-start gap-2 rounded-md border px-2 py-1.5 text-xs",
                           on
-                            ? "border-teal-600/40 bg-teal-50 text-teal-950 dark:border-teal-500/35 dark:bg-teal-950/50 dark:text-teal-50"
+                            ? "border-[color-mix(in_srgb,var(--salec-color-action-primary)_40%,transparent)] bg-[var(--salec-color-soft-success)] text-[var(--salec-color-soft-on-success)] dark:border-[color-mix(in_srgb,var(--salec-color-soft-success)_35%,transparent)] dark:bg-[var(--salec-color-soft-success)]/50"
                             : "border-transparent bg-muted/20 hover:bg-muted/35"
                         )}
                       >
                         <input
                           type="checkbox"
-                          className="mt-0.5 size-4 shrink-0 accent-teal-600"
+                          className="mt-0.5 size-4 shrink-0 accent-[var(--salec-color-action-primary)]"
                           checked={on}
                           onChange={() => toggle(item.key)}
                         />

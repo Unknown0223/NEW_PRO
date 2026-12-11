@@ -37,7 +37,7 @@ export function PolkiOrderCompositionDetails({
               dense ? "text-[9px]" : "text-[10px]"
             )}
           >
-            <Package className="h-3.5 w-3.5 text-teal-700" aria-hidden />
+            <Package className="h-3.5 w-3.5 text-[var(--salec-color-status-success)]" aria-hidden />
             Продажа (оплата)
           </div>
           <ul className="space-y-0.5">

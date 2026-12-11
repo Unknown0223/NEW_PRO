@@ -163,7 +163,7 @@ class _SupervisorOutletsPageState extends ConsumerState<SupervisorOutletsPage> {
                                       const SizedBox(width: 4),
                                       Text(hasGps ? 'GPS' : 'нет GPS', style: AppTypography.caption),
                                       const Spacer(),
-                                      Text('${r.salesSum} UZS', style: const TextStyle(fontWeight: FontWeight.w700)),
+                                      Text('${r.salesSum}', style: const TextStyle(fontWeight: FontWeight.w700)),
                                     ],
                                   ),
                                 ],

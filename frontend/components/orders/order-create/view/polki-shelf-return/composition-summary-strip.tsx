@@ -83,7 +83,7 @@ export const CompositionSummaryStrip = memo(function CompositionSummaryStrip({
           {bonusGoodsTotal > 0 ? (
             <>
               {" · бонус товаром: "}
-              <span className="font-semibold text-teal-800">
+              <span className="font-semibold text-[var(--salec-color-soft-on-success)]">
                 {formatNumberGrouped(bonusGoodsTotal, { maxFractionDigits: 0 })} шт
               </span>
             </>

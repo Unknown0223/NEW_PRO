@@ -5,27 +5,38 @@ import { prisma } from "../../config/database";
 import { profilePhotoMobileUrl } from "../clients/client-profile-photo.pure";
 import { tenantSlug } from "../clients/client-profile-photo.service";
 import { Prisma } from "@prisma/client";
-import { loadDeliveryDebtByClient, mergeLedgerWithUnpaidDelivered } from "../client-balances/client-balances.delivery";
+import { loadClientBalanceView } from "../client-balances/client-balance-view";
+import { loadDeliveryDebtByClient } from "../client-balances/client-balances.delivery";
 import { loadExpeditorMobileConfig } from "./mobile.expeditor.service";
 import { parseExpeditorAssignmentRules } from "../staff/staff.shared.helpers";
 import { collectWarehouseIdsForUsers } from "../linkage/linkage.warehouse-ids";
 import { resolveIdsPreferBindings } from "../linkage/workplace-bindings";
-
+import { aggregateExchangeShipmentSides } from "./mobile.expeditor.exchange-shipment.pure";
+import { mergeExpeditorClientIds } from "./expeditor-debtor-clients.pure";
 const COMPLETED_STATUSES = ["delivered", "returned"] as const;
 const RETURN_TYPES = ["return", "partial_return", "return_by_order"] as const;
 
+/** Veb «Балансы клиентов» ekspedidor filtri: zakaz yoki to‘lov shu odamda. */
 async function expeditorClientIds(tenantId: number, expeditorUserId: number): Promise<number[]> {
-  const rows = await prisma.order.findMany({
-    where: {
-      tenant_id: tenantId,
-      expeditor_user_id: expeditorUserId,
-      order_type: "order",
-      status: { not: "cancelled" }
-    },
-    select: { client_id: true },
-    distinct: ["client_id"]
-  });
-  return rows.map((r) => r.client_id);
+  const [orders, payments] = await Promise.all([
+    prisma.order.findMany({
+      where: {
+        tenant_id: tenantId,
+        expeditor_user_id: expeditorUserId
+      },
+      select: { client_id: true },
+      distinct: ["client_id"]
+    }),
+    prisma.payment.findMany({
+      where: { tenant_id: tenantId, expeditor_user_id: expeditorUserId, deleted_at: null },
+      select: { client_id: true },
+      distinct: ["client_id"]
+    })
+  ]);
+  return mergeExpeditorClientIds(
+    orders.map((r) => r.client_id),
+    payments.map((r) => r.client_id)
+  );
 }
 
 /** Bosh sahifa: kunlik hisobot, otgruzka statistikasi, sinxronizatsiya. */
@@ -53,6 +64,20 @@ export async function getMobileExpeditorDashboard(tenantId: number, expeditorUse
     },
     select: { id: true, status: true, total_sum: true, order_type: true }
   });
+
+  const exchangeOrders = await prisma.order.findMany({
+    where: {
+      tenant_id: tenantId,
+      expeditor_user_id: expeditorUserId,
+      order_type: "exchange",
+      status: { not: "cancelled" }
+    },
+    select: {
+      id: true,
+      items: { select: { exchange_line_kind: true, total: true, is_bonus: true } }
+    }
+  });
+  const exchangeSides = aggregateExchangeShipmentSides(exchangeOrders);
 
   const countBy = (statuses: string[]) =>
     orders.filter((o) => statuses.includes(o.status)).length;
@@ -148,10 +173,36 @@ export async function getMobileExpeditorDashboard(tenantId: number, expeditorUse
     shipment_report: [
       { type: "shipped", label: "Отгружено", qty: countBy(["picking"]), sum: sumBy(["picking"]) },
       { type: "delivered", label: "Доставлено", qty: countBy(["delivered"]), sum: sumBy(["delivered"]) },
-      { type: "return", label: "Возврат", qty: returnOrders.filter((o) => o.order_type === "return").length, sum: returnOrders.filter((o) => o.order_type === "return").reduce((s, o) => s + Number(o.total_sum), 0) },
-      { type: "shelf_return", label: "Возврат с полки", qty: returnOrders.filter((o) => o.order_type === "return_by_order").length, sum: returnOrders.filter((o) => o.order_type === "return_by_order").reduce((s, o) => s + Number(o.total_sum), 0) },
-      { type: "exchange_ship", label: "Обмен отгруз", qty: 0, sum: 0 },
-      { type: "exchange_return", label: "Обмен возврат", qty: 0, sum: 0 },
+      // partial_return ham «Возврат» qatoriga (RETURN_TYPES ichida, lekin avval filterda tushib qolardi).
+      {
+        type: "return",
+        label: "Возврат",
+        qty: returnOrders.filter((o) => o.order_type === "return" || o.order_type === "partial_return")
+          .length,
+        sum: returnOrders
+          .filter((o) => o.order_type === "return" || o.order_type === "partial_return")
+          .reduce((s, o) => s + Number(o.total_sum), 0)
+      },
+      {
+        type: "shelf_return",
+        label: "Возврат с полки",
+        qty: returnOrders.filter((o) => o.order_type === "return_by_order").length,
+        sum: returnOrders
+          .filter((o) => o.order_type === "return_by_order")
+          .reduce((s, o) => s + Number(o.total_sum), 0)
+      },
+      {
+        type: "exchange_ship",
+        label: "Обмен отгруз",
+        qty: exchangeSides.exchange_ship.qty,
+        sum: exchangeSides.exchange_ship.sum
+      },
+      {
+        type: "exchange_return",
+        label: "Обмен возврат",
+        qty: exchangeSides.exchange_return.qty,
+        sum: exchangeSides.exchange_return.sum
+      },
       { type: "on_board", label: "На борту", qty: countBy(["delivering"]), sum: sumBy(["delivering"]) },
       { type: "remaining", label: "Осталось доставить", qty: countBy(["picking", "delivering"]), sum: sumBy(["picking", "delivering"]) }
     ],
@@ -160,7 +211,9 @@ export async function getMobileExpeditorDashboard(tenantId: number, expeditorUse
       accept_payment_on_delivery: cfg.expeditor?.accept_payment_on_delivery !== false,
       accept_payment_from_debtors: cfg.expeditor?.accept_payment_from_debtors === true,
       allow_return_from_shelf: cfg.orders?.allow_return_from_shelf === true,
-      fingerprint_required: cfg.expeditor?.fingerprint_required_for_shipment_confirm === true
+      fingerprint_required: cfg.expeditor?.fingerprint_required_for_shipment_confirm === true,
+      photo_required_for_shipment_confirm:
+        cfg.expeditor?.photo_required_for_shipment_confirm === true
     }
   };
 }
@@ -351,8 +404,7 @@ export async function listMobileExpeditorDebtors(tenantId: number, expeditorUser
       city: true,
       region: true,
       updated_at: true,
-      profile_photo_url: true,
-      client_balances: { take: 1, select: { balance: true } }
+      profile_photo_url: true
     }
   });
 
@@ -360,18 +412,18 @@ export async function listMobileExpeditorDebtors(tenantId: number, expeditorUser
   const { loadOpeningDebtByClient } = await import(
     "../opening-balances/opening-balances.debt-by-client"
   );
-  const [deliveryMap, openingMap] = await Promise.all([
+  const [deliveryMap, openingMap, cardNet] = await Promise.all([
     loadDeliveryDebtByClient(tenantId, ids),
-    loadOpeningDebtByClient(tenantId, ids)
+    loadOpeningDebtByClient(tenantId, ids),
+    loadClientBalanceView(tenantId, ids, "card_net")
   ]);
 
   const slug = await tenantSlug(tenantId);
   const { pickMobileDebtorsByBalance } = await import("./mobile-debtors-rank");
   return pickMobileDebtorsByBalance(
     clients.map((c) => {
-      const ledger = c.client_balances[0]?.balance ?? new Prisma.Decimal(0);
+      const ledger = cardNet.get(c.id) ?? new Prisma.Decimal(0);
       const delivery = deliveryMap.get(c.id);
-      const merged = mergeLedgerWithUnpaidDelivered(ledger, delivery);
       const openingRaw = openingMap.get(c.id) ?? new Prisma.Decimal(0);
       const openingDebt = openingRaw.gt(0) ? Number(openingRaw) : 0;
       return {
@@ -380,7 +432,7 @@ export async function listMobileExpeditorDebtors(tenantId: number, expeditorUser
         phone: c.phone,
         client_code: c.client_code,
         address: [c.city, c.region, c.address].filter(Boolean).join(", ") || null,
-        balance: Number(merged),
+        balance: Number(ledger),
         overdue_at: delivery?.firstDel?.toISOString() ?? null,
         opening_debt: openingDebt,
         photo_url: profilePhotoMobileUrl(c.profile_photo_url, slug, c.id, c.updated_at)

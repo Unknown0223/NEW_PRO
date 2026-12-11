@@ -140,11 +140,22 @@ export function useClientEditForm({
     staleTime: STALE.reference,
     queryFn: async () => {
       const { data } = await api.get<{
-        data: Array<{ id: number; fio: string; login: string; is_active: boolean }>;
+        data: Array<{
+          id: number;
+          fio: string;
+          login: string;
+          is_active: boolean;
+          trade_direction?: string | null;
+        }>;
       }>(`/api/${tenantSlug}/agents`);
       return data.data
         .filter((r) => r.is_active)
-        .map((r) => ({ id: r.id, name: r.fio, login: r.login }));
+        .map((r) => ({
+          id: r.id,
+          name: r.fio,
+          login: r.login,
+          trade_direction: (r.trade_direction ?? "").trim() || null
+        }));
     }
   });
 

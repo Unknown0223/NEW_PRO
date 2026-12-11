@@ -196,12 +196,6 @@ export async function updateOrderMeta(
   }
 
   const prevBlockId = (existing as { warehouse_block_id?: number | null }).warehouse_block_id ?? null;
-  let nextBlockId = prevBlockId;
-  if (whChanged) {
-    nextBlockId = null;
-  } else if (patchBl) {
-    nextBlockId = input.warehouse_block_id ?? null;
-  }
 
   const updated = await prisma.$transaction(async (tx) => {
     let expeditorResolved: number | null;
@@ -209,6 +203,7 @@ export async function updateOrderMeta(
       expeditorResolved = input.expeditor_user_id!;
     } else if (whChanged || agChanged) {
       expeditorResolved = await resolveAutoExpeditorUserId(tx, tenantId, {
+        clientId: existing.client_id,
         client: {
           category: existing.client.category,
           sales_channel: existing.client.sales_channel,
@@ -236,6 +231,22 @@ export async function updateOrderMeta(
       await assertExpeditorCanTakeNewWork(tenantId, expeditorResolved);
     }
 
+    const exChanged = expeditorResolved !== existing.expeditor_user_id;
+    const { resolveAutoWarehouseBlockId } = await import(
+      "../../stock/warehouse-block-assign.lookup"
+    );
+    const nextBlockId = await resolveAutoWarehouseBlockId({
+      tenantId,
+      prevBlockId,
+      warehouseId: nextWarehouseId,
+      expeditorUserId: expeditorResolved,
+      warehouseChanged: whChanged,
+      expeditorChanged: exChanged,
+      hasExplicitBlockPatch: patchBl,
+      explicitBlockId: patchBl ? (input.warehouse_block_id ?? null) : null,
+      tx
+    });
+
     await assertOrderWarehouseBlockAssignment(
       tenantId,
       nextWarehouseId,
@@ -243,7 +254,6 @@ export async function updateOrderMeta(
       nextBlockId
     );
 
-    const exChanged = expeditorResolved !== existing.expeditor_user_id;
     const blockChanged = nextBlockId !== prevBlockId;
     if (!whChanged && !agChanged && !exChanged && !commentChanged && !pmChanged && !blockChanged) {
       return tx.order.findFirstOrThrow({

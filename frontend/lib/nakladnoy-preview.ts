@@ -21,6 +21,16 @@ export type NakladnoyPreviewCell = {
   fs?: number;
 };
 
+export type NakladnoyPreviewImage = {
+  col: number;
+  row: number;
+  colSpan: number;
+  rowSpan: number;
+  /** Ustun ichidagi chap offset (0..1); QR kub markazi. */
+  colOffsetFrac?: number;
+  dataUrl: string;
+};
+
 export type NakladnoyPreviewPage = {
   sheetName: string;
   kind: "structured-520" | "grid";
@@ -32,6 +42,8 @@ export type NakladnoyPreviewPage = {
     pageBreakAfterRows?: number[];
     colWidthsPx?: number[];
     rowHeightsPt?: number[];
+    /** Excel floating rasmlar (2.1.7 QR). */
+    images?: NakladnoyPreviewImage[];
   };
 };
 
@@ -46,6 +58,7 @@ export type NakladnoyPaperChunk = {
   start: number;
   rows: NakladnoyPreviewCell[][];
   rowHeightsPt?: number[];
+  images?: NakladnoyPreviewImage[];
 };
 
 /** Grid qatorlarini Excel sahifa bo‘linishlari bo‘yicha qog‘ozlarga ajratadi. */
@@ -61,10 +74,14 @@ export function splitNakladnoyGridIntoPapers(
   for (const cut of [...cuts, total - 1]) {
     const end = cut + 1;
     if (end <= start) continue;
+    const images = (grid.images ?? [])
+      .filter((im) => im.row >= start && im.row < end)
+      .map((im) => ({ ...im, row: im.row - start }));
     chunks.push({
       start,
       rows: grid.rows.slice(start, end),
-      rowHeightsPt: grid.rowHeightsPt?.slice(start, end)
+      rowHeightsPt: grid.rowHeightsPt?.slice(start, end),
+      ...(images.length ? { images } : {})
     });
     start = end;
   }

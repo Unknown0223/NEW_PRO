@@ -2,11 +2,19 @@
 
 import { GROUP_PROCESSING_IDS_STORAGE_KEY, goToClientsKeepingSelection } from "@/components/clients/group-processing/group-processing-actions";
 import { GpMasterApplyButton } from "@/components/clients/group-processing/group-processing-apply-btn";
+import { PageHeader } from "@/components/dashboard/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
 import { useAuthStore } from "@/lib/auth-store";
 import { patchClientsBulkItems } from "@/lib/client-bulk-patch";
+import {
+  DUPLICATE_DIRECTION_HINT,
+  directionCardTitle,
+  duplicateDirectionKeys,
+  slotHasDuplicateDirection,
+  sortSlotsByDirectionForDisplay
+} from "@/lib/client-direction-slots.pure";
 import type { ClientRow } from "@/lib/client-types";
 import { getUserFacingError } from "@/lib/error-utils";
 import { orderAgentFilterOption, orderExpeditorFilterOption } from "@/lib/order-picker-labels";
@@ -55,6 +63,8 @@ type TeamSlot = {
   agentId: string;
   expeditorUserId: string;
   weekdays: number[];
+  /** Agent savdo yo‘nalishi — ustun sarlavhasi / dublikat */
+  directionLabel?: string;
   /** Faol ro‘yxatda yo‘q (nofaol / VACANT) agent uchun ko‘rsatish */
   agentOrphanLabel?: string;
   expeditorOrphanLabel?: string;
@@ -97,6 +107,7 @@ function scrubInactiveStaff(
       agentId,
       expeditorUserId,
       weekdays: s.weekdays,
+      directionLabel: agentId ? s.directionLabel : undefined,
       agentOrphanLabel: undefined,
       expeditorOrphanLabel: undefined
     };
@@ -132,10 +143,12 @@ function slotsFromClient(c: ClientRow): TeamSlot[] {
     if (a.agent_id == null && a.expeditor_user_id == null) continue;
     const agentLabel = (a.agent_name ?? a.agent_code ?? "").trim();
     const expeditorLabel = (a.expeditor_name ?? "").trim();
+    const directionLabel = (a.agent_trade_direction ?? "").trim();
     rows.push({
       agentId: a.agent_id != null ? String(a.agent_id) : "",
       expeditorUserId: a.expeditor_user_id != null ? String(a.expeditor_user_id) : "",
       weekdays: wd,
+      directionLabel: directionLabel || undefined,
       agentOrphanLabel: agentLabel || undefined,
       expeditorOrphanLabel: expeditorLabel || undefined
     });
@@ -148,7 +161,15 @@ function slotsFromClient(c: ClientRow): TeamSlot[] {
       agentOrphanLabel: (c.agent_name ?? "").trim() || undefined
     });
   }
-  return rows.length ? rows : [emptySlot()];
+  if (!rows.length) return [emptySlot()];
+  const sorted = sortSlotsByDirectionForDisplay(
+    rows.map((s) => ({
+      agentId: s.agentId,
+      directionKey: s.directionLabel ?? "",
+      directionLabel: s.directionLabel ?? ""
+    }))
+  );
+  return sorted.map((d) => rows[d.originalIndex]!);
 }
 
 function showValue(c: ClientRow, field: ShowField): string {
@@ -292,14 +313,22 @@ export function GroupProcessingTeamWorkspace() {
     staleTime: STALE.list,
     queryFn: async () => {
       const { data } = await api.get<{
-        data: Array<{ id: number; name?: string; fio?: string; login: string; is_active?: boolean }>;
+        data: Array<{
+          id: number;
+          name?: string;
+          fio?: string;
+          login: string;
+          is_active?: boolean;
+          trade_direction?: string | null;
+        }>;
       }>(`/api/${tenantSlug}/agents?picker=1`);
       return (data.data ?? [])
         .filter((u) => u.is_active !== false)
         .map((u) => ({
           id: u.id,
           name: (u.name ?? u.fio ?? "").trim() || u.login,
-          login: u.login
+          login: u.login,
+          trade_direction: (u.trade_direction ?? "").trim() || null
         }));
     }
   });
@@ -326,6 +355,54 @@ export function GroupProcessingTeamWorkspace() {
     () => (agentsQ.data ?? []).map((u) => orderAgentFilterOption(u)),
     [agentsQ.data]
   );
+  const agentDirectionById = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const u of agentsQ.data ?? []) {
+      if (u.trade_direction) m.set(String(u.id), u.trade_direction);
+    }
+    return m;
+  }, [agentsQ.data]);
+
+  const resolveSlotDirection = useCallback(
+    (s: TeamSlot): string => {
+      if (s.agentId) {
+        return agentDirectionById.get(s.agentId) ?? s.directionLabel ?? "";
+      }
+      return s.directionLabel ?? "";
+    },
+    [agentDirectionById]
+  );
+
+  const columnDirectionTitles = useMemo(() => {
+    const titles: string[] = [];
+    for (let i = 0; i < teamCount; i++) {
+      const labels: string[] = [];
+      const m = master[i];
+      if (m) {
+        const d = resolveSlotDirection(m);
+        if (d) labels.push(d);
+      }
+      for (const c of rows) {
+        const slots = draftByClient[c.id];
+        const s = slots?.[i];
+        if (!s) continue;
+        const d = resolveSlotDirection(s);
+        if (d) labels.push(d);
+      }
+      const counts = new Map<string, number>();
+      for (const l of labels) counts.set(l, (counts.get(l) ?? 0) + 1);
+      let best = "";
+      let bestN = 0;
+      for (const [l, n] of counts) {
+        if (n > bestN) {
+          best = l;
+          bestN = n;
+        }
+      }
+      titles.push(best);
+    }
+    return titles;
+  }, [teamCount, master, rows, draftByClient, resolveSlotDirection]);
   const expeditorOpts = useMemo(
     () =>
       (expeditorsQ.data ?? []).map((u) =>
@@ -365,6 +442,11 @@ export function GroupProcessingTeamWorkspace() {
           return prev;
         }
       }
+      if (patch.agentId !== undefined) {
+        nextSlot.directionLabel = patch.agentId
+          ? agentDirectionById.get(patch.agentId) ?? ""
+          : "";
+      }
       slots[teamIdx] = nextSlot;
       return { ...prev, [clientId]: slots };
     });
@@ -374,7 +456,13 @@ export function GroupProcessingTeamWorkspace() {
     setMaster((prev) => {
       const next = [...prev];
       while (next.length < teamCount) next.push(emptySlot());
-      next[teamIdx] = { ...next[teamIdx]!, ...patch };
+      const nextSlot = { ...next[teamIdx]!, ...patch };
+      if (patch.agentId !== undefined) {
+        nextSlot.directionLabel = patch.agentId
+          ? agentDirectionById.get(patch.agentId) ?? ""
+          : "";
+      }
+      next[teamIdx] = nextSlot;
       return next;
     });
   };
@@ -584,10 +672,24 @@ export function GroupProcessingTeamWorkspace() {
     slots: TeamSlot[],
     onChange: (teamIdx: number, patch: Partial<TeamSlot>) => void,
     opts?: { master?: boolean }
-  ) =>
-    Array.from({ length: teamCount }, (_, teamIdx) => {
+  ) => {
+    const dirRefs = slots.map((s) => {
+      const label = resolveSlotDirection(s);
+      return { agentId: s.agentId, directionKey: label, directionLabel: label };
+    });
+    const dupKeys = duplicateDirectionKeys(dirRefs);
+    return Array.from({ length: teamCount }, (_, teamIdx) => {
       const s = slots[teamIdx] ?? emptySlot();
+      const dirRef = dirRefs[teamIdx] ?? {
+        agentId: "",
+        directionKey: "",
+        directionLabel: ""
+      };
+      const warn = !opts?.master && slotHasDuplicateDirection(dirRef, dupKeys);
       const border = teamIdx === 0 ? "border-l-2 border-l-slate-300" : "border-l border-l-slate-200";
+      const warnCell = warn
+        ? "bg-amber-50 ring-1 ring-inset ring-amber-300 dark:bg-amber-950/40"
+        : "";
       const toggleDay = (day: number) => {
         const set = new Set(s.weekdays);
         if (set.has(day)) set.delete(day);
@@ -599,12 +701,15 @@ export function GroupProcessingTeamWorkspace() {
       );
       return (
         <Fragment key={teamIdx}>
-          <td className={cn("px-2 py-2 align-middle", border)}>
+          <td
+            className={cn("px-2 py-2 align-middle", border, warnCell)}
+            title={warn ? DUPLICATE_DIRECTION_HINT : undefined}
+          >
             <select
               className={selectClass}
               value={s.agentId}
               onChange={(e) => onChange(teamIdx, { agentId: e.target.value, agentOrphanLabel: undefined })}
-              aria-label={`Направление ${teamIdx + 1}: агент`}
+              aria-label={`${directionCardTitle(columnDirectionTitles[teamIdx], teamIdx + 1)}: агент`}
             >
               <option value="">—</option>
               {s.agentId && !activeAgentIds.has(s.agentId) ? (
@@ -627,14 +732,17 @@ export function GroupProcessingTeamWorkspace() {
               />
             ) : null}
           </td>
-          <td className="border-l border-slate-100 px-2 py-2 align-middle">
+          <td
+            className={cn("border-l border-slate-100 px-2 py-2 align-middle", warnCell)}
+            title={warn ? DUPLICATE_DIRECTION_HINT : undefined}
+          >
             <select
               className={selectClass}
               value={s.expeditorUserId}
               onChange={(e) =>
                 onChange(teamIdx, { expeditorUserId: e.target.value, expeditorOrphanLabel: undefined })
               }
-              aria-label={`Направление ${teamIdx + 1}: доставщик`}
+              aria-label={`${directionCardTitle(columnDirectionTitles[teamIdx], teamIdx + 1)}: доставщик`}
             >
               <option value="">—</option>
               {s.expeditorUserId && !activeExpeditorIds.has(s.expeditorUserId) ? (
@@ -654,7 +762,10 @@ export function GroupProcessingTeamWorkspace() {
               />
             ) : null}
           </td>
-          <td className="border-l border-slate-100 px-2 py-2 align-middle">
+          <td
+            className={cn("border-l border-slate-100 px-2 py-2 align-middle", warnCell)}
+            title={warn ? DUPLICATE_DIRECTION_HINT : undefined}
+          >
             {renderWeekdays(s.weekdays, toggleDay)}
             {opts?.master ? (
               <GpMasterApplyButton
@@ -665,15 +776,16 @@ export function GroupProcessingTeamWorkspace() {
         </Fragment>
       );
     });
+  };
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 p-3 md:p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-lg font-semibold tracking-tight text-slate-800">
-            Прикрепление и открепление агентов к клиентам
-          </h1>
-          <p className="text-sm text-muted-foreground">
+      <PageHeader
+        headingId="client-group-processing-team-title"
+        className="border-0 pb-0"
+        title="Прикрепление и открепление агентов к клиентам"
+        description={
+          <>
             Количество клиентов: <b>{rows.length}</b>
             {selectedIds.size ? (
               <>
@@ -681,42 +793,48 @@ export function GroupProcessingTeamWorkspace() {
                 · выбрано: <b>{selectedIds.size}</b>
               </>
             ) : null}
-          </p>
-          <p className="mt-0.5 text-xs text-slate-500">
-            Правило: в каждом направлении у клиента только <b>один</b> агент; тот же агент
-            не повторяется в другом направлении.
-          </p>
-          {statusMsg ? (
+            <span className="mt-0.5 block text-xs">
+              Правило: в каждом направлении у клиента только <b>один</b> агент; тот же агент не
+              повторяется в другом направлении.
+            </span>
+          </>
+        }
+        meta={
+          statusMsg ? (
             <p
               className={cn(
-                "mt-1 text-sm",
-                /Ошибки:/.test(statusMsg) ? "text-amber-800" : "text-emerald-700"
+                "text-sm",
+                /Ошибки:/.test(statusMsg)
+                  ? "text-[var(--salec-color-status-warning)]"
+                  : "text-[var(--salec-color-status-success)]"
               )}
             >
               {statusMsg}
             </p>
-          ) : null}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => goToClientsKeepingSelection(router.push, tenantSlug, seedIds)}
-          >
-            Вернуться обратно
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            disabled={saveMut.isPending || !rows.length}
-            onClick={() => saveMut.mutate()}
-          >
-            <Save className="mr-1.5 size-3.5" />
-            {saveMut.isPending ? "Сохранение…" : "Сохранить"}
-          </Button>
-        </div>
-      </div>
+          ) : null
+        }
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => goToClientsKeepingSelection(router.push, tenantSlug, seedIds)}
+            >
+              Вернуться обратно
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={saveMut.isPending || !rows.length}
+              onClick={() => saveMut.mutate()}
+            >
+              <Save className="mr-1.5 size-3.5" />
+              {saveMut.isPending ? "Сохранение…" : "Сохранить"}
+            </Button>
+          </div>
+        }
+      />
 
       <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-3">
         <div className="min-w-[12rem] flex-1">
@@ -808,7 +926,7 @@ export function GroupProcessingTeamWorkspace() {
                       i % 2 === 0 ? "bg-sky-50/80" : "bg-violet-50/70"
                     )}
                   >
-                    Направление {i + 1}
+                    {directionCardTitle(columnDirectionTitles[i], i + 1)}
                   </th>
                 ))}
               </tr>
@@ -845,10 +963,10 @@ export function GroupProcessingTeamWorkspace() {
               </tr>
             </thead>
             <tbody>
-              <tr className="border-b border-slate-300 bg-emerald-50/60">
+              <tr className="border-b border-slate-300 bg-[var(--salec-color-soft-success)]/60">
                 <td className="px-2 py-2" colSpan={4}>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[11px] font-semibold text-emerald-800">
+                    <span className="text-[11px] font-semibold text-[var(--salec-color-soft-on-success)]">
                       Общая строка (для выбранных)
                     </span>
                     <GpMasterApplyButton all onClick={() => applyMasterToSelected()} />

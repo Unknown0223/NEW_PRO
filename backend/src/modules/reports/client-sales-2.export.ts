@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { sheetFromAoa } from "../../lib/excel-aoa";
 import { prisma } from "../../config/database";
 import { getRedisForApp } from "../../lib/redis-cache";
 import { ORDER_STATUSES, ORDER_TYPES } from "../orders/order-status";
@@ -14,6 +15,7 @@ import { mergeTerritoryFilterOptions } from "./territory-nodes";
 import * as XLSX from "xlsx";
 import type { ReportActor } from "./client-sales-2.types";
 import { parseClientSales2Query } from "./client-sales-2.parse";
+import { CS2_CLIENT_EXPORT_HEADER_LABELS, cs2ClientExportRow } from "./client-sales-2-client-columns.pure";
 import { getClientSales2Report } from "./client-sales-2.report";
 
 export async function exportClientSales2Xlsx(
@@ -26,28 +28,8 @@ export async function exportClientSales2Xlsx(
   const report = await getClientSales2Report(tenantId, f, actor);
   const truncated = report.total > cap;
 
-  const clientsHeaders = [
-    "ID клиента",
-    "Название",
-    "Дата создания",
-    "Категория",
-    "Сумма",
-    "Кол-во",
-    "Объем",
-    "Агент",
-    "Территория"
-  ];
-  const clientsRows = report.clients.map((r) => [
-    r.client_id,
-    r.client_name,
-    new Date(r.created_at).toLocaleDateString("ru-RU"),
-    r.category,
-    Number.parseFloat(r.amount),
-    Number.parseFloat(r.qty),
-    Number.parseFloat(r.volume),
-    r.agent_code ? `${r.agent_name} (${r.agent_code})` : r.agent_name,
-    r.territory
-  ]);
+  const clientsHeaders = [...CS2_CLIENT_EXPORT_HEADER_LABELS];
+  const clientsRows = report.clients.map((r) => cs2ClientExportRow(r));
 
   const agentHeaders = ["Агент", "АКБ", "ОКБ", "% от АКБ", "Кол-во", "Объем", "Сумма"];
   const agentRows = report.agents_summary.map((r) => [
@@ -61,11 +43,11 @@ export async function exportClientSales2Xlsx(
   ]);
 
   const wb = XLSX.utils.book_new();
-  const wsClients = XLSX.utils.aoa_to_sheet([clientsHeaders, ...clientsRows]);
+  const wsClients = sheetFromAoa([clientsHeaders, ...clientsRows]);
   wsClients["!cols"] = clientsHeaders.map(() => ({ wch: 18 }));
   XLSX.utils.book_append_sheet(wb, wsClients, "Клиенты");
 
-  const wsAgents = XLSX.utils.aoa_to_sheet([agentHeaders, ...agentRows]);
+  const wsAgents = sheetFromAoa([agentHeaders, ...agentRows]);
   wsAgents["!cols"] = agentHeaders.map(() => ({ wch: 16 }));
   XLSX.utils.book_append_sheet(wb, wsAgents, "По агентам");
 

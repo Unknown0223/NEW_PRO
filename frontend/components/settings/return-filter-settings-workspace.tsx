@@ -144,15 +144,15 @@ export function ReturnFilterSettingsWorkspace() {
                 className={cn(
                   "rounded-xl border p-4 text-left transition-colors",
                   active
-                    ? "border-teal-600 bg-teal-50/90 ring-1 ring-teal-600/30"
+                    ? "border-[var(--salec-color-action-primary)] bg-[var(--salec-color-soft-success)]/90 ring-1 ring-[color-mix(in_srgb,var(--salec-color-action-primary)_30%,transparent)]"
                     : "border-border bg-card hover:border-border hover:bg-muted/80"
                 )}
               >
                 <div className="flex items-start justify-between gap-2">
                   <span className="text-sm font-semibold text-slate-900">{preset.label}</span>
-                  {active ? <Check className="h-4 w-4 shrink-0 text-teal-700" aria-hidden /> : null}
+                  {active ? <Check className="h-4 w-4 shrink-0 text-[var(--salec-color-status-success)]" aria-hidden /> : null}
                 </div>
-                <span className="mt-1 block text-[11px] font-medium text-teal-800">{preset.short}</span>
+                <span className="mt-1 block text-[11px] font-medium text-[var(--salec-color-soft-on-success)]">{preset.short}</span>
                 <p className="mt-2 text-xs leading-relaxed text-slate-600">{p.body}</p>
               </button>
             );
@@ -165,7 +165,7 @@ export function ReturnFilterSettingsWorkspace() {
           "rounded-xl border px-4 py-3 text-sm",
           preview.warning
             ? "border-amber-300 bg-amber-50 text-amber-950"
-            : "border-teal-200 bg-teal-50/80 text-teal-950"
+            : "border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] bg-[var(--salec-color-soft-success)]/80 text-[var(--salec-color-soft-on-success)]"
         )}
         aria-live="polite"
       >
@@ -199,7 +199,7 @@ export function ReturnFilterSettingsWorkspace() {
         </label>
 
         {periodEnabled ? (
-          <div className="flex flex-wrap items-end gap-4 border-l-2 border-teal-200/80 pl-4">
+          <div className="flex flex-wrap items-end gap-4 border-l-2 border-[color-mix(in_srgb,var(--salec-color-action-primary)_80%,transparent)] pl-4">
             <div className="space-y-1.5">
               <Label htmlFor="period-value">Количество</Label>
               <Input
@@ -266,7 +266,7 @@ export function ReturnFilterSettingsWorkspace() {
           <p
             className={cn(
               "text-sm",
-              msg.startsWith("Сохранено") ? "text-teal-800" : "text-red-700"
+              msg.startsWith("Сохранено") ? "text-[var(--salec-color-soft-on-success)]" : "text-red-700"
             )}
           >
             {msg}

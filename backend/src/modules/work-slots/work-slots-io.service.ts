@@ -1,7 +1,8 @@
 import * as XLSX from "xlsx";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
 import { toFio } from "../staff/staff.shared.helpers";
-import { assertSlotCodeMatchesType, normalizeSlotCode } from "./work-slots.codes";
+import { assertSlotCodeMatchesType, isValidSlotCode, normalizeSlotCode } from "./work-slots.codes";
 import { isWorkSlotType, WORK_SLOT_TYPES } from "./work-slots.constants";
 
 export type WorkSlotImportRow = {
@@ -14,9 +15,14 @@ export type WorkSlotImportRow = {
   assign_login?: string | null;
 };
 
-export async function buildWorkSlotsExportBuffer(tenantId: number): Promise<Buffer> {
+export async function buildWorkSlotsExportBuffer(
+  tenantId: number,
+  accessScope?: Prisma.WorkSlotWhereInput | null
+): Promise<Buffer> {
   const rows = await prisma.workSlot.findMany({
-    where: { tenant_id: tenantId },
+    where: accessScope
+      ? { tenant_id: tenantId, AND: [accessScope] }
+      : { tenant_id: tenantId },
     orderBy: [{ sort_order: "asc" }, { slot_code: "asc" }],
     include: {
       direction: { select: { name: true } },
@@ -92,7 +98,7 @@ export async function importWorkSlotsFromBuffer(
     const code = normalizeSlotCode(
       String(pick("slot_code", "Slot_code", "slot code", "Код слота", "код слота"))
     );
-    if (!code) continue;
+    if (!code || !isValidSlotCode(code)) continue;
 
     let slotType = String(pick("slot_type", "Slot_type", "Тип слота", "тип слота") || "agent")
       .trim()

@@ -22,6 +22,8 @@ import {
   useOrderCreateBonusDebt,
   type BonusConfirmPayload
 } from "../bonus-debt/use-order-create-bonus-debt";
+import { matchTradeDirectionValue } from "../view/polki-shelf-return/polki-apply-order-defaults";
+import { tradeDirectionOptionsFromProfile } from "../view/polki-shelf-return/polki-trade-direction-options";
 
 export function useOrderCreate(props: OrderCreateProps) {
   const qc = useQueryClient();
@@ -86,6 +88,7 @@ export function useOrderCreate(props: OrderCreateProps) {
     requiresAgentAndPayment,
     agentId,
     agentUsers,
+    clientAssignmentsForLock,
     editOrderQ,
     requiresPaymentMethodForSubmit,
     paymentMethodRef,
@@ -136,6 +139,33 @@ export function useOrderCreate(props: OrderCreateProps) {
     setQtyByProductId({});
     setBlockByProductId({});
   }, [isPolkiSheet, polki.polkiDateFrom, polki.polkiDateTo, clientId, setQtyByProductId, setBlockByProductId]);
+
+  /** Polki: agent tanlanganda yo‘nalish nomini kartadan/options dan to‘ldirish (kod emas). */
+  useEffect(() => {
+    if (!isPolkiSheet) return;
+    if (polki.polkiOrderFieldsFromOrder) return;
+    const aid = Number.parseInt(agentId.trim(), 10);
+    if (!Number.isFinite(aid) || aid < 1) return;
+    const rows = clientAssignmentsForLock ?? [];
+    const hit = rows.find((r) => r.agent_id === aid);
+    const raw = hit?.agent_trade_direction?.trim();
+    if (!raw) return;
+    const opts = tradeDirectionOptionsFromProfile(
+      createCtxQ.data?.settings_profile?.references?.trade_directions
+    );
+    const matched = matchTradeDirectionValue(raw, opts);
+    if (matched && matched !== polki.polkiTradeDirection) {
+      polki.setPolkiTradeDirection(matched);
+    }
+  }, [
+    isPolkiSheet,
+    agentId,
+    clientAssignmentsForLock,
+    createCtxQ.data?.settings_profile?.references?.trade_directions,
+    polki.polkiOrderFieldsFromOrder,
+    polki.polkiTradeDirection,
+    polki.setPolkiTradeDirection
+  ]);
 
   const bonusDebt = useOrderCreateBonusDebt({
     tenantSlug,

@@ -24,7 +24,8 @@ import {
   type OrderAgentBonusContext
 } from "../order-bonus-apply";
 import { applyStockAdjustmentInTx } from "../../stock/stock.movements";
-import { consume, release, reserve } from "../../stock/stock-reservation";
+import { consume, release, reserve, unconsume } from "../../stock/stock-reservation";
+import { orderStatusStockEffect } from "./order.status-stock-effect";
 import {
   ORDER_STATUSES_EXCLUDED_FROM_CREDIT_EXPOSURE,
   statusContributesToDeliveredReceivableDebt,
@@ -225,20 +226,21 @@ export async function updateOrderStatus(
         needByProduct.set(item.product_id, cur.add(item.qty));
       }
 
-      if (trimmed === "confirmed" && fromStatus === "new") {
+      const stockEffect = orderStatusStockEffect(fromStatus, trimmed);
+      if (stockEffect === "consume") {
         // Rezlarga chiqarish + haqiqiy qoldiqdan ayirish (reserved 0 dan pastga tushmaydi)
         await consume(tx, { tenantId, warehouseId: whId, needByProduct });
-      } else if (trimmed === "cancelled") {
+      } else if (stockEffect === "unconsume") {
+        // confirmed→new: откат consume — qty и reserved снова растут
+        await unconsume(tx, { tenantId, warehouseId: whId, needByProduct });
+      } else if (stockEffect === "restore_qty" || stockEffect === "release") {
         // Bekor qilish faza'ga bog'liq (aks holda reserved manfiyga tushib,
         // "Доступно для продаж" noto'g'ri oshib ketadi):
         //  - "new" dan: qoldiq hali BAND (reserved) — faqat reservni bo'shatamiz.
         //  - confirmed/picking/delivering/delivered dan: tovar allaqachon fizik
         //    chiqarilgan (qty kamaytirilgan, reserved 0) — fizik qty'ni QAYTA TIKLAYMIZ,
         //    reservga tegmaymiz.
-        const stockWasConsumed = ["confirmed", "picking", "delivering", "delivered"].includes(
-          fromStatus
-        );
-        if (stockWasConsumed) {
+        if (stockEffect === "restore_qty") {
           for (const item of outboundStockItems) {
             await tx.stock.upsert({
               where: {
@@ -270,7 +272,7 @@ export async function updateOrderStatus(
             note: "order.cancel.exchange_minus"
           });
         }
-      } else if (fromStatus === "cancelled" && trimmed === "new") {
+      } else if (stockEffect === "reserve") {
         // Qayta tiklash: StockReservation.reserve (FOR UPDATE + available)
         await reserve(tx, { tenantId, warehouseId: whId, needByProduct });
         const minusItemsReopen = items.filter((i) => !i.is_bonus && i.exchange_line_kind === "minus");

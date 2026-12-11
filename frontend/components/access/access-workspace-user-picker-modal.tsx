@@ -119,7 +119,7 @@ export function AccessWorkspaceUserPickerModal({ ws }: { ws: UseAccessWorkspaceR
               <div className="scrollbar-none max-h-[min(52vh,440px)] min-h-[220px] flex-1 overflow-auto p-2">
               {ws.allUsersForOperationModalQ.isLoading ? (
                 <div className="flex flex-col items-center gap-3 py-12 text-sm text-muted-foreground">
-                  <Loader2 className="h-8 w-8 animate-spin text-teal-700" aria-hidden />
+                  <Loader2 className="h-8 w-8 animate-spin text-[var(--salec-color-status-success)]" aria-hidden />
                   <span>Загрузка пользователей…</span>
                 </div>
               ) : ws.opModalRoleGroups.length === 0 ? (
@@ -171,7 +171,7 @@ export function AccessWorkspaceUserPickerModal({ ws }: { ws: UseAccessWorkspaceR
                                 >
                                   <input
                                     type="checkbox"
-                                    className="mt-0.5 h-4 w-4 shrink-0 accent-teal-700"
+                                    className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--salec-color-action-primary)]"
                                     checked={ws.opUsersModalSelected.has(u.id)}
                                     onChange={(e) =>
                                       ws.setOpUsersModalSelected((prev) => {
@@ -205,7 +205,7 @@ export function AccessWorkspaceUserPickerModal({ ws }: { ws: UseAccessWorkspaceR
             <label className="flex cursor-pointer items-center gap-2 text-[11px] text-muted-foreground sm:mr-auto">
               <input
                 type="checkbox"
-                className="accent-teal-700"
+                className="accent-[var(--salec-color-action-primary)]"
                 checked={ws.opUsersModalShowSelected}
                 disabled={ws.allUsersForOperationModalQ.isLoading}
                 onChange={(e) => ws.setOpUsersModalShowSelected(e.target.checked)}
@@ -223,7 +223,7 @@ export function AccessWorkspaceUserPickerModal({ ws }: { ws: UseAccessWorkspaceR
               </Button>
               <Button
                 type="button"
-                className="inline-flex min-w-[7.5rem] items-center justify-center gap-2 bg-teal-700 text-white hover:bg-teal-800 disabled:opacity-60"
+                className="inline-flex min-w-[7.5rem] items-center justify-center gap-2 bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)] disabled:opacity-60"
                 disabled={
                   ws.operationAccessMut.isPending ||
                   ws.accessBulkSavePending ||

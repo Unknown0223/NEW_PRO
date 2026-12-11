@@ -69,7 +69,7 @@ export function AppConfirmDialog({
             disabled={busy}
             className={cn(
               "rounded-md px-5 py-2 text-sm font-medium text-white disabled:opacity-50",
-              destructive ? "bg-red-600 hover:bg-red-700" : "bg-teal-600 hover:bg-teal-700"
+              destructive ? "bg-red-600 hover:bg-red-700" : "bg-[var(--salec-color-action-primary)] hover:bg-[var(--salec-color-action-primary-hover)]"
             )}
           >
             {busy ? "…" : confirmLabel}
