@@ -9,8 +9,10 @@ import '../../../core/ui/agent_ui_extended.dart';
 import '../../agent/orders/order_create_models.dart' show formatMoneySpaced;
 import '../expeditor_providers.dart';
 import '../expeditor_status_labels.dart';
+import '../shared/tezyuk_expeditor_chrome.dart';
 
-String _money(num v) => "${formatMoneySpaced(v.toDouble())} so'm";
+String _money(num v) =>
+    "${formatMoneySpaced(v.toDouble())} ${expeditorLabel('сум', 'so\'m')}";
 
 /// Bosh ekran bottom-sheet qobig'i (tutqich + sarlavha + yopish).
 Future<void> _showExpeditorSheet(

@@ -7,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../agent/orders/order_create_models.dart' show formatMoneySpaced;
 import '../expeditor_providers.dart';
+import '../shared/tezyuk_expeditor_chrome.dart';
 import 'expeditor_payment_sheet.dart';
 
 /// Kassir tomonidan ekspeditorga «qaytarilgan» (xato) to'lovlar banneri.
@@ -92,7 +93,7 @@ class _ExpeditorReturnedPaymentsBannerState
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'To\'lovni to\'g\'rilash kerak',
+                  expeditorLabel('Нужно исправить оплату', 'To\'lovni to\'g\'rilash kerak'),
                   style: AppTypography.titleMedium.copyWith(
                     color: AppColors.warning,
                     fontWeight: FontWeight.w700,
@@ -103,7 +104,10 @@ class _ExpeditorReturnedPaymentsBannerState
           ),
           const SizedBox(height: 4),
           Text(
-            'Kassa to\'lovni qaytardi. Taymer tugaguncha to\'g\'rilab qayta yuboring, aks holda qaytarish bekor qilinadi.',
+            expeditorLabel(
+              'Касса вернула оплату. Исправьте и отправьте снова до окончания таймера, иначе возврат будет отменён.',
+              'Kassa to\'lovni qaytardi. Taymer tugaguncha to\'g\'rilab qayta yuboring, aks holda qaytarish bekor qilinadi.',
+            ),
             style: AppTypography.bodySmall.copyWith(color: AppColors.textSecondary),
           ),
           const SizedBox(height: 8),
@@ -167,7 +171,7 @@ class _ExpeditorReturnedPaymentsBannerState
                       if (reason != null && reason.isNotEmpty) ...[
                         const SizedBox(height: 2),
                         Text(
-                          'Sabab: $reason',
+                          '${expeditorLabel('Причина', 'Sabab')}: $reason',
                           style: AppTypography.bodySmall
                               .copyWith(color: AppColors.textSecondary),
                           maxLines: 2,
@@ -212,7 +216,7 @@ class _ExpeditorReturnedPaymentsBannerState
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'To\'g\'rilash',
+                      expeditorLabel('Исправить', 'To\'g\'rilash'),
                       style: AppTypography.labelMedium
                           .copyWith(color: AppColors.expeditorAccent),
                     ),

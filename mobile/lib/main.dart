@@ -5,6 +5,7 @@ import 'dart:ui' show PlatformDispatcher;
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart' show FlutterError, kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
@@ -16,7 +17,9 @@ import 'core/config/env_loader.dart';
 import 'core/database/app_database.dart';
 import 'core/errors/error_reporter.dart';
 import 'core/notifications/mobile_local_notification_service.dart';
+import 'core/prefs/agent_local_prefs_provider.dart';
 import 'core/prefs/app_prefs.dart';
+import 'features/expeditor/shared/tezyuk_expeditor_chrome.dart';
 import 'core/config/app_product.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/tezyuk_theme.dart';
@@ -32,6 +35,7 @@ Future<void> main() async {
   await runZonedGuarded(() async {
     WidgetsFlutterBinding.ensureInitialized();
     await initializeDateFormatting('ru');
+    await initializeDateFormatting('uz');
     await loadAppEnv();
     await MobileLocalNotificationService.instance.init();
     await _initServerClockPersistence();
@@ -111,10 +115,20 @@ class _SalesDocAppState extends ConsumerState<SalesDocApp> {
     final roleKey = sessionRole ?? 'agent';
     final salesTheme = AppTheme.roleTheme(roleKey);
     final salesDark = AppTheme.darkRoleTheme(roleKey);
+    final localeCode =
+        ref.watch(agentLocalPrefsProvider).valueOrNull?.locale ?? expeditorUiLocale();
+    setExpeditorUiLocale(localeCode);
     return MobileSessionGuard(
       child: MaterialApp.router(
         title: tezyuk ? 'TezYuk' : 'Sales Arena',
         debugShowCheckedModeBanner: false,
+        locale: Locale(expeditorUiLocale()),
+        supportedLocales: const [Locale('ru'), Locale('uz')],
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
         theme: tezyuk ? buildTezyukTheme() : salesTheme,
         darkTheme: tezyuk ? buildTezyukTheme() : salesDark,
         themeMode: tezyuk ? ThemeMode.light : themeMode,
@@ -122,7 +136,10 @@ class _SalesDocAppState extends ConsumerState<SalesDocApp> {
         builder: (context, child) => AppUpdateListener(
           child: BiometricSetupListener(
             child: FaceVerificationListener(
-              child: child ?? const SizedBox.shrink(),
+              child: KeyedSubtree(
+                key: ValueKey(expeditorUiLocale()),
+                child: child ?? const SizedBox.shrink(),
+              ),
             ),
           ),
         ),

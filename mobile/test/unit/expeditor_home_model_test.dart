@@ -1,7 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:salesdoc_mobile/features/expeditor/home/expeditor_home_model.dart';
+import 'package:salesdoc_mobile/features/expeditor/shared/tezyuk_expeditor_chrome.dart';
 
 void main() {
+  setUp(() => setExpeditorUiLocale('uz'));
+  tearDown(() => setExpeditorUiLocale('ru'));
+
   test('mapHomeOtmetkaChip null → null', () {
     expect(mapHomeOtmetkaChip(null), isNull);
   });

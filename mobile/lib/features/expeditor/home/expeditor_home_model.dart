@@ -1,3 +1,5 @@
+import '../shared/tezyuk_expeditor_chrome.dart';
+
 /// Pure helpers for TezYuk home mapping (null-safe).
 class HomeOtmetkaChip {
   final String label;
@@ -70,14 +72,20 @@ HomeOtmetkaChip? mapHomeOtmetkaChip(Map<String, dynamic>? raw) {
     }
   }
   final isIn = status == 'in' || status == 'keldi' || status == 'arrival';
-  final verb = isIn ? 'Keldi' : (status.isEmpty ? 'Otmetka' : status);
-  final label = time.isEmpty ? 'Otmetka: $verb' : 'Otmetka: $verb ($time)';
+  final verb = isIn
+      ? expeditorLabel('Пришёл', 'Keldi')
+      : (status.isEmpty ? expeditorLabel('Отметка', 'Otmetka') : status);
+  final prefix = expeditorLabel('Отметка', 'Otmetka');
+  final label = time.isEmpty ? '$prefix: $verb' : '$prefix: $verb ($time)';
   final faceOk = raw['face_ok'] == true ||
       raw['face_verified'] == true ||
       (raw['method']?.toString().toLowerCase().contains('face') ?? false);
   final subtitle = faceOk
-      ? 'Face ID tasdiqlangan • Tabelni ochish'
-      : 'Tabelni ochish';
+      ? expeditorLabel(
+          'Face ID подтверждён • Открыть табель',
+          'Face ID tasdiqlangan • Tabelni ochish',
+        )
+      : expeditorLabel('Открыть табель', 'Tabelni ochish');
   return HomeOtmetkaChip(label, subtitle: subtitle);
 }
 
@@ -147,15 +155,15 @@ double? mapCollectedMoney(Map<String, dynamic> dash) {
 }
 
 List<HomeShipmentLine> mapShipmentLines(List<Map> rows) {
-  const labels = <String, String>{
-    'delivered': 'Yetkazildi',
-    'return': 'Qaytarish',
-    'shelf_return': 'Polkadan qaytarish',
-    'exchange_ship': 'Obmen otgruzka',
-    'exchange_return': 'Obmen qaytarish',
-    'onboard': 'Bortda qoldi',
-    'remaining': 'Bortda qoldi',
-    'stock': 'Bortda qoldi',
+  final labels = <String, String>{
+    'delivered': expeditorLabel('Доставлено', 'Yetkazildi'),
+    'return': expeditorLabel('Возврат', 'Qaytarish'),
+    'shelf_return': expeditorLabel('Возврат с полки', 'Polkadan qaytarish'),
+    'exchange_ship': expeditorLabel('Отгрузка обмена', 'Obmen otgruzka'),
+    'exchange_return': expeditorLabel('Возврат обмена', 'Obmen qaytarish'),
+    'onboard': expeditorLabel('Осталось на борту', 'Bortda qoldi'),
+    'remaining': expeditorLabel('Осталось на борту', 'Bortda qoldi'),
+    'stock': expeditorLabel('Осталось на борту', 'Bortda qoldi'),
   };
   return rows.map((r) {
     final m = Map<String, dynamic>.from(r);

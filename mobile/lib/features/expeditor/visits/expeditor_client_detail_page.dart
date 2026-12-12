@@ -23,6 +23,7 @@ import '../config/expeditor_config_enforcement.dart';
 import '../expeditor_providers.dart';
 import '../expeditor_status_labels.dart';
 import '../shared/expeditor_client_scope.dart';
+import '../shared/tezyuk_expeditor_chrome.dart';
 import 'expeditor_photo_flow.dart';
 import 'expeditor_photo_section.dart';
 import 'tezyuk_client_steps.dart';
@@ -331,7 +332,9 @@ class _ExpeditorClientDetailPageState
         surfaceTintColor: tezyuk ? Colors.transparent : null,
         title: Text(
           tezyuk
-              ? (_readOnly ? 'Tugallangan vizit' : _name)
+              ? (_readOnly
+                  ? expeditorLabel('Завершённый визит', 'Tugallangan vizit')
+                  : _name)
               : (_readOnly ? 'Завершённый визит' : 'Клиент'),
         ),
         actions: [
@@ -342,7 +345,7 @@ class _ExpeditorClientDetailPageState
             itemBuilder: (_) => [
               PopupMenuItem(
                 value: 'location',
-                child: Text(tezyuk ? 'Xarita' : 'Локация'),
+                child: Text(tezyuk ? expeditorLabel('Карта', 'Xarita') : 'Локация'),
               ),
             ],
           ),

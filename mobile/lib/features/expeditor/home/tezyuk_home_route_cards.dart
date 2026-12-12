@@ -4,9 +4,11 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/salec_role_accent.dart';
 import '../../../core/theme/tezyuk_colors.dart';
 import '../../agent/orders/order_create_models.dart' show formatMoneySpaced;
+import '../shared/tezyuk_expeditor_chrome.dart';
 import 'expeditor_home_model.dart';
 
-String _money(num v) => '${formatMoneySpaced(v.toDouble())} so\'m';
+String _money(num v) =>
+    '${formatMoneySpaced(v.toDouble())} ${expeditorLabel('сум', 'so\'m')}';
 
 class TezyukNextStopCard extends StatelessWidget {
   final HomeNextStop stop;
@@ -60,8 +62,8 @@ class TezyukNextStopCard extends StatelessWidget {
                           ),
                           child: Text(
                             seq == null
-                                ? 'Keyingi manzil'
-                                : 'Keyingi manzil • #$seq',
+                                ? expeditorLabel('Следующая точка', 'Keyingi manzil')
+                                : '${expeditorLabel('Следующая точка', 'Keyingi manzil')} • #$seq',
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
@@ -121,8 +123,8 @@ class TezyukNextStopCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Buyurtma summasi',
+                      Text(
+                        expeditorLabel('Сумма заказа', 'Buyurtma summasi'),
                         style: TextStyle(
                           fontSize: 11,
                           color: TezyukColors.onSurfaceVariant,
@@ -144,8 +146,8 @@ class TezyukNextStopCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Yuk hajmi',
+                      Text(
+                        expeditorLabel('Объём груза', 'Yuk hajmi'),
                         style: TextStyle(
                           fontSize: 11,
                           color: TezyukColors.onSurfaceVariant,
@@ -155,7 +157,7 @@ class TezyukNextStopCard extends StatelessWidget {
                       Text(
                         stop.itemCount == null
                             ? '—'
-                            : '${stop.itemCount} ta mahsulot',
+                            : '${stop.itemCount} ${expeditorLabel('поз.', 'ta mahsulot')}',
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
@@ -174,7 +176,7 @@ class TezyukNextStopCard extends StatelessWidget {
                 child: FilledButton.icon(
                   onPressed: stop.mapsUrl == null ? null : _openMaps,
                   icon: const Icon(Icons.navigation, size: 20),
-                  label: const Text('Yo\'nalishni ochish'),
+                  label: Text(expeditorLabel('Открыть маршрут', 'Yo\'nalishni ochish')),
                 ),
               ),
               const SizedBox(width: 8),
@@ -223,9 +225,9 @@ class TezyukPaymentsCard extends StatelessWidget {
                 size: 22,
               ),
               const SizedBox(width: 8),
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'To\'lovlar',
+                  expeditorLabel('Оплаты', 'To\'lovlar'),
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                 ),
               ),
@@ -238,7 +240,7 @@ class TezyukPaymentsCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
-                    '${pending.count} ta kutilmoqda',
+                    '${pending.count} ${expeditorLabel('ожидает', 'ta kutilmoqda')}',
                     style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
@@ -251,8 +253,11 @@ class TezyukPaymentsCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             pending.count == 0
-                ? 'Tasdiqlanishni kutayotgan to\'lovlar yo\'q'
-                : 'Kassir tasdig\'ini kutmoqda: ${_money(pending.sum)}',
+                ? expeditorLabel(
+                    'Нет оплат, ожидающих подтверждения',
+                    'Tasdiqlanishni kutayotgan to\'lovlar yo\'q',
+                  )
+                : '${expeditorLabel('Ожидает подтверждения кассира', 'Kassir tasdig\'ini kutmoqda')}: ${_money(pending.sum)}',
             style: const TextStyle(
               fontSize: 14,
               color: TezyukColors.onSurfaceVariant,
@@ -263,12 +268,12 @@ class TezyukPaymentsCard extends StatelessWidget {
             width: double.infinity,
             child: OutlinedButton(
               onPressed: onOpen,
-              child: const Row(
+              child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text('To\'lovlarni ko\'rish'),
-                  SizedBox(width: 4),
-                  Icon(Icons.chevron_right, size: 18),
+                  Text(expeditorLabel('Смотреть оплаты', 'To\'lovlarni ko\'rish')),
+                  const SizedBox(width: 4),
+                  const Icon(Icons.chevron_right, size: 18),
                 ],
               ),
             ),

@@ -11,6 +11,7 @@ import '../../../core/theme/tezyuk_colors.dart';
 import '../config/expeditor_config_enforcement.dart';
 import '../expeditor_providers.dart';
 import '../payments/expeditor_notifications.dart';
+import '../shared/tezyuk_expeditor_chrome.dart';
 import '../shell/expeditor_drawer.dart';
 import '../sync/expeditor_sync_provider.dart';
 import 'expeditor_home_model.dart';
@@ -70,13 +71,13 @@ class TezyukHomePage extends ConsumerWidget {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 120, 16, 24),
             children: [
-              const Text(
-                'Bosh sahifa',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+              Text(
+                expeditorLabel('Главная', 'Bosh sahifa'),
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 12),
               Text(
-                'Ma\'lumot yuklanmadi. Pastga tortib yangilang.\n$e',
+                '${expeditorLabel('Не удалось загрузить. Потяните вниз, чтобы обновить.', 'Ma\'lumot yuklanmadi. Pastga tortib yangilang.')}\n$e',
                 style: const TextStyle(color: TezyukColors.onSurfaceVariant),
               ),
             ],
@@ -124,8 +125,8 @@ class TezyukHomePage extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text(
-                        'Bosh sahifa',
+                      Text(
+                        expeditorLabel('Главная', 'Bosh sahifa'),
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
@@ -159,7 +160,7 @@ class TezyukHomePage extends ConsumerWidget {
                   ),
                   actions: [
                     IconButton(
-                      tooltip: 'Sinxronlash',
+                      tooltip: expeditorLabel('Синхронизация', 'Sinxronlash'),
                       onPressed: () => _openSync(context, ref),
                       visualDensity: VisualDensity.compact,
                       style: IconButton.styleFrom(

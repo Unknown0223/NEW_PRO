@@ -32,4 +32,13 @@ BoxDecoration expeditorListCardDecoration({double radius = 14}) {
   );
 }
 
-String expeditorLabel(String ru, String uz) => useTezyukExpeditorUi ? uz : ru;
+String _expeditorUiLocale = 'ru';
+
+void setExpeditorUiLocale(String locale) {
+  _expeditorUiLocale = locale.trim().toLowerCase() == 'uz' ? 'uz' : 'ru';
+}
+
+String expeditorUiLocale() => _expeditorUiLocale;
+
+String expeditorLabel(String ru, String uz) =>
+    _expeditorUiLocale == 'uz' ? uz : ru;

@@ -75,7 +75,9 @@ class _ExpeditorShareListPageState
       return Center(child: Text(_error!));
     }
     if (rows.isEmpty) {
-      return AgentEmptyState.fill(message: 'Ulashish so\'rovi yo\'q');
+      return AgentEmptyState.fill(
+        message: expeditorLabel('Нет запросов на передачу', 'Ulashish so\'rovi yo\'q'),
+      );
     }
     return RefreshIndicator(
       color: accent,
@@ -97,7 +99,9 @@ class _ExpeditorShareListPageState
                   title: Text(
                     '${r.counterpartLabel(inbox: inbox)} · ${shareStatusLabel(r.status)}',
                   ),
-                  subtitle: Text('${r.orderCount} buyurtma'),
+                  subtitle: Text(
+                    '${r.orderCount} ${expeditorLabel('заказ', 'buyurtma')}',
+                  ),
                   trailing: Icon(Icons.chevron_right, color: accent),
                 ),
               ),

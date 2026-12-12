@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/salec_role_accent.dart';
 import '../../../core/theme/tezyuk_colors.dart';
 import '../../agent/orders/order_create_models.dart' show formatMoneySpaced;
+import '../shared/tezyuk_expeditor_chrome.dart';
 import 'expeditor_home_model.dart';
 
 class TezyukOtmetkaStrip extends StatelessWidget {
@@ -52,7 +53,7 @@ class TezyukOtmetkaStrip extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      chip.subtitle ?? 'Tabelni ochish',
+                      chip.subtitle ?? expeditorLabel('Открыть табель', 'Tabelni ochish'),
                       style: const TextStyle(
                         fontSize: 12,
                         color: TezyukColors.onSurfaceVariant,
@@ -95,7 +96,7 @@ class TezyukDailyPlanHero extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Kunlik reja',
+                      expeditorLabel('Дневной план', 'Kunlik reja'),
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.8),
                         fontSize: 12,
@@ -118,7 +119,7 @@ class TezyukDailyPlanHero extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          '${plan.visited} / ${plan.total} tashrif',
+                          '${plan.visited} / ${plan.total} ${expeditorLabel('визитов', 'tashrif')}',
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.9),
                             fontSize: 14,
@@ -142,7 +143,7 @@ class TezyukDailyPlanHero extends StatelessWidget {
                     const Icon(Icons.schedule, size: 16, color: Colors.white),
                     const SizedBox(width: 4),
                     Text(
-                      '${plan.remaining} ta qoldi',
+                      '${plan.remaining} ${expeditorLabel('осталось', 'ta qoldi')}',
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 11,
@@ -190,7 +191,7 @@ class TezyukMetricTiles extends StatelessWidget {
         children: [
           Expanded(
             child: _Tile(
-              title: 'Yig\'ilgan pul',
+              title: expeditorLabel('Собрано', 'Yig\'ilgan pul'),
               icon: Icons.payments_outlined,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -203,8 +204,8 @@ class TezyukMetricTiles extends StatelessWidget {
                       color: TezyukColors.onSurface,
                     ),
                   ),
-                  const Text(
-                    'so\'m • naqd va karta',
+                  Text(
+                    expeditorLabel('сум • нал и карта', 'so\'m • naqd va karta'),
                     style: TextStyle(
                       fontSize: 12,
                       color: TezyukColors.onSurfaceVariant,
@@ -217,20 +218,20 @@ class TezyukMetricTiles extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: _Tile(
-              title: 'Buyurtmalar',
+              title: expeditorLabel('Заказы', 'Buyurtmalar'),
               icon: Icons.inventory_2_outlined,
               child: Column(
                 children: [
                   _OrderRow(
                     color: TezyukColors.success,
-                    label: 'Yetib borgan',
-                    value: '$delivered ta',
+                    label: expeditorLabel('Доставлено', 'Yetib borgan'),
+                    value: '$delivered ${expeditorLabel('шт', 'ta')}',
                   ),
                   const SizedBox(height: 4),
                   _OrderRow(
                     color: TezyukColors.error,
-                    label: 'Qolgan',
-                    value: '$remaining ta',
+                    label: expeditorLabel('Осталось', 'Qolgan'),
+                    value: '$remaining ${expeditorLabel('шт', 'ta')}',
                   ),
                 ],
               ),

@@ -185,12 +185,12 @@ class _ExpeditorDrawerState extends ConsumerState<ExpeditorDrawer> {
                         if (useTezyukExpeditorUi)
                           AgentMenuTile(
                             icon: Icons.local_shipping_outlined,
-                            label: 'Yetkazish navbati',
+                            label: expeditorLabel('Очередь доставки', 'Yetkazish navbati'),
                             onTap: () => go('/exp-queue', push: true),
                           ),
                         AgentMenuTile(
                           icon: Icons.inventory_2_outlined,
-                          label: useTezyukExpeditorUi ? 'Qoldiq' : 'Остаток в машине',
+                          label: expeditorLabel('Остаток в машине', 'Qoldiq'),
                           onTap: () => go('/deliveries'),
                         ),
                         AgentMenuTile(

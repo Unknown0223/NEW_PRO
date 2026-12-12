@@ -108,7 +108,7 @@ class _ReturnCard extends StatelessWidget {
                     Text(
                       [
                         if (orderNumber != null && orderNumber.isNotEmpty)
-                          'Zakaz $orderNumber',
+                          '${expeditorLabel('Заказ', 'Zakaz')} $orderNumber',
                         if (clientName != null && clientName.isNotEmpty) clientName,
                       ].join(' · '),
                       style: const TextStyle(
@@ -185,7 +185,7 @@ class _ReturnCard extends StatelessWidget {
               const SizedBox(height: 6),
               Row(
                 children: [
-                  const Text('Qaytarish summasi',
+                  Text(expeditorLabel('Сумма возврата', 'Qaytarish summasi'),
                       style: TextStyle(fontSize: 12, color: AppColors.textSecondary),),
                   const Spacer(),
                   Text(
@@ -204,7 +204,7 @@ class _ReturnCard extends StatelessWidget {
                       size: 14, color: AppColors.success,),
                   const SizedBox(width: 4),
                   Text(
-                    'Zavsklad qabul qildi · $acceptedAt',
+                    '${expeditorLabel('Склад принял', 'Zavsklad qabul qildi')} · $acceptedAt',
                     style: const TextStyle(
                         fontSize: 11, color: AppColors.success,),
                   ),
@@ -275,15 +275,18 @@ class _EmptyView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      children: const [
-        SizedBox(height: 120),
-        Icon(Icons.assignment_return_outlined,
+      children: [
+        const SizedBox(height: 120),
+        const Icon(Icons.assignment_return_outlined,
             size: 56, color: AppColors.textDisabled,),
-        SizedBox(height: 12),
+        const SizedBox(height: 12),
         Center(
           child: Text(
-            'Hozircha qaytarish hujjatlari yo\'q',
-            style: TextStyle(color: AppColors.textSecondary),
+            expeditorLabel(
+              'Пока нет документов возврата',
+              'Hozircha qaytarish hujjatlari yo\'q',
+            ),
+            style: const TextStyle(color: AppColors.textSecondary),
           ),
         ),
       ],
@@ -314,7 +317,10 @@ class _ErrorView extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          OutlinedButton(onPressed: onRetry, child: const Text('Qayta urinish')),
+          OutlinedButton(
+            onPressed: onRetry,
+            child: Text(expeditorLabel('Повторить', 'Qayta urinish')),
+          ),
         ],
       ),
     );

@@ -4,6 +4,7 @@ import '../../../core/theme/salec_role_accent.dart';
 import '../../../core/theme/tezyuk_colors.dart';
 import '../../agent/orders/order_create_models.dart' show formatMoneySpaced;
 import '../home/expeditor_home_sheets.dart';
+import '../shared/tezyuk_expeditor_chrome.dart';
 import 'expeditor_home_model.dart';
 import 'tezyuk_shipment_report_filter.dart';
 
@@ -44,17 +45,17 @@ class _TezyukYuklarHisobotiState extends State<TezyukYuklarHisoboti> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
               Expanded(
                 child: Text(
-                  'Yuklar hisoboti',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  expeditorLabel('Отчёт по грузам', 'Yuklar hisoboti'),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                 ),
               ),
               Text(
-                'Bugun',
-                style: TextStyle(
+                expeditorLabel('Сегодня', 'Bugun'),
+                style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: TezyukColors.onSurfaceVariant,
@@ -71,9 +72,9 @@ class _TezyukYuklarHisobotiState extends State<TezyukYuklarHisoboti> {
             ),
             child: Row(
               children: [
-                _tabBtn(0, 'Umumiy'),
-                _tabBtn(1, 'Mijozlar'),
-                _tabBtn(2, 'Mahsulotlar'),
+                _tabBtn(0, expeditorLabel('Общий', 'Umumiy')),
+                _tabBtn(1, expeditorLabel('Клиенты', 'Mijozlar')),
+                _tabBtn(2, expeditorLabel('Товары', 'Mahsulotlar')),
               ],
             ),
           ),
@@ -81,12 +82,12 @@ class _TezyukYuklarHisobotiState extends State<TezyukYuklarHisoboti> {
           if (_tab == 0) ..._umumiy(),
           if (_tab == 1)
             _LinkRow(
-              label: 'Mijozlar bo\'yicha',
+              label: expeditorLabel('По клиентам', 'Mijozlar bo\'yicha'),
               onTap: () => showExpeditorDeliveryByClientsSheet(context),
             ),
           if (_tab == 2)
             _LinkRow(
-              label: 'Mahsulotlar bo\'yicha',
+              label: expeditorLabel('По товарам', 'Mahsulotlar bo\'yicha'),
               onTap: () => showExpeditorDeliveryByProductsSheet(context),
             ),
         ],
@@ -124,10 +125,10 @@ class _TezyukYuklarHisobotiState extends State<TezyukYuklarHisoboti> {
   List<Widget> _umumiy() {
     final lines = filterVisibleShipmentLines(widget.lines);
     if (lines.isEmpty) {
-      return const [
+      return [
         Text(
-          'Hisobot ma\'lumoti yo\'q',
-          style: TextStyle(color: TezyukColors.onSurfaceVariant),
+          expeditorLabel('Нет данных отчёта', 'Hisobot ma\'lumoti yo\'q'),
+          style: const TextStyle(color: TezyukColors.onSurfaceVariant),
         ),
       ];
     }
@@ -156,7 +157,7 @@ class _TezyukYuklarHisobotiState extends State<TezyukYuklarHisoboti> {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    '${formatMoneySpaced(line.sum)} so\'m',
+                    '${formatMoneySpaced(line.sum)} ${expeditorLabel('сум', 'so\'m')}',
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
@@ -167,7 +168,7 @@ class _TezyukYuklarHisobotiState extends State<TezyukYuklarHisoboti> {
                     ),
                   ),
                   Text(
-                    '${line.qty} quti',
+                    '${line.qty} ${expeditorLabel('кор.', 'quti')}',
                     style: const TextStyle(
                       fontSize: 12,
                       color: TezyukColors.onSurfaceVariant,

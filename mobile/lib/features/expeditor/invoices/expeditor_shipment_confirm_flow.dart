@@ -14,6 +14,7 @@ import '../../../core/camera/photo_service.dart'
 import '../../../core/theme/app_colors.dart';
 import '../config/expeditor_config_enforcement.dart';
 import '../expeditor_providers.dart';
+import '../shared/tezyuk_expeditor_chrome.dart';
 
 /// Face ID (+ ixtiyoriy foto) bilan otgruzka nakladnoyini tasdiqlash.
 Future<void> confirmExpeditorShipmentDocument({
@@ -41,8 +42,11 @@ Future<void> confirmExpeditorShipmentDocument({
       if (!cam.isGranted) {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Kamera ruxsati kerak (fotootchet)'),
+            SnackBar(
+              content: Text(expeditorLabel(
+                'Нужен доступ к камере (фотоотчёт)',
+                'Kamera ruxsati kerak (fotootchet)',
+              )),
               backgroundColor: AppColors.error,
             ),
           );
@@ -61,7 +65,7 @@ Future<void> confirmExpeditorShipmentDocument({
             imageBase64: base64Encode(bytes),
           );
       if (photoKey.isEmpty) {
-        throw StateError('Foto yuklanmadi');
+        throw StateError(expeditorLabel('Фото не загрузилось', 'Foto yuklanmadi'));
       }
     }
     await ref.read(expeditorApiProvider).confirmShipmentDocument(

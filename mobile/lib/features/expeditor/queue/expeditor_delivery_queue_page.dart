@@ -12,6 +12,7 @@ import '../../../core/ui/agent_ui_extended.dart';
 import '../../agent/orders/order_create_models.dart' show formatMoneySpaced;
 import '../expeditor_providers.dart';
 import '../expeditor_status_labels.dart';
+import '../shared/tezyuk_expeditor_chrome.dart';
 import '../shared/tezyuk_filter_chips.dart';
 import '../shell/expeditor_drawer.dart';
 import 'expeditor_delivery_queue_filter.dart';
@@ -33,12 +34,12 @@ class _ExpeditorDeliveryQueuePageState
 
   static const _tabKeys = ['all', 'pending', 'delivered', 'return'];
 
-  static const _tezyukChipLabels = [
-    'Hammasi',
-    'Kutilmoqda',
-    'Yetkazildi',
-    'Qaytarish',
-  ];
+  List<String> get _tezyukChipLabels => [
+        expeditorLabel('Все', 'Hammasi'),
+        expeditorLabel('В ожидании', 'Kutilmoqda'),
+        expeditorLabel('Доставлено', 'Yetkazildi'),
+        expeditorLabel('Возврат', 'Qaytarish'),
+      ];
 
   static const _salesDocTabLabels = [
     'Все',
@@ -83,7 +84,7 @@ class _ExpeditorDeliveryQueuePageState
         backgroundColor: tezyuk ? TezyukColors.background : null,
         surfaceTintColor: tezyuk ? Colors.transparent : null,
         title: Text(
-          tezyuk ? 'Yetkazish' : 'Доставки',
+          tezyuk ? expeditorLabel('Доставки', 'Yetkazish') : 'Доставки',
           style: tezyuk
               ? const TextStyle(fontWeight: FontWeight.w800)
               : null,
@@ -125,7 +126,9 @@ class _ExpeditorDeliveryQueuePageState
           color: tezyuk ? SalecTokens.roleTezyukCover : AppColors.expeditorAccent,
         ),
       ),
-      error: (e, _) => Center(child: Text(tezyuk ? 'Xato: $e' : 'Ошибка: $e')),
+      error: (e, _) => Center(
+            child: Text(tezyuk ? expeditorLabel('Ошибка: $e', 'Xato: $e') : 'Ошибка: $e'),
+          ),
       data: (list) {
         final rows = filterQueueRows(
           list.map((e) => Map<String, dynamic>.from(e)).toList(),
@@ -133,7 +136,9 @@ class _ExpeditorDeliveryQueuePageState
         );
         if (rows.isEmpty) {
           return AgentEmptyState.fill(
-            message: tezyuk ? 'Hali buyurtma yo\'q' : 'Пока здесь пусто',
+            message: tezyuk
+                ? expeditorLabel('Пока здесь пусто', 'Hali buyurtma yo\'q')
+                : 'Пока здесь пусто',
           );
         }
         return ListView.separated(

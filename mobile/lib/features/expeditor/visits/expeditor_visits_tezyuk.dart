@@ -8,6 +8,7 @@ import '../../../core/ui/agent_ui.dart';
 import '../../../core/ui/agent_ui_extended.dart';
 import '../expeditor_providers.dart';
 import '../shared/balance_by_agent_sheet.dart';
+import '../shared/tezyuk_expeditor_chrome.dart';
 import '../shared/tezyuk_filter_chips.dart';
 import '../shell/expeditor_drawer.dart';
 import 'expeditor_visit_cards.dart';
@@ -47,9 +48,9 @@ class _ExpeditorVisitsTezyukViewState
       appBar: AppBar(
         backgroundColor: TezyukColors.background,
         surfaceTintColor: Colors.transparent,
-        title: const Text(
-          'Tashriflar',
-          style: TextStyle(fontWeight: FontWeight.w800),
+        title: Text(
+          expeditorLabel('Визиты', 'Tashriflar'),
+          style: const TextStyle(fontWeight: FontWeight.w800),
         ),
         actions: [
           IconButton(
@@ -97,10 +98,10 @@ class _ExpeditorVisitsTezyukViewState
     );
   }
   if (active.hasError) {
-    return Center(child: Text('Xato: ${active.error}'));
+    return Center(child: Text(expeditorLabel('Ошибка: ${active.error}', 'Xato: ${active.error}')));
   }
   if (completed.hasError) {
-    return Center(child: Text('Xato: ${completed.error}'));
+    return Center(child: Text(expeditorLabel('Ошибка: ${completed.error}', 'Xato: ${completed.error}')));
   }
 
   final merged = mergeTezyukVisitRows(
@@ -118,7 +119,9 @@ class _ExpeditorVisitsTezyukViewState
         children: [
           SizedBox(
             height: MediaQuery.sizeOf(context).height * 0.45,
-            child: AgentEmptyState.fill(message: 'Hali bo\'sh'),
+            child: AgentEmptyState.fill(
+              message: expeditorLabel('Пока здесь пусто', 'Hali bo\'sh'),
+            ),
           ),
         ],
       ),
@@ -158,7 +161,10 @@ class _ExpeditorVisitsTezyukViewState
         )
         .toList();
     if (withCoords.isEmpty) {
-      showAgentToast(context, 'Koordinatali nuqta yo\'q');
+      showAgentToast(
+        context,
+        expeditorLabel('Нет точек с координатами', 'Koordinatali nuqta yo\'q'),
+      );
       return;
     }
     context.push('/exp-visits-map', extra: withCoords);

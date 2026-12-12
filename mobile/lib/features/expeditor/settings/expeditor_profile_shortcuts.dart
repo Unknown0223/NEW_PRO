@@ -1,3 +1,5 @@
+import '../shared/tezyuk_expeditor_chrome.dart';
+
 class ProfileShortcut {
   final String id;
   final String label;
@@ -13,9 +15,9 @@ class ProfileShortcut {
 
 /// Wave 2: Ulashish yoqilgan.
 ProfileShortcut ulashishShortcutWave1() {
-  return const ProfileShortcut(
+  return ProfileShortcut(
     id: 'ulashish',
-    label: 'Ulashish',
+    label: expeditorLabel('Передачи', 'Ulashish'),
     enabled: true,
     badge: null,
   );

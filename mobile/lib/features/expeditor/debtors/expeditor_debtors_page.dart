@@ -30,7 +30,7 @@ class ExpeditorDebtorsPage extends ConsumerWidget {
     final fmt = DateFormat('dd.MM.yyyy').format(workRegionNow(dt));
     if (days > 0) {
       return useTezyukExpeditorUi
-          ? '$fmt  Muddati o\'tgan $days kun'
+          ? '$fmt  ${expeditorLabel('Просрочено $days дн', 'Muddati o\'tgan $days kun')}'
           : '$fmt  Просрочено $days дн';
     }
     return fmt;

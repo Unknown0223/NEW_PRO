@@ -54,7 +54,7 @@ class _ExpeditorShareCreatePageState
 
   Future<void> _pickReceiver() async {
     if (_recipients.isEmpty) {
-      setState(() => _error = 'Qabulchi topilmadi');
+      setState(() => _error = expeditorLabel('Получатель не найден', 'Qabulchi topilmadi'));
       return;
     }
     final picked = await showDialog<Map<String, dynamic>>(
@@ -92,7 +92,10 @@ class _ExpeditorShareCreatePageState
         .toList();
     final receiver = _receiverUserId;
     if (orderIds.isEmpty || receiver == null) {
-      setState(() => _error = 'Zakaz id va qabulchi kerak');
+      setState(() => _error = expeditorLabel(
+            'Нужны ID заказов и получатель',
+            'Zakaz id va qabulchi kerak',
+          ));
       return;
     }
     setState(() {

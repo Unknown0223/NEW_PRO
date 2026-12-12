@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/generated/salec_tokens.dart';
 import '../../../core/theme/tezyuk_colors.dart';
+import '../shared/tezyuk_expeditor_chrome.dart';
 
 /// Stitch mijoz kartasi — 1.Vizit  2.Foto  3.Status/To'lov
 class TezyukClientSteps extends StatelessWidget {
@@ -9,7 +10,11 @@ class TezyukClientSteps extends StatelessWidget {
 
   const TezyukClientSteps({super.key, required this.activeIndex});
 
-  static const _labels = ['Vizit', 'Foto', 'Status/To\'lov'];
+  List<String> get _labels => [
+        expeditorLabel('Визит', 'Vizit'),
+        expeditorLabel('Фото', 'Foto'),
+        expeditorLabel('Статус/Оплата', 'Status/To\'lov'),
+      ];
 
   @override
   Widget build(BuildContext context) {

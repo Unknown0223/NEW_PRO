@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:salesdoc_mobile/features/expeditor/share/share_models.dart';
+import 'package:salesdoc_mobile/features/expeditor/shared/tezyuk_expeditor_chrome.dart';
 
 void main() {
   test('ShareRequestSummary.fromJson reads status and orders', () {
@@ -20,6 +21,10 @@ void main() {
     expect(s.orderCount, 2);
     expect(s.counterpartLabel(inbox: true), 'Aliyev Anvar');
     expect(s.counterpartLabel(inbox: false), 'Karimov Botir');
+    setExpeditorUiLocale('uz');
     expect(shareStatusLabel('faol'), 'Faol');
+    setExpeditorUiLocale('ru');
+    expect(shareStatusLabel('faol'), 'Активно');
+    addTearDown(() => setExpeditorUiLocale('ru'));
   });
 }

@@ -42,7 +42,7 @@ class _ExpeditorShareHandoffPageState
     try {
       final cam = await Permission.camera.request();
       if (!cam.isGranted) {
-        setState(() => _error = 'Kamera ruxsati kerak');
+        setState(() => _error = expeditorLabel('Нужен доступ к камере', 'Kamera ruxsati kerak'));
         return;
       }
       final photo = await withAppLockSuppressed(
@@ -75,7 +75,10 @@ class _ExpeditorShareHandoffPageState
     final slug = ref.read(sessionProvider).tenantSlug ?? '';
     final photo = _photoKey;
     if (photo == null || photo.isEmpty) {
-      setState(() => _error = 'Avval kamera orqali foto oling');
+      setState(() => _error = expeditorLabel(
+            'Сначала сделайте фото камерой',
+            'Avval kamera orqali foto oling',
+          ));
       return;
     }
     setState(() {

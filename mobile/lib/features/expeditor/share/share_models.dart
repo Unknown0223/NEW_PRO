@@ -1,3 +1,5 @@
+import '../shared/tezyuk_expeditor_chrome.dart';
+
 class ShareRequestSummary {
   final int id;
   final String status;
@@ -41,27 +43,27 @@ class ShareRequestSummary {
 String shareStatusLabel(String status) {
   switch (status) {
     case 'kutilmoqda':
-      return 'Kutilmoqda';
+      return expeditorLabel('Ожидает', 'Kutilmoqda');
     case 'korildi':
-      return 'Ko\'rildi';
+      return expeditorLabel('Просмотрено', 'Ko\'rildi');
     case 'qisman_qabul':
-      return 'Qisman qabul';
+      return expeditorLabel('Частично принято', 'Qisman qabul');
     case 'qabul_qilindi':
-      return 'Qabul qilindi';
+      return expeditorLabel('Принято', 'Qabul qilindi');
     case 'yuk_kutilmoqda':
-      return 'Yuk/foto kutilmoqda';
+      return expeditorLabel('Ожидает груз/фото', 'Yuk/foto kutilmoqda');
     case 'faol':
-      return 'Faol';
+      return expeditorLabel('Активно', 'Faol');
     case 'rad':
-      return 'Rad';
+      return expeditorLabel('Отклонено', 'Rad');
     case 'bekor':
-      return 'Bekor';
+      return expeditorLabel('Отменено', 'Bekor');
     case 'qaytarish_kutilmoqda':
-      return 'Qaytarish kutilmoqda';
+      return expeditorLabel('Ожидает возврат', 'Qaytarish kutilmoqda');
     case 'qaytarildi':
-      return 'Qaytarildi';
+      return expeditorLabel('Возвращено', 'Qaytarildi');
     case 'tugallandi':
-      return 'Tugallandi';
+      return expeditorLabel('Завершено', 'Tugallandi');
     default:
       return status;
   }

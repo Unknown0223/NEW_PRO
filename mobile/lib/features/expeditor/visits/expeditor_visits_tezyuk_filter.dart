@@ -1,3 +1,5 @@
+import '../shared/tezyuk_expeditor_chrome.dart';
+
 /// Tashriflar ro'yxati — TezYuk chip filtrlari (mavjud API maydonlari bo'yicha).
 const tezyukVisitChipKeys = [
   'all',
@@ -7,13 +9,13 @@ const tezyukVisitChipKeys = [
   'return',
 ];
 
-const tezyukVisitChipLabels = [
-  'Hammasi',
-  'Kutilmoqda',
-  'Bajarildi',
-  'Qarzli',
-  'Qaytarish',
-];
+List<String> get tezyukVisitChipLabels => [
+      expeditorLabel('Все', 'Hammasi'),
+      expeditorLabel('В ожидании', 'Kutilmoqda'),
+      expeditorLabel('Завершено', 'Bajarildi'),
+      expeditorLabel('С долгом', 'Qarzli'),
+      expeditorLabel('Возврат', 'Qaytarish'),
+    ];
 
 List<Map<String, dynamic>> mergeTezyukVisitRows(
   List<Map<String, dynamic>> active,
