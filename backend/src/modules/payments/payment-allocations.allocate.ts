@@ -13,6 +13,7 @@ import {
   sortCandidatesLegacyFirst,
   type AllocationCandidateOrder
 } from "./payment-allocations.open";
+import { noneModeAllocationIds } from "../mobile/expeditor-client-scope.pure";
 import { maybeArchiveAgentsIfDebtCleared } from "../work-slots/work-slots.archive-agent";
 
 export type AllocatePaymentOptions = {
@@ -105,20 +106,27 @@ export async function allocatePaymentInTransaction(
           order_ids: explicitOrderIds
         })
       : mode === "none"
-        ? [
-            ...(await getCandidateOrdersForAllocation(tx, tenantId, {
+        ? await (async () => {
+            const cash = await getCandidateOrdersForAllocation(tx, tenantId, {
               client_id: payment.client_id,
               agent_id: agentId,
               mode: "cash",
               trade_direction_id: directionFilter
-            })),
-            ...(await getCandidateOrdersForAllocation(tx, tenantId, {
+            });
+            const consignment = await getCandidateOrdersForAllocation(tx, tenantId, {
               client_id: payment.client_id,
               agent_id: agentId,
               mode: "consignment",
               trade_direction_id: directionFilter
-            }))
-          ]
+            });
+            const byId = new Map([...cash, ...consignment].map((o) => [o.id, o]));
+            return noneModeAllocationIds(
+              cash.map((o) => o.id),
+              consignment.map((o) => o.id)
+            )
+              .map((id) => byId.get(id))
+              .filter((o): o is AllocationCandidateOrder => o != null);
+          })()
         : await getCandidateOrdersForAllocation(tx, tenantId, {
             client_id: payment.client_id,
             agent_id: agentId,

@@ -87,7 +87,8 @@ export async function listMobileExpeditorReturns(
  */
 export async function listMobileExpeditorReturnByOrderOrders(
   tenantId: number,
-  expeditorUserId: number
+  expeditorUserId: number,
+  clientId?: number | null
 ) {
   const cfg = await loadExpeditorMobileConfig(tenantId, expeditorUserId);
   if (cfg.orders?.allow_return_from_shelf !== true) throw new Error("RETURN_DISABLED");
@@ -199,7 +200,11 @@ export async function listMobileExpeditorReturnByOrderOrders(
   }
 
   out.sort((a, b) => b.created_at.localeCompare(a.created_at));
-  return { orders: out, filter_mode: filterMode };
+  const { filterRowsByClientId, parseOptionalPositiveInt } = await import(
+    "./expeditor-client-scope.pure"
+  );
+  const scopedClientId = parseOptionalPositiveInt(clientId);
+  return { orders: filterRowsByClientId(out, scopedClientId), filter_mode: filterMode };
 }
 
 /** Bitta zakaz tarkibi — qaytarish mumkin bo'lgan mahsulotlar (qoldiq, narx, bonus). */

@@ -54,6 +54,7 @@ import '../features/expeditor/debtors/expeditor_debtor_client_page.dart';
 import '../features/expeditor/deliveries/expeditor_deliveries_page.dart';
 import '../features/expeditor/deliveries/expeditor_delivery_detail_page.dart';
 import '../features/expeditor/payments/expeditor_payments_page.dart';
+import '../features/expeditor/shared/expeditor_client_scope.dart';
 import '../features/expeditor/payments/expeditor_payments_info_page.dart';
 import '../features/expeditor/returns/expeditor_returns_page.dart';
 import '../features/expeditor/returns/expeditor_return_by_order_page.dart';
@@ -586,7 +587,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/exp-return-by-order',
         parentNavigatorKey: rootNavigatorKey,
-        builder: (_, __) => const ExpeditorReturnByOrderPage(),
+        builder: (_, state) => ExpeditorReturnByOrderPage(
+          initialClientId: parseOptionalClientId(
+            state.uri.queryParameters['client_id'],
+          ),
+        ),
       ),
       GoRoute(
         path: '/exp-settings',

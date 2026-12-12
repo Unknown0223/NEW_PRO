@@ -58,7 +58,13 @@ export async function registerMobileExpeditorReturnRoutes(app: FastifyInstance) 
       }
       const userId = Number.parseInt(viewer.sub, 10);
       try {
-        const row = await listMobileExpeditorReturnByOrderOrders(request.tenant!.id, userId);
+        const q = request.query as { client_id?: string };
+        const { parseOptionalPositiveInt } = await import("./expeditor-client-scope.pure");
+        const row = await listMobileExpeditorReturnByOrderOrders(
+          request.tenant!.id,
+          userId,
+          parseOptionalPositiveInt(q.client_id)
+        );
         return reply.send(row);
       } catch (e) {
         if (e instanceof Error && e.message === "RETURN_DISABLED") {

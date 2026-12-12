@@ -214,10 +214,19 @@ final expeditorVehicleStockProvider = FutureProvider<Map<String, dynamic>>((ref)
 
 /// «Возврат с полки по заказу» — tanlanadigan zakazlar (balans/davr filtri).
 final expeditorReturnByOrderOrdersProvider =
-    FutureProvider<Map<String, dynamic>>((ref) async {
+    FutureProvider.family<Map<String, dynamic>, int?>((ref, clientId) async {
   final slug = watchSessionTenantSlug(ref);
   if (slug.isEmpty) return {'orders': [], 'filter_mode': null};
-  return ref.read(expeditorApiProvider).listReturnByOrderOrders(slug);
+  return ref
+      .read(expeditorApiProvider)
+      .listReturnByOrderOrders(slug, clientId: clientId);
+});
+
+final expeditorClientPaymentContextProvider =
+    FutureProvider.family<Map<String, dynamic>, int>((ref, clientId) async {
+  final slug = watchSessionTenantSlug(ref);
+  if (slug.isEmpty) throw Exception('Tenant yo\'q');
+  return ref.read(expeditorApiProvider).getClientPaymentContext(slug, clientId);
 });
 
 /// Ekspeditor topshiradigan qaytarish hujjatlari + zavsklad qabul holati.

@@ -22,7 +22,7 @@ import '../../agent/orders/order_create_models.dart' show formatMoneySpaced;
 import '../config/expeditor_config_enforcement.dart';
 import '../expeditor_providers.dart';
 import '../expeditor_status_labels.dart';
-import '../payments/expeditor_payment_sheet.dart';
+import '../shared/expeditor_client_scope.dart';
 import 'expeditor_photo_flow.dart';
 import 'expeditor_photo_section.dart';
 import 'tezyuk_client_steps.dart';
@@ -293,17 +293,12 @@ class _ExpeditorClientDetailPageState
   }
 
   Future<void> _addPayment() async {
+    await context.push(expeditorVisitPaymentsPath(widget.clientId));
+    if (!mounted) return;
     final orderId = _orderId;
-    if (orderId == null) {
-      _toast('Нет заказа для оплаты');
-      return;
-    }
-    final added = await showExpeditorPaymentSheet(context, orderId: orderId);
-    if (added == true && mounted) {
+    if (orderId != null) {
       ref.invalidate(expeditorPaymentContextProvider(orderId));
       ref.invalidate(expeditorOrderDetailProvider(orderId));
-      _toast('Оплата отправлена. Ожидает подтверждения кассой',
-          color: AppColors.success,);
     }
   }
 
@@ -610,7 +605,7 @@ class _ExpeditorClientDetailPageState
                       const SizedBox(height: 8),
                     ],
                     if (showShelfReturn)
-                      SizedBox(width: double.infinity, child: _shelfReturnButton(orderId)),
+                      SizedBox(width: double.infinity, child: _shelfReturnButton()),
                   ],
                 ),
               ],
@@ -692,13 +687,13 @@ class _ExpeditorClientDetailPageState
     );
   }
 
-  Widget _shelfReturnButton(int orderId) {
+  Widget _shelfReturnButton() {
     return SizedBox(
       height: 42,
       child: OutlinedButton.icon(
         onPressed: (_busy || !_visitStarted)
             ? null
-            : () => context.push('/exp-return-by-order/$orderId'),
+            : () => context.push(expeditorVisitReturnsPath(widget.clientId)),
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.expeditorAccent,
           disabledForegroundColor: AppColors.textMuted,

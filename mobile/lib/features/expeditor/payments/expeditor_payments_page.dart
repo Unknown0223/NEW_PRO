@@ -17,9 +17,11 @@ import '../../agent/orders/order_create_models.dart' show formatMoneySpaced;
 import '../config/expeditor_config_enforcement.dart';
 import '../expeditor_status_labels.dart';
 import '../expeditor_providers.dart';
+import '../shared/expeditor_client_scope.dart';
 import '../shared/expeditor_order_picker.dart';
 import '../shared/tezyuk_expeditor_chrome.dart';
 import '../shell/expeditor_drawer.dart';
+import 'expeditor_client_payments_page.dart';
 import 'expeditor_returned_payments_banner.dart';
 
 class ExpeditorPaymentsPage extends ConsumerStatefulWidget {
@@ -112,6 +114,9 @@ class _ExpeditorPaymentsPageState extends ConsumerState<ExpeditorPaymentsPage> {
     final session = ref.watch(sessionProvider);
     final policy = ExpeditorConfigPolicy.fromMobileConfig(session.mobileConfig);
     final orderId = _orderIdFromRoute();
+    final clientId = parseOptionalClientId(
+      GoRouterState.of(context).uri.queryParameters['client_id'],
+    );
     final slug = session.tenantSlug ?? '';
 
     if (!policy.paymentsEnabled) {
@@ -124,6 +129,10 @@ class _ExpeditorPaymentsPageState extends ConsumerState<ExpeditorPaymentsPage> {
         ),
         body: Center(child: Text(policy.blockPaymentMessage())),
       );
+    }
+
+    if (orderId == null && clientId != null) {
+      return ExpeditorClientPaymentsPage(clientId: clientId);
     }
 
     if (orderId == null) {

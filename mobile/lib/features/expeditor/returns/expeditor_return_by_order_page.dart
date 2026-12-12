@@ -32,7 +32,12 @@ enum _ReturnMethod { byProducts, byOrder, fullOrder }
 /// mahsulotlar, ortiqcha kiritib bo'lmaydi; savdo va bonus alohida hisoblanadi.
 class ExpeditorReturnByOrderPage extends ConsumerStatefulWidget {
   final int? initialOrderId;
-  const ExpeditorReturnByOrderPage({super.key, this.initialOrderId});
+  final int? initialClientId;
+  const ExpeditorReturnByOrderPage({
+    super.key,
+    this.initialOrderId,
+    this.initialClientId,
+  });
 
   @override
   ConsumerState<ExpeditorReturnByOrderPage> createState() =>
@@ -74,6 +79,7 @@ class _ExpeditorReturnByOrderPageState
   void initState() {
     super.initState();
     _orderId = widget.initialOrderId;
+    _fClient = widget.initialClientId;
   }
 
   @override
@@ -106,7 +112,7 @@ class _ExpeditorReturnByOrderPageState
 
   // ─── 1) Zakaz tanlash (balans/davr filtri) ───────────────────────────────
   Widget _orderPicker() {
-    final async = ref.watch(expeditorReturnByOrderOrdersProvider);
+    final async = ref.watch(expeditorReturnByOrderOrdersProvider(widget.initialClientId));
     return async.when(
       loading: () => Center(
           child: CircularProgressIndicator(color: _accent),),
@@ -118,8 +124,8 @@ class _ExpeditorReturnByOrderPageState
         final mode = data['filter_mode']?.toString();
         if (orders.isEmpty) {
           return RefreshIndicator(
-            onRefresh: () async =>
-                ref.invalidate(expeditorReturnByOrderOrdersProvider),
+            onRefresh: () async => ref.invalidate(
+                expeditorReturnByOrderOrdersProvider(widget.initialClientId),),
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               children: [
@@ -139,7 +145,8 @@ class _ExpeditorReturnByOrderPageState
             Expanded(
               child: RefreshIndicator(
                 onRefresh: () async =>
-                    ref.invalidate(expeditorReturnByOrderOrdersProvider),
+                    ref.invalidate(
+                        expeditorReturnByOrderOrdersProvider(widget.initialClientId),),
                 child: shown.isEmpty
                     ? ListView(
                         physics: const AlwaysScrollableScrollPhysics(),
@@ -201,7 +208,7 @@ class _ExpeditorReturnByOrderPageState
   }
 
   bool get _hasActiveFilter =>
-      _fClient != null ||
+      (widget.initialClientId == null && _fClient != null) ||
       _fCategory != null ||
       _fProduct != null ||
       _fFrom != null ||
@@ -269,7 +276,7 @@ class _ExpeditorReturnByOrderPageState
               spacing: 6,
               runSpacing: 6,
               children: [
-                if (_fClient != null)
+                if (_fClient != null && widget.initialClientId == null)
                   _chip(_clientName(orders, _fClient!),
                       () => setState(() => _fClient = null),),
                 if (_fFrom != null || _fTo != null)
@@ -448,22 +455,23 @@ class _ExpeditorReturnByOrderPageState
                       ],
                     ),
                     const SizedBox(height: 4),
-                    DropdownButtonFormField<int>(
-                      isExpanded: true,
-                      initialValue: client,
-                      decoration: const InputDecoration(
-                          labelText: 'Клиент', border: OutlineInputBorder(),),
-                      items: [
-                        const DropdownMenuItem<int>(
-                            value: null, child: Text('Все клиенты'),),
-                        ...clientOpts.map((c) => DropdownMenuItem<int>(
-                              value: c['id'] as int,
-                              child: Text(c['name'] as String,
-                                  overflow: TextOverflow.ellipsis,),
-                            ),),
-                      ],
-                      onChanged: (v) => setSheet(() => client = v),
-                    ),
+                    if (widget.initialClientId == null)
+                      DropdownButtonFormField<int>(
+                        isExpanded: true,
+                        initialValue: client,
+                        decoration: const InputDecoration(
+                            labelText: 'Клиент', border: OutlineInputBorder(),),
+                        items: [
+                          const DropdownMenuItem<int>(
+                              value: null, child: Text('Все клиенты'),),
+                          ...clientOpts.map((c) => DropdownMenuItem<int>(
+                                value: c['id'] as int,
+                                child: Text(c['name'] as String,
+                                    overflow: TextOverflow.ellipsis,),
+                              ),),
+                        ],
+                        onChanged: (v) => setSheet(() => client = v),
+                      ),
                     const SizedBox(height: 12),
                     Row(
                       children: [
@@ -1975,7 +1983,7 @@ class _ExpeditorReturnByOrderPageState
             note: _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
           );
       ref.invalidate(expeditorReturnCompositionProvider(orderId));
-      ref.invalidate(expeditorReturnByOrderOrdersProvider);
+      ref.invalidate(expeditorReturnByOrderOrdersProvider(widget.initialClientId));
       ref.invalidate(expeditorDashboardProvider);
       ref.invalidate(deliveriesProvider(null));
       if (!mounted) return;
