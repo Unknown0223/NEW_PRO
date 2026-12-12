@@ -8,6 +8,9 @@ import { maxReturnQty, parsePolkiQty, polkiSplitTotal } from "./polki-return-pol
 export type PolkiGridDerivedInput = {
   isPolkiSheet: boolean;
   polkiUsesAutoBonus: boolean;
+  polkiSnapshotBonus?: boolean;
+  polkiPaidQty?: Record<string, string>;
+  polkiBonusQty?: Record<string, string>;
   polkiRowsAll: PolkiPairRowModel[];
   polkiTotalQty: Record<string, string>;
   polkiBonusToBalance: Record<string, boolean>;
@@ -34,6 +37,9 @@ export function computePolkiGridDerived(input: PolkiGridDerivedInput): PolkiGrid
   const {
     isPolkiSheet,
     polkiUsesAutoBonus,
+    polkiSnapshotBonus,
+    polkiPaidQty,
+    polkiBonusQty,
     polkiRowsAll,
     polkiTotalQty,
     polkiBonusToBalance,
@@ -86,6 +92,22 @@ export function computePolkiGridDerived(input: PolkiGridDerivedInput): PolkiGrid
 
   for (const r of polkiRowsAll) {
     const pk = r.pair_key;
+    if (polkiSnapshotBonus) {
+      const paid = parsePolkiQty(polkiPaidQty?.[pk] ?? "");
+      const bonus = parsePolkiQty(polkiBonusQty?.[pk] ?? "");
+      const total = paid + bonus;
+      if (total > maxReturnQty(r) + 1e-9) hasPolkiQtyOverMax = true;
+      if (paid > r.max_paid + 1e-9 || bonus > r.max_bonus + 1e-9) hasPolkiQtyOverMax = true;
+      if (total > 0) {
+        polkiEnteredTotalQtySum += total;
+        polkiTotalReturnQtySum += total;
+        polkiSelectedLinesCount++;
+        polkiEstimatedSum += paid * r.unit_price_paid;
+        const vol = r.volume_m3 != null ? Number.parseFloat(String(r.volume_m3)) : NaN;
+        if (Number.isFinite(vol)) polkiVolumeM3 += total * vol;
+      }
+      continue;
+    }
     const tr = polkiTotalQty[pk] ?? "";
     const total = parsePolkiQty(tr);
     if (tr.trim() && Number.isFinite(total) && total > 0 && total > maxReturnQty(r) + 1e-9) {

@@ -40,7 +40,8 @@ export function ReturnOrderDataColumn({ vm }: { vm: OrderCreateVm }) {
     polkiSkidkaType,
     setPolkiSkidkaType,
     polkiOrderFieldsFromOrder,
-    polkiOrdersForPick
+    polkiOrdersForPick,
+    polkiSnapshotBonus
   } = vm;
 
   const mode = isPolkiByOrder ? POLKI_RETURN_MODE_META.by_order : POLKI_RETURN_MODE_META.free;
@@ -50,10 +51,12 @@ export function ReturnOrderDataColumn({ vm }: { vm: OrderCreateVm }) {
       ? polkiOrdersForPick.find((o) => o.id === polkiOrderIds[0])?.number
       : null;
   const showPolkiBonusMode =
+    !polkiSnapshotBonus &&
     mode.showPolkiBonusMode &&
     canShowPolkiGrid &&
     (!mode.requireOrderSelection || polkiOrderIds.length > 0);
   const showAutoBonus =
+    !polkiSnapshotBonus &&
     mode.showAutoBonusBlock &&
     canShowPolkiGrid &&
     (!mode.requireOrderSelection || polkiOrderIds.length > 0);

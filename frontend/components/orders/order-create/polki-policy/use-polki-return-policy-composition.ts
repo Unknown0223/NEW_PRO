@@ -6,6 +6,7 @@ import type { ProductRow } from "@/lib/product-types";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PolkiClientItem, PolkiOrderGroup, PolkiPairRowModel } from "../types";
 import { usePolkiAutoBonus } from "../hooks/use-polki-auto-bonus";
+import { usePolkiSnapshotBonus } from "../hooks/use-polki-snapshot-bonus";
 import { usePolkiPeresort } from "../hooks/use-polki-peresort";
 import { computePolkiGridDerived } from "./polki-return-policy.derived";
 import {
@@ -40,6 +41,7 @@ export type UsePolkiReturnPolicyCompositionArgs = {
   polkiContextItems: PolkiClientItem[] | undefined;
   polkiContextLoading: boolean;
   polkiContextSuccess: boolean;
+  polkiSnapshotBonus?: boolean;
   polkiOrderDateById: Map<number, string>;
   polkiAutoCategoriesOrderRef: React.MutableRefObject<number | null>;
 };
@@ -66,6 +68,7 @@ export function usePolkiReturnPolicyComposition(args: UsePolkiReturnPolicyCompos
     polkiContextItems,
     polkiContextLoading,
     polkiContextSuccess,
+    polkiSnapshotBonus = false,
     polkiOrderDateById,
     polkiAutoCategoriesOrderRef
   } = args;
@@ -81,6 +84,7 @@ export function usePolkiReturnPolicyComposition(args: UsePolkiReturnPolicyCompos
   const [polkiExpandedOrderId, setPolkiExpandedOrderId] = useState<number | null>(null);
   const [polkiBonusCalcMode, setPolkiBonusCalcMode] = useState<"manual" | "auto">("auto");
   const [polkiPeresortByPairKey, setPolkiPeresortByPairKey] = useState<Record<string, number>>({});
+  const snapshotBonus = usePolkiSnapshotBonus();
 
   const clearLineMaps = useCallback(() => {
     setPolkiTotalQty({});
@@ -89,7 +93,8 @@ export function usePolkiReturnPolicyComposition(args: UsePolkiReturnPolicyCompos
     setPolkiBonusCash({});
     setPolkiBonusGoodsQty({});
     setPolkiBonusCashQty({});
-  }, []);
+    snapshotBonus.clearSnapshotMaps();
+  }, [snapshotBonus.clearSnapshotMaps]);
 
   useEffect(() => {
     if (!isPolkiSheet) return;
@@ -216,8 +221,8 @@ export function usePolkiReturnPolicyComposition(args: UsePolkiReturnPolicyCompos
     polkiAutoBonusPreviewPending
   } = usePolkiAutoBonus({
     tenantSlug: tenantSlug ?? null,
-    isPolkiFree,
-    isPolkiByOrder,
+    isPolkiFree: isPolkiFree && !polkiSnapshotBonus,
+    isPolkiByOrder: isPolkiByOrder && !polkiSnapshotBonus,
     polkiOrderId: isPolkiByOrder ? (polkiOrderIds[0] ?? null) : null,
     polkiDateFrom,
     polkiDateTo,
@@ -229,7 +234,7 @@ export function usePolkiReturnPolicyComposition(args: UsePolkiReturnPolicyCompos
     polkiTotalQty
   });
 
-  const polkiUsesAutoBonus = isPolkiFree || isPolkiByOrder;
+  const polkiUsesAutoBonus = (isPolkiFree || isPolkiByOrder) && !polkiSnapshotBonus;
 
   const polkiAutoBonusPreviewLinesByProductId = useMemo(() => {
     const m = new Map<number, import("../hooks/use-polki-auto-bonus").PolkiAutoBonusPreviewLine>();
@@ -276,6 +281,9 @@ export function usePolkiReturnPolicyComposition(args: UsePolkiReturnPolicyCompos
       computePolkiGridDerived({
         isPolkiSheet,
         polkiUsesAutoBonus,
+        polkiSnapshotBonus,
+        polkiPaidQty: snapshotBonus.polkiPaidQty,
+        polkiBonusQty: snapshotBonus.polkiBonusQty,
         polkiRowsAll,
         polkiTotalQty,
         polkiBonusToBalance,
@@ -289,6 +297,9 @@ export function usePolkiReturnPolicyComposition(args: UsePolkiReturnPolicyCompos
     [
       isPolkiSheet,
       polkiUsesAutoBonus,
+      polkiSnapshotBonus,
+      snapshotBonus.polkiPaidQty,
+      snapshotBonus.polkiBonusQty,
       polkiRowsAll,
       polkiTotalQty,
       polkiBonusToBalance,
@@ -351,6 +362,11 @@ export function usePolkiReturnPolicyComposition(args: UsePolkiReturnPolicyCompos
     polkiDisplayRows,
     canShowPolkiGrid,
     polkiUsesAutoBonus,
+    polkiSnapshotBonus,
+    polkiPaidQty: snapshotBonus.polkiPaidQty,
+    setPolkiPaidQty: snapshotBonus.setPolkiPaidQty,
+    polkiBonusQty: snapshotBonus.polkiBonusQty,
+    setPolkiBonusQty: snapshotBonus.setPolkiBonusQty,
     polkiAutoBonusPreviewQ,
     polkiAutoBonusExplicitByPairKey,
     polkiAutoBonusPeresortByPairKey,

@@ -24,6 +24,7 @@ import {
 } from "../bonus-debt/use-order-create-bonus-debt";
 import { matchTradeDirectionValue } from "../view/polki-shelf-return/polki-apply-order-defaults";
 import { tradeDirectionOptionsFromProfile } from "../view/polki-shelf-return/polki-trade-direction-options";
+import { polkiWarehousesWithSource } from "../polki-warehouse.pure";
 
 export function useOrderCreate(props: OrderCreateProps) {
   const qc = useQueryClient();
@@ -203,6 +204,7 @@ export function useOrderCreate(props: OrderCreateProps) {
           isPolkiByOrder,
           polkiOrderIds: polki.polkiOrderIds,
           polkiUsesAutoBonus: polki.polkiUsesAutoBonus,
+          polkiSnapshotBonus: polki.polkiSnapshotBonus,
           polkiAutoBonusPreviewPending: polki.polkiAutoBonusPreviewPending,
           polkiAutoBonusPreviewError: polki.polkiAutoBonusPreviewQ.isError,
           polkiAutoBonusPreviewReady: polki.polkiAutoBonusPreviewReady,
@@ -367,6 +369,36 @@ export function useOrderCreate(props: OrderCreateProps) {
         })
       : canSubmitBase;
 
+  const polkiWarehouseOptions = useMemo(() => {
+    if (!isPolkiSheet) return draft.warehouses;
+    let list = draft.warehouses;
+    if (isPolkiByOrder && polki.polkiOrderIds.length === 1) {
+      const order = polki.polkiOrdersForPick.find((o) => o.id === polki.polkiOrderIds[0]);
+      if (order?.warehouse_id != null && order.warehouse_id > 0) {
+        list = polkiWarehousesWithSource(list, {
+          id: order.warehouse_id,
+          name: order.warehouse_name?.trim() || `Склад #${order.warehouse_id}`
+        });
+      }
+    }
+    const clientWh = draft.selectedClientRow?.warehouse_id;
+    if (clientWh != null && clientWh > 0) {
+      list = polkiWarehousesWithSource(list, {
+        id: clientWh,
+        name: draft.selectedClientRow?.warehouse_name?.trim() || `Склад #${clientWh}`
+      });
+    }
+    return list;
+  }, [
+    isPolkiSheet,
+    isPolkiByOrder,
+    draft.warehouses,
+    draft.selectedClientRow?.warehouse_id,
+    draft.selectedClientRow?.warehouse_name,
+    polki.polkiOrderIds,
+    polki.polkiOrdersForPick
+  ]);
+
   const polkiSubmitBlockedReason = useMemo((): string | null => {
     const base = computePolkiSubmitBlockedReason({
       isPolkiSheet,
@@ -511,6 +543,7 @@ export function useOrderCreate(props: OrderCreateProps) {
     canUseCategoryChips,
     stockReadyForLines,
     polkiSubmitBlockedReason,
+    warehouses: polkiWarehouseOptions,
     setPriceType: draft.setPriceType
   } as const;
 }

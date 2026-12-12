@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
+import { snapshotFlagFromOrderRow } from "./returns-snapshot-bonus.pure";
 import type { ClientReturnsData, OrderItemSummary } from "./returns-enhanced.types";
 import {
   adjustOrderItemsQtyAfterPriorReturns,
@@ -59,6 +60,8 @@ export async function loadClientReturnsPeriodData(
       total_sum: true,
       bonus_sum: true,
       created_at: true,
+      applied_auto_bonus_rule_ids: true,
+      applied_bonus_rules_snapshot: true,
       items: {
         select: {
           product_id: true,
@@ -157,8 +160,11 @@ export async function loadClientReturnsPeriodData(
       status: o.status,
       total_sum: o.total_sum.toString(),
       bonus_sum: o.bonus_sum.toString(),
-      created_at: o.created_at.toISOString()
+      created_at: o.created_at.toISOString(),
+      bonus_return_snapshot: snapshotFlagFromOrderRow(o)
     })),
+    bonus_return_snapshot:
+      openOrders.length > 0 && openOrders.every((o) => snapshotFlagFromOrderRow(o)),
     items: openItems,
     order_balances: orderBalances.filter((b) => openOrderIds.has(b.order_id)),
     total_orders: openOrders.length,

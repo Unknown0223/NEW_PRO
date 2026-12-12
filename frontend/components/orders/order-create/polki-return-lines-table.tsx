@@ -2,15 +2,11 @@
 
 import { Fragment } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { formatNumberGrouped } from "@/lib/format-numbers";
 import type { PolkiLinesTableProps, PolkiPairRowModel } from "./types";
 import { POLKI_TABLE_COLS } from "./constants";
-import { formatPolkiPieceQty, polkiRowMaxReturnQty, polkiSplitTotal } from "./utils";
-import { parsePolkiQty } from "./polki-bonus-balance.logic";
-import { PolkiReturnBonusSummary } from "./polki-return-bonus-summary";
-import { PolkiManualPeresortSelect } from "./view/polki-shelf-return/polki-manual-peresort-select";
+import { PolkiReturnLineRow } from "./polki-return-line-row";
 
 export function PolkiReturnLinesTable({
   canShowPolkiGrid,
@@ -42,9 +38,15 @@ export function PolkiReturnLinesTable({
   polkiAutoBonusPreviewLinesByProductId,
   polkiAutoBonusPreviewPending = false,
   polkiAutoBonusPreviewError = false,
-  polkiBonusCalcMode = "auto"
+  polkiBonusCalcMode = "auto",
+  polkiSnapshotBonus = false,
+  polkiPaidQty = {},
+  setPolkiPaidQty,
+  polkiBonusQty = {},
+  setPolkiBonusQty,
+  polkiCatalogProducts = []
 }: PolkiLinesTableProps) {
-  const polkiUsesAutoBonus = isPolkiFree || isPolkiByOrder;
+  const polkiUsesAutoBonus = (isPolkiFree || isPolkiByOrder) && !polkiSnapshotBonus;
   const tableColCount = groupLinesByOrder ? POLKI_TABLE_COLS : POLKI_TABLE_COLS - 1;
   const flatRowCount = polkiOrderGroups.reduce((a, g) => a + g.rows.length, 0);
 
@@ -69,13 +71,13 @@ export function PolkiReturnLinesTable({
                     : "Введите общее количество по строке (не больше «макс. всего» по заказу)."
                 }
               >
-                Дата · всего к возврату
+                {polkiSnapshotBonus ? "Савдо · қўлда" : "Дата · всего к возврату"}
               </th>
               <th
                 className="min-w-[18rem] px-2 py-1.5"
                 title="Бонус на склад, пересорт или сумма на баланс клиента"
               >
-                Бонус / баланс
+                {polkiSnapshotBonus ? "Бонус · маҳсулот" : "Бонус / баланс"}
               </th>
               <th className="min-w-[3.5rem] px-2 py-1.5 text-right">m³</th>
             </tr>
@@ -125,161 +127,37 @@ export function PolkiReturnLinesTable({
             {canShowPolkiGrid && polkiSuccess && polkiRowsAllLength > 0
               ? polkiOrderGroups.map((g) => {
                   const isOpen = groupLinesByOrder ? polkiExpandedOrderId === g.orderId : true;
-                  const renderRow = (r: PolkiPairRowModel) => {
-                      const pk = r.pair_key;
-                      const totalRaw = polkiTotalQty[pk] ?? "";
-                      const totalQ = parsePolkiQty(totalRaw);
-                      const maxTot = polkiRowMaxReturnQty(r);
-                      const totalOver = Boolean(totalRaw.trim()) && totalQ > maxTot;
-                      const explicit = polkiUsesAutoBonus
-                        ? polkiAutoBonusExplicitByPairKey[pk]
-                        : undefined;
-                      const previewLine = polkiUsesAutoBonus
-                        ? polkiAutoBonusPreviewLinesByProductId?.get(r.product_id)
-                        : undefined;
-                      const { effPaid, effBonus } = explicit
-                        ? { effPaid: explicit.paid, effBonus: explicit.bonus }
-                        : polkiSplitTotal(r, totalQ);
-                      const physBonus = effBonus;
-                      const volU =
-                        r.volume_m3 != null ? Number.parseFloat(String(r.volume_m3)) : NaN;
-                      const lineVol =
-                        Number.isFinite(volU) && effPaid + physBonus > 0
-                          ? (effPaid + physBonus) * volU
-                          : 0;
-                      return (
-                        <tr
-                          key={pk}
-                          className="border-b border-border/80 last:border-0 hover:bg-muted/25"
-                        >
-                          {groupLinesByOrder ? (
-                            <td className="px-2 py-1.5 align-top font-mono text-[11px] text-muted-foreground">
-                              #{r.order_id}
-                            </td>
-                          ) : null}
-                          <td className="px-2 py-1.5 align-top">
-                            <div className="font-medium leading-snug text-foreground text-[13px]">
-                              {r.name}
-                            </div>
-                            <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">
-                              {[r.sku, r.unit].filter(Boolean).join(" · ")}
-                            </div>
-                          </td>
-                          <td className="px-2 py-1.5 align-top">
-                            <div className="mb-1 text-[11px] text-muted-foreground">
-                              {groupLinesByOrder ? (
-                                <>
-                                  Продажа:{" "}
-                                  <span className="font-medium text-foreground">{g.orderDate}</span>
-                                </>
-                              ) : null}
-                              {r.unit_price_paid > 0 ? (
-                                <span className="ml-1 tabular-nums">
-                                  · {formatNumberGrouped(r.unit_price_paid, { maxFractionDigits: 2 })}
-                                </span>
-                              ) : null}
-                            </div>
-                            <div className="text-[10px] text-muted-foreground">
-                              макс всего {formatNumberGrouped(maxTot, { maxFractionDigits: 0 })} шт (опл.{" "}
-                              {formatNumberGrouped(r.max_paid, { maxFractionDigits: 0 })} + бон.{" "}
-                              {formatNumberGrouped(r.max_bonus, { maxFractionDigits: 0 })})
-                            </div>
-                            <Input
-                              type="number"
-                              min={0}
-                              step={1}
-                              inputMode="numeric"
-                              placeholder="0"
-                              data-testid="oc-polki-total-qty"
-                              data-oc-product-id={r.product_id}
-                              className={cn(
-                                "mt-1 h-8 w-full max-w-[7rem] tabular-nums text-sm",
-                                totalOver && "border-destructive"
-                              )}
-                              value={totalRaw}
-                              onChange={(e) => {
-                                const raw = e.target.value.trim();
-                                if (!raw) {
-                                  setPolkiTotalQty((prev) => ({ ...prev, [pk]: "" }));
-                                  return;
-                                }
-                                const digitsOnly = raw.replace(/[^\d]/g, "");
-                                if (!digitsOnly) {
-                                  setPolkiTotalQty((prev) => ({ ...prev, [pk]: "" }));
-                                  return;
-                                }
-                                const n = parsePolkiQty(digitsOnly);
-                                if (n > maxTot) {
-                                  setPolkiTotalQty((prev) => ({
-                                    ...prev,
-                                    [pk]: formatPolkiPieceQty(maxTot)
-                                  }));
-                                  return;
-                                }
-                                setPolkiTotalQty((prev) => ({ ...prev, [pk]: digitsOnly }));
-                              }}
-                              onBlur={() => {
-                                if (!totalRaw.trim()) return;
-                                const n = parsePolkiQty(totalRaw);
-                                if (n <= 0) {
-                                  setPolkiTotalQty((prev) => ({ ...prev, [pk]: "" }));
-                                  return;
-                                }
-                                const capped = n > maxTot ? maxTot : n;
-                                setPolkiTotalQty((prev) => ({
-                                  ...prev,
-                                  [pk]: formatPolkiPieceQty(capped)
-                                }));
-                              }}
-                              disabled={mutationPending || maxTot <= 0}
-                            />
-                          </td>
-                          <td className="px-2 py-1.5 align-top">
-                            {polkiUsesAutoBonus ? (
-                              <>
-                                <PolkiReturnBonusSummary
-                                  row={r}
-                                  pairKey={pk}
-                                  polkiTotalQty={polkiTotalQty}
-                                  explicit={explicit}
-                                  previewLine={previewLine}
-                                  previewDebtAmount={polkiAutoBonusDebtByPairKey[pk]}
-                                  previewPending={polkiAutoBonusPreviewPending}
-                                  previewError={polkiAutoBonusPreviewError}
-                                  bonusGoodsQty={polkiBonusGoodsQty[pk]}
-                                  bonusCashQty={polkiBonusCashQty[pk]}
-                                  onBonusSplitChange={setPolkiBonusSplit}
-                                  disabled={mutationPending}
-                                />
-                                {isPolkiByOrder &&
-                                polkiBonusCalcMode === "manual" &&
-                                setPolkiPeresortByPairKey ? (
-                                  <PolkiManualPeresortSelect
-                                    row={r}
-                                    pairKey={pk}
-                                    effBonus={effBonus}
-                                    value={polkiPeresortByPairKey[pk]}
-                                    disabled={mutationPending}
-                                    optionsByProductId={polkiPeresortOptionsByProductId}
-                                    onChange={(pkey, pid) =>
-                                      setPolkiPeresortByPairKey((prev) => ({
-                                        ...prev,
-                                        [pkey]: pid
-                                      }))
-                                    }
-                                  />
-                                ) : null}
-                              </>
-                            ) : null}
-                          </td>
-                          <td className="px-2 py-1.5 text-right tabular-nums text-muted-foreground align-middle text-[13px]">
-                            {lineVol > 0
-                              ? formatNumberGrouped(lineVol, { maxFractionDigits: 4 })
-                              : "0"}
-                          </td>
-                        </tr>
-                      );
-                  };
+                  const renderRow = (r: PolkiPairRowModel) => (
+                    <PolkiReturnLineRow
+                      key={r.pair_key}
+                      r={r}
+                      orderDate={g.orderDate}
+                      groupLinesByOrder={groupLinesByOrder}
+                      isPolkiByOrder={isPolkiByOrder}
+                      polkiUsesAutoBonus={polkiUsesAutoBonus}
+                      polkiSnapshotBonus={polkiSnapshotBonus}
+                      polkiTotalQty={polkiTotalQty}
+                      setPolkiTotalQty={setPolkiTotalQty}
+                      polkiPaidQty={polkiPaidQty}
+                      setPolkiPaidQty={setPolkiPaidQty}
+                      polkiBonusQty={polkiBonusQty}
+                      setPolkiBonusQty={setPolkiBonusQty}
+                      polkiCatalogProducts={polkiCatalogProducts}
+                      polkiPeresortByPairKey={polkiPeresortByPairKey}
+                      setPolkiPeresortByPairKey={setPolkiPeresortByPairKey}
+                      polkiPeresortOptionsByProductId={polkiPeresortOptionsByProductId}
+                      polkiAutoBonusExplicitByPairKey={polkiAutoBonusExplicitByPairKey}
+                      polkiAutoBonusDebtByPairKey={polkiAutoBonusDebtByPairKey}
+                      polkiAutoBonusPreviewLinesByProductId={polkiAutoBonusPreviewLinesByProductId}
+                      polkiAutoBonusPreviewPending={polkiAutoBonusPreviewPending}
+                      polkiAutoBonusPreviewError={polkiAutoBonusPreviewError}
+                      polkiBonusGoodsQty={polkiBonusGoodsQty}
+                      polkiBonusCashQty={polkiBonusCashQty}
+                      setPolkiBonusSplit={setPolkiBonusSplit}
+                      polkiBonusCalcMode={polkiBonusCalcMode}
+                      mutationPending={mutationPending}
+                    />
+                  );
 
                   return (
                     <Fragment key={groupLinesByOrder ? g.orderId : "flat"}>

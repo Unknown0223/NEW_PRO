@@ -12,6 +12,7 @@ import { CompositionSummaryStrip } from "./composition-summary-strip";
 import { ReturnCommentFields } from "./return-comment-fields";
 import { TotalsPanel } from "./totals-panel";
 import { polkiCard, polkiTab, polkiTabActive } from "./polki-return-ui";
+import { usePolkiSnapshotCatalog } from "../../hooks/use-polki-snapshot-catalog";
 
 function compositionHint(
   vm: OrderCreateVm,
@@ -91,6 +92,11 @@ export const CompositionBlock = memo(function CompositionBlock({
   const deferredSearch = useDeferredValue(productSearch);
   const showTabs = canShowPolkiGrid && selectedCategoryIds.length > 0;
   const showTotals = canShowPolkiGrid && polkiContextQ.isSuccess && !polkiContextQ.isLoading;
+  const snapshotCatalogQ = usePolkiSnapshotCatalog(vm.tenantSlug, Boolean(vm.polkiSnapshotBonus));
+  const polkiCatalogProducts =
+    vm.polkiSnapshotBonus && (snapshotCatalogQ.data?.length ?? 0) > 0
+      ? snapshotCatalogQ.data!
+      : (vm.products ?? []).map((p) => ({ id: p.id, name: p.name }));
 
   return (
     <div className="space-y-4" data-oc-error="polki-lines">
@@ -211,6 +217,12 @@ export const CompositionBlock = memo(function CompositionBlock({
                 polkiAutoBonusPreviewPending={polkiAutoBonusPreviewPending}
                 polkiAutoBonusPreviewError={polkiAutoBonusPreviewError}
                 polkiBonusCalcMode={vm.polkiBonusCalcMode}
+                polkiSnapshotBonus={Boolean(vm.polkiSnapshotBonus)}
+                polkiPaidQty={vm.polkiPaidQty}
+                setPolkiPaidQty={vm.setPolkiPaidQty}
+                polkiBonusQty={vm.polkiBonusQty}
+                setPolkiBonusQty={vm.setPolkiBonusQty}
+                polkiCatalogProducts={polkiCatalogProducts}
               />
             </div>
 

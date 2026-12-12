@@ -636,8 +636,8 @@ export function useOrderCreateDraft({
     if (!createCtxQ.data) return;
     if (createCtxQ.isPlaceholderData) return;
     if (!warehouseId.trim()) return;
-    /** Tahrir: ombor ro‘yxati agent/klient filter bilan bo‘sh bo‘lishi mumkin — prefill saqlansin. */
-    if (isEditMode) return;
+    /** Tahrir / polki: manba zakaz ombori scope listdan chiqsa ham saqlansin (Fargona fallback bo‘lmasin). */
+    if (isEditMode || isPolkiSheet) return;
     const id = Number.parseInt(warehouseId.trim(), 10);
     if (!Number.isFinite(id) || id < 1 || !warehouseIdSet.has(id)) {
       debugOrderCreate("warehouse.reset.invalid", {
@@ -656,7 +656,8 @@ export function useOrderCreateDraft({
     debugOrderCreate,
     createCtxQ.data,
     createCtxQ.isPlaceholderData,
-    isEditMode
+    isEditMode,
+    isPolkiSheet
   ]);
 
   useEffect(() => {
@@ -698,12 +699,26 @@ export function useOrderCreateDraft({
   ]);
 
   useEffect(() => {
-    if (!isPolkiSheet || warehouses.length === 0) return;
+    if (!isPolkiSheet) return;
     if (createCtxQ.isPlaceholderData) return;
     if (warehouseId.trim()) return;
+    if (isPolkiFree) {
+      const clientWh = selectedClientRow?.warehouse_id;
+      if (clientWh != null && clientWh > 0) {
+        setWarehouseId(String(clientWh));
+        return;
+      }
+    }
     const ret = warehouses.find((w) => w.stock_purpose === "return" && w.is_active !== false);
     if (ret) setWarehouseId(String(ret.id));
-  }, [isPolkiSheet, warehouses, warehouseId, createCtxQ.isPlaceholderData]);
+  }, [
+    isPolkiSheet,
+    isPolkiFree,
+    selectedClientRow?.warehouse_id,
+    warehouses,
+    warehouseId,
+    createCtxQ.isPlaceholderData
+  ]);
   const agentUsers = useMemo(() => {
     // `users` — `create-context` linkage (klient, ombor, qabulchi, agent) bo‘yicha serverda kesilgan ro‘yxat.
     const roleAgents = users.filter((u) => {

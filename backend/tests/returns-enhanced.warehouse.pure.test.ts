@@ -39,4 +39,16 @@ describe("resolveReturnWarehouseId", () => {
       })
     ).toBe(7);
   });
+
+  it("po zakaz: manba zakaz ombori agent Fargona return omboridan oldin", () => {
+    expect(
+      resolveReturnWarehouseId({
+        explicitWarehouseId: null,
+        agentReturnWarehouseId: 1,
+        sourceOrderWarehouseId: 4,
+        clientWarehouseId: 4,
+        fallbackFirstActiveWarehouseId: 1
+      })
+    ).toBe(4);
+  });
 });

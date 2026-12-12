@@ -1,6 +1,7 @@
 /**
- * Qaytarish ombori tanlash: aniq id → agent return → manba zakaz → agent/mijoz ombori →
+ * Qaytarish ombori: aniq id → manba zakaz → agent return → agent/mijoz ombori →
  * dedicated return → birinchi faol (oxirgi chora).
+ * Po zakaz: manba zakaz ombori Fargona agent-return dan oldin.
  * Global «birinchi ombor» (ko‘pincha Fargona id=1) Xorazm buyurtmasiga yopishmasin.
  */
 
@@ -22,8 +23,8 @@ function positiveId(v: number | null | undefined): number | null {
 export function resolveReturnWarehouseId(hints: ReturnWarehouseHints): number | null {
   return (
     positiveId(hints.explicitWarehouseId) ??
-    positiveId(hints.agentReturnWarehouseId) ??
     positiveId(hints.sourceOrderWarehouseId) ??
+    positiveId(hints.agentReturnWarehouseId) ??
     positiveId(hints.agentWarehouseId) ??
     positiveId(hints.clientWarehouseId) ??
     positiveId(hints.dedicatedReturnWarehouseId) ??

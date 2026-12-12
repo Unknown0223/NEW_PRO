@@ -11,7 +11,7 @@ export type FindReturnWarehouseOpts = {
 };
 
 /**
- * Qaytarish ombori: aniq id → agent return → manba zakaz → agent/mijoz →
+ * Qaytarish ombori: aniq id → manba zakaz → agent return → agent/mijoz →
  * stock_purpose=return → birinchi faol.
  * Eski fallback «id ASC birinchi» Xorazm o‘rniga Fargona qo‘yib yuborardi.
  */

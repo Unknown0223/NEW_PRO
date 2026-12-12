@@ -14,6 +14,8 @@ import type { CreatePeriodReturnInput, PeriodReturnResult } from "./returns-enha
 import { effectiveReturnPriceType } from "./returns-enhanced.types";
 import { adjustOrderItemsQtyAfterPriorReturns, R } from "./returns-enhanced.helpers";
 import { findReturnWarehouse } from "./returns-enhanced.warehouse";
+import { orderUsesSnapshotBonusReturn } from "./returns-snapshot-bonus";
+import { resolveCreatePeriodSnapshotBonus } from "./returns-snapshot-bonus.pure";
 import { createPolkiMirrorZayavka } from "./returns-enhanced.polki";
 import { getClientReturnsData, POLKI_SOURCE_ORDER_STATUS } from "./returns-enhanced.client-data";
 import {
@@ -62,47 +64,6 @@ export async function createPeriodReturn(
   if (products.length !== productIds.length) throw new Error("BAD_PRODUCT");
   const pMap = new Map(products.map(p => [p.id, p]));
 
-  await assertReturnProductsInterchangeableStrict(
-    tenantId,
-    productIds,
-    effectiveReturnPriceType(input.price_type)
-  );
-
-  // ─── Peresort (almashtirish): manba → fizik qaytariladigan boshqa mahsulot ──
-  // Hisob-kitob va validatsiya AYNI manba (`product_id`, zakazdagi mahsulot)
-  // bo'yicha o'tadi; yakuniy return/ombor qatoriga esa agent tanlagan boshqa
-  // (bir interchangeable guruhdagi) mahsulot yoziladi. Shu sabab guruhda mavjud,
-  // ammo zakazda bo'lmagan istalgan mahsulotni ham qaytarish mumkin bo'ladi.
-  const peresortMap = new Map<number, number>();
-  for (const l of input.lines) {
-    const tgt = l.return_as_product_id;
-    if (tgt != null && tgt > 0 && tgt !== l.product_id) {
-      peresortMap.set(l.product_id, tgt);
-    }
-  }
-  if (peresortMap.size > 0) {
-    const retPt = effectiveReturnPriceType(input.price_type);
-    for (const [src, tgt] of peresortMap) {
-      // Manzil manba bilan bitta faol interchangeable guruhda (va narx turi mos) bo'lishi shart.
-      await assertExchangeInterchangeableProducts(tenantId, [src], [tgt], retPt);
-    }
-    const tgtIds = [...new Set([...peresortMap.values()].filter((id) => !pMap.has(id)))];
-    if (tgtIds.length > 0) {
-      const tgtProducts = await prisma.product.findMany({
-        where: { tenant_id: tenantId, id: { in: tgtIds }, is_active: true },
-        select: { id: true, sku: true, name: true }
-      });
-      if (tgtProducts.length !== tgtIds.length) throw new Error("BAD_PRODUCT");
-      for (const p of tgtProducts) pMap.set(p.id, p);
-    }
-  }
-
-  const warehouseId = await findReturnWarehouse(tenantId, {
-    warehouseId: input.warehouse_id,
-    sourceOrderId: input.order_id,
-    clientId: input.client_id
-  });
-
   const orderScoped = input.order_id != null && input.order_id > 0;
   if (orderScoped) {
     const ordOk = await prisma.order.findFirst({
@@ -129,6 +90,58 @@ export async function createPeriodReturn(
   if (!orderScoped && cdata.filter_meta?.empty_reason) {
     throw new Error("RETURN_FILTER_EMPTY");
   }
+
+  const snapshotBonus = resolveCreatePeriodSnapshotBonus({
+    orderId: input.order_id,
+    orderSnapshot:
+      orderScoped && input.order_id != null
+        ? await orderUsesSnapshotBonusReturn(tenantId, input.order_id)
+        : false,
+    periodSnapshot: Boolean(cdata.bonus_return_snapshot)
+  });
+  if (!snapshotBonus) {
+    await assertReturnProductsInterchangeableStrict(
+      tenantId,
+      productIds,
+      effectiveReturnPriceType(input.price_type)
+    );
+  }
+
+  // ─── Peresort (almashtirish): manba → fizik qaytariladigan boshqa mahsulot ──
+  // Hisob-kitob va validatsiya AYNI manba (`product_id`, zakazdagi mahsulot)
+  // bo'yicha o'tadi; yakuniy return/ombor qatoriga esa agent tanlagan boshqa
+  // (bir interchangeable guruhdagi) mahsulot yoziladi. Shu sabab guruhda mavjud,
+  // ammo zakazda bo'lmagan istalgan mahsulotni ham qaytarish mumkin bo'ladi.
+  const peresortMap = new Map<number, number>();
+  for (const l of input.lines) {
+    const tgt = l.return_as_product_id;
+    if (tgt != null && tgt > 0 && tgt !== l.product_id) {
+      peresortMap.set(l.product_id, tgt);
+    }
+  }
+  if (peresortMap.size > 0) {
+    const retPt = effectiveReturnPriceType(input.price_type);
+    for (const [src, tgt] of peresortMap) {
+      if (!snapshotBonus) {
+        await assertExchangeInterchangeableProducts(tenantId, [src], [tgt], retPt);
+      }
+    }
+    const tgtIds = [...new Set([...peresortMap.values()].filter((id) => !pMap.has(id)))];
+    if (tgtIds.length > 0) {
+      const tgtProducts = await prisma.product.findMany({
+        where: { tenant_id: tenantId, id: { in: tgtIds }, is_active: true },
+        select: { id: true, sku: true, name: true }
+      });
+      if (tgtProducts.length !== tgtIds.length) throw new Error("BAD_PRODUCT");
+      for (const p of tgtProducts) pMap.set(p.id, p);
+    }
+  }
+
+  const warehouseId = await findReturnWarehouse(tenantId, {
+    warehouseId: input.warehouse_id,
+    sourceOrderId: input.order_id,
+    clientId: input.client_id
+  });
 
   const allItems = cdata.items.map(i => ({
     product_id: i.product_id, qty: Number(i.qty), price: Number(i.price), is_bonus: i.is_bonus

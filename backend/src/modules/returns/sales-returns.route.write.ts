@@ -65,7 +65,8 @@ const periodReturnLine = z.object({
   paid_qty: z.number().min(0).optional(),
   bonus_qty: z.number().min(0).optional(),
   bonus_cash: z.number().min(0).optional(),
-  return_qty: z.number().min(0).optional()
+  return_qty: z.number().min(0).optional(),
+  return_as_product_id: z.number().int().positive().optional()
 });
 
 const periodReturnBody = z.object({
@@ -106,7 +107,8 @@ const periodReturnBatchLine = z.object({
   paid_qty: z.number().min(0).optional(),
   bonus_qty: z.number().min(0).optional(),
   bonus_cash: z.number().min(0).optional(),
-  return_qty: z.number().min(0).optional()
+  return_qty: z.number().min(0).optional(),
+  return_as_product_id: z.number().int().positive().optional()
 });
 
 const periodReturnBatchBody = z.object({

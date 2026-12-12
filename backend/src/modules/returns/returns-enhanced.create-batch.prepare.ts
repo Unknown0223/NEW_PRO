@@ -16,6 +16,7 @@ import type {
 import { effectiveReturnPriceType } from "./returns-enhanced.types";
 import { adjustOrderItemsQtyAfterPriorReturns, R } from "./returns-enhanced.helpers";
 import { findReturnWarehouse } from "./returns-enhanced.warehouse";
+import { ordersUseSnapshotBonusReturn } from "./returns-snapshot-bonus";
 import { createPolkiMirrorZayavka } from "./returns-enhanced.polki";
 import { getClientReturnsData, POLKI_SOURCE_ORDER_STATUS } from "./returns-enhanced.client-data";
 import {
@@ -98,11 +99,17 @@ export async function preparePeriodReturnBatch(
   if (products.length !== productIds.length) throw new Error("BAD_PRODUCT");
   const pMap = new Map(products.map((p) => [p.id, p]));
 
-  await assertReturnProductsInterchangeableStrict(
-    tenantId,
-    productIds,
-    effectiveReturnPriceType(input.price_type)
-  );
+  const batchOrderIds = [
+    ...new Set(input.lines.map((l) => l.order_id).filter((id) => id != null && id > 0))
+  ];
+  const snapshotBonus = await ordersUseSnapshotBonusReturn(tenantId, batchOrderIds);
+  if (!snapshotBonus) {
+    await assertReturnProductsInterchangeableStrict(
+      tenantId,
+      productIds,
+      effectiveReturnPriceType(input.price_type)
+    );
+  }
 
   const firstOrderId = input.lines.map((l) => l.order_id).find((id) => id != null && id > 0) ?? null;
   const warehouseId = await findReturnWarehouse(tenantId, {
