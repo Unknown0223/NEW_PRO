@@ -30,6 +30,10 @@ import { loadClientBalanceView } from "./client-balance-view";
 import { mapClientRow } from "./client-balances.mappers";
 import type { ClientBalancesReportContext } from "./client-balances.report.context";
 import { loadDebtSplitByClient, loadWorkplaceAgentByClient } from "./client-debt-by-agent";
+import {
+  loadWorkplaceAgentLabels,
+  withWorkplaceBalanceAgents
+} from "./client-balances.workplace-agent";
 import { listClientBalancesByDirection } from "./client-balances.report.directions";
 import { foldInactiveAgentsIntoUnassigned } from "./client-balances.agents.pure";
 
@@ -118,9 +122,7 @@ export async function listClientBalancesReportMain(
       ids.length > 0
         ? loadDebtSplitByClient(tenantId, ids, workplaceByClient)
         : Promise.resolve(new Map()),
-      ids.length > 0
-        ? loadClientBalanceView(tenantId, ids, "card_net")
-        : Promise.resolve(new Map())
+      ids.length > 0 ? loadClientBalanceView(tenantId, ids, "card_net") : Promise.resolve(new Map())
     ]);
     perf("agents.aggregates-loaded", {
       ids: ids.length,
@@ -198,21 +200,20 @@ export async function listClientBalancesReportMain(
      * Faqat aktiv agentlar (+ «Без агента»).
      * Guruhlash — ish o‘rnidagi joriy agent; bo‘shatilgan agent qarzi current_debt da.
      */
-    const agentRows: AgentBalanceRow[] = Array.from(byAgent.entries())
-      .map(([agent_id, v]) => {
-        const meta = agent_id != null ? metaById.get(agent_id) : undefined;
-        return {
-          agent_id,
-          agent_name: v.name ?? meta?.name ?? null,
-          agent_code: v.code ?? meta?.code ?? null,
-          clients_count: v.clients,
-          balance: v.balance.toString(),
-          legacy_debt: v.legacy_debt.toString(),
-          current_debt: v.current_debt.toString(),
-          is_active: agent_id == null ? null : (meta?.is_active ?? null),
-          payment_amounts: paymentAmountsNetMinusUnpaid(sprLabels, v.payAgg, v.unpaidAgg, v.balance)
-        };
-      });
+    const agentRows: AgentBalanceRow[] = Array.from(byAgent.entries()).map(([agent_id, v]) => {
+      const meta = agent_id != null ? metaById.get(agent_id) : undefined;
+      return {
+        agent_id,
+        agent_name: v.name ?? meta?.name ?? null,
+        agent_code: v.code ?? meta?.code ?? null,
+        clients_count: v.clients,
+        balance: v.balance.toString(),
+        legacy_debt: v.legacy_debt.toString(),
+        current_debt: v.current_debt.toString(),
+        is_active: agent_id == null ? null : (meta?.is_active ?? null),
+        payment_amounts: paymentAmountsNetMinusUnpaid(sprLabels, v.payAgg, v.unpaidAgg, v.balance)
+      };
+    });
     const visibleAgentRows = foldInactiveAgentsIntoUnassigned(agentRows);
 
     const sortBy = q.sort_by?.trim() ?? "";
@@ -250,7 +251,9 @@ export async function listClientBalancesReportMain(
         )
       );
     } else {
-      visibleAgentRows.sort((a, b) => new Prisma.Decimal(a.balance).cmp(new Prisma.Decimal(b.balance)));
+      visibleAgentRows.sort((a, b) =>
+        new Prisma.Decimal(a.balance).cmp(new Prisma.Decimal(b.balance))
+      );
     }
 
     const total = visibleAgentRows.length;
@@ -282,9 +285,7 @@ export async function listClientBalancesReportMain(
   if (q.view === "clients_legacy") {
     const [debtSplitsAll, cardNetByClient] = await Promise.all([
       loadDebtSplitByClient(tenantId, ids),
-      ids.length > 0
-        ? loadClientBalanceView(tenantId, ids, "card_net")
-        : Promise.resolve(new Map())
+      ids.length > 0 ? loadClientBalanceView(tenantId, ids, "card_net") : Promise.resolve(new Map())
     ]);
     let legacyIds = ids.filter((id) => {
       const s = debtSplitsAll.get(id);
@@ -342,7 +343,9 @@ export async function listClientBalancesReportMain(
 
     let legacyDebtSum = new Prisma.Decimal(0);
     for (const id of legacyIds) {
-      legacyDebtSum = legacyDebtSum.add(debtSplitsAll.get(id)?.legacy_debt ?? new Prisma.Decimal(0));
+      legacyDebtSum = legacyDebtSum.add(
+        debtSplitsAll.get(id)?.legacy_debt ?? new Prisma.Decimal(0)
+      );
     }
     const cardNetSum = legacyDebtSum.neg();
     const summaryPaymentLegacy = buildSummaryOverpaymentsByType(
@@ -375,14 +378,24 @@ export async function listClientBalancesReportMain(
             }
           });
     const clientsById = new Map(clients.map((c) => [c.id, c]));
-    const orderedClients = pageIds.map((id) => clientsById.get(id)!).filter(Boolean);
+    const orderedClients = await withWorkplaceBalanceAgents(
+      tenantId,
+      pageIds.map((id) => clientsById.get(id)!).filter(Boolean)
+    );
     const [pagePayNorm, lastPays, lastOrds, pageBalAsOf, dueByClient] = await Promise.all([
       loadPaymentNetNormByClient(tenantId, pageIds, asOfEnd, pmEntries),
       loadLastPaymentByClient(tenantId, pageIds, asOfEnd),
       loadLastDeliveryByClient(tenantId, pageIds, asOfEnd),
-      asOfEnd && pageIds.length > 0 ? loadBalancesAsOf(tenantId, pageIds, asOfEnd) : Promise.resolve(null),
+      asOfEnd && pageIds.length > 0
+        ? loadBalancesAsOf(tenantId, pageIds, asOfEnd)
+        : Promise.resolve(null),
       pageIds.length > 0
-        ? loadConsignmentDueByClient(tenantId, pageIds, q.consignment_due_from, q.consignment_due_to)
+        ? loadConsignmentDueByClient(
+            tenantId,
+            pageIds,
+            q.consignment_due_from,
+            q.consignment_due_to
+          )
         : Promise.resolve(new Map<number, Date>())
     ]);
     perf("clients-legacy-page.loaded", { pageIds: pageIds.length, total, page });
@@ -424,7 +437,22 @@ export async function listClientBalancesReportMain(
   const sortDir = readSortDir(q);
   let sortedIds = ids;
   const clientMetaById = new Map(allClientsLedger.map((x) => [x.id, x]));
+  const sortByAgent =
+    sortBy === "agent_name" ||
+    sortBy === "agent_code" ||
+    sortBy === "supervisor" ||
+    sortBy === "supervisor_name";
+  const workplaceLabels = sortByAgent
+    ? await loadWorkplaceAgentLabels(tenantId, allClientsLedger)
+    : null;
   const clientTextSortKey = (id: number, key: string): string => {
+    const label = workplaceLabels?.get(id);
+    if (label) {
+      if (key === "agent_name") return label.name;
+      if (key === "agent_code") return label.code;
+      if (key === "supervisor" || key === "supervisor_name") return label.supervisor;
+      return "";
+    }
     const c = clientMetaById.get(id);
     if (!c) return "";
     if (key === "agent_name") return (c.agent?.name ?? "").trim();
@@ -500,7 +528,10 @@ export async function listClientBalancesReportMain(
         });
 
   const clientsById = new Map(clients.map((c) => [c.id, c]));
-  const orderedClients = pageIds.map((id) => clientsById.get(id)!).filter(Boolean);
+  const orderedClients = await withWorkplaceBalanceAgents(
+    tenantId,
+    pageIds.map((id) => clientsById.get(id)!).filter(Boolean)
+  );
   const [pagePayNorm, lastPays, lastOrds, debtSplits, dueByClient] = await Promise.all([
     loadPaymentNetNormByClient(tenantId, pageIds, asOfEnd, pmEntries),
     loadLastPaymentByClient(tenantId, pageIds, asOfEnd),

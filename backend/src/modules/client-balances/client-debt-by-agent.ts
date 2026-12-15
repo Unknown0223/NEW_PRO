@@ -8,6 +8,7 @@ import {
 } from "../orders/order-merchandise-net";
 import { LARGE_CLIENT_IDS_CHUNK } from "./client-balances.constants";
 import { sqlIntIdToNumber } from "./client-balances.payments.util";
+import { resolveWorkplaceAgentId } from "./client-balances.workplace-agent.pure";
 
 export type ClientDebtSplit = {
   legacy_debt: Prisma.Decimal;
@@ -118,9 +119,7 @@ export async function loadWorkplaceAgentByClient(
 
     const slotIds = [
       ...new Set(
-        assignments
-          .map((a) => a.work_slot_id)
-          .filter((id): id is number => id != null && id > 0)
+        assignments.map((a) => a.work_slot_id).filter((id): id is number => id != null && id > 0)
       )
     ];
     const userBySlot = new Map<number, number>();
@@ -137,11 +136,14 @@ export async function loadWorkplaceAgentByClient(
     for (const a of assignments) {
       const fromSlot =
         a.work_slot_id != null && a.work_slot_id > 0 ? userBySlot.get(a.work_slot_id) : undefined;
-      if (fromSlot != null && fromSlot > 0) {
-        map.set(a.client_id, fromSlot);
-      } else if (a.agent_id != null && a.agent_id > 0) {
-        map.set(a.client_id, a.agent_id);
-      }
+      map.set(
+        a.client_id,
+        resolveWorkplaceAgentId({
+          cardAgentId: map.get(a.client_id) ?? null,
+          slotAgentId: a.agent_id,
+          slotUserId: fromSlot ?? null
+        })
+      );
     }
   }
 
@@ -215,9 +217,7 @@ export async function splitClientDeliveryDebt(
 
   const agentIds = [
     ...new Set(
-      [...rows.map((r) => r.agent_id), agentId].filter(
-        (id): id is number => id != null && id > 0
-      )
+      [...rows.map((r) => r.agent_id), agentId].filter((id): id is number => id != null && id > 0)
     )
   ];
   const agentRows =
@@ -374,8 +374,7 @@ export async function loadDebtSplitByClient(
       currentId: null as number | null
     };
 
-    const hasCurrent =
-      currentAgent != null && Number.isFinite(currentAgent) && currentAgent > 0;
+    const hasCurrent = currentAgent != null && Number.isFinite(currentAgent) && currentAgent > 0;
     const isOwn = hasCurrent && agentId === currentAgent;
     const isFiredOrUnknown =
       hasCurrent && (agentId == null || agentId < 1 || inactiveAgentIds.has(agentId));
@@ -421,9 +420,7 @@ export async function loadUnpaidDeliveredByOrderAgent(
   tenantId: number
 ): Promise<Map<number, Prisma.Decimal>> {
   const map = new Map<number, Prisma.Decimal>();
-  const rows = await prisma.$queryRaw<
-    Array<{ agent_id: number; unpaid: Prisma.Decimal }>
-  >`
+  const rows = await prisma.$queryRaw<Array<{ agent_id: number; unpaid: Prisma.Decimal }>>`
     WITH cand AS (
       SELECT o.id, o.agent_id, o.total_sum, o.discount_sum, o.applied_auto_bonus_rule_ids
       FROM orders o
