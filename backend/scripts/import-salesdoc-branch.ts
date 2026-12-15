@@ -11,6 +11,7 @@ import type { Prisma, PrismaClient } from "@prisma/client";
 import { prisma } from "../src/config/database";
 import { LIVE_CUTOFF, loadSalesDoc, sdLedgerDate, sdOrderNumber, sdPriceTypeName } from "./lib/salesdoc-andijon-load";
 import { salesDocProductLabel } from "./lib/salesdoc-andijon-dates";
+import { salesDocProductIdByCode } from "./lib/salesdoc-product-identity";
 import { applyClientDebtFile } from "./lib/salesdoc-client-debt";
 import { applySalesDocPriceCatalog } from "./lib/salesdoc-price-catalog";
 import { fillMissingMonthEndDue, salesDocInstant, salesDocMonthEnd } from "./lib/salesdoc-andijon-docs";
@@ -166,11 +167,7 @@ async function main() {
     select: { id: true, client_code: true }
   });
   const clientId = new Map(clientRows.map((c) => [c.client_code as string, c.id]));
-  const products = await prisma.product.findMany({
-    where: { tenant_id: TENANT, sell_code: { not: null } },
-    select: { id: true, sell_code: true }
-  });
-  const productBySd = new Map(products.map((p) => [p.sell_code as string, p.id]));
+  const productBySd = await salesDocProductIdByCode(prisma, TENANT, data.products);
 
   type Agg = {
     date: string;

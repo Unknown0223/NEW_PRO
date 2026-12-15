@@ -4,6 +4,7 @@ import { prisma } from "../src/config/database";
 import { applyClientDebtFile } from "./lib/salesdoc-client-debt";
 import { loadSalesDoc, sdOrderNumber, sdPriceTypeName } from "./lib/salesdoc-andijon-load";
 import { salesDocMarkedOrderPrefix, salesDocProductLabel } from "./lib/salesdoc-andijon-dates";
+import { salesDocProductIdByCode } from "./lib/salesdoc-product-identity";
 import {
   matchSalesDocPaymentMethodId,
   resolveSalesDocPaymentTypeLabel,
@@ -162,11 +163,7 @@ async function main() {
     matchSalesDocPaymentMethodId("Naxt", payMethods) ??
     String(priceTypes.defaultPayId ?? "pm-naxt");
 
-  const products = await prisma.product.findMany({
-    where: { tenant_id: TENANT, sell_code: { not: null } },
-    select: { id: true, sell_code: true }
-  });
-  const productBySd = new Map(products.map((p) => [p.sell_code as string, p.id]));
+  const productBySd = await salesDocProductIdByCode(prisma, TENANT, data.products);
   const missing = new Set<string>();
   for (const line of data.lines) if (line.productId && !productBySd.has(line.productId)) missing.add(line.productId);
   for (const r of data.returns) if (r.productId && !productBySd.has(r.productId)) missing.add(r.productId);
