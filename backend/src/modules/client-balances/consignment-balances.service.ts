@@ -21,6 +21,7 @@ import {
 import { tashkentDayEndUtc, tashkentDayStartUtc } from "./client-balances.date";
 import { consignmentMatchSql, effectiveDueSql } from "./client-balances.consignment-due";
 import { loadClientBalanceView } from "./client-balance-view";
+import { withWorkplaceBalanceAgents } from "./client-balances.workplace-agent";
 
 const LARGE_CLIENT_IDS_CHUNK = 10000;
 const BALANCE_PERF_LOG = process.env.BALANCE_PERF_LOG === "1";
@@ -247,7 +248,8 @@ export async function listConsignmentBalancesReport(
   const eligible = ids.filter((id) => debtMap.has(id));
   const cardNetByClient = await loadClientBalanceView(tenantId, eligible, "card_net");
   let cardNetSum = new Prisma.Decimal(0);
-  for (const id of eligible) cardNetSum = cardNetSum.add(cardNetByClient.get(id) ?? new Prisma.Decimal(0));
+  for (const id of eligible)
+    cardNetSum = cardNetSum.add(cardNetByClient.get(id) ?? new Prisma.Decimal(0));
 
   eligible.sort((a, b) => {
     const da = debtMap.get(a)?.unpaid ?? new Prisma.Decimal(0);
@@ -316,7 +318,10 @@ export async function listConsignmentBalancesReport(
   const cashDebtStr = totalDebtNeg;
 
   const orderMap = new Map(clients.map((c) => [c.id, c]));
-  const orderedClients = sliceIds.map((id) => orderMap.get(id)!).filter(Boolean);
+  const orderedClients = await withWorkplaceBalanceAgents(
+    tenantId,
+    sliceIds.map((id) => orderMap.get(id)!).filter(Boolean)
+  );
 
   const data: ConsignmentBalanceRow[] = orderedClients.map((c) => {
     const d = debtMap.get(c.id)!;
