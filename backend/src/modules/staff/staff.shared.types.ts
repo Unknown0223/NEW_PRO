@@ -99,6 +99,8 @@ export type StaffRow = {
   /** Ish o‘rnidagi barcha bog‘langan hududlar (slot territories). */
   work_slot_territories?: string[];
   login: string;
+  /** Saqlangan to‘liq ism (`users.name`). Jadval boshqa tartibda ko‘rsatishi mumkin. */
+  name?: string | null;
   is_active: boolean;
   /** Nofaol bo‘lsa ham filtr, qidiruv va dostupda ko‘rinadi */
   filter_visible: boolean;

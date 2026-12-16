@@ -61,6 +61,8 @@ import {
   validateExpeditorAssignmentRules
 } from "./staff.shared";
 import { REF_KEY, readUiPrefs } from "../mobile/mobile-face.shared";
+import { activeWorkplaceUserWhere } from "../access/access-filter-options-scope";
+
 export async function listStaff(
   tenantId: number,
   kind: StaffKind,
@@ -76,7 +78,10 @@ export async function listStaff(
         : { in: [...OPERATOR_LIKE_WEB_ROLES] }
       : kindRole(kind);
   const where: Prisma.UserWhereInput = { tenant_id: tenantId, role: roleFilter };
-  if (filters?.for_picker) {
+  if (filters?.for_picker && kind === "agent") {
+    where.is_active = true;
+    where.AND = [activeWorkplaceUserWhere()];
+  } else if (filters?.for_picker) {
     const pickerClause: Prisma.UserWhereInput = {
       OR: [{ is_active: true }, { filter_visible: true }]
     };
@@ -327,6 +332,7 @@ export async function listStaff(
     /** Ish o‘rnidagi barcha bog‘langan hududlar (dastavchik/agent ro‘yxati uchun). */
     work_slot_territories: workSlotByUser.get(u.id)?.territories ?? [],
     login: u.login,
+    name: u.name,
     is_active: u.is_active,
     filter_visible: u.filter_visible,
     max_sessions: u.max_sessions ?? 1,

@@ -83,6 +83,8 @@ export type AgentRow = {
   app_access: boolean;
   territory: string | null;
   login: string;
+  /** Eski `users.name`. Qidiruvda qoladi, jadvalda ko‘rinish ism+familiya. */
+  name?: string | null;
   is_active: boolean;
   filter_visible?: boolean;
   supervisor_name?: string | null;
@@ -187,6 +189,7 @@ function buildAgentSearchHaystack(r: AgentRow): string {
     r.middle_name ?? "",
     r.code ?? "",
     r.login,
+    r.name ?? "",
     r.phone ?? "",
     r.pinfl ?? "",
     r.device_name ?? "",
