@@ -10,6 +10,7 @@ import {
 } from "../tenant-settings/finance-refs";
 import { clientRefEntriesFromUnknown } from "../tenant-settings/tenant-settings.refs";
 import type { ReportActor } from "./client-sales-4-report.service";
+import { deliveryDateExpr, shipmentDateExpr } from "../orders/order-milestone-date";
 import { ORDER_STATUS_LABEL_RU, STATUS_CTE } from "./expeditor-returns.helpers";
 import {
   clientRefDisplayLabel,
@@ -37,13 +38,8 @@ function sqlInStrings(values: string[]): Prisma.Sql {
 }
 
 function dateExpr(f: ShelfReturnsFilters): Prisma.Sql {
-  // SalesDoc bydate DATE_LOAD/DATE_DELIVERED: bo‘sh shipped → delivered fallback.
-  if (f.date_type === "delivered_date") {
-    return Prisma.sql`COALESCE(sl.delivered_at, sl.shipped_at)`;
-  }
-  if (f.date_type === "shipped_date") {
-    return Prisma.sql`COALESCE(sl.shipped_at, sl.delivered_at)`;
-  }
+  if (f.date_type === "delivered_date") return deliveryDateExpr();
+  if (f.date_type === "shipped_date") return shipmentDateExpr();
   return Prisma.sql`o.created_at`;
 }
 

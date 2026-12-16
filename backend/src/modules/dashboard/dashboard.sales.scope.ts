@@ -94,12 +94,12 @@ export async function expandSalesPaymentFilters(
 export function salesDateExprByType(dateType: SalesDashboardFilters["date_type"]): Prisma.Sql {
   if (dateType === "delivery_date") {
     return Prisma.raw(
-      "(SELECT MIN(sl.created_at) FROM order_status_logs sl WHERE sl.order_id = o.id AND sl.to_status = 'delivered')"
+      "COALESCE((SELECT MIN(sl.created_at) FROM order_status_logs sl WHERE sl.order_id = o.id AND sl.to_status = 'delivered'), o.created_at)"
     );
   }
   if (dateType === "shipment_date") {
     return Prisma.raw(
-      "(SELECT MIN(sl.created_at) FROM order_status_logs sl WHERE sl.order_id = o.id AND sl.to_status = 'delivering')"
+      "COALESCE((SELECT MIN(sl.created_at) FROM order_status_logs sl WHERE sl.order_id = o.id AND sl.to_status = 'delivering'), o.created_at)"
     );
   }
   return Prisma.raw("o.created_at");

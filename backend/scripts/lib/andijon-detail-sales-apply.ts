@@ -14,6 +14,7 @@ import {
   type ApplyBranchOpts,
   type ApplyStats
 } from "./andijon-detail-sales-apply-opts";
+import { ensureOrderDeliveryLogs } from "./salesdoc-delivery-logs";
 import {
   buildExpeditorNameToUserId,
   primaryExcelExpeditorName
@@ -374,6 +375,10 @@ export async function applyAndijonDetailSales(
     }
   } else if (dry) {
     stats.paymentsTimestampsRepaired = timestampFixes.length;
+  }
+
+  if (!dry) {
+    await ensureOrderDeliveryLogs(prisma, [...orderIdByNumber.values()]);
   }
 
   return stats;

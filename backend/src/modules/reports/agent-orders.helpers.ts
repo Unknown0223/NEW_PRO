@@ -12,6 +12,7 @@ import {
 import type { AgentOrdersFilters, TerritoryNode } from "./agent-orders.types";
 import type { ScopedReportActor } from "../access/access-agent-scope";
 import { buildScopedAgentExistsSql } from "../access/access-agent-scope";
+import { deliveryDateExpr, shipmentDateExpr } from "../orders/order-milestone-date";
 import { resolvedAgentIdSql } from "./agent-orders.agent-sql";
 
 export function splitCsvTokens(value: string): string[] {
@@ -114,9 +115,9 @@ export function buildFilterSql(tenantId: number, f: AgentOrdersFilters, actor?: 
   if (to) to.setUTCHours(23, 59, 59, 999);
   const dateExpr =
     f.date_type === "delivered_date"
-      ? Prisma.sql`sl.delivered_at`
+      ? deliveryDateExpr()
       : f.date_type === "shipped_date"
-        ? Prisma.sql`sl.shipped_at`
+        ? shipmentDateExpr()
         : Prisma.sql`o.created_at`;
   if (from) parts.push(Prisma.sql`${dateExpr} >= ${from}`);
   if (to) parts.push(Prisma.sql`${dateExpr} <= ${to}`);

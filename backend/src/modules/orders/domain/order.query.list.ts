@@ -390,12 +390,10 @@ export async function listOrdersPaged(
   const pushDateRangeClause = (range: Prisma.DateTimeFilter) => {
     if (statusLogDate) {
       andClauses.push({
-        status_logs: {
-          some: {
-            to_status: statusLogDate,
-            created_at: range
-          }
-        }
+        OR: [
+          { status_logs: { some: { to_status: statusLogDate, created_at: range } } },
+          { AND: [{ created_at: range }, { status_logs: { none: { to_status: statusLogDate } } }] }
+        ]
       });
     } else {
       // «Дата заказа» / «Дата создания» — Order.created_at (UI: created_at / list_created_at)
@@ -406,14 +404,13 @@ export async function listOrdersPaged(
   if (parsedPeriods.length > 0) {
     if (statusLogDate) {
       andClauses.push({
-        OR: parsedPeriods.map((p) => ({
-          status_logs: {
-            some: {
-              to_status: statusLogDate,
-              created_at: { gte: p.from, lte: p.to }
-            }
-          }
-        }))
+        OR: parsedPeriods.flatMap((p) => {
+          const range = { gte: p.from, lte: p.to };
+          return [
+            { status_logs: { some: { to_status: statusLogDate, created_at: range } } },
+            { AND: [{ created_at: range }, { status_logs: { none: { to_status: statusLogDate } } }] }
+          ];
+        })
       });
     } else {
       andClauses.push({
