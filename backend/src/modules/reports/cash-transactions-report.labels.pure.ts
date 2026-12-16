@@ -30,6 +30,10 @@ export type CashTxnRawRow = {
   district: string;
   expeditor_name: string;
   expeditor_code: string;
+  agent_code: string;
+  client_legal_name: string;
+  city: string;
+  client_category: string;
   note: string;
 };
 

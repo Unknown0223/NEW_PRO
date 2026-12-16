@@ -44,6 +44,10 @@ describe("mapCashTransactionsDisplayRow", () => {
         district: "MARXAMAD",
         expeditor_name: "Yetkazuvchi",
         expeditor_code: "PMAND008",
+        agent_code: "PMAND005",
+        client_legal_name: "",
+        city: "",
+        client_category: "",
         note: ""
       },
       pmEntries
@@ -54,6 +58,7 @@ describe("mapCashTransactionsDisplayRow", () => {
     expect(row.payment_id).toBe("a0_1");
     expect(row.filial).toBe("Andijon");
     expect(row.expeditor_code).toBe("PMAND008");
+    expect(row.agent_code).toBe("PMAND005");
   });
 
   it("maps bare numeric payment_method via sort_order for screen/export", () => {
@@ -83,6 +88,10 @@ describe("mapCashTransactionsDisplayRow", () => {
         district: "MARXAMAD",
         expeditor_name: "Yetkazuvchi",
         expeditor_code: "PMAND008",
+        agent_code: "PMAND005",
+        client_legal_name: "",
+        city: "",
+        client_category: "",
         note: ""
       },
       pmEntries
@@ -117,6 +126,10 @@ describe("mapCashTransactionsDisplayRow", () => {
         district: "",
         expeditor_name: "",
         expeditor_code: "",
+        agent_code: "",
+        client_legal_name: "",
+        city: "",
+        client_category: "",
         note: "UZS · бензин"
       },
       pmEntries

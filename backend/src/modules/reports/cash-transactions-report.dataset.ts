@@ -44,6 +44,10 @@ export const CASH_TRANSACTIONS_PIVOT_FIELDS = [
   { id: "district", label: "РАЙОН", dataType: "string" as const },
   { id: "expeditor_name", label: "ДОСТАВЩИК", dataType: "string" as const },
   { id: "expeditor_code", label: "КОД ДОСТАВЩИКА", dataType: "string" as const },
+  { id: "agent_code", label: "КОД АГЕНТА", dataType: "string" as const },
+  { id: "client_legal_name", label: "ЮР. НАЗВАНИЕ", dataType: "string" as const },
+  { id: "city", label: "ГОРОД", dataType: "string" as const },
+  { id: "client_category", label: "КАТЕГОРИЯ КЛИЕНТА", dataType: "string" as const },
   { id: "note", label: "ПРИМЕЧАНИЕ", dataType: "string" as const }
 ];
 
@@ -85,6 +89,10 @@ export async function getCashTransactionsReportDataset(tenantId: number, f: Cash
       district: string | null;
       expeditor_name: string | null;
       expeditor_code: string | null;
+      agent_code: string | null;
+      client_legal_name: string | null;
+      city: string | null;
+      client_category: string | null;
       note: string | null;
     }>
   >(Prisma.sql`
@@ -118,6 +126,10 @@ export async function getCashTransactionsReportDataset(tenantId: number, f: Cash
         COALESCE(c.district, '') AS district,
         COALESCE(ex.name, '') AS expeditor_name,
         COALESCE(ex.code, '') AS expeditor_code,
+        COALESCE(ag.code, '') AS agent_code,
+        COALESCE(c.legal_name, '') AS client_legal_name,
+        COALESCE(c.city, '') AS city,
+        COALESCE(c.category, '') AS client_category,
         COALESCE(p.note, '') AS note
       FROM client_payments p
       LEFT JOIN clients c ON c.id = p.client_id
@@ -161,6 +173,10 @@ export async function getCashTransactionsReportDataset(tenantId: number, f: Cash
         '',
         '',
         '',
+        COALESCE(ag.code, ''),
+        '',
+        '',
+        '',
         COALESCE(e.note, '')
       FROM expenses e
       LEFT JOIN cash_desks cd ON cd.id = e.cash_desk_id
@@ -193,6 +209,9 @@ export async function getCashTransactionsReportDataset(tenantId: number, f: Cash
         COALESCE(cb.name, ''),
         '',
         sp.id::text,
+        '',
+        '',
+        '',
         '',
         '',
         '',
@@ -248,6 +267,10 @@ export async function getCashTransactionsReportDataset(tenantId: number, f: Cash
         district: r.district ?? "",
         expeditor_name: r.expeditor_name ?? "",
         expeditor_code: r.expeditor_code ?? "",
+        agent_code: r.agent_code ?? "",
+        client_legal_name: r.client_legal_name ?? "",
+        city: r.city ?? "",
+        client_category: r.client_category ?? "",
         note: r.note ?? ""
       },
       pmEntries
