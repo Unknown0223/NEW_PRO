@@ -1,5 +1,10 @@
 import type { PivotConfig, PivotField } from "@salec/pivot-engine";
 import { flattenConfigZones } from "@/lib/pivot-flat-layout";
+import {
+  applyPivotLayoutSelection,
+  buildClassicPivotConfig,
+  layoutSelectionFromConfig
+} from "@/lib/pivot-layout-apply";
 import type { LayoutOptionsSelection } from "@/components/reports/virtual-pivot-layout-options-dialog";
 
 export type { LayoutOptionsSelection };
@@ -49,20 +54,28 @@ export function buildExpensesPivotFlatPivotConfig(base?: Partial<PivotConfig>): 
   });
 }
 
-export function selectionFromConfig(config: PivotConfig) {
-  void config;
-  return {
-    layoutForm: "flat" as const,
-    grandTotals: "none" as const,
-    subtotals: "none" as const
-  } satisfies LayoutOptionsSelection;
-}
-
-export function applyExpensesPivotLayoutOptions(from: PivotConfig | undefined, sel: LayoutOptionsSelection) {
-  void sel;
-  return buildExpensesPivotFlatPivotConfig(from);
+export function selectionFromConfig(config: PivotConfig): LayoutOptionsSelection {
+  return layoutSelectionFromConfig(config);
 }
 
 export function buildExpensesPivotClassicPivotConfig(from?: PivotConfig): PivotConfig {
-  return buildExpensesPivotFlatPivotConfig(from);
+  return buildClassicPivotConfig(
+    from,
+    new Set(EXPENSES_PIVOT_FIELDS.map((f) => f.id)),
+    ["expense_type", "agent_name"],
+    { fieldId: "amount", aggregation: "SUM", label: "СУММА" }
+  );
+}
+
+export function applyExpensesPivotLayoutOptions(from: PivotConfig | undefined, sel: LayoutOptionsSelection) {
+  return applyPivotLayoutSelection(
+    from,
+    sel,
+    buildExpensesPivotFlatPivotConfig({
+      filters: from?.filters ?? [],
+      reportFilters: from?.reportFilters ?? [],
+      calculatedMeasures: from?.calculatedMeasures
+    }),
+    buildExpensesPivotClassicPivotConfig(from)
+  );
 }

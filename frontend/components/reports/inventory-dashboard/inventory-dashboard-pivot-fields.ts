@@ -1,5 +1,10 @@
 import type { PivotConfig, PivotField } from "@salec/pivot-engine";
 import { flattenConfigZones } from "@/lib/pivot-flat-layout";
+import {
+  applyPivotLayoutSelection,
+  buildClassicPivotConfig,
+  layoutSelectionFromConfig
+} from "@/lib/pivot-layout-apply";
 import type { LayoutOptionsSelection } from "@/components/reports/virtual-pivot-layout-options-dialog";
 
 export const INVENTORY_DASHBOARD_PIVOT_DEFAULT_FLAT_FIELD_IDS = [
@@ -44,19 +49,31 @@ export function buildInventoryDashboardPivotFlatPivotConfig(base?: Partial<Pivot
   });
 }
 
-export function selectionFromConfig(config: PivotConfig) {
-  void config;
-  return {
-    layoutForm: "flat" as const,
-    grandTotals: "none" as const,
-    subtotals: "none" as const
-  } satisfies LayoutOptionsSelection;
+export function selectionFromConfig(config: PivotConfig): LayoutOptionsSelection {
+  return layoutSelectionFromConfig(config);
+}
+
+export function buildInventoryDashboardClassicPivotConfig(from?: PivotConfig): PivotConfig {
+  return buildClassicPivotConfig(
+    from,
+    new Set(INVENTORY_DASHBOARD_PIVOT_FIELDS.map((f) => f.id)),
+    ["agent_name", "inventory_type"],
+    { fieldId: "equipment_count", aggregation: "SUM", label: "ИНВЕНТАРЬ" }
+  );
 }
 
 export function applyInventoryDashboardPivotLayoutOptions(
   from: PivotConfig | undefined,
   sel: LayoutOptionsSelection
 ) {
-  void sel;
-  return buildInventoryDashboardPivotFlatPivotConfig(from);
+  return applyPivotLayoutSelection(
+    from,
+    sel,
+    buildInventoryDashboardPivotFlatPivotConfig({
+      filters: from?.filters ?? [],
+      reportFilters: from?.reportFilters ?? [],
+      calculatedMeasures: from?.calculatedMeasures
+    }),
+    buildInventoryDashboardClassicPivotConfig(from)
+  );
 }

@@ -1,5 +1,10 @@
 import type { PivotConfig, PivotField } from "@salec/pivot-engine";
 import { flattenConfigZones } from "@/lib/pivot-flat-layout";
+import {
+  applyPivotLayoutSelection,
+  buildClassicPivotConfig,
+  layoutSelectionFromConfig
+} from "@/lib/pivot-layout-apply";
 import type { LayoutOptionsSelection } from "@/components/reports/virtual-pivot-layout-options-dialog";
 
 export type { LayoutOptionsSelection };
@@ -60,19 +65,28 @@ export function buildCashTransactionsFlatPivotConfig(base?: Partial<PivotConfig>
   });
 }
 
-export function selectionFromConfig(config: PivotConfig) {
-  return {
-    layoutForm: "flat" as const,
-    grandTotals: "none" as const,
-    subtotals: "none" as const
-  } satisfies LayoutOptionsSelection;
-}
-
-export function applyCashTransactionsLayoutOptions(from: PivotConfig | undefined, sel: LayoutOptionsSelection) {
-  void sel;
-  return buildCashTransactionsFlatPivotConfig(from);
+export function selectionFromConfig(config: PivotConfig): LayoutOptionsSelection {
+  return layoutSelectionFromConfig(config);
 }
 
 export function buildCashTransactionsClassicPivotConfig(from?: PivotConfig): PivotConfig {
-  return buildCashTransactionsFlatPivotConfig(from);
+  return buildClassicPivotConfig(
+    from,
+    new Set(CASH_TRANSACTIONS_PIVOT_FIELDS.map((f) => f.id)),
+    ["agent_name", "cash_desk"],
+    { fieldId: "amount", aggregation: "SUM", label: "СУММА" }
+  );
+}
+
+export function applyCashTransactionsLayoutOptions(from: PivotConfig | undefined, sel: LayoutOptionsSelection) {
+  return applyPivotLayoutSelection(
+    from,
+    sel,
+    buildCashTransactionsFlatPivotConfig({
+      filters: from?.filters ?? [],
+      reportFilters: from?.reportFilters ?? [],
+      calculatedMeasures: from?.calculatedMeasures
+    }),
+    buildCashTransactionsClassicPivotConfig(from)
+  );
 }

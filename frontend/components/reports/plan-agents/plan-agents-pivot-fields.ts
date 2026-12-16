@@ -1,5 +1,10 @@
 import type { PivotConfig, PivotField } from "@salec/pivot-engine";
 import { flattenConfigZones } from "@/lib/pivot-flat-layout";
+import {
+  applyPivotLayoutSelection,
+  buildClassicPivotConfig,
+  layoutSelectionFromConfig
+} from "@/lib/pivot-layout-apply";
 import type { LayoutOptionsSelection } from "@/components/reports/virtual-pivot-layout-options-dialog";
 
 export const PLAN_AGENTS_PIVOT_DEFAULT_FLAT_FIELD_IDS = [
@@ -57,20 +62,28 @@ export function buildPlanAgentsFlatPivotConfig(base?: Partial<PivotConfig>): Piv
   });
 }
 
-export function selectionFromConfig(config: PivotConfig) {
-  void config;
-  return {
-    layoutForm: "flat" as const,
-    grandTotals: "none" as const,
-    subtotals: "none" as const
-  } satisfies LayoutOptionsSelection;
-}
-
-export function applyPlanAgentsLayoutOptions(from: PivotConfig | undefined, sel: LayoutOptionsSelection) {
-  void sel;
-  return buildPlanAgentsFlatPivotConfig(from);
+export function selectionFromConfig(config: PivotConfig): LayoutOptionsSelection {
+  return layoutSelectionFromConfig(config);
 }
 
 export function buildPlanAgentsClassicPivotConfig(from?: PivotConfig): PivotConfig {
-  return buildPlanAgentsFlatPivotConfig(from);
+  return buildClassicPivotConfig(
+    from,
+    new Set(PLAN_AGENTS_PIVOT_FIELDS.map((f) => f.id)),
+    ["agent_name", "branch"],
+    { fieldId: "month_fact_sum", aggregation: "SUM", label: "ФАКТ МЕСЯЦ" }
+  );
+}
+
+export function applyPlanAgentsLayoutOptions(from: PivotConfig | undefined, sel: LayoutOptionsSelection) {
+  return applyPivotLayoutSelection(
+    from,
+    sel,
+    buildPlanAgentsFlatPivotConfig({
+      filters: from?.filters ?? [],
+      reportFilters: from?.reportFilters ?? [],
+      calculatedMeasures: from?.calculatedMeasures
+    }),
+    buildPlanAgentsClassicPivotConfig(from)
+  );
 }

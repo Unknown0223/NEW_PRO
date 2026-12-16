@@ -1,5 +1,10 @@
 import type { PivotConfig, PivotField } from "@salec/pivot-engine";
 import { flattenConfigZones } from "@/lib/pivot-flat-layout";
+import {
+  applyPivotLayoutSelection,
+  buildClassicPivotConfig,
+  layoutSelectionFromConfig
+} from "@/lib/pivot-layout-apply";
 import type { LayoutOptionsSelection } from "@/components/reports/virtual-pivot-layout-options-dialog";
 
 export const EQUIPMENT_PIVOT_DEFAULT_FLAT_FIELD_IDS = [
@@ -52,16 +57,28 @@ export function buildEquipmentPivotFlatPivotConfig(base?: Partial<PivotConfig>):
   });
 }
 
-export function selectionFromConfig(config: PivotConfig) {
-  void config;
-  return {
-    layoutForm: "flat" as const,
-    grandTotals: "none" as const,
-    subtotals: "none" as const
-  } satisfies LayoutOptionsSelection;
+export function selectionFromConfig(config: PivotConfig): LayoutOptionsSelection {
+  return layoutSelectionFromConfig(config);
+}
+
+export function buildEquipmentPivotClassicPivotConfig(from?: PivotConfig): PivotConfig {
+  return buildClassicPivotConfig(
+    from,
+    new Set(EQUIPMENT_PIVOT_FIELDS.map((f) => f.id)),
+    ["inventory_type", "agent_name"],
+    { fieldId: "id", aggregation: "COUNT", label: "КОЛ-ВО" }
+  );
 }
 
 export function applyEquipmentPivotLayoutOptions(from: PivotConfig | undefined, sel: LayoutOptionsSelection) {
-  void sel;
-  return buildEquipmentPivotFlatPivotConfig(from);
+  return applyPivotLayoutSelection(
+    from,
+    sel,
+    buildEquipmentPivotFlatPivotConfig({
+      filters: from?.filters ?? [],
+      reportFilters: from?.reportFilters ?? [],
+      calculatedMeasures: from?.calculatedMeasures
+    }),
+    buildEquipmentPivotClassicPivotConfig(from)
+  );
 }

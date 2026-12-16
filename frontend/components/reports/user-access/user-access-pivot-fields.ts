@@ -1,5 +1,10 @@
 import type { PivotConfig, PivotField } from "@salec/pivot-engine";
 import { flattenConfigZones } from "@/lib/pivot-flat-layout";
+import {
+  applyPivotLayoutSelection,
+  buildClassicPivotConfig,
+  layoutSelectionFromConfig
+} from "@/lib/pivot-layout-apply";
 import type { LayoutOptionsSelection } from "@/components/reports/virtual-pivot-layout-options-dialog";
 
 export const USER_ACCESS_PIVOT_DEFAULT_FLAT_FIELD_IDS = [
@@ -46,16 +51,28 @@ export function buildUserAccessFlatPivotConfig(base?: Partial<PivotConfig>): Piv
   });
 }
 
-export function selectionFromConfig(config: PivotConfig) {
-  void config;
-  return {
-    layoutForm: "flat" as const,
-    grandTotals: "none" as const,
-    subtotals: "none" as const
-  } satisfies LayoutOptionsSelection;
+export function selectionFromConfig(config: PivotConfig): LayoutOptionsSelection {
+  return layoutSelectionFromConfig(config);
+}
+
+export function buildUserAccessClassicPivotConfig(from?: PivotConfig): PivotConfig {
+  return buildClassicPivotConfig(
+    from,
+    new Set(USER_ACCESS_PIVOT_FIELDS.map((f) => f.id)),
+    ["operation_label", "actor_display"],
+    { fieldId: "id", aggregation: "COUNT", label: "КОЛ-ВО" }
+  );
 }
 
 export function applyUserAccessLayoutOptions(from: PivotConfig | undefined, sel: LayoutOptionsSelection) {
-  void sel;
-  return buildUserAccessFlatPivotConfig(from);
+  return applyPivotLayoutSelection(
+    from,
+    sel,
+    buildUserAccessFlatPivotConfig({
+      filters: from?.filters ?? [],
+      reportFilters: from?.reportFilters ?? [],
+      calculatedMeasures: from?.calculatedMeasures
+    }),
+    buildUserAccessClassicPivotConfig(from)
+  );
 }
