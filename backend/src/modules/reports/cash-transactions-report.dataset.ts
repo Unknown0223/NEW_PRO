@@ -218,6 +218,7 @@ export async function getCashTransactionsReportDataset(tenantId: number, f: Cash
         '',
         '',
         '',
+        '',
         COALESCE(sp.comment, '')
       FROM supplier_payments sp
       LEFT JOIN suppliers su ON su.id = sp.supplier_id
