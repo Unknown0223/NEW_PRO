@@ -6,10 +6,9 @@ function sqlText(sql: { strings?: string[] }): string {
 }
 
 describe("order milestone date", () => {
-  it("falls back to the order date when the shipment journal is empty", () => {
+  it("uses only the shipment journal, so an unshipped order stays out", () => {
     const text = sqlText(shipmentDateExpr());
-    expect(text).toMatch(/shipped_at/);
-    expect(text).toMatch(/o\.created_at/);
+    expect(text).toBe("sl.shipped_at");
   });
 
   it("falls back to the order date when the delivery journal is empty", () => {

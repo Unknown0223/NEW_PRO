@@ -1,8 +1,8 @@
 import { Prisma } from "@prisma/client";
 
-/** Jurnal bo‘lmasa zakaz sanasi. Import qatorlari shu sana bilan yoziladi. */
+/** Faqat haqiqiy jo‘natish jurnali. Otgruzkasi yo‘q zakaz «Дата отгрузки» ga kirmaydi. */
 export function shipmentDateExpr(): Prisma.Sql {
-  return Prisma.sql`COALESCE(sl.shipped_at, sl.delivered_at, o.created_at)`;
+  return Prisma.sql`sl.shipped_at`;
 }
 
 export function deliveryDateExpr(): Prisma.Sql {
