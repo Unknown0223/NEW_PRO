@@ -22,6 +22,12 @@ export const CASH_TRANSACTIONS_DEFAULT_FLAT_FIELD_IDS = [
   "amount",
   "order_number",
   "created_by",
+  "payment_id",
+  "filial",
+  "oblast",
+  "territory",
+  "expeditor_name",
+  "expeditor_code",
   "note"
 ] as const;
 
@@ -41,6 +47,13 @@ export const CASH_TRANSACTIONS_PIVOT_FIELDS: PivotField[] = [
   { id: "order_number", label: "ЗАКАЗ", dataType: "string" },
   { id: "created_by", label: "СОЗДАЛ", dataType: "string" },
   { id: "trade_direction", label: "НАПРАВЛЕНИЕ ТОРГОВЛИ", dataType: "string" },
+  { id: "payment_id", label: "ИД ОПЛАТЫ", dataType: "string" },
+  { id: "filial", label: "ФИЛИАЛ", dataType: "string" },
+  { id: "oblast", label: "ОБЛАСТЬ", dataType: "string" },
+  { id: "territory", label: "ЗОНА", dataType: "string" },
+  { id: "district", label: "РАЙОН", dataType: "string" },
+  { id: "expeditor_name", label: "ДОСТАВЩИК", dataType: "string" },
+  { id: "expeditor_code", label: "КОД ДОСТАВЩИКА", dataType: "string" },
   { id: "note", label: "ПРИМЕЧАНИЕ", dataType: "string" }
 ];
 

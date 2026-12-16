@@ -37,6 +37,13 @@ export const CASH_TRANSACTIONS_PIVOT_FIELDS = [
   { id: "order_number", label: "ЗАКАЗ", dataType: "string" as const },
   { id: "created_by", label: "СОЗДАЛ", dataType: "string" as const },
   { id: "trade_direction", label: "НАПРАВЛЕНИЕ ТОРГОВЛИ", dataType: "string" as const },
+  { id: "payment_id", label: "ИД ОПЛАТЫ", dataType: "string" as const },
+  { id: "filial", label: "ФИЛИАЛ", dataType: "string" as const },
+  { id: "oblast", label: "ОБЛАСТЬ", dataType: "string" as const },
+  { id: "territory", label: "ЗОНА", dataType: "string" as const },
+  { id: "district", label: "РАЙОН", dataType: "string" as const },
+  { id: "expeditor_name", label: "ДОСТАВЩИК", dataType: "string" as const },
+  { id: "expeditor_code", label: "КОД ДОСТАВЩИКА", dataType: "string" as const },
   { id: "note", label: "ПРИМЕЧАНИЕ", dataType: "string" as const }
 ];
 
@@ -71,6 +78,13 @@ export async function getCashTransactionsReportDataset(tenantId: number, f: Cash
       order_number: string | null;
       created_by: string | null;
       trade_direction: string | null;
+      payment_id: string | null;
+      filial: string | null;
+      oblast: string | null;
+      territory: string | null;
+      district: string | null;
+      expeditor_name: string | null;
+      expeditor_code: string | null;
       note: string | null;
     }>
   >(Prisma.sql`
@@ -97,6 +111,13 @@ export async function getCashTransactionsReportDataset(tenantId: number, f: Cash
         COALESCE(o.number, '') AS order_number,
         COALESCE(NULLIF(btrim(p.source_created_by), ''), cb.name, '') AS created_by,
         COALESCE(td.name, '') AS trade_direction,
+        COALESCE(NULLIF(btrim(p.number), ''), p.id::text) AS payment_id,
+        COALESCE(NULLIF(btrim(ag.branch), ''), '') AS filial,
+        COALESCE(c.region, '') AS oblast,
+        COALESCE(c.zone, '') AS territory,
+        COALESCE(c.district, '') AS district,
+        COALESCE(ex.name, '') AS expeditor_name,
+        COALESCE(ex.code, '') AS expeditor_code,
         COALESCE(p.note, '') AS note
       FROM client_payments p
       LEFT JOIN clients c ON c.id = p.client_id
@@ -105,6 +126,7 @@ export async function getCashTransactionsReportDataset(tenantId: number, f: Cash
       LEFT JOIN warehouses wo ON wo.id = o.warehouse_id
       LEFT JOIN warehouses wc ON wc.id = c.warehouse_id
       LEFT JOIN users ag ON ag.id = COALESCE(p.ledger_agent_id, o.agent_id, c.agent_id)
+      LEFT JOIN users ex ON ex.id = COALESCE(p.expeditor_user_id, o.expeditor_user_id)
       LEFT JOIN users cb ON cb.id = p.created_by_user_id
       LEFT JOIN trade_directions td ON td.id = p.trade_direction_id
       WHERE p.tenant_id = ${tenantId}
@@ -131,6 +153,13 @@ export async function getCashTransactionsReportDataset(tenantId: number, f: Cash
         COALESCE(w.name, ''),
         '',
         COALESCE(cb.name, ''),
+        '',
+        e.id::text,
+        COALESCE(NULLIF(btrim(ag.branch), ''), ''),
+        '',
+        '',
+        '',
+        '',
         '',
         COALESCE(e.note, '')
       FROM expenses e
@@ -162,6 +191,13 @@ export async function getCashTransactionsReportDataset(tenantId: number, f: Cash
         '',
         '',
         COALESCE(cb.name, ''),
+        '',
+        sp.id::text,
+        '',
+        '',
+        '',
+        '',
+        '',
         '',
         COALESCE(sp.comment, '')
       FROM supplier_payments sp
@@ -205,6 +241,13 @@ export async function getCashTransactionsReportDataset(tenantId: number, f: Cash
         order_number: r.order_number ?? "",
         created_by: r.created_by ?? "",
         trade_direction: r.trade_direction ?? "",
+        payment_id: r.payment_id ?? "",
+        filial: r.filial ?? "",
+        oblast: r.oblast ?? "",
+        territory: r.territory ?? "",
+        district: r.district ?? "",
+        expeditor_name: r.expeditor_name ?? "",
+        expeditor_code: r.expeditor_code ?? "",
         note: r.note ?? ""
       },
       pmEntries

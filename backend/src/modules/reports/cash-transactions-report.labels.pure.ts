@@ -23,6 +23,13 @@ export type CashTxnRawRow = {
   order_number: string;
   created_by: string;
   trade_direction: string;
+  payment_id: string;
+  filial: string;
+  oblast: string;
+  territory: string;
+  district: string;
+  expeditor_name: string;
+  expeditor_code: string;
   note: string;
 };
 

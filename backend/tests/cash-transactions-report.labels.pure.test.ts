@@ -37,6 +37,13 @@ describe("mapCashTransactionsDisplayRow", () => {
         order_number: "d0_1",
         created_by: "Operator",
         trade_direction: "",
+        payment_id: "a0_1",
+        filial: "Andijon",
+        oblast: "ANDIJON VILOYATI",
+        territory: "FV",
+        district: "MARXAMAD",
+        expeditor_name: "Yetkazuvchi",
+        expeditor_code: "PMAND008",
         note: ""
       },
       pmEntries
@@ -44,6 +51,9 @@ describe("mapCashTransactionsDisplayRow", () => {
     expect(row.txn_kind).toBe("Оплата клиента");
     expect(row.direction).toBe("Приход");
     expect(row.payment_method).toBe("Наличка");
+    expect(row.payment_id).toBe("a0_1");
+    expect(row.filial).toBe("Andijon");
+    expect(row.expeditor_code).toBe("PMAND008");
   });
 
   it("maps bare numeric payment_method via sort_order for screen/export", () => {
@@ -66,6 +76,13 @@ describe("mapCashTransactionsDisplayRow", () => {
         order_number: "",
         created_by: "",
         trade_direction: "",
+        payment_id: "a0_1",
+        filial: "Andijon",
+        oblast: "ANDIJON VILOYATI",
+        territory: "FV",
+        district: "MARXAMAD",
+        expeditor_name: "Yetkazuvchi",
+        expeditor_code: "PMAND008",
         note: ""
       },
       pmEntries
@@ -93,6 +110,13 @@ describe("mapCashTransactionsDisplayRow", () => {
         order_number: "",
         created_by: "",
         trade_direction: "",
+        payment_id: "3",
+        filial: "",
+        oblast: "",
+        territory: "",
+        district: "",
+        expeditor_name: "",
+        expeditor_code: "",
         note: "UZS · бензин"
       },
       pmEntries
