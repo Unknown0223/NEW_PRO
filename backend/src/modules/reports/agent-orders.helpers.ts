@@ -107,6 +107,17 @@ export function parseDate(v?: string): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
+/**
+ * Supervisor kartasidagi «Доставленные» faqat savdo hujjati.
+ * «Возврат с полки» Excelda statusi «Доставлен», summasi manfiy — SD uni
+ * yetkazilgan summaga qo‘shmaydi. Tip tanlanmasa hisobotdan chiqariladi.
+ */
+export function hideShelfReturnsInAgentReport(f: Pick<AgentOrdersFilters, "order_type" | "order_types">): boolean {
+  const picked = f.order_types && f.order_types.length > 0 ? f.order_types : f.order_type ? [f.order_type] : [];
+  if (picked.length === 0) return true;
+  return !picked.includes("return");
+}
+
 export function buildFilterSql(tenantId: number, f: AgentOrdersFilters, actor?: ScopedReportActor) {
   const parts: Prisma.Sql[] = [Prisma.sql`o.tenant_id = ${tenantId}`];
 
@@ -134,6 +145,7 @@ export function buildFilterSql(tenantId: number, f: AgentOrdersFilters, actor?: 
 
   if (f.order_types && f.order_types.length > 0) parts.push(Prisma.sql`o.order_type IN (${Prisma.join(f.order_types)})`);
   else if (f.order_type) parts.push(Prisma.sql`o.order_type = ${f.order_type}`);
+  else if (hideShelfReturnsInAgentReport(f)) parts.push(Prisma.sql`o.order_type <> 'return'`);
   if (f.trade_directions && f.trade_directions.length > 0) {
     parts.push(Prisma.sql`
       EXISTS (
