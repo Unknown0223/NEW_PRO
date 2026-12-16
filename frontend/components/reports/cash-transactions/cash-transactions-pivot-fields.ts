@@ -8,21 +8,34 @@ export const CASH_TRANSACTIONS_DEFAULT_FLAT_FIELD_IDS = [
   "occurred_at",
   "txn_kind",
   "direction",
+  "doc_number",
   "counterparty",
+  "agent_name",
+  "cash_desk",
+  "warehouse_name",
   "payment_method",
   "amount",
+  "order_number",
+  "created_by",
   "note"
 ] as const;
 
 export const CASH_TRANSACTIONS_PIVOT_FIELDS: PivotField[] = [
-  { id: "txn_id", label: "ИД", dataType: "number" },
+  { id: "doc_number", label: "НОМЕР", dataType: "string" },
   { id: "txn_kind", label: "ТИП ОПЕРАЦИИ", dataType: "string" },
   { id: "occurred_at", label: "ДАТА", dataType: "date" },
+  { id: "direction", label: "ТИП", dataType: "string" },
   { id: "amount", label: "СУММА", dataType: "number" },
-  { id: "direction", label: "НАПРАВЛЕНИЕ", dataType: "string" },
-  { id: "payment_method", label: "СПОСОБ", dataType: "string" },
-  { id: "cash_desk_id", label: "ИД КАССЫ", dataType: "number" },
-  { id: "counterparty", label: "КОНТРАГЕНТ", dataType: "string" },
+  { id: "payment_method", label: "СПОСОБ ОПЛАТЫ", dataType: "string" },
+  { id: "currency", label: "ВАЛЮТА", dataType: "string" },
+  { id: "cash_desk", label: "КАССА", dataType: "string" },
+  { id: "counterparty", label: "КЛИЕНТ", dataType: "string" },
+  { id: "client_code", label: "КОД КЛИЕНТА", dataType: "string" },
+  { id: "agent_name", label: "АГЕНТ", dataType: "string" },
+  { id: "warehouse_name", label: "СКЛАД", dataType: "string" },
+  { id: "order_number", label: "ЗАКАЗ", dataType: "string" },
+  { id: "created_by", label: "СОЗДАЛ", dataType: "string" },
+  { id: "trade_direction", label: "НАПРАВЛЕНИЕ ТОРГОВЛИ", dataType: "string" },
   { id: "note", label: "ПРИМЕЧАНИЕ", dataType: "string" }
 ];
 

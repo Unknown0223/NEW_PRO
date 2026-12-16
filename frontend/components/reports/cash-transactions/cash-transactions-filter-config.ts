@@ -22,5 +22,5 @@ export const CASH_TRANSACTIONS_FILTER_CONFIG = {
   filterFields: CASH_TRANSACTIONS_FILTER_FIELDS,
   columns: [],
   totalsKeys: [],
-  rowKey: "txn_id"
+  rowKey: "row_key"
 } as FlatReportConfig;

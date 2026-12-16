@@ -6,14 +6,23 @@ import {
 import type { PaymentMethodEntryDto } from "../tenant-settings/finance-refs";
 
 export type CashTxnRawRow = {
+  row_key: string;
   txn_id: number;
+  doc_number: string;
   txn_kind: string;
   occurred_at: string;
   amount: number;
   direction: string;
   payment_method: string;
-  cash_desk_id: number;
+  currency: string;
+  cash_desk: string;
   counterparty: string;
+  client_code: string;
+  agent_name: string;
+  warehouse_name: string;
+  order_number: string;
+  created_by: string;
+  trade_direction: string;
   note: string;
 };
 

@@ -20,14 +20,23 @@ describe("mapCashTransactionsDisplayRow", () => {
   it("labels txn_kind, direction and payment_method for screen/export", () => {
     const row = mapCashTransactionsDisplayRow(
       {
+        row_key: "p-1",
         txn_id: 1,
+        doc_number: "a0_1",
         txn_kind: "client_payment",
         occurred_at: "2026-01-01T00:00:00.000Z",
         amount: 100,
         direction: "in",
         payment_method: "naqd",
-        cash_desk_id: 2,
+        currency: "сум",
+        cash_desk: "Andijon Kassa",
         counterparty: "A",
+        client_code: "j7_1",
+        agent_name: "Agent",
+        warehouse_name: "Andijon",
+        order_number: "d0_1",
+        created_by: "Operator",
+        trade_direction: "",
         note: ""
       },
       pmEntries
@@ -40,14 +49,23 @@ describe("mapCashTransactionsDisplayRow", () => {
   it("maps bare numeric payment_method via sort_order for screen/export", () => {
     const row = mapCashTransactionsDisplayRow(
       {
+        row_key: "e-2",
         txn_id: 2,
+        doc_number: "",
         txn_kind: "expense",
         occurred_at: "2026-01-02T00:00:00.000Z",
         amount: 50,
         direction: "out",
         payment_method: "1",
-        cash_desk_id: 2,
+        currency: "сум",
+        cash_desk: "Andijon Kassa",
         counterparty: "B",
+        client_code: "",
+        agent_name: "",
+        warehouse_name: "",
+        order_number: "",
+        created_by: "",
+        trade_direction: "",
         note: ""
       },
       pmEntries
@@ -58,14 +76,23 @@ describe("mapCashTransactionsDisplayRow", () => {
   it("leaves empty payment_method blank (expense rows no longer pass currency)", () => {
     const row = mapCashTransactionsDisplayRow(
       {
+        row_key: "e-3",
         txn_id: 3,
+        doc_number: "",
         txn_kind: "expense",
         occurred_at: "2026-01-03T00:00:00.000Z",
         amount: 10,
         direction: "out",
         payment_method: "",
-        cash_desk_id: 2,
+        currency: "сум",
+        cash_desk: "Andijon Kassa",
         counterparty: "Топливо",
+        client_code: "",
+        agent_name: "",
+        warehouse_name: "",
+        order_number: "",
+        created_by: "",
+        trade_direction: "",
         note: "UZS · бензин"
       },
       pmEntries

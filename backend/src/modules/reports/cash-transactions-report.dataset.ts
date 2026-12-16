@@ -20,15 +20,23 @@ export type CashTransactionsPivotFilters = {
   cash_desk_id?: number;
 };
 
+/** SalesDoc `/pivot/transactions` ustunlari: raqam, klient, agent, kassa, sklad, zakaz, kim yozgan. */
 export const CASH_TRANSACTIONS_PIVOT_FIELDS = [
-  { id: "txn_id", label: "ИД", dataType: "number" as const },
+  { id: "doc_number", label: "НОМЕР", dataType: "string" as const },
   { id: "txn_kind", label: "ТИП ОПЕРАЦИИ", dataType: "string" as const },
   { id: "occurred_at", label: "ДАТА", dataType: "date" as const },
+  { id: "direction", label: "ТИП", dataType: "string" as const },
   { id: "amount", label: "СУММА", dataType: "number" as const },
-  { id: "direction", label: "НАПРАВЛЕНИЕ", dataType: "string" as const },
-  { id: "payment_method", label: "СПОСОБ", dataType: "string" as const },
-  { id: "cash_desk_id", label: "ИД КАССЫ", dataType: "number" as const },
-  { id: "counterparty", label: "КОНТРАГЕНТ", dataType: "string" as const },
+  { id: "payment_method", label: "СПОСОБ ОПЛАТЫ", dataType: "string" as const },
+  { id: "currency", label: "ВАЛЮТА", dataType: "string" as const },
+  { id: "cash_desk", label: "КАССА", dataType: "string" as const },
+  { id: "counterparty", label: "КЛИЕНТ", dataType: "string" as const },
+  { id: "client_code", label: "КОД КЛИЕНТА", dataType: "string" as const },
+  { id: "agent_name", label: "АГЕНТ", dataType: "string" as const },
+  { id: "warehouse_name", label: "СКЛАД", dataType: "string" as const },
+  { id: "order_number", label: "ЗАКАЗ", dataType: "string" as const },
+  { id: "created_by", label: "СОЗДАЛ", dataType: "string" as const },
+  { id: "trade_direction", label: "НАПРАВЛЕНИЕ ТОРГОВЛИ", dataType: "string" as const },
   { id: "note", label: "ПРИМЕЧАНИЕ", dataType: "string" as const }
 ];
 
@@ -46,20 +54,31 @@ export async function getCashTransactionsReportDataset(tenantId: number, f: Cash
 
   const rows = await prisma.$queryRaw<
     Array<{
+      row_key: string;
       txn_id: number;
+      doc_number: string | null;
       txn_kind: string;
       occurred_at: Date;
       amount: unknown;
       direction: string;
       payment_method: string | null;
-      cash_desk_id: number | null;
+      currency: string | null;
+      cash_desk: string | null;
       counterparty: string | null;
+      client_code: string | null;
+      agent_name: string | null;
+      warehouse_name: string | null;
+      order_number: string | null;
+      created_by: string | null;
+      trade_direction: string | null;
       note: string | null;
     }>
   >(Prisma.sql`
     SELECT * FROM (
       SELECT
+        ('p-' || p.id::text) AS row_key,
         p.id AS txn_id,
+        COALESCE(NULLIF(btrim(p.number), ''), '') AS doc_number,
         CASE p.entry_kind::text
           WHEN 'payment' THEN 'client_payment'
           WHEN 'client_expense' THEN 'client_expense'
@@ -69,11 +88,25 @@ export async function getCashTransactionsReportDataset(tenantId: number, f: Cash
         p.amount::numeric(15,2) AS amount,
         CASE WHEN p.entry_kind = 'payment' THEN 'in' ELSE 'out' END AS direction,
         p.payment_type::text AS payment_method,
-        p.cash_desk_id,
-        c.name AS counterparty,
+        'сум'::text AS currency,
+        COALESCE(cd.name, '') AS cash_desk,
+        COALESCE(c.name, '') AS counterparty,
+        COALESCE(c.client_code, '') AS client_code,
+        COALESCE(ag.name, '') AS agent_name,
+        COALESCE(wo.name, wc.name, '') AS warehouse_name,
+        COALESCE(o.number, '') AS order_number,
+        COALESCE(NULLIF(btrim(p.source_created_by), ''), cb.name, '') AS created_by,
+        COALESCE(td.name, '') AS trade_direction,
         COALESCE(p.note, '') AS note
       FROM client_payments p
       LEFT JOIN clients c ON c.id = p.client_id
+      LEFT JOIN cash_desks cd ON cd.id = p.cash_desk_id
+      LEFT JOIN orders o ON o.id = p.order_id
+      LEFT JOIN warehouses wo ON wo.id = o.warehouse_id
+      LEFT JOIN warehouses wc ON wc.id = c.warehouse_id
+      LEFT JOIN users ag ON ag.id = COALESCE(p.ledger_agent_id, o.agent_id, c.agent_id)
+      LEFT JOIN users cb ON cb.id = p.created_by_user_id
+      LEFT JOIN trade_directions td ON td.id = p.trade_direction_id
       WHERE p.tenant_id = ${tenantId}
         AND p.deleted_at IS NULL
         AND p.workflow_status = 'confirmed'
@@ -82,20 +115,29 @@ export async function getCashTransactionsReportDataset(tenantId: number, f: Cash
         ${paymentDesk}
       UNION ALL
       SELECT
+        ('e-' || e.id::text),
         e.id,
+        '',
         'expense',
         e.expense_date,
         e.amount::numeric(15,2),
         'out',
         ''::text,
-        e.cash_desk_id,
+        CASE WHEN upper(btrim(COALESCE(e.currency, ''))) IN ('UZS', 'SUM', 'СУМ', '') THEN 'сум' ELSE e.currency::text END,
+        COALESCE(cd.name, ''),
         COALESCE(e.expense_type, ''),
-        CASE
-          WHEN NULLIF(btrim(COALESCE(e.currency, '')), '') IS NULL THEN COALESCE(e.note, '')
-          WHEN NULLIF(btrim(COALESCE(e.note, '')), '') IS NULL THEN e.currency::text
-          ELSE e.currency::text || ' · ' || e.note
-        END
+        '',
+        COALESCE(ag.name, ''),
+        COALESCE(w.name, ''),
+        '',
+        COALESCE(cb.name, ''),
+        '',
+        COALESCE(e.note, '')
       FROM expenses e
+      LEFT JOIN cash_desks cd ON cd.id = e.cash_desk_id
+      LEFT JOIN users ag ON ag.id = e.agent_id
+      LEFT JOIN users cb ON cb.id = e.created_by_user_id
+      LEFT JOIN warehouses w ON w.id = e.warehouse_id
       WHERE e.tenant_id = ${tenantId}
         AND e.deleted_at IS NULL
         AND e.status = 'approved'
@@ -104,17 +146,28 @@ export async function getCashTransactionsReportDataset(tenantId: number, f: Cash
         ${expenseDesk}
       UNION ALL
       SELECT
+        ('s-' || sp.id::text),
         sp.id,
+        '',
         'supplier_payment',
         sp.paid_at,
         sp.amount::numeric(15,2),
         'out',
         sp.payment_method::text,
-        sp.cash_desk_id,
+        'сум'::text,
+        COALESCE(cd.name, ''),
         COALESCE(su.name, ''),
+        '',
+        '',
+        '',
+        '',
+        COALESCE(cb.name, ''),
+        '',
         COALESCE(sp.comment, '')
       FROM supplier_payments sp
       LEFT JOIN suppliers su ON su.id = sp.supplier_id
+      LEFT JOIN cash_desks cd ON cd.id = sp.cash_desk_id
+      LEFT JOIN users cb ON cb.id = sp.created_by_user_id
       WHERE sp.tenant_id = ${tenantId}
         AND sp.reversed_at IS NULL
         AND sp.paid_at >= ${from}
@@ -135,14 +188,23 @@ export async function getCashTransactionsReportDataset(tenantId: number, f: Cash
   const mapped = rows.map((r) =>
     mapCashTransactionsDisplayRow(
       {
+        row_key: r.row_key,
         txn_id: r.txn_id,
+        doc_number: r.doc_number ?? "",
         txn_kind: r.txn_kind,
         occurred_at: r.occurred_at.toISOString(),
         amount: num(r.amount),
         direction: r.direction,
         payment_method: r.payment_method ?? "",
-        cash_desk_id: r.cash_desk_id ?? 0,
+        currency: r.currency ?? "",
+        cash_desk: r.cash_desk ?? "",
         counterparty: r.counterparty ?? "",
+        client_code: r.client_code ?? "",
+        agent_name: r.agent_name ?? "",
+        warehouse_name: r.warehouse_name ?? "",
+        order_number: r.order_number ?? "",
+        created_by: r.created_by ?? "",
+        trade_direction: r.trade_direction ?? "",
         note: r.note ?? ""
       },
       pmEntries
