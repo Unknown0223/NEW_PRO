@@ -130,6 +130,8 @@ export type GenericTableOptions = {
   preferred?: string[];
   maxRows?: number;
   source?: string;
+  /** `true` bo‘lsa — ustunlar `COLUMN_LABELS` yorliklari bilan qaytariladi. */
+  labels?: boolean;
 };
 
 /** Universal jadval: har qanday `{data: [...]}` javobi uchun. */
@@ -146,7 +148,7 @@ export function genericTable(payload: unknown, opts: GenericTableOptions): AiTab
   return {
     title: opts.title,
     summary,
-    columns: columns.map(columnLabel),
+    columns: opts.labels ? columns.map(columnLabel) : columns,
     rows: shown.map((row) => columns.map((key) => cell(key, row[key]))),
     source: opts.source,
     truncated: rows.length > shown.length
@@ -190,7 +192,7 @@ export function table(input: TableInput): AiTableResult {
   return {
     title: input.title,
     summary: input.summary,
-    columns: input.columns ?? input.keys.map(columnLabel),
+    columns: input.columns ?? input.keys,
     rows: shown.map((row) => row.map((value, index) => cell(input.keys[index] ?? "", value))),
     source: input.source,
     truncated: input.rows.length > shown.length

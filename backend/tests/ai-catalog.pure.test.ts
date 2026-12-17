@@ -93,8 +93,8 @@ describe("planFromQuestion — new write plans", () => {
 });
 
 describe("READ_TOOLS_EXTRA catalog", () => {
-  it("9 ta qo'shimcha o'qish tool bor", () => {
-    expect(READ_TOOLS_EXTRA.length).toBe(9);
+  it("12 ta qo'shimcha o'qish tool bor", () => {
+    expect(READ_TOOLS_EXTRA.length).toBe(12);
   });
 
   it("har birida to'g'ri path bor", () => {

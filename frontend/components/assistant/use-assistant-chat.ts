@@ -82,6 +82,12 @@ export function useAssistantChat(slug: string | null) {
       setBusy(true);
       setLastQuestion(text);
 
+      // Oxirgi suhbat xabarlari — LLM konteksti uchun (backend history qabul qiladi).
+      const history = (activeConversation?.messages ?? [])
+        .filter((m) => m.text && !m.system)
+        .slice(-6)
+        .map((m) => ({ role: m.role as "user" | "assistant", text: m.text.slice(0, 400) }));
+
       const userMsg: ChatMessage = {
         id: idRef.current++,
         role: "user",
@@ -107,7 +113,10 @@ export function useAssistantChat(slug: string | null) {
       });
 
       try {
-        const res = await api.post<AiAnswer>(`/api/${slug}/ai/ask`, { question: text });
+        const res = await api.post<AiAnswer>(`/api/${slug}/ai/ask`, {
+          question: text,
+          history
+        });
         const data = res.data;
         const fallback = [data.title, ...data.summary, ...data.lines].filter(Boolean).join("\n");
         setConversations((prev) =>

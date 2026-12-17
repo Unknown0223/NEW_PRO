@@ -29,7 +29,19 @@ import type { AiActor, AiTableResult } from "./ai.types";
 
 const AskBody = z.object({
   question: z.string().trim().min(1).max(1000).optional(),
-  exportFormat: z.enum(["xlsx", "csv"]).optional()
+  exportFormat: z.enum(["xlsx", "csv"]).optional(),
+  /** Hujjatdagi alternativ nom (docs: {"question":..., "export":"xlsx"}). */
+  export: z.enum(["xlsx", "csv"]).optional(),
+  /** Oldingi suhbat xabarlari (LLM konteksti uchun). */
+  history: z
+    .array(
+      z.object({
+        role: z.enum(["user", "assistant"]),
+        text: z.string().max(2000)
+      })
+    )
+    .max(10)
+    .optional()
 });
 
 const ConfirmBody = z.object({ token: z.string().min(1) });
@@ -57,7 +69,11 @@ export async function registerAiRoutes(app: FastifyInstance): Promise<void> {
 
   app.post(
     "/api/:slug/ai/ask",
-    { preHandler: [jwtAccessVerify] },
+    {
+      preHandler: [jwtAccessVerify],
+      /* Hujjatdagi «30 savol/min» limiti — AI_CONFIG.askRateMax orqali. */
+      config: { rateLimit: { max: AI_CONFIG.askRateMax, timeWindow: "1 minute" } }
+    },
     async (request, reply) => {
       if (!ensureTenantContext(request, reply)) return;
       const actor = actorOf(request);
@@ -76,7 +92,8 @@ export async function registerAiRoutes(app: FastifyInstance): Promise<void> {
         reply,
         actor,
         question: parsed.data.question ?? "",
-        exportFormat: parsed.data.exportFormat,
+        exportFormat: parsed.data.exportFormat ?? parsed.data.export,
+        history: parsed.data.history,
         bad: (status, code, message) => bad(reply, request, status, code, message)
       });
     }

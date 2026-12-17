@@ -52,6 +52,12 @@ export function quarterStart(ymd: string): string {
   return `${ymd.slice(0, 4)}-${String(firstMonth).padStart(2, "0")}-01`;
 }
 
+function quarterEnd(ymd: string): string {
+  const start = quarterStart(ymd);
+  const lastMonth = Number(start.slice(5, 7)) + 2;
+  return monthEnd(`${start.slice(0, 4)}-${String(lastMonth).padStart(2, "0")}-01`);
+}
+
 export function yearStart(ymd: string): string {
   return `${ymd.slice(0, 4)}-01-01`;
 }
@@ -156,13 +162,16 @@ function extractRelative(q: string, today: string): DatePeriod | undefined {
     return { from: quarterStart(prevEnd), to: prevEnd };
   }
   if (has("shu chorak", "bu chorak", "chorak", "квартал", "в этом квартале")) {
-    return { from: quarterStart(today), to: today };
+    return { from: quarterStart(today), to: quarterEnd(today) };
   }
   if (has("o'tgan oy", "otgan oy", "прошлый месяц", "прошлом месяце", "o'tgan oyda")) {
     const prevEnd = addDays(monthStart(today), -1);
     return { from: monthStart(prevEnd), to: monthEnd(prevEnd) };
   }
-  if (has("shu oy", "bu oy", "oy boshidan", "joriy oy", "этот месяц", "в этом месяце", "текущий месяц", "oylik")) {
+  if (has("bu oy")) {
+    return { from: monthStart(today), to: monthEnd(today) };
+  }
+  if (has("shu oy", "oy boshidan", "joriy oy", "этот месяц", "в этом месяце", "текущий месяц", "oylik")) {
     return { from: monthStart(today), to: today };
   }
   if (has("o'tgan hafta", "otgan hafta", "прошлая неделя", "прошлой неделе", "o'tgan haftada")) {
@@ -225,12 +234,17 @@ function extractLastDays(q: string, today: string): DatePeriod | undefined {
 }
 
 /** Jadval sarlavhasi uchun qisqa davr: `01.11 — 12.11.2026` */
-export function formatPeriodLabel(period?: { from?: string; to?: string }): string {
+export function formatPeriodLabel(
+  fromOrPeriod?: string | { from?: string; to?: string },
+  to?: string
+): string {
+  const period =
+    typeof fromOrPeriod === "string" ? { from: fromOrPeriod, to } : fromOrPeriod;
   if (!period?.from && !period?.to) return "";
   const from = period.from ?? period.to!;
-  const to = period.to ?? period.from!;
-  if (from === to) return formatDay(from);
-  return `${formatDay(from)} — ${formatDay(to)}`;
+  const target = period.to ?? period.from!;
+  if (from === target) return formatDay(from);
+  return `${formatDay(from)} — ${formatDay(target)}`;
 }
 
 export function formatDay(ymd: string): string {

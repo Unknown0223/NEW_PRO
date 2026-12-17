@@ -5,8 +5,8 @@ import { READ_TOOLS_EXTRA } from "../src/modules/ai/ai.tools.read.extra";
 describe("READ_TOOLS_EXTRA catalog", () => {
   const ids = READ_TOOLS_EXTRA.map((t) => t.id);
 
-  it("8 ta qo'shimcha o'qish tool bor", () => {
-    expect(ids.length).toBe(8);
+  it("12 ta qo'shimcha o'qish tool bor", () => {
+    expect(ids.length).toBe(12);
   });
 
   it("har birida id, kind, domain, anyOf, schema, path, format bor", () => {

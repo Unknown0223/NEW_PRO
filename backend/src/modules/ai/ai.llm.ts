@@ -125,16 +125,94 @@ function parseProposal(text: string): { intent: string; params: Record<string, u
   }
 }
 
+/** Intent → majburiy/ixtiyoriy param sxemasi (LLM uchun qisqa qo‘llanma). */
+const INTENT_PARAM_SCHEMAS: Record<string, string> = {
+  overview: "params: {} (4 ta umumiy hisobot chaqiriladi)",
+  "dashboard.stats": "params: {}",
+  "dashboard.finance": "params: {}",
+  "sales.summary": "params: {from, to} — YYYY-MM-DD",
+  "sales.trend": "params: {from, to}",
+  "sales.by_agent": "params: {from, to, limit?}",
+  "sales.by_product": "params: {from, to, limit?}",
+  "sales.by_client": "params: {from, to, limit?, search?}",
+  "payments.list": "params: {from, to, limit?, search?}",
+  "orders.list": "params: {search?, status?, from?, to?, limit?}",
+  "orders.detail": "params: {order_id} — butun raqam",
+  "returns.list": "params: {from, to, limit?}",
+  "returns.detail": "params: {return_id}",
+  "clients.list": "params: {search?, limit?}",
+  "products.list": "params: {search?, limit?}",
+  "staff.list": "params: {search?, limit?}",
+  "tasks.list": "params: {search?, limit?}",
+  "payroll.list": "params: {year, month} — joriy yil/oy",
+  "stock.balances": "params: {search?, limit?}",
+  "stock.transfer": "params: {from, to, limit?}",
+  "consignment.list": "params: {from, to, limit?}",
+  "tabel.list": "params: {year, month, search?}",
+  "tabel.marks": "params: {year, month, search?}",
+  "reports.visits": "params: {from, to, limit?}",
+  "kpi.plan": "params: {from, to, limit?}",
+  "branch.stats": "params: {branch_id?, from?, to?}",
+  "inventory.turnover": "params: {from, to, limit?}",
+  "price.matrix": "params: {search?, limit?}",
+  "price.as-of": "params: {search?, as_of?, limit?}",
+  "finance.receivables": "params: {search?, limit?}",
+  "finance.cashflow": "params: {from, to, cash_desk_id?}",
+  "finance.pnl": "params: {from, to}",
+  "finance.expenses": "params: {from, to, limit?}",
+  "finance.expenses_summary": "params: {from, to}",
+  "finance.cash_desks": "params: {}",
+  "help.capabilities": "params: {}",
+  "write.set_price": "params: {product_id?|sku?|search?, price, price_type: retail|wholesale|optom|gros|cost}",
+  "write.order_status": "params: {order_id, status} — status: tasdiqlandi|bekor|yuborildi|...",
+  "write.create_employee": "params: {first_name, login, password, phone?}",
+  "write.update_employee": "params: {agent_id|search, is_active?}",
+  "write.create_client": "params: {name, phone?}",
+  "write.update_client": "params: {client_id|search, name?}",
+  "write.create_product": "params: {sku, name, price?}",
+  "write.update_product": "params: {product_id?|sku?|search, name?|price?}",
+  "write.create_task": "params: {title, assignee?|search?}",
+  "write.update_settings": "params: {key, value} — masalan {\"company_name\": \"...\"}"
+};
+
+const FEW_SHOT_EXAMPLES: Array<{ q: string; a: string }> = [
+  { q: "Bugun savdo qancha bo‘ldi?", a: `{"intent":"sales.summary","params":{"from":"${todayPlaceholder()}","to":"${todayPlaceholder()}"}}` },
+  { q: "Oxirgi 7 kun to‘lovlar", a: `{"intent":"payments.list","params":{"from":"${todayPlaceholder(-7)}","to":"${todayPlaceholder()}"}}` },
+  { q: "Ombordagi qoldiq", a: `{"intent":"stock.balances","params":{}}` },
+  { q: "Buyurtma #42 tafsilotlari", a: `{"intent":"orders.detail","params":{"order_id":42}}` },
+  { q: "Ish haqi shu oy", a: `{"intent":"payroll.list","params":{"year":2026,"month":11}}` },
+  { q: "Nima qila olasan?", a: `{"intent":"help.capabilities","params":{}}` }
+];
+
+function todayPlaceholder(offsetDays = 0): string {
+  // Prompt yozilishida bir marta hisoblanadi (testlar uchun barqaror format).
+  const d = new Date(Date.now() + offsetDays * 86_400_000);
+  return d.toISOString().slice(0, 10);
+}
+
 export function buildLlmSystemPrompt(intentCatalog: string[], today: string): string {
+  const schemas = intentCatalog
+    .map((name) => `- ${name}: ${INTENT_PARAM_SCHEMAS[name] ?? "params: {}"}`)
+    .join("\n");
+  const shots = FEW_SHOT_EXAMPLES.map((s) => `Savol: ${s.q}\nJavob: ${s.a}`).join("\n");
   return [
-    "Siz SalesArena AI yordamchisisiz.",
-    "Faqat JSON qaytaring: {\"intent\":\"...\",\"params\":{...}}.",
-    "Boshqa matn, markdown, SQL, URL yozmang.",
-    `Bugungi sana (Asia/Tashkent): ${today}.`,
-    "Ruxsat etilgan intentlar:",
-    intentCatalog.map((i) => `- ${i}`).join("\n"),
-    "params: from,to (YYYY-MM-DD), search, limit, sku, amount, status, staff_kind va h.k.",
-    "Noma’lum savol → intent: help.capabilities, params: {}."
+    "Siz SalesArena (SALEC) savdo-sotuv tizimining AI yordamchisisiz.",
+    "Vazifangiz — foydalanuvchi savolini to‘g‘ri intentga xos JSON planaga aylantirish.",
+    "",
+    "QAT’IY QOIDALAR:",
+    "1. Faqat JSON qaytaring: {\"intent\":\"...\",\"params\":{...}}. Boshqa matn, markdown, SQL, URL, izoh yozmang.",
+    "2. Intent faqat ro‘yxatdagi nomlardan biri bo‘lishi shart.",
+    "3. Sana parametrlari doim YYYY-MM-DD formatida.",
+    "4. Savolda aniq sana/raqam bo‘lmasa — parametrdan tashqari qoldiring (boshqa to‘ldiriladi).",
+    `5. Bugungi sana (Asia/Tashkent): ${today}.`,
+    "",
+    "INTENTLAR VA PARAM SXEMALARI:",
+    schemas,
+    "",
+    "MISOLLAR (shu uslubda javob bering):",
+    shots,
+    "",
+    "Noma’lum / yordam so‘rovi → {\"intent\":\"help.capabilities\",\"params\":{}}"
   ].join("\n");
 }
 
@@ -156,14 +234,21 @@ export async function proposePlanFromLlm(input: {
   question: string;
   today: string;
   intentCatalog: string[];
+  /** Oldingi suhbat xabarlari (kontekst uchun, oxirgi 6 ta). */
+  history?: Array<{ role: "user" | "assistant"; text: string }>;
 }): Promise<LlmPlanProposal | null> {
   const providers = await orderedProviders(input.tenantId);
   if (!providers.length) return null;
 
   const messages: ChatMessage[] = [
-    { role: "system", content: buildLlmSystemPrompt(input.intentCatalog, input.today) },
-    { role: "user", content: input.question.slice(0, 1000) }
+    { role: "system", content: buildLlmSystemPrompt(input.intentCatalog, input.today) }
   ];
+  for (const item of (input.history ?? []).slice(-6)) {
+    const content = item.text.slice(0, 400);
+    if (!content) continue;
+    messages.push({ role: item.role === "assistant" ? "assistant" : "user", content });
+  }
+  messages.push({ role: "user", content: input.question.slice(0, 1000) });
 
   for (const provider of providers) {
     const result = await chatCompletion(provider, messages);

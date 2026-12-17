@@ -6,6 +6,7 @@
  */
 import { parsePeriod, tashkentToday } from "./ai.dates";
 import { escapeRegExp, extractQuoted, has, normalizeText, parseAmount, truncate } from "./ai.text";
+import { modelThreshold, predictIntent } from "./ai.model";
 import type { AiIntentName, AiKind, AiSlots } from "./ai.types";
 
 type IntentSpec = { name: AiIntentName; kind: AiKind; keywords: string[] };
@@ -30,11 +31,15 @@ const READ_INTENTS: IntentSpec[] = [
   { name: "sales.trend", kind: "read", keywords: ["dinamika", "trend", "kunlik savdo", "grafik", "динамика", "по дням", "график"] },
   { name: "sales.summary", kind: "read", keywords: ["savdo", "продаж", "оборот", "выручка", "tushum", "sotuv", "revenue"] },
   { name: "returns.list", kind: "read", keywords: ["vozvrat", "qaytim", "возврат", "возвраты"] },
-  { name: "orders.detail", kind: "read", keywords: ["buyurtma tafsilot", "buyurtma haqida", "заказ деталь", "buyurtma raqami"] },
-  { name: "returns.detail", kind: "read", keywords: ["qaytirish tafsilot", "vozvrat tafsilot", "возврат деталь"] },
+  { name: "orders.detail", kind: "read", keywords: ["buyurtma tafsilot", "buyurtma haqida", "заказ деталь", "buyurtma raqami", "tafsilot"] },
+  { name: "returns.detail", kind: "read", keywords: ["qaytirish tafsilot", "qaytarish tafsilot", "vozvrat tafsilot", "возврат деталь"] },
   { name: "consignment.list", kind: "read", keywords: ["konsignatsiya", "консигнация", "konsignatsiya qarz", "qarz omborda"] },
   { name: "branch.stats", kind: "read", keywords: ["filial statistika", "filial bo'yicha", "филиал статистика", "branch"] },
   { name: "tabel.list", kind: "read", keywords: ["tabel", "табель", "ish kunlari", "ish kun"] },
+  { name: "tabel.marks", kind: "read", keywords: ["tabel marks", "tabel belgilari", "otmetki", "отметки"] },
+  { name: "reports.visits", kind: "read", keywords: ["bozori ziyorat", "ziyorat", "визит", "по визитам", "visit"] },
+  { name: "stock.transfer", kind: "read", keywords: ["ombor transfer", "transfer", "перемещение", "consignment transfer"] },
+  { name: "dashboard.finance", kind: "read", keywords: ["moliyaviy dashboard", "finans dashboard", "dashboard finance", "moliya ko'rsatkich", "финансовый дашборд"] },
   { name: "kpi.plan", kind: "read", keywords: ["kpi", "plan-rasto", "plan vs", "кпи", "planni bajarish"] },
   { name: "price.matrix", kind: "read", keywords: ["narx matritsa", "narxlar ro'yxati", "цена матрица", "price matrix"] },
   { name: "inventory.turnover", kind: "read", keywords: ["ombor aylanishi", "sotuv aylanishi", "склад оборот", "turnover"] },
@@ -144,7 +149,7 @@ const WRITE_INTENTS: IntentSpec[] = [
     name: "write.update_settings",
     kind: "write",
     keywords: [
-      "sozlamani o'zgartir", "sozlamalarni o'zgartir", "kompaniya nomini", "sozlamani yangila",
+      "sozlamani o'zgartir", "sozlamalarni o'zgartir", "sozlamasini", "kompaniya nomini", "sozlamani yangila",
       "изменить настройки", "настройки компании", "обновить настройки"
     ]
   },
@@ -152,7 +157,7 @@ const WRITE_INTENTS: IntentSpec[] = [
     name: "write.create_task",
     kind: "write",
     keywords: [
-      "vazifa ber", "vazifa qo'sh", "topshiriq ber", "topshiriq qo'sh", "vazifa yarat",
+      "vazifa ber", "vazifa qo'sh", "vazifa:", "topshiriq ber", "topshiriq qo'sh", "vazifa yarat",
       "поставить задачу", "создать задачу", "добавить задачу"
     ]
   },
@@ -160,7 +165,7 @@ const WRITE_INTENTS: IntentSpec[] = [
     name: "write.update_product",
     kind: "write",
     keywords: [
-      "mahsulotni o'zgartir", "mahsulotni tahrirla", "tovarni o'zgartir", "mahsulot yangila",
+      "mahsulotni o'zgartir", "mahsulotni tahrirla", "tovarni o'zgartir", "mahsulot yangila", "mahsulotni yangila",
       "изменить товар", "обновить товар", "tovarni yangila"
     ]
   },
@@ -168,13 +173,16 @@ const WRITE_INTENTS: IntentSpec[] = [
     name: "write.order_status",
     kind: "write",
     keywords: [
-      "buyurtma holatini", "buyurtmani o'zgartir", "zakaz status", "заказ статус", "изменить статус заказа",
+      "buyurtma holatini", "buyurtmani o'zgartir", "holatini", "zakaz status", "заказ статус", "изменить статус заказа",
       "buyurtma tasdiq", "buyurtma bekor", "order status", "order confirm"
     ]
   }
 ];
 
-const ALL_INTENTS: IntentSpec[] = [...WRITE_INTENTS, ...READ_INTENTS];
+const ALL_INTENTS: IntentSpec[] = [...WRITE_INTENTS, ...READ_INTENTS].map((spec) => ({
+  ...spec,
+  keywords: spec.keywords.map((word) => normalizeText(word))
+}));
 
 export const WRITE_INTENT_NAMES = WRITE_INTENTS.map((item) => item.name);
 
@@ -190,24 +198,41 @@ export function isWriteIntent(intent: string): boolean {
 
 function scoreIntent(q: string, spec: IntentSpec): number {
   let score = 0;
-  for (const keyword of spec.keywords) {
+  // Set: transliteratsiyadan keyin bir xil bo‘lgan (masalan «kassa»/«касса»)
+  // dublikatlar ikki hisoblanmasin.
+  for (const keyword of new Set(spec.keywords)) {
     if (q.includes(keyword)) {
       const words = keyword.split(/\s+/).length;
       score += 2 + words * 2;
     }
   }
+  // Yozish buyruqlari o‘qish so‘rovlaridan ustun: «vazifa: ...», «narxini ...».
+  // Bonus faqat kalit so‘z topilganda — hech narsa topilmagan write intent
+  // («salom» → write.set_price) yutmasin.
+  if (spec.kind === "write" && score > 0) score += 4;
   return score;
 }
 
-export type IntentMatch = { intent: AiIntentName; score: number };
+export type IntentMatch = { intent: AiIntentName; score: number; source?: "model" | "rules" };
 
-/** Eng yuqori skorli intent; hech narsa topilmasa — `help.capabilities`. */
+/**
+ * Intent aniqlash: avval o‘qitilgan lokal model (ishonch ≥ threshold),
+ * aks holda — keyword rules (fallback).
+ */
 export function detectIntent(question: string): IntentMatch {
+  const predicted = predictIntent(question);
+  if (predicted && predicted.confidence >= modelThreshold() && isKnownIntent(predicted.intent)) {
+    return {
+      intent: predicted.intent as AiIntentName,
+      score: Math.max(1, Math.round(predicted.confidence * 100)),
+      source: "model"
+    };
+  }
   const q = normalizeText(question);
-  let best: IntentMatch = { intent: "help.capabilities", score: 0 };
+  let best: IntentMatch = { intent: "help.capabilities", score: 0, source: "rules" };
   for (const spec of ALL_INTENTS) {
     const score = scoreIntent(q, spec);
-    if (score > best.score) best = { intent: spec.name, score };
+    if (score > best.score) best = { intent: spec.name, score, source: "rules" };
   }
   return best;
 }
@@ -220,14 +245,15 @@ const STAFF_KINDS: Array<{ kind: string; words: string[] }> = [
   { kind: "auditor", words: ["auditor", "аудитор"] },
   { kind: "operator", words: ["operator", "оператор"] },
   { kind: "agent", words: ["agent", "агент"] }
-];
+].map((item) => ({ ...item, words: item.words.map((word) => normalizeText(word)) }));
 
 const PRICE_TYPES: Array<{ value: string; words: string[] }> = [
   { value: "retail", words: ["chakana", "розниц", "retail"] },
   { value: "wholesale", words: ["ulgurji", "оптов", "wholesale"] },
   { value: "optom", words: ["optom", "оптом"] },
+  { value: "gros", words: ["gros", "грос"] },
   { value: "cost", words: ["tannarx", "себестоим", "cost"] }
-];
+].map((item) => ({ ...item, words: item.words.map((word) => normalizeText(word)) }));
 
 function extractSearch(q: string): string | undefined {
   const quoted = extractQuoted(q);
@@ -240,6 +266,11 @@ function extractSearch(q: string): string | undefined {
   if (phone?.[1]) return phone[1];
   const after = q.match(/(?:uchun|для)\s+([\p{L}\p{N} '-]{2,40})/u);
   if (after?.[1]) return after[1].trim();
+  // «mijoz Ivanov» — subyekt so‘zidan keyingi bosh harfli ism/familiya.
+  const person = q.match(
+    /(?:mijoz|mijozni|mijozga|klient|клиент|agent|агент|xodim|xodimni|сотрудник|sotuvchi|nom|ism|fio)\s+([A-ZА-ЯЁ][\p{L}'-]{2,40})/u
+  );
+  if (person?.[1]) return person[1].trim();
   return undefined;
 }
 
@@ -299,6 +330,18 @@ function extractBranchId(q: string): number | undefined {
   return extractNumberAfter(q, ["filial", "branch", "филиал"]);
 }
 
+/**
+ * Buyurtma holati uchun xom so‘z («tasdiqlandi», «bekor qilingan», ...).
+ * API’ga normalize qilinmasdan oldin shu xom qiymat yetkaziladi — preview’da
+ * foydalanuvchi aynan o‘z so‘zini ko‘radi.
+ */
+function extractStatusWord(q: string): string | undefined {
+  const m = q.match(
+    /\b(kutilmoqda|tasdiqlandi|tasdiqlangan|tasdiq|bekor qilingan|bekor|yuborildi|kuzatuvda|yetkazildi|bajarildi|yopilgan|ochiq|pending|confirmed|cancelled|shipped|delivered|completed|closed|open|rejected|draft)\b/
+  );
+  return m?.[1];
+}
+
 function extractYearMonth(q: string, today: string): { year?: number; month?: number } {
   const m = q.match(/(\d{4})[-/](\d{1,2})/);
   if (m) return { year: Number(m[1]), month: Number(m[2]) };
@@ -334,6 +377,7 @@ export function extractSlots(question: string, today: string = tashkentToday()):
     wantExport,
     exportFormat: /\bcsv\b/.test(q) ? "csv" : wantExport ? "xlsx" : undefined,
     active: has(q, "faolsizlantir", "blokla", "deaktiv", "заблокир") ? false : has(q, "faollashtir", "aktivlashtir") ? true : undefined,
+    status: extractStatusWord(q),
     order_id: extractOrderId(q),
     return_id: extractReturnId(q),
     product_id: extractProductId(q),

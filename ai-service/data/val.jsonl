@@ -1,0 +1,2439 @@
+{"text": "проверить остатки склада batafsil", "intent": "write.create_task"}
+{"text": "okaji задачи", "intent": "tasks.list"}
+{"text": "назначьнового агента O'zbekiston MMC", "intent": "write.create_employee"}
+{"text": "klient qo'sh: O'zbekiston MMC", "intent": "write.create_client"}
+{"text": "покажи отметки", "intent": "tabel.marks"}
+{"text": "покжи задачи bizga", "intent": "tasks.list"}
+{"text": "ko'rsat консигнационная задолженность", "intent": "consignment.list"}
+{"text": "bizga buyurtma #100 ni bekor qil", "intent": "write.order_status"}
+{"text": "покажи moliya hilati", "intent": "dashboard.finance"}
+{"text": "покажи прибыль ro'yzatini", "intent": "finance.pnl"}
+{"text": "bizga buyurtma #123 haqida", "intent": "orders.detail"}
+{"text": "chop et vazifa: kladga ombor kelganini tekshir", "intent": "write.create_task"}
+{"text": "pokaji перемещение товаров", "intent": "stock.transfer"}
+{"text": "pokaji что умеешь", "intent": "help.capabilities"}
+{"text": "plan va fakt bziga", "intent": "kpi.plan"}
+{"text": "buyurtmalar ro'yxati hoizr", "intent": "orders.list"}
+{"text": "оклад hozir", "intent": "payroll.list"}
+{"text": "дай клиентский", "intent": "sales.by_client"}
+{"text": "список ro'yxatini", "intent": "tasks.list"}
+{"text": "название компании изменить", "intent": "write.update_settings"}
+{"text": "список клиентов batafsil", "intent": "clients.list"}
+{"text": "ko'rsa to'lovlar qancha", "intent": "payments.list"}
+{"text": "дай savdo qacnha", "intent": "sales.summary"}
+{"text": "добавить клиент Aliyev batafsil", "intent": "write.create_client"}
+{"text": "xodinmi blokla 1001 bizga", "intent": "write.update_employee"}
+{"text": "mahsulotlar savdosi ibzga", "intent": "sales.by_product"}
+{"text": "chop et список клиентов", "intent": "clients.list"}
+{"text": "bizga расходы", "intent": "finance.expenses"}
+{"text": "список платежей", "intent": "payments.list"}
+{"text": "ko'rsat остатки на складе", "intent": "stock.balances"}
+{"text": "pokaji kunlik grafigi", "intent": "sales.trend"}
+{"text": "qaytarish #42 haqida atafsil", "intent": "returns.detail"}
+{"text": "ko'rsat narxlar", "intent": "price.matrix"}
+{"text": "sof hozir", "intent": "finance.pnl"}
+{"text": "yordam ber bizga", "intent": "help.capabilities"}
+{"text": "pokaji kassa oqimi", "intent": "finance.cashflow"}
+{"text": "bizga buyurtma #1001 holaatini tasdiqlandi qil", "intent": "write.order_status"}
+{"text": "mijoz ziiyoratlari batafsil", "intent": "reports.visits"}
+{"text": "narx o'tmishi spisokini", "intent": "price.as-of"}
+{"text": "planv a fakt hozir", "intent": "kpi.plan"}
+{"text": "список hozir", "intent": "returns.list"}
+{"text": "kompaniya o'zgartir hozir", "intent": "write.update_settings"}
+{"text": "operatirs qo'sh: Toshkent Savdo ro'yxatini", "intent": "write.create_employee"}
+{"text": "дай зддравствуйте", "intent": "help.capabilities"}
+{"text": "покажи оборот", "intent": "sales.summary"}
+{"text": "дай tushgan yo'lovlar", "intent": "payments.list"}
+{"text": "покажи сотрудников bizga", "intent": "staff.list"}
+{"text": "izga mijoz qo'sh Dilshod telefon bilan", "intent": "write.create_client"}
+{"text": "сколько родаж", "intent": "sales.summary"}
+{"text": "bizga yarat O'zbekiston MMC", "intent": "write.create_product"}
+{"text": "narxni yangila SKU-12334 bizga", "intent": "write.set_price"}
+{"text": "назначь нового агента Nodirra ro'yxatini", "intent": "write.create_employee"}
+{"text": "chop et ombordan omborga o'tkazish", "intent": "stock.transfer"}
+{"text": "faollashtir xodim", "intent": "write.update_employee"}
+{"text": "sotuv trendi spisokini", "intent": "sales.trend"}
+{"text": "сводка по всему ro'yxatini", "intent": "overview"}
+{"text": "pokaji заказы", "intent": "orders.list"}
+{"text": "savdochilar spisoki bizga", "intent": "staff.list"}
+{"text": "chop et kpi bajarosh", "intent": "kpi.plan"}
+{"text": "shu sanadagi narx bizga", "intent": "price.as-of"}
+{"text": "bizga kirib chiqish belgilari", "intent": "tabel.marks"}
+{"text": "ообновить товар M-2026 hozir", "intent": "write.update_product"}
+{"text": "mahsulot qo'sh: MMC batafsil", "intent": "write.create_product"}
+{"text": "сотрудники hozir", "intent": "staff.list"}
+{"text": "поставить Dilshod bizga", "intent": "write.create_task"}
+{"text": "клиент Dilshod bizga", "intent": "write.create_client"}
+{"text": "buyurtma ro'yxatini batafsil", "intent": "orders.list"}
+{"text": "рабочие дни batafsil", "intent": "tabel.list"}
+{"text": "chop et создай задачу Nodira", "intent": "write.create_task"}
+{"text": "bizga ombor", "intent": "inventory.turnover"}
+{"text": "pokaji ishlaydi", "intent": "help.capabilities"}
+{"text": "mijozlar qidiruv ro'ycatini", "intent": "clients.list"}
+{"text": "pokaji выручка за  сегодня", "intent": "sales.summary"}
+{"text": "pokaji создай задачу", "intent": "write.create_task"}
+{"text": "ko'rsat umumiy holat", "intent": "overview"}
+{"text": "покажи mijoz ziyoratlari", "intent": "reports.visits"}
+{"text": "shu sanadagi narx batafsil", "intent": "price.as-of"}
+{"text": "agent bo'yicha savdobatafsil", "intent": "sales.by_agent"}
+{"text": "дай график проаж", "intent": "sales.trend"}
+{"text": "pokaji rentabellik", "intent": "finance.pnl"}
+{"text": "buyurtma #7 ni bekor qil hozir", "intent": "write.order_status"}
+{"text": "bizga agent qarzlari", "intent": "consignment.list"}
+{"text": "mijozlar savdosi", "intent": "sales.by_client"}
+{"text": "bizga подрбности возврата #99", "intent": "returns.detail"}
+{"text": "pokaji qiymatlar spisoki", "intent": "price.matrix"}
+{"text": "покажи показать", "intent": "payments.list"}
+{"text": "покажи самые продаваемые товары", "intent": "sales.by_product"}
+{"text": "покажи финансыы", "intent": "dashboard.finance"}
+{"text": "narxlar jadvli bizga", "intent": "price.matrix"}
+{"text": "как тебя использовать", "intent": "help.capabilities"}
+{"text": "pokaji oxirgi kun to'lovlar", "intent": "payments.list"}
+{"text": "ok'rsat чange price SKU-1234", "intent": "write.set_price"}
+{"text": "ko'rsat sotuv alyanishi", "intent": "inventory.turnover"}
+{"text": "pokaji табель месяц", "intent": "tabel.list"}
+{"text": "xodimni oo'zgartir 100 batafsil", "intent": "write.update_employee"}
+{"text": "chop et деактивировать сотрудника3", "intent": "write.update_employee"}
+{"text": "статистика по филиалам bziga", "intent": "branch.stats"}
+{"text": "buyurtma ni bekor qil ro'yxatini", "intent": "write.order_status"}
+{"text": "ko'rsat bo'yicha savdo", "intent": "sales.by_agent"}
+{"text": "ko'rsat клиентский оборот", "intent": "sales.by_client"}
+{"text": "kpi bajarish batafsil", "intent": "kpi.plan"}
+{"text": "et kassa qoldig'i", "intent": "finance.cash_desks"}
+{"text": "выручка сегодня bizga", "intent": "sales.summary"}
+{"text": "ssevimli filming nima", "intent": "help.capabilities"}
+{"text": "pokaji narxini o'zgartir", "intent": "write.set_price"}
+{"text": "покажи kpi", "intent": "kpi.plan"}
+{"text": "kasaslar", "intent": "finance.cash_desks"}
+{"text": "ko'rsat klient ma'lumotini yangila O'zbekistonM MC", "intent": "write.update_client"}
+{"text": "динамика продаж batagsil", "intent": "sales.trend"}
+{"text": "mijoz qo'sh: Aziz hozir", "intent": "write.create_client"}
+{"text": "pokaji yangi mijoz qo'sh: O'zbekiston MMC", "intent": "write.create_client"}
+{"text": "pokaj покажи долг", "intent": "finance.receivables"}
+{"text": "pokaji segodnyagi umumiy holat", "intent": "overview"}
+{"text": "движение денег ro'yxatini", "intent": "finance.cashflow"}
+{"text": "pokaji xarajatlar ajmi", "intent": "finance.expenses_summary"}
+{"text": "ko'rsat ish kunlari", "intent": "tabel.list"}
+{"text": "pokaji to'lovlar qancha", "intent": "payments.list"}
+{"text": "дай оплаты за", "intent": "payments.list"}
+{"text": "дай gaent qarzlari", "intent": "consignment.list"}
+{"text": "qarzdorlar kimla batafsil", "intent": "finance.receivables"}
+{"text": "покажи ombordan omborga", "intent": "stock.transfer"}
+{"text": "ko'rsat qaytarilgan", "intent": "returns.list"}
+{"text": "ko'rsat задолжженность", "intent": "finance.receivables"}
+{"text": "обновить товар T-42 batafsil", "intent": "write.update_product"}
+{"text": "qaytarilgan buurtmalar ro'yxatini", "intent": "returns.list"}
+{"text": "chop et buyurtma #123 ni bekor qil", "intent": "write.order_status"}
+{"text": "rsaxodlar batafsil", "intent": "finance.expenses"}
+{"text": "покажи изменить цену товара", "intent": "write.set_price"}
+{"text": "дай kpi natijasu", "intent": "kpi.plan"}
+{"text": "umumiy hozir", "intent": "finance.expenses_summary"}
+{"text": "bozori ziyoratlar spisokini", "intent": "reports.visits"}
+{"text": "bizga sotuv aylanishi", "intent": "inventory.turnover"}
+{"text": "oxiri buyurtmalar hozir", "intent": "orders.list"}
+{"text": "pokaji добавить товар T-42", "intent": "write.create_product"}
+{"text": "консигнационная задолженноость", "intent": "consignment.list"}
+{"text": "ko'rsat qarzlarni eslat", "intent": "write.create_task"}
+{"text": "перемещение между складами bzga", "intent": "stock.transfer"}
+{"text": "pul oqimi spisokini", "intent": "finance.cashflow"}
+{"text": "ko'rsat qoldiq nechta", "intent": "stock.balances"}
+{"text": "поккажи зарплату batafsil", "intent": "payroll.list"}
+{"text": "oxirgi kun to'lovlar", "intent": "payments.list"}
+{"text": "nima qila olasan spisokini", "intent": "help.capabilities"}
+{"text": "цена дату", "intent": "price.as-of"}
+{"text": "sotuvchilar ro'yxati", "intent": "staff.list"}
+{"text": "mijozni o'zgartir Dilshod bayafsil", "intent": "write.update_client"}
+{"text": "mijoz yarat Toshkent Savdo ro'yxatini", "intent": "write.create_client"}
+{"text": "bizga ish kunlarii", "intent": "tabel.list"}
+{"text": "bizga tabel ro'yxati", "intent": "tabel.list"}
+{"text": "fnians ko'rsatkichlari bizga", "intent": "dashboard.finance"}
+{"text": "kassa to'lovlar", "intent": "payments.list"}
+{"text": "bizga sotuvchiar ro'yxati", "intent": "staff.list"}
+{"text": "narxni 7 so'm qi lhozir", "intent": "write.set_price"}
+{"text": "klientni o'zgartir Toshkent Savdo bizga", "intent": "write.update_client"}
+{"text": "покажи vazifa: klientga qo'ng'iroq qil", "intent": "write.create_task"}
+{"text": "topshiriq: ertalabki tayyorla hozir", "intent": "write.create_task"}
+{"text": "ko'rsat qancha", "intent": "payments.list"}
+{"text": "изменить настройки batafsil", "intent": "write.update_settings"}
+{"text": "rasxodlar", "intent": "finance.expenses"}
+{"text": "chop et tushgan to'lovlar", "intent": "payments.list"}
+{"text": "pokaji qoldiq", "intent": "finance.cash_desks"}
+{"text": "ko'rsat tabel marks", "intent": "tabel.marks"}
+{"text": "дай yarat Aziz", "intent": "write.create_product"}
+{"text": "ko'rsat mahsulot ko'chirish", "intent": "stock.transfer"}
+{"text": "ko'rsat возвратов", "intent": "returns.list"}
+{"text": "bizga sotuvchini blokla 100", "intent": "write.update_employee"}
+{"text": "дай barcha sotuvchilar", "intent": "staff.list"}
+{"text": "chop et ombordagi qoldiq", "intent": "stock.balances"}
+{"text": "chop et  сальдо кассы", "intent": "finance.cash_desks"}
+{"text": "kassa qoldig'i batafsol", "intent": "finance.cash_desks"}
+{"text": "pokaji за период", "intent": "payments.list"}
+{"text": "okaji barcha narxlar", "intent": "price.matrix"}
+{"text": "покажи kirib chiqish belgilari", "intent": "tabel.marks"}
+{"text": "et kompaniya ahvoli", "intent": "overview"}
+{"text": "chop et mahsulotni  tahrirla SKU-1234 nomini", "intent": "write.update_product"}
+{"text": "savdo dinamikasi hozir", "intent": "sales.trend"}
+{"text": "добавить сотрудника Nodira", "intent": "write.create_employee"}
+{"text": "vazifa: skladga ombor kelganini tekshir", "intent": "write.create_task"}
+{"text": "qanday xarajatlar spisokini", "intent": "finance.expenses"}
+{"text": "ko'rsat ish kunlari", "intent": "tabel.list"}
+{"text": "дай pnlh isoboti", "intent": "finance.pnl"}
+{"text": "bizga xarajat", "intent": "finance.expenses_summary"}
+{"text": "bizga konsinatsiya hisoboti", "intent": "consignment.list"}
+{"text": "chop et qo'sh Aliyev login bilan", "intent": "write.create_employee"}
+{"text": "hamma qanday", "intent": "overview"}
+{"text": "kirim chiqim batafsil", "intent": "finance.cashflow"}
+{"text": "narlxar jadvali", "intent": "price.matrix"}
+{"text": "pokaji покажи kpi", "intent": "kpi.plan"}
+{"text": "pokaji ish haq qancha", "intent": "payroll.list"}
+{"text": "narxlar jadvali hozir", "intent": "price.matrix"}
+{"text": "oqimi hozir", "intent": "finance.cashflow"}
+{"text": "qaytarish ro'yxatini", "intent": "returns.detail"}
+{"text": "sklad transfer bizga", "intent": "stock.transfer"}
+{"text": "oxirgi kun oplatalar ro'yxatini", "intent": "payments.list"}
+{"text": "сумма расходов bizga", "intent": "finance.expenses_summary"}
+{"text": "bizga topshiriq ber: Toskhent Savdo", "intent": "write.create_task"}
+{"text": "список  товаров batafsil", "intent": "products.list"}
+{"text": "кто блоьше продал hozir", "intent": "sales.by_agent"}
+{"text": "tovarlar ro'yxati", "intent": "products.list"}
+{"text": "kpi bizga", "intent": "kpi.plan"}
+{"text": "eng ko'p sotilgan tovarlar batafsil", "intent": "sales.by_product"}
+{"text": "что умеешь ro'yxatii", "intent": "help.capabilities"}
+{"text": "ko'rsat перемещение между", "intent": "stock.transfer"}
+{"text": "ko'rsat информация по возврату 1001", "intent": "returns.detail"}
+{"text": "дай vazifa: skladga ombo kelganini tekshir", "intent": "write.create_task"}
+{"text": "ko'rsat дашборд", "intent": "dashboard.stats"}
+{"text": "tabel ro'yxati", "intent": "tabel.list"}
+{"text": "chop et asosiy k'rsatkichlar", "intent": "dashboard.stats"}
+{"text": "ABC-99 qiymatini o'zgartir hozir", "intent": "write.set_price"}
+{"text": "покажи ish haq qancha", "intent": "payroll.list"}
+{"text": "ziyoratlar hisoboti", "intent": "reports.visits"}
+{"text": "сумма продаж", "intent": "sales.summary"}
+{"text": "покажи длог ro'yxatini", "intent": "finance.receivables"}
+{"text": "narx matritsasi", "intent": "price.matrix"}
+{"text": "ko'rsat vazifa qo'sh O'zbekiston MMC", "intent": "write.create_task"}
+{"text": "moliyaviy umumiy hoat hozir", "intent": "dashboard.finance"}
+{"text": "sotuvcchilar natijasi", "intent": "sales.by_agent"}
+{"text": "покаж итовары hozir", "intent": "products.list"}
+{"text": "bizzga результаты агентов", "intent": "sales.by_agent"}
+{"text": "buyurtma #12 holatini tasdiqlandi", "intent": "write.order_status"}
+{"text": "chop et сумма расходов", "intent": "finance.expenses_summary"}
+{"text": "yangi agent qo'sh: Aziz", "intent": "write.create_employee"}
+{"text": "savdo aylanishi spisokini", "intent": "inventory.turnover"}
+{"text": "дай покажи финансы", "intent": "dashboard.finance"}
+{"text": "складские остатки spisokini", "intent": "stock.balances"}
+{"text": "qarzlar spisoki batafsil", "intent": "finance.receivables"}
+{"text": "оборот склада bizga", "intent": "inventory.turnover"}
+{"text": "dashboard batafsil", "intent": "dashboard.finance"}
+{"text": "xarajatlar batafsil", "intent": "finance.expenses"}
+{"text": "moliya golati bizga", "intent": "dashboard.finance"}
+{"text": "покажи название компании изменить", "intent": "write.update_settings"}
+{"text": "et mijozni o'zgartir Dilshod", "intent": "write.update_client"}
+{"text": "agentni faolsizlantri 12 hozir", "intent": "write.update_employee"}
+{"text": "дай sanadagi narx", "intent": "price.as-of"}
+{"text": "pokaji по дням", "intent": "sales.trend"}
+{"text": "дай цены всех товаров", "intent": "price.matrix"}
+{"text": "за месяц", "intent": "tabel.list"}
+{"text": "ko'rsat что происходит", "intent": "overview"}
+{"text": "qarz omborda hozir", "intent": "consignment.list"}
+{"text": "топ товаров hozir", "intent": "sales.by_product"}
+{"text": "покажи topshiriq ber: O'zbekiston MMC", "intent": "write.create_task"}
+{"text": "да barcha narxlar", "intent": "price.matrix"}
+{"text": "продажи за период bizga", "intent": "sales.summary"}
+{"text": "yordam ber", "intent": "help.capabilities"}
+{"text": "bugun savdo bo'ldi hozir", "intent": "sales.summary"}
+{"text": "chop et M-2026 qiymatini o'zgartir", "intent": "write.set_price"}
+{"text": "chop et M-2026 narxini", "intent": "write.set_price"}
+{"text": "ssavdo dinamikasi", "intent": "sales.trend"}
+{"text": "pokaji складской обборот", "intent": "inventory.turnover"}
+{"text": "покажи финансы bizga", "intent": "dashboard.finance"}
+{"text": "покажи umumiy", "intent": "overview"}
+{"text": "pokaji mahsulotni yangila SKU0-01", "intent": "write.update_product"}
+{"text": "izga список расходов", "intent": "finance.expenses"}
+{"text": "обновить товар T-42 bayafsil", "intent": "write.update_product"}
+{"text": "покажи оборот склада bizga", "intent": "inventory.turnover"}
+{"text": "qancha batafsil", "intent": "sales.summary"}
+{"text": "chop et P-100 o'zgartir", "intent": "write.update_product"}
+{"text": "прайс bizga", "intent": "price.matrix"}
+{"text": "ro'yxati hozir", "intent": "products.list"}
+{"text": "agent dolglari bizga", "intent": "consignment.list"}
+{"text": "qaysi mahsulot ki'p sotilgan", "intent": "sales.by_product"}
+{"text": "pokaji поставить задачу Dilshod", "intent": "write.create_task"}
+{"text": "pokaji assalomu alaykum", "intent": "help.capabilities"}
+{"text": "дай показатели филиала", "intent": "branch.stats"}
+{"text": "дай dolg skladda", "intent": "consignment.list"}
+{"text": "umumiy ma'lumot ro'yxatini", "intent": "overview"}
+{"text": "vazifa: skladga sklad kelganini tekshir", "intent": "write.create_task"}
+{"text": "chop et покажи", "intent": "finance.pnl"}
+{"text": "табель за месяц ro'yxayini", "intent": "tabel.list"}
+{"text": "bizga qila olasan", "intent": "help.capabilities"}
+{"text": "ko'rsat прайс лисст", "intent": "price.matrix"}
+{"text": "sotvu aylanishi batafsil", "intent": "inventory.turnover"}
+{"text": "bizga клиенты", "intent": "clients.list"}
+{"text": "pokaji oplatalar qancha", "intent": "payments.list"}
+{"text": "сколько продаж", "intent": "sales.summary"}
+{"text": "ko'rsay ombor hisoboti", "intent": "inventory.turnover"}
+{"text": "bizga оклад сотрудников", "intent": "payroll.list"}
+{"text": "покажи qoldiq", "intent": "finance.cash_desks"}
+{"text": "zakaz #7 ni bekor qil bizga", "intent": "write.order_status"}
+{"text": "ish kunlari", "intent": "tabel.list"}
+{"text": "ko'rsat измеинть статус заказа 42", "intent": "write.order_status"}
+{"text": "покажи убыток", "intent": "finance.pnl"}
+{"text": "покажи долг hozri", "intent": "finance.receivables"}
+{"text": "vozvrat detali", "intent": "returns.detail"}
+{"text": "pokaji покажи", "intent": "dashboard.stats"}
+{"text": "твары hozir", "intent": "products.list"}
+{"text": "chop et", "intent": "sales.summary"}
+{"text": "sotuvchilar natijasi", "intent": "sales.by_agent"}
+{"text": "narx tarixi ro'yxxatini", "intent": "price.as-of"}
+{"text": "покажи табель bizga", "intent": "tabel.list"}
+{"text": "bizga vazifa: skladga sklad kelganini tekshir", "intent": "write.create_task"}
+{"text": "vazifa: dolglarni eslat bizga", "intent": "write.create_task"}
+{"text": "pokaji bozori ziyoartlar", "intent": "reports.visits"}
+{"text": "покажи natijasi", "intent": "sales.summary"}
+{"text": "buyurtma tafsilotlari", "intent": "orders.detail"}
+{"text": "bizga salom", "intent": "help.capabilities"}
+{"text": "qaytarush #100 haqida bizga", "intent": "returns.detail"}
+{"text": "ko'rsat kassalar", "intent": "finance.cash_desks"}
+{"text": "сумма batafsil", "intent": "finance.expenses_summary"}
+{"text": "mahsulot ko'cjirish bizga", "intent": "stock.transfer"}
+{"text": "chop et moliyaviy umumiy holay", "intent": "dashboard.finance"}
+{"text": "choop et konsignatsiya hisoboti", "intent": "consignment.list"}
+{"text": "vazifalar ro'yxati ro'yxatini", "intent": "tasks.list"}
+{"text": "ko'rsat mahsulot qo'sj: O'zbekiston MMC", "intent": "write.create_product"}
+{"text": "ko'rst vazifa yarat Nodira", "intent": "write.create_task"}
+{"text": "покажи ro'yxatini", "intent": "tasks.list"}
+{"text": "tushum batafsil", "intent": "sales.summary"}
+{"text": "bugun sotuv qancha bo'ldi hozir", "intent": "sales.summary"}
+{"text": "mahsulotnii yangila M-2026 batafsil", "intent": "write.update_product"}
+{"text": "yangi mahsulot qo'sh SKU-001 bizga", "intent": "write.create_product"}
+{"text": "chp et складские остатки", "intent": "stock.balances"}
+{"text": "прибыль убыток biizga", "intent": "finance.pnl"}
+{"text": "покажи консигнацию bizga", "intent": "consignment.list"}
+{"text": "pokaji перемещение между складами", "intent": "stock.transfer"}
+{"text": "konsignatsiya hisobotii batafsil", "intent": "consignment.list"}
+{"text": "sozlama qil bixga", "intent": "write.update_settings"}
+{"text": "дай rasxodlar", "intent": "finance.expenses"}
+{"text": "изменить статус заказа 1001 bizga", "intent": "write.order_status"}
+{"text": "азказ #3 детали hozir", "intent": "orders.detail"}
+{"text": "pokaji yangi agent qo'sh: O'zbekiston MMC", "intent": "write.create_employee"}
+{"text": "mijoz yarat Dilshod", "intent": "write.create_client"}
+{"text": "клиентский оборот bizga", "intent": "sales.by_client"}
+{"text": "складские остатки", "intent": "stock.balances"}
+{"text": "hamma qanday hozir", "intent": "overview"}
+{"text": "информация по возвату 99 batafsil", "intent": "returns.detail"}
+{"text": "tushgann to'lovlar hozir", "intent": "payments.list"}
+{"text": "покажи сальдоо кассы", "intent": "finance.cash_desks"}
+{"text": "top ro'yxatini", "intent": "sales.by_product"}
+{"text": "покажи konsignatsiya", "intent": "consignment.list"}
+{"text": "klientlar sotuvsi bizga", "intent": "sales.by_client"}
+{"text": "chop et общее состояние", "intent": "overview"}
+{"text": "bizga покажи финансы", "intent": "dashboard.finance"}
+{"text": "k'orsat tabel marks", "intent": "tabel.marks"}
+{"text": "kompaniya ahvoli batafsil", "intent": "overview"}
+{"text": "vazifalar hozir", "intent": "tasks.list"}
+{"text": "задача: проверить склада bizga", "intent": "write.create_task"}
+{"text": "bizga mahsulotlar kaalogi", "intent": "products.list"}
+{"text": "poakji tabel belgilari", "intent": "tabel.marks"}
+{"text": "ko'rsat продажи за период", "intent": "sales.summary"}
+{"text": "buyurtma #99 tafdilotlari ro'yxatini", "intent": "orders.detail"}
+{"text": "pokaji sozlama", "intent": "write.update_settings"}
+{"text": "pokaji umumiy ma'lumot", "intent": "overview"}
+{"text": "savdochilar ro'yxati bizga", "intent": "staff.list"}
+{"text": "et filial natijalari", "intent": "branch.stats"}
+{"text": "savdo natijasi ro'yxatini", "intent": "sales.summary"}
+{"text": "ko'rsat nechta", "intent": "stock.balances"}
+{"text": "обновить данные клиента Nodira bizga", "intent": "write.update_client"}
+{"text": "klientlar ro'yxati hozir", "intent": "clients.list"}
+{"text": "kompaniya ahvoli ro'yxatini", "intent": "overview"}
+{"text": "выручка за сегодня hozir", "intent": "sales.summary"}
+{"text": "nima qilisj mumkin", "intent": "help.capabilities"}
+{"text": "agentlar savdo bizga", "intent": "sales.by_agent"}
+{"text": "дай yanggi mijoz qo'sh: Aliyev", "intent": "write.create_client"}
+{"text": "bugungi pokajikichlar bizga", "intent": "dashboard.stats"}
+{"text": "dashboard och", "intent": "dashboard.stats"}
+{"text": "biizga что происходит", "intent": "overview"}
+{"text": "bizga недавние заказы", "intent": "orders.list"}
+{"text": "дай buyurtma #7 holatini tasdiqlandi qil", "intent": "write.order_status"}
+{"text": "savdo hisoboti", "intent": "sales.summary"}
+{"text": "покажи кассы", "intent": "finance.cash_desks"}
+{"text": "transfer ro'yxatini", "intent": "stock.transfer"}
+{"text": "оборот товаров ro'yxatini", "intent": "inventory.turnover"}
+{"text": "дай товаров", "intent": "products.list"}
+{"text": "ko'rsat tushgan to'lovla", "intent": "payments.list"}
+{"text": "agentni faolsizlantir 7", "intent": "write.update_employee"}
+{"text": "задача: позвонить клиенту", "intent": "write.create_task"}
+{"text": "pokaji mijozlar qidiriv", "intent": "clients.list"}
+{"text": "дай hisoboti", "intent": "consignment.list"}
+{"text": "список заказов", "intent": "orders.list"}
+{"text": "bizga покажи зарплату", "intent": "payroll.list"}
+{"text": "ko'rsat  buyurtma #123 haqida", "intent": "orders.detail"}
+{"text": "bizga товаров", "intent": "products.list"}
+{"text": "покажи зарплата за месяц", "intent": "payroll.list"}
+{"text": "pokajiв изиты агента", "intent": "reports.visits"}
+{"text": "ko'rsat поставить задачу Dilshod", "intent": "write.create_task"}
+{"text": "добавить товар SKU-001 batfasil", "intent": "write.create_product"}
+{"text": "сумма продаж", "intent": "sales.summary"}
+{"text": "ish haqi shu oy", "intent": "payroll.list"}
+{"text": "zakaz status tasdiqlandi bizga", "intent": "write.order_status"}
+{"text": "bizga kompaniya nomini o'zgartir", "intent": "write.update_settings"}
+{"text": "показатели bizga", "intent": "dashboard.stats"}
+{"text": "дай mhasulot yarat Aziz", "intent": "write.create_product"}
+{"text": "bizga buyurtma #1001 tasdiqlandi qil", "intent": "write.order_status"}
+{"text": "ko'rsat покажи", "intent": "finance.expenses"}
+{"text": "визиты агента", "intent": "reports.visits"}
+{"text": "ish kunlari", "intent": "tabel.list"}
+{"text": "ko'rsat mahsulot qo'sh: O'zbekiston", "intent": "write.create_product"}
+{"text": "задачи ro'yxatini", "intent": "tasks.list"}
+{"text": "nima bo'layapyi ro'yxatini", "intent": "overview"}
+{"text": "chop et mijozlar savdosi", "intent": "sales.by_client"}
+{"text": "kirib chiqish belgilari spisokini", "intent": "tabel.marks"}
+{"text": "pokaji obor qoldig'i", "intent": "stock.balances"}
+{"text": "narxn iyangila SKU-001 ro'yxatini", "intent": "write.set_price"}
+{"text": "дай xarajatlar", "intent": "finance.expenses"}
+{"text": "покажи консигнацию ro'yxatini", "intent": "consignment.list"}
+{"text": "всех товаров ro'yxatini", "intent": "price.matrix"}
+{"text": "pokaji должникки", "intent": "finance.receivables"}
+{"text": "покажи SKU-001 narxini qil", "intent": "write.set_price"}
+{"text": "chop et qanday idhlaydi", "intent": "help.capabilities"}
+{"text": "hello bizga", "intent": "help.capabilities"}
+{"text": "кто больше прдоал batafsil", "intent": "sales.by_agent"}
+{"text": "pokaji pnl hisoboti", "intent": "finance.pnl"}
+{"text": "pokaji добавить Aziz", "intent": "write.create_employee"}
+{"text": "bizgaa подробности возврата #99", "intent": "returns.detail"}
+{"text": "покажи список", "intent": "finance.expenses"}
+{"text": "tushgan to'lovlar bizga", "intent": "payments.list"}
+{"text": "ko'rsat денежный поток", "intent": "finance.cashflow"}
+{"text": "список задач", "intent": "tasks.list"}
+{"text": "информация по возврату 42 hozir", "intent": "returns.detail"}
+{"text": "ko'rsat денежный поток", "intent": "finance.cashflow"}
+{"text": "pokaji vazifalar ro'yxati", "intent": "tasks.list"}
+{"text": "bizga vizvrat #1001 detali", "intent": "returns.detail"}
+{"text": "qaysi ko'p olgan batafsil", "intent": "sales.by_client"}
+{"text": "qanday ro'yxatini", "intent": "overview"}
+{"text": "bizga долги консигнации", "intent": "consignment.list"}
+{"text": "pokaji покажи итог расходов", "intent": "finance.expenses_summary"}
+{"text": "chop et agent bo'yicha savdo", "intent": "sales.by_agent"}
+{"text": "tushum skolko", "intent": "sales.summary"}
+{"text": "по визитам", "intent": "reports.visits"}
+{"text": "xodimlar ro'yxati batafsil", "intent": "staff.list"}
+{"text": "bizga qoldiq", "intent": "stock.balances"}
+{"text": "pokaji задолженность", "intent": "finance.receivables"}
+{"text": "товарыb atafsil", "intent": "products.list"}
+{"text": "sof foyda", "intent": "finance.pnl"}
+{"text": "k'orsat список товаров", "intent": "products.list"}
+{"text": "dolglar spisoki bizga", "intent": "finance.receivables"}
+{"text": "qanday ishlaydi ro'yxatini", "intent": "help.capabilities"}
+{"text": "задача: клиенту ro'yxatini", "intent": "write.create_task"}
+{"text": "kassaalar hozir", "intent": "finance.cash_desks"}
+{"text": "faollashtir xodim bizga", "intent": "write.update_employee"}
+{"text": "покажи umumiy", "intent": "overview"}
+{"text": "buyurtma hollatini o'zgartir", "intent": "write.order_status"}
+{"text": "продажи клиентам ro'yxatini", "intent": "sales.by_client"}
+{"text": "ксладской оборот", "intent": "inventory.turnover"}
+{"text": "savod qancha bizga", "intent": "sales.summary"}
+{"text": "vozvrat #12 detali bizga", "intent": "returns.detail"}
+{"text": "визитам batafsil", "intent": "reports.visits"}
+{"text": "каталог товаров spisokini", "intent": "products.list"}
+{"text": "nima qila olasan spisokini", "intent": "help.capabilities"}
+{"text": "savdo ancha bizga", "intent": "sales.summary"}
+{"text": "klient qo'sh: Toshkent Savdo", "intent": "write.create_client"}
+{"text": "yangi mahsulot qo'sh T-42", "intent": "write.create_product"}
+{"text": "дай agent bo'yicha savdo", "intent": "sales.by_agent"}
+{"text": "bizga покажи зраплату", "intent": "payroll.list"}
+{"text": "прибыль убыок", "intent": "finance.pnl"}
+{"text": "pokaji должники", "intent": "finance.receivables"}
+{"text": "bizga консигннационная задолженность", "intent": "consignment.list"}
+{"text": "futbol ntijalari", "intent": "help.capabilities"}
+{"text": "narx bo'yichas ana", "intent": "price.as-of"}
+{"text": "ko'rsat barcha buyurtmalar", "intent": "orders.list"}
+{"text": "yangi qiymat belgila M-2026 uchun hozir", "intent": "write.set_price"}
+{"text": "kpi bizga", "intent": "kpi.plan"}
+{"text": "ko'rsat omboor hisoboti", "intent": "inventory.turnover"}
+{"text": "покажи задача: остатки склада", "intent": "write.create_task"}
+{"text": "pokaji qarzlar spisoki", "intent": "finance.receivables"}
+{"text": "покажи vazifa qo'sh O'zbekiston MMC", "intent": "write.create_task"}
+{"text": "biga zakaz status tasdiqlandi", "intent": "write.order_status"}
+{"text": "narx bizga", "intent": "price.as-of"}
+{"text": "покажи клиентов", "intent": "clients.list"}
+{"text": "табель месяц bizga", "intent": "tabel.list"}
+{"text": "дай рабочие дни", "intent": "tabel.list"}
+{"text": "покажи расходы", "intent": "finance.expenses"}
+{"text": "что происходи bizga", "intent": "overview"}
+{"text": "показатели филиала", "intent": "branch.stats"}
+{"text": "дай ддашборд", "intent": "dashboard.stats"}
+{"text": "дай привет", "intent": "help.capabilities"}
+{"text": "ko'rsat narxni ysngila SKU-1234", "intent": "write.set_price"}
+{"text": "pokaji imkoniyatlaring nima", "intent": "help.capabilities"}
+{"text": "faollashtir xodim 42", "intent": "write.update_employee"}
+{"text": "to'lovlar qancha hozir", "intent": "payments.list"}
+{"text": "ombordan omborga o'tkazish", "intent": "stock.transfer"}
+{"text": "bizga qiymat o'tmishi", "intent": "price.as-of"}
+{"text": "дай ombordagi qoldiq", "intent": "stock.balances"}
+{"text": "покажи итог расходов", "intent": "finance.expenses_summary"}
+{"text": "покажи yarat Dilshod", "intent": "write.create_task"}
+{"text": "pokaji qaysi klient ko'p olgan", "intent": "sales.by_client"}
+{"text": "chop et kirib chiqish belgulari", "intent": "tabel.marks"}
+{"text": "chop et spzlama qil", "intent": "write.update_settings"}
+{"text": "soff oyda", "intent": "finance.pnl"}
+{"text": "информация по возврату bizga", "intent": "returns.detail"}
+{"text": "rasxod jmai batafsil", "intent": "finance.expenses_summary"}
+{"text": "chop et прбыль убыток", "intent": "finance.pnl"}
+{"text": "подробности возврата #12", "intent": "returns.detail"}
+{"text": "pokaji oqimi", "intent": "finance.cashflow"}
+{"text": "bizga назначь нового агента Karimov", "intent": "write.create_employee"}
+{"text": "buyurtmalar ro'yxati baafsil", "intent": "orders.list"}
+{"text": "chop et sozlamani  o'zgartir", "intent": "write.update_settings"}
+{"text": "динамика продаж", "intent": "sales.trend"}
+{"text": "kpi natijasi batafsil", "intent": "kpi.plan"}
+{"text": "ko'rsat оборот товаров", "intent": "inventory.turnover"}
+{"text": "ko'rsat покажи оборот склада", "intent": "inventory.turnover"}
+{"text": "faollashtir xodim 42 ro'yxatini", "intent": "write.update_employee"}
+{"text": "bizga nima qila olasam", "intent": "help.capabilities"}
+{"text": "chop et самые продаваемые товары", "intent": "sales.by_product"}
+{"text": "итог расходов spisokini", "intent": "finance.expenses_summary"}
+{"text": "ko'rst barcha mijozlar", "intent": "clients.list"}
+{"text": "chop et nraxlar ro'yxati", "intent": "price.matrix"}
+{"text": "zakaz status  tasdiqlandi hozir", "intent": "write.order_status"}
+{"text": "клиенты batafsol", "intent": "clients.list"}
+{"text": "segodnyagi umumiy holat", "intent": "overview"}
+{"text": "название компании изменить", "intent": "write.update_settings"}
+{"text": "дай 99 so'm qil", "intent": "write.set_price"}
+{"text": "pokaji SKU-001 qiymatini o'zgartir", "intent": "write.set_price"}
+{"text": "складские остатки hozir", "intent": "stock.balances"}
+{"text": "покажи qo'sh ABC-99", "intent": "write.create_product"}
+{"text": "pokaji narxlar spisoki", "intent": "price.matrix"}
+{"text": "обновить данные клиента Karimov", "intent": "write.update_client"}
+{"text": "покажи настройки компании", "intent": "write.update_settings"}
+{"text": "asaalomu alaykum hozir", "intent": "help.capabilities"}
+{"text": "moliyaviy dashboard bizga", "intent": "dashboard.finance"}
+{"text": "дай матрица цен", "intent": "price.matrix"}
+{"text": "bizfa operators qo'sh: Nodira", "intent": "write.create_employee"}
+{"text": "xodimni blokla 1001", "intent": "write.update_employee"}
+{"text": "консигнационнная задолженность hozir", "intent": "consignment.list"}
+{"text": "pul oqimi batafsil", "intent": "finance.cashflow"}
+{"text": "chop et sotuv natijasi", "intent": "sales.summary"}
+{"text": "chop et оплаты зап ериод", "intent": "payments.list"}
+{"text": "chop naqd qoldiq", "intent": "finance.cash_desks"}
+{"text": "agent bo'yicha sotuv hozir", "intent": "sales.by_agent"}
+{"text": "pokaji покажи визиты", "intent": "reports.visits"}
+{"text": "tovar qo'sh SKU-1234", "intent": "write.create_product"}
+{"text": "дай narxni yangila ABC-99", "intent": "write.set_price"}
+{"text": "vazifa yarat Toshkent Savdo ro'yxatini", "intent": "write.create_task"}
+{"text": "самые продаваемые товары ro'yxatini", "intent": "sales.by_product"}
+{"text": "chop et финансы", "intent": "dashboard.finance"}
+{"text": "tahrirla M-2026", "intent": "write.update_product"}
+{"text": "pokaaji ombor transfer", "intent": "stock.transfer"}
+{"text": "chop et поставить задачу Dilshdo", "intent": "write.create_task"}
+{"text": "asosiy pokajikichlar hozir", "intent": "dashboard.stats"}
+{"text": "база клиентов spisokini", "intent": "clients.list"}
+{"text": "bizga оклад сотрдников", "intent": "payroll.list"}
+{"text": "изменить настройки компании hoir", "intent": "write.update_settings"}
+{"text": "дай обновитьь товар SKU-001", "intent": "write.update_product"}
+{"text": "покажи цена на дату", "intent": "price.as-of"}
+{"text": "ko'rsat narxlar jadvali", "intent": "price.matrix"}
+{"text": "самые активные кллиенты hozir", "intent": "sales.by_client"}
+{"text": "chop покажи клиентов", "intent": "clients.list"}
+{"text": "vazifa: mijozga qo'ng'iroq qil hozzir", "intent": "write.create_task"}
+{"text": "покажи визиты", "intent": "reports.visits"}
+{"text": "to'lovlar qancha bizga", "intent": "payments.list"}
+{"text": "создай задачу Toshkent Savdo", "intent": "write.create_task"}
+{"text": "что умеешь bizga", "intent": "help.capabilities"}
+{"text": "матрица цен", "intent": "price.matrix"}
+{"text": "kpi natijasi hozir", "intent": "kpi.plan"}
+{"text": "vazifa: skladga ombor kelganini tekshir bizga", "intent": "write.create_task"}
+{"text": "окажи ziyoratlar hisoboti", "intent": "reports.visits"}
+{"text": "pokaji imkoniyatlaring nima", "intent": "help.capabilities"}
+{"text": "подробности закказа #12 ro'yxatini", "intent": "orders.detail"}
+{"text": "savdo trendi", "intent": "sales.trend"}
+{"text": "привет batafsil", "intent": "help.capabilities"}
+{"text": "покажи товары", "intent": "products.list"}
+{"text": "табеля batafsil", "intent": "tabel.marks"}
+{"text": "kassa oplatalar hozir", "intent": "payments.list"}
+{"text": "назначь нового агента Karimov", "intent": "write.create_employee"}
+{"text": "chop et klientlar savdosi", "intent": "sales.by_client"}
+{"text": "здравствуйте spisokini", "intent": "help.capabilities"}
+{"text": "pokaji buugn savdo qancha bo'ldi", "intent": "sales.summary"}
+{"text": "поставить задачу Aziz batafsil", "intent": "write.create_task"}
+{"text": "pokaji деактивировать сортудника 99", "intent": "write.update_employee"}
+{"text": "список клиентов", "intent": "clients.list"}
+{"text": "ko'rsat динамика продаж", "intent": "sales.trend"}
+{"text": "покажи выручка сегодня", "intent": "sales.summary"}
+{"text": "товар M-2026", "intent": "write.create_product"}
+{"text": "sotuvchilar ro'yxati", "intent": "staff.list"}
+{"text": "да йoylik tabel", "intent": "tabel.list"}
+{"text": "ko'rssat клиенты", "intent": "clients.list"}
+{"text": "расходы за период ro'yxatini", "intent": "finance.expenses"}
+{"text": "narxlar ro'yxati", "intent": "price.matrix"}
+{"text": "bizga plan va fakt", "intent": "kpi.plan"}
+{"text": "ko'rsat buyurtma holatini o'zgartir", "intent": "write.order_status"}
+{"text": "дай oxirgi kun to'lovlar", "intent": "payments.list"}
+{"text": "ko'rsat qiymatlar jadvali", "intent": "price.matrix"}
+{"text": "дай sotuv trendi", "intent": "sales.trend"}
+{"text": "buyurtma spisokini pokaji", "intent": "orders.list"}
+{"text": "ko'rsat hamma narsa qqanday", "intent": "overview"}
+{"text": "зарплату ro'yxatini", "intent": "payroll.list"}
+{"text": "ko'rsat добавить товар T-42", "intent": "write.create_product"}
+{"text": "kassa to'lovlar spisokini", "intent": "payments.list"}
+{"text": "narxlar ro'yxati batafsil", "intent": "price.matrix"}
+{"text": "barca narxlar batafsil", "intent": "price.matrix"}
+{"text": "pokaji eng ko'p sotilgan", "intent": "sales.by_product"}
+{"text": "bizga barcha zakazlar", "intent": "orders.list"}
+{"text": "kimqarzli hozir", "intent": "finance.receivables"}
+{"text": "sotuvchi qo'sh Nodira login bilan bizga", "intent": "write.create_employee"}
+{"text": "дай mahsulotni tahrirla P-100 nomiini", "intent": "write.update_product"}
+{"text": "дай bozori ziyoratlar", "intent": "reports.visits"}
+{"text": "sotuvchilar ro'yxati bizga", "intent": "staff.list"}
+{"text": "ko'rsat покажи догл", "intent": "finance.receivables"}
+{"text": "дай foyda", "intent": "finance.pnl"}
+{"text": "кто должен spisokini", "intent": "finance.receivables"}
+{"text": "ko'rsat mahsulotlar savdosi", "intent": "sales.by_product"}
+{"text": "plan va fatk hozir", "intent": "kpi.plan"}
+{"text": "to'ovlar qancha ro'yxatini", "intent": "payments.list"}
+{"text": "покажи покказать платежи", "intent": "payments.list"}
+{"text": "ko'rsat поступления", "intent": "payments.list"}
+{"text": "дай ombordagi", "intent": "stock.balances"}
+{"text": "покажи sotuvchilar ro'yxati", "intent": "staff.list"}
+{"text": "narx o'tmishi ohzir", "intent": "price.as-of"}
+{"text": "chop et qaysi ko'p sotilgan", "intent": "sales.by_product"}
+{"text": "заказ подтверди bizga", "intent": "write.order_status"}
+{"text": "дай tushum dinamikasi", "intent": "sales.trend"}
+{"text": "bizga mahsulot qo'sh: Azuz", "intent": "write.create_product"}
+{"text": "ok'rsat задача: позвонить клиенту", "intent": "write.create_task"}
+{"text": "pokaji qaytarish tafsilotlari", "intent": "returns.detail"}
+{"text": "qiymatlar spisoki ro'yxatini", "intent": "price.matrix"}
+{"text": "yangi mijoz qo'sh: Toshkkent Savdo bizga", "intent": "write.create_client"}
+{"text": "список задач", "intent": "tasks.list"}
+{"text": "tovar qo'sh T-42h ozir", "intent": "write.create_product"}
+{"text": "narxni 3 so'm", "intent": "write.set_price"}
+{"text": "ko'rsat статистика по", "intent": "branch.stats"}
+{"text": "chop et bugun savdo bo'ldi", "intent": "sales.summary"}
+{"text": "koo'rsat topshiriqlar", "intent": "tasks.list"}
+{"text": "дай каталог товров", "intent": "products.list"}
+{"text": "сколько продаж", "intent": "sales.summary"}
+{"text": "chop mahsulotlar savdosi", "intent": "sales.by_product"}
+{"text": "кто больше продал spisokini", "intent": "sales.by_agent"}
+{"text": "что умеешь", "intent": "help.capabilities"}
+{"text": "chop eet база клиентов", "intent": "clients.list"}
+{"text": "et сальдо кассы", "intent": "finance.cash_desks"}
+{"text": "vozvratlar bbizga", "intent": "returns.list"}
+{"text": "ro'yxati hozir", "intent": "staff.list"}
+{"text": "ovoz bizga", "intent": "returns.list"}
+{"text": "oxorgi kun to'lovlar", "intent": "payments.list"}
+{"text": "pokaji filialb o'yicha savdo", "intent": "branch.stats"}
+{"text": "обзор компании bizga", "intent": "overview"}
+{"text": "vazifa: klientga qo'ng'iroq qil spisokini", "intent": "write.create_task"}
+{"text": "покажи зарплату", "intent": "payroll.list"}
+{"text": "ko'rsat yangi klient qo'sh: O'zbekiston MMC", "intent": "write.create_client"}
+{"text": "oxirgi kun to'lovlar", "intent": "payments.list"}
+{"text": "chop et покажи", "intent": "dashboard.stats"}
+{"text": "pokaji выручка сегодня", "intent": "sales.summary"}
+{"text": "bizzga ish haqi shu oy", "intent": "payroll.list"}
+{"text": "трансфер склада", "intent": "stock.transfer"}
+{"text": "дай  operators qo'sh: Karimov", "intent": "write.create_employee"}
+{"text": "et товары", "intent": "products.list"}
+{"text": "ombordagi qoldiq", "intent": "stock.balances"}
+{"text": "покажиз аказы", "intent": "orders.list"}
+{"text": "ko'rsat расходы за период", "intent": "finance.expenses"}
+{"text": "чangge price T-42", "intent": "write.set_price"}
+{"text": "ziyoratlar hisoboti hozir", "intent": "reports.visits"}
+{"text": "topshiriq: ertalabki hisobotni tayyorla spisokini", "intent": "write.create_task"}
+{"text": "покажи qaytimlar spisoki", "intent": "returns.list"}
+{"text": "ko'rsat savdo dinamikasi", "intent": "sales.trend"}
+{"text": "biza narx bo'yicha sana", "intent": "price.as-of"}
+{"text": "moliya holati hozir", "intent": "dashboard.finance"}
+{"text": "дай skladdagi qoldiq", "intent": "stock.balances"}
+{"text": "покажи заказов", "intent": "orders.list"}
+{"text": "chopet yordam", "intent": "help.capabilities"}
+{"text": "mahsulot yarat O'zbekiston", "intent": "write.create_product"}
+{"text": "mahsulotni tahrirla ABC-99 nomini bizga", "intent": "write.update_product"}
+{"text": "ko'rsat рабочие", "intent": "tabel.list"}
+{"text": "bizga dolg skladda", "intent": "consignment.list"}
+{"text": "pokaji vazifa: mijozga qo'ng'iroq qil", "intent": "write.create_task"}
+{"text": "недавние заказы", "intent": "orders.list"}
+{"text": "eng ko'p sotilgan tovarlar spisokini", "intent": "sales.by_product"}
+{"text": "дай klientni o'zgartir Toshkent Savdo", "intent": "write.update_client"}
+{"text": "chop et", "intent": "returns.list"}
+{"text": "oxirgi zakazlar ro'yxatini", "intent": "orders.list"}
+{"text": "название коммпании изменить batafsil", "intent": "write.update_settings"}
+{"text": "ko'rsat оплаты период", "intent": "payments.list"}
+{"text": "возвраты batafsil", "intent": "returns.list"}
+{"text": "персонал hozr", "intent": "staff.list"}
+{"text": "bizga xodim qo'sh Karimoov login bilan", "intent": "write.create_employee"}
+{"text": "kuunlik savdo grafigi bizga", "intent": "sales.trend"}
+{"text": "движениед енег", "intent": "finance.cashflow"}
+{"text": "to'lovlar ro'yxati", "intent": "payments.list"}
+{"text": "измениить товар M-2026 batafsil", "intent": "write.update_product"}
+{"text": "общее состояние batadsil", "intent": "overview"}
+{"text": "pokaji отметки табеля", "intent": "tabel.marks"}
+{"text": "narxni SKU-1234 bizga", "intent": "write.set_price"}
+{"text": "pokaji rasxodlar", "intent": "finance.expenses"}
+{"text": "дай финансы", "intent": "dashboard.finance"}
+{"text": "vazifa Nodira bizga", "intent": "write.create_task"}
+{"text": "segodnyagi umumiy holat hozir", "intent": "overview"}
+{"text": "xodimni blokla batafsil", "intent": "write.update_employee"}
+{"text": "shu sanadagi qiymat bizga", "intent": "price.as-of"}
+{"text": "et покажи зарплату", "intent": "payroll.list"}
+{"text": "pul harakati hozir", "intent": "finance.cashflow"}
+{"text": "et maosh hisobi", "intent": "payroll.list"}
+{"text": "покажи итго расходов", "intent": "finance.expenses_summary"}
+{"text": "pokaji график аботы", "intent": "tabel.list"}
+{"text": "konsignatsiya qarzlari", "intent": "consignment.list"}
+{"text": "chop et назначь нового агента Aliyev", "intent": "write.create_employee"}
+{"text": "ko'rsat финансовый дашборд", "intent": "dashboard.finance"}
+{"text": "vazifa: mijozga qo'ng'iroq qil ro'yxatini", "intent": "write.create_task"}
+{"text": "дай перемещение между складами", "intent": "stock.transfer"}
+{"text": "изменить товара ABC-99 hozir", "intent": "write.set_price"}
+{"text": "ko'rsat покажи сотрудников", "intent": "staff.list"}
+{"text": "maosh hissobi", "intent": "payroll.list"}
+{"text": "mijoz yarat Dlishod batafsil", "intent": "write.create_client"}
+{"text": "покаажи продажи по агентам", "intent": "sales.by_agent"}
+{"text": "покажи helllo", "intent": "help.capabilities"}
+{"text": "ko'rsat по визтиам", "intent": "reports.visits"}
+{"text": "pokaji oxirgi kun sotuv", "intent": "sales.summary"}
+{"text": "pokaji vazifa ber: Karimov", "intent": "write.create_task"}
+{"text": "assalomu alaukum bizga", "intent": "help.capabilities"}
+{"text": "сумма продаж batafsil", "intent": "sales.summary"}
+{"text": "bizga kompaniya", "intent": "overview"}
+{"text": "pokaji список сотрудников", "intent": "staff.list"}
+{"text": "qancha sotildi", "intent": "sales.summary"}
+{"text": "bizga barcha buyurtmalar", "intent": "orders.list"}
+{"text": "товары batafsil", "intent": "products.list"}
+{"text": "покажи narxni yangila SKU-001", "intent": "write.set_price"}
+{"text": "zakaz #7 ni bekor qil hozir", "intent": "write.order_status"}
+{"text": "qarzdorlar kimlar", "intent": "finance.receivables"}
+{"text": "nima bo'layapti", "intent": "overview"}
+{"text": "nnima qila olasan bizga", "intent": "help.capabilities"}
+{"text": "покажи персонал", "intent": "staff.list"}
+{"text": "pokaji цена на дату", "intent": "price.as-of"}
+{"text": "pokaji agent bo'yicha", "intent": "sales.by_agent"}
+{"text": "salom", "intent": "help.capabilities"}
+{"text": "покажи товары ro'yxatini", "intent": "products.list"}
+{"text": "ko'rsat сальдо кассы", "intent": "finance.cash_desks"}
+{"text": "зказ #3 детали hozir", "intent": "orders.detail"}
+{"text": "jadvali bizga", "intent": "price.matrix"}
+{"text": "chop et ber: O'zbekiston MMC", "intent": "write.create_task"}
+{"text": "xodim qo'sh Nodira logi nbilan hozir", "intent": "write.create_employee"}
+{"text": "покажи mijozni o'zgartir Aziz", "intent": "write.update_client"}
+{"text": "kompaniya hozir", "intent": "overview"}
+{"text": "общая картина bizga", "intent": "overview"}
+{"text": "ko'rsat byurtma raqami 42 kimdan", "intent": "orders.detail"}
+{"text": "atatistika bugun bizga", "intent": "dashboard.stats"}
+{"text": "pokaji kassa qoldig'i", "intent": "finance.cash_desks"}
+{"text": "qoldig'i ro'yxatini", "intent": "finance.cash_desks"}
+{"text": "pokkaji покажи прибыль", "intent": "finance.pnl"}
+{"text": "задача: позвонить клиенту hozir", "intent": "write.create_task"}
+{"text": "chop et kpi bugun", "intent": "dashboard.stats"}
+{"text": "mahsulotlar savdosi ozir", "intent": "sales.by_product"}
+{"text": "chop et bugun savdo qancha bo'ldi", "intent": "sales.summary"}
+{"text": "pokaji здравствуйте", "intent": "help.capabilities"}
+{"text": "chop et buyurtmalar", "intent": "orders.list"}
+{"text": "klient ziyoratlari hozir", "intent": "reports.visits"}
+{"text": "статистика за сегодня", "intent": "dashboard.stats"}
+{"text": "дай ish haqi shu iy", "intent": "payroll.list"}
+{"text": "pokaji топ товаров", "intent": "sales.by_product"}
+{"text": "bizga bugungi", "intent": "dashboard.stats"}
+{"text": "bo'yicha savdo batafsil", "intent": "branch.stats"}
+{"text": "klient yarat Toshkent Savdo hozir", "intent": "write.create_client"}
+{"text": "общая картина bataafsil", "intent": "overview"}
+{"text": "покажи расходов hozir", "intent": "finance.expenses_summary"}
+{"text": "дай buyurtma haqida", "intent": "orders.detail"}
+{"text": "заблокировать агента 123", "intent": "write.update_employee"}
+{"text": "qaysi agent ko'p sotdi ro'yxatini", "intent": "sales.by_agent"}
+{"text": "mijozlar ro'yxati", "intent": "clients.list"}
+{"text": "ko'rsat назначь агента Dilshod", "intent": "write.create_employee"}
+{"text": "xodimni o'zgartir 100 batafil", "intent": "write.update_employee"}
+{"text": "добавить сотурдника Karimov bizga", "intent": "write.create_employee"}
+{"text": "продажии по агентам bizga", "intent": "sales.by_agent"}
+{"text": "покажи qaytarish tafsilotlari", "intent": "returns.detail"}
+{"text": "покажи расходы", "intent": "finance.expenses"}
+{"text": "bizga агента 7", "intent": "write.update_employee"}
+{"text": "ko'rsat qo'sh: Aliyev", "intent": "write.create_client"}
+{"text": "pokaji qo'sh O'zbekiston MMC", "intent": "write.create_task"}
+{"text": "yangi agent qo'sh: Aliyev", "intent": "write.create_employee"}
+{"text": "chhop et задача: позвонить клиенту", "intent": "write.create_task"}
+{"text": "дай mijozlat ro'yxati", "intent": "clients.list"}
+{"text": "покажи название компании изменить", "intent": "write.update_settings"}
+{"text": "bizga прибыльубыток", "intent": "finance.pnl"}
+{"text": "долгги консигнации batafsil", "intent": "consignment.list"}
+{"text": "ko'rsat заказ #42 детали", "intent": "orders.detail"}
+{"text": "bizga mijoz yarat Karimov", "intent": "write.create_client"}
+{"text": "дай какие", "intent": "payments.list"}
+{"text": "дай qaytimlar ro'yxati", "intent": "returns.list"}
+{"text": "chop  et mijoz yarat Dilshod", "intent": "write.create_client"}
+{"text": "ko'rsat трансффер склада", "intent": "stock.transfer"}
+{"text": "chop et qoldiq nechta", "intent": "stock.balances"}
+{"text": "nahsulotlar katalogi hozir", "intent": "products.list"}
+{"text": "mahsulotlar katalogi hozir", "intent": "products.list"}
+{"text": "pokaji привет", "intent": "help.capabilities"}
+{"text": "pokaji перемещение товаров", "intent": "stock.transfer"}
+{"text": "дай самые продаваемые", "intent": "sales.by_product"}
+{"text": "poyezd kwchikyaptimi", "intent": "help.capabilities"}
+{"text": "сводка по всему spisokini", "intent": "overview"}
+{"text": "ko'rsat кто больше", "intent": "sales.by_agent"}
+{"text": "pokaji hisoboti", "intent": "sales.summary"}
+{"text": "yangi  agent qo'sh: Nodira bizga", "intent": "write.create_employee"}
+{"text": "товар SKU-1234 hozir", "intent": "write.update_product"}
+{"text": "покажи кто больше", "intent": "sales.by_agent"}
+{"text": "покажи ahsulotni yangila SKU-001", "intent": "write.update_product"}
+{"text": "покажи задачи", "intent": "tasks.list"}
+{"text": "finans pokajikichlari hozir", "intent": "dashboard.finance"}
+{"text": "top mahsulotlar", "intent": "sales.by_product"}
+{"text": "chop et savdo dinamikasi", "intent": "sales.trend"}
+{"text": "bizga кто должен", "intent": "finance.receivables"}
+{"text": "заказы batafssil", "intent": "orders.list"}
+{"text": "naqd qoldiq", "intent": "finance.cash_desks"}
+{"text": "оборот", "intent": "sales.summary"}
+{"text": "покажи aqrzlar ro'yxati", "intent": "finance.receivables"}
+{"text": "pokaji salom", "intent": "help.capabilities"}
+{"text": "покажи остатки hozir", "intent": "stock.balances"}
+{"text": "покажи barcha", "intent": "clients.list"}
+{"text": "vazifa: skladga kelganini tekshir batafsil", "intent": "write.create_task"}
+{"text": "filia lbo'yicha savdo bizga", "intent": "branch.stats"}
+{"text": "chop te vozvratlar", "intent": "returns.list"}
+{"text": "qancha bizga", "intent": "payments.list"}
+{"text": "ko'rsat barcha zakazlar", "intent": "orders.list"}
+{"text": "дай qiymatni yangila ABC-99", "intent": "write.set_price"}
+{"text": "pokjai xarajatlar ro'yxati", "intent": "finance.expenses"}
+{"text": "дай осаттки на складе", "intent": "stock.balances"}
+{"text": "tabel marks batafsil", "intent": "tabel.marks"}
+{"text": "chop et статистика за сегодня", "intent": "dashboard.stats"}
+{"text": "kirib chiqishh belgilari hozir", "intent": "tabel.marks"}
+{"text": "дай moliyavoy umumiy holat", "intent": "dashboard.finance"}
+{"text": "bizga klientlar sotuvsi", "intent": "sales.by_client"}
+{"text": "agentni faolsizlantir 3", "intent": "write.update_employee"}
+{"text": "ko'rsat sozlama qil", "intent": "write.update_settings"}
+{"text": "ko'rsat итог расходов", "intent": "finance.expenses_summary"}
+{"text": "ko'rsat покажи финансы", "intent": "dashboard.finance"}
+{"text": "chop et zakaz status tasdiqlandi", "intent": "write.order_status"}
+{"text": "kompaniya solzamasini yangila", "intent": "write.update_settings"}
+{"text": "chop et umumiy", "intent": "overview"}
+{"text": "chop et заблокировать агента 3", "intent": "write.update_employee"}
+{"text": "дай pnl hisoboti", "intent": "finance.pnl"}
+{"text": "chop et finans pokajikichlari", "intent": "dashboard.finance"}
+{"text": "faolsizlantir 1001 bizga", "intent": "write.update_employee"}
+{"text": "дай qaytimlar spisoki", "intent": "returns.list"}
+{"text": "ko'rsat filialb o'yicha savdo", "intent": "branch.stats"}
+{"text": "bizga yangi mijoz qo'ssh: Toshkent Savdo", "intent": "write.create_client"}
+{"text": "покажи добавить товар T-42", "intent": "write.create_product"}
+{"text": "покажи ombor aylanishi", "intent": "inventory.turnover"}
+{"text": "покажи долг", "intent": "finance.receivables"}
+{"text": "поомщь ro'yxatini", "intent": "help.capabilities"}
+{"text": "ko'rsat eng ko'p sotilgan tovarlar", "intent": "sales.by_product"}
+{"text": "ko'rsat pul", "intent": "finance.cashflow"}
+{"text": "движениеденег hozir", "intent": "finance.cashflow"}
+{"text": "buyurtma tafsilotlari ro'yxatini", "intent": "orders.detail"}
+{"text": "mahsulotni yangila ro'yxatini", "intent": "write.update_product"}
+{"text": "bizga изменить цену товара ABC-99", "intent": "write.set_price"}
+{"text": "qarzlari bizga", "intent": "consignment.list"}
+{"text": "сколько продаж", "intent": "sales.summary"}
+{"text": "nima mumkin hozir", "intent": "help.capabilities"}
+{"text": "покажи klientlar spisoki", "intent": "clients.list"}
+{"text": "дай narxlar", "intent": "price.matrix"}
+{"text": "chop et savdo dunamikasi", "intent": "sales.trend"}
+{"text": "plan va fakt", "intent": "kpi.plan"}
+{"text": "дай agent qarzlrai", "intent": "consignment.list"}
+{"text": "складской hozir", "intent": "inventory.turnover"}
+{"text": "общее состояние jozir", "intent": "overview"}
+{"text": "kassa qlodig'i bizga", "intent": "finance.cash_desks"}
+{"text": "mahsulotlar savddosi ro'yxatini", "intent": "sales.by_product"}
+{"text": "asosiy pokajikichlar", "intent": "dashboard.stats"}
+{"text": "дай  moliyaviy dashboard", "intent": "dashboard.finance"}
+{"text": "pnl hisoboti bizga", "intent": "finance.pnl"}
+{"text": "pokaji поток", "intent": "finance.cashflow"}
+{"text": "pokaji база клиентов", "intent": "clients.list"}
+{"text": "дай vozvrta #42 detali", "intent": "returns.detail"}
+{"text": "покажи barcha", "intent": "tasks.list"}
+{"text": "et topshiriqlar", "intent": "tasks.list"}
+{"text": "складской ro'yxatini", "intent": "inventory.turnover"}
+{"text": "kassalar roo'yxatini", "intent": "finance.cash_desks"}
+{"text": "ko'rsat покажи прибыль", "intent": "finance.pnl"}
+{"text": "показателии филиала ro'yxatini", "intent": "branch.stats"}
+{"text": "pokaji buyurtma ro'yxatini k'orsat", "intent": "orders.list"}
+{"text": "дай oplatalar spisoki", "intent": "payments.list"}
+{"text": "chop et bugungi pokajikichlar", "intent": "dashboard.stats"}
+{"text": "bizga oqimi", "intent": "finance.cashflow"}
+{"text": "qidiruv hozir", "intent": "clients.list"}
+{"text": "статистика за сегодня bizgaa", "intent": "dashboard.stats"}
+{"text": "покажи сальдо касыс", "intent": "finance.cash_desks"}
+{"text": "hcop et faollashtir xodim 123", "intent": "write.update_employee"}
+{"text": "ko'rsat должники", "intent": "finance.receivables"}
+{"text": "bizga qoldiq", "intent": "finance.cash_desks"}
+{"text": "nimaq ilish mumkin ro'yxatini", "intent": "help.capabilities"}
+{"text": "mijoz bo'yichas avdo", "intent": "sales.by_client"}
+{"text": "mesyaclik tabel hozir", "intent": "tabel.list"}
+{"text": "добавить товар M-2026", "intent": "write.create_product"}
+{"text": "pokaji расходов", "intent": "finance.expenses_summary"}
+{"text": "bizga topshiriq: ertalabki hisobotni", "intent": "write.create_task"}
+{"text": "дай графикк продаж", "intent": "sales.trend"}
+{"text": "дай SKU-001 ni o'zgartir", "intent": "write.update_product"}
+{"text": "et operators qo'sh: Aliyev", "intent": "write.create_employee"}
+{"text": "pokaji qarz omborda", "intent": "consignment.list"}
+{"text": "покажи ovoz", "intent": "returns.list"}
+{"text": "ko'rsat сотрудники", "intent": "staff.list"}
+{"text": "chop et обзор", "intent": "overview"}
+{"text": "statistika bugun", "intent": "dashboard.stats"}
+{"text": "дай покажи итог расходов", "intent": "finance.expenses_summary"}
+{"text": "ko'rsat прайс лист", "intent": "price.matrix"}
+{"text": "показатели ro'yxatini", "intent": "dashboard.finance"}
+{"text": "xosimni o'zgartir 12", "intent": "write.update_employee"}
+{"text": "дай недавние закаы", "intent": "orders.list"}
+{"text": "mahsulotni tahrirla ABC-99 nomini bizga", "intent": "write.update_product"}
+{"text": "как тебя исползовать bizga", "intent": "help.capabilities"}
+{"text": "moliyaviy dashboard", "intent": "dashboard.finance"}
+{"text": "покажи sotuvchilar spisoki", "intent": "staff.list"}
+{"text": "chop et подробности заказа #7", "intent": "orders.detail"}
+{"text": "ko'rsat xodimlar r'yxati", "intent": "staff.list"}
+{"text": "pokaji продажи по аегнтам", "intent": "sales.by_agent"}
+{"text": "ko'rsat остатки складе", "intent": "stock.balances"}
+{"text": "дай vozvratllar", "intent": "returns.list"}
+{"text": "сколько продаж", "intent": "sales.summary"}
+{"text": "yangila SKU-1234", "intent": "write.set_price"}
+{"text": "qanday xarajatlaar", "intent": "finance.expenses"}
+{"text": "pokaji выполнение плана", "intent": "kpi.plan"}
+{"text": "chop mijozni o'zgartir Dilshod", "intent": "write.update_client"}
+{"text": "biizga buyurtma #1001 holatini tasdiqlandi qil", "intent": "write.order_status"}
+{"text": "bracha mijozlar ro'yxatini", "intent": "clients.list"}
+{"text": "дай kpi", "intent": "kpi.plan"}
+{"text": "pokaji mijoozlar savdosi", "intent": "sales.by_client"}
+{"text": "chop mahsulotlar ro'yxati", "intent": "products.list"}
+{"text": "men dasturchiman", "intent": "help.capabilities"}
+{"text": "задача: позвонить клиенту bizga", "intent": "write.create_task"}
+{"text": "показатели филиала batafsil", "intent": "branch.stats"}
+{"text": "#99 haqida", "intent": "returns.detail"}
+{"text": "дй xodimlar ro'yxati", "intent": "staff.list"}
+{"text": "pokaji tabel ro'yxati", "intent": "tabel.list"}
+{"text": "bizga qaytarishlar", "intent": "returns.list"}
+{"text": "покажи добавить сотрудника Nodira", "intent": "write.create_employee"}
+{"text": "общее состояние batasfil", "intent": "overview"}
+{"text": "pokaji imkoniyatlaring", "intent": "help.capabilities"}
+{"text": "ko'rsat mijolzar savdosi", "intent": "sales.by_client"}
+{"text": "дай ish haq qancha", "intent": "payroll.list"}
+{"text": "mijozlar ro'yxati ro'yxatini", "intent": "clients.list"}
+{"text": "ko'rsat выручка за сегодня", "intent": "sales.summary"}
+{"text": "mijoz Karimov telefon bilan batafsil", "intent": "write.create_client"}
+{"text": "chhop et sozlamani o'zgartir", "intent": "write.update_settings"}
+{"text": "ko'rsat filial natihalari", "intent": "branch.stats"}
+{"text": "покажи общая  картина", "intent": "overview"}
+{"text": "xodimlar hozir", "intent": "staff.list"}
+{"text": "ko'rsat mahsulot yarat Aziz", "intent": "write.create_product"}
+{"text": "mijozlar qidiruv", "intent": "clients.list"}
+{"text": "kpi bajarish batafsil", "intent": "kpi.plan"}
+{"text": "статистика филиалам ro'yxatini", "intent": "branch.stats"}
+{"text": "дай  продажи товаров", "intent": "sales.by_product"}
+{"text": "осатток в кассе hozir", "intent": "finance.cash_desks"}
+{"text": "выполнение bizga", "intent": "kpi.plan"}
+{"text": "заказ #3 подтверди", "intent": "write.order_status"}
+{"text": "недавние заказы batfasil", "intent": "orders.list"}
+{"text": "pokaji asosiy ko'rsatkichlar", "intent": "dashboard.stats"}
+{"text": "pokaji oplatalar skolko", "intent": "payments.list"}
+{"text": "bizga segodnya savdo qancha bo'ldi", "intent": "sales.summary"}
+{"text": "savdo skolko batafsil", "intent": "sales.summary"}
+{"text": "покажи список возвратов", "intent": "returns.list"}
+{"text": "vazifalar ro'yxaati ro'yxatini", "intent": "tasks.list"}
+{"text": "chop moliyaviy umumiy holat", "intent": "dashboard.finance"}
+{"text": "ziyoratlar ro'yxatini", "intent": "reports.visits"}
+{"text": "график работы", "intent": "tabel.list"}
+{"text": "sotuv dinamikasi", "intent": "sales.trend"}
+{"text": "bizga yangi mahsulot qo'sh", "intent": "write.create_product"}
+{"text": "qiymatni yangila T-42 batafsil", "intent": "write.set_price"}
+{"text": "cop et tabel belgilari", "intent": "tabel.marks"}
+{"text": "chop et покажи визиты", "intent": "reports.visits"}
+{"text": "покажи клиентский оорот", "intent": "sales.by_client"}
+{"text": "ombor hisoboti bozga", "intent": "inventory.turnover"}
+{"text": "chop et обоот", "intent": "sales.summary"}
+{"text": "tushum qancha", "intent": "sales.summary"}
+{"text": "buyurtma tafsilotlari ro'yxatibi", "intent": "orders.detail"}
+{"text": "qarzdorlsr kimlar", "intent": "finance.receivables"}
+{"text": "bizga kompaniya ahhvoli", "intent": "overview"}
+{"text": "ko'rsat pla va fakt", "intent": "kpi.plan"}
+{"text": "sklad transfer spisokini", "intent": "stock.transfer"}
+{"text": "bizga клиентский", "intent": "sales.by_client"}
+{"text": "задачу Aliyev batafsil", "intent": "write.create_task"}
+{"text": "покажи кассы", "intent": "finance.cash_desks"}
+{"text": "foyda zarar", "intent": "finance.pnl"}
+{"text": "дай brcha xodimlar", "intent": "staff.list"}
+{"text": "buyurtma #12 holatini tassiqlandi qil", "intent": "write.order_status"}
+{"text": "дай bugungi hoat", "intent": "dashboard.stats"}
+{"text": "покажи остатки", "intent": "stock.balances"}
+{"text": "buyurtam raqami 123 kimdan ro'yxatini", "intent": "orders.detail"}
+{"text": "сколько продаж hozri", "intent": "sales.summary"}
+{"text": "график  работы", "intent": "tabel.list"}
+{"text": "mahsulotni yangila", "intent": "write.update_product"}
+{"text": "ombor  transfer batafsil", "intent": "stock.transfer"}
+{"text": "bizga sotuv hisoboti", "intent": "sales.summary"}
+{"text": "matritsasi batafsil", "intent": "price.matrix"}
+{"text": "bizga mijoz savdo", "intent": "sales.by_client"}
+{"text": "pokaji xarjaatlar jami", "intent": "finance.expenses_summary"}
+{"text": "skladdan omborga o'tkazish hozir", "intent": "stock.transfer"}
+{"text": "kirib chiqish belgilari hozir", "intent": "tabel.marks"}
+{"text": "цены всех", "intent": "price.matrix"}
+{"text": "mijoz ko'p olgan bizga", "intent": "sales.by_client"}
+{"text": "покажи ro'yxati", "intent": "returns.list"}
+{"text": "дай rrasxod jami", "intent": "finance.expenses_summary"}
+{"text": "покажи harakati", "intent": "finance.cashflow"}
+{"text": "покажи savdo aylanishi", "intent": "inventory.turnover"}
+{"text": "статистика по филиалам", "intent": "branch.stats"}
+{"text": "динамика продаж bizgga", "intent": "sales.trend"}
+{"text": "qaysi mahsulot ko'p sotilgan bizga", "intent": "sales.by_product"}
+{"text": "план факт bizga", "intent": "kpi.plan"}
+{"text": "список задач", "intent": "tasks.list"}
+{"text": "ko''rsat покажи прибыль", "intent": "finance.pnl"}
+{"text": "ko'rsat skolko sotildi", "intent": "sales.summary"}
+{"text": "показатеил batafsil", "intent": "dashboard.stats"}
+{"text": "yangi narx belgila ABC-99 bizga", "intent": "write.set_price"}
+{"text": "динамика продаж", "intent": "sales.trend"}
+{"text": "дай покажи сотрудников", "intent": "staff.list"}
+{"text": "новый O'zbekiston MMC hozir", "intent": "write.create_product"}
+{"text": "дай плана", "intent": "kpi.plan"}
+{"text": "chop et to'lovlarr ro'yxati", "intent": "payments.list"}
+{"text": "chop et savdo", "intent": "sales.trend"}
+{"text": "дай xodimni o'zgaartir 1001", "intent": "write.update_employee"}
+{"text": "bizga товаров", "intent": "products.list"}
+{"text": "bizga деактивировать сотрудника 123", "intent": "write.update_employee"}
+{"text": "bizga agentlar", "intent": "sales.by_agent"}
+{"text": "qarzdorlar batafsil", "intent": "finance.receivables"}
+{"text": "moliyaviy bizga", "intent": "dashboard.finance"}
+{"text": "shu sanadagi narx ro'yxatini", "intent": "price.as-of"}
+{"text": "bugun savdo qancha bo'ldi", "intent": "sales.summary"}
+{"text": "ko'rsat денежный потоок", "intent": "finance.cashflow"}
+{"text": "bizga больше продал", "intent": "sales.by_agent"}
+{"text": "pokaji покажи итог расходов", "intent": "finance.expenses_summary"}
+{"text": "денег bizga", "intent": "finance.cashflow"}
+{"text": "pokaji kim qarzli", "intent": "finance.receivables"}
+{"text": "дай agentlar savdo", "intent": "sales.by_agent"}
+{"text": "ko'rsat ввозвраты", "intent": "returns.list"}
+{"text": "ko'rssat ovoz qaytarishlar", "intent": "returns.list"}
+{"text": "pokaji umuniy holat", "intent": "overview"}
+{"text": "qaysi mijoz olgan bizga", "intent": "sales.by_client"}
+{"text": "список задач", "intent": "tasks.list"}
+{"text": "pokaji ish kunlari", "intent": "tabel.list"}
+{"text": "yangi klient qo'sh: Toshkent Savdo", "intent": "write.create_client"}
+{"text": "sklad qoldig'i ro'yxatini", "intent": "stock.balances"}
+{"text": "chop et дашбод", "intent": "dashboard.stats"}
+{"text": "chop et обновить данные клиента Karimov", "intent": "write.update_client"}
+{"text": "pokaji ziyoratalr hisoboti", "intent": "reports.visits"}
+{"text": "дай narxlar", "intent": "price.matrix"}
+{"text": "narxlar jadvali", "intent": "price.matrix"}
+{"text": "покажи остатки batafsil", "intent": "stock.balances"}
+{"text": "ko'rsat segodnyagi holat", "intent": "dashboard.stats"}
+{"text": "bizga статистиак по филиалам", "intent": "branch.stats"}
+{"text": "анзначь нового агента Karimov hozir", "intent": "write.create_employee"}
+{"text": "sof fyoda", "intent": "finance.pnl"}
+{"text": "кто должен", "intent": "finance.receivables"}
+{"text": "pokaji sotuvchilar spisoki", "intent": "staff.list"}
+{"text": "kompaniya sozlamasini yngila batafsil", "intent": "write.update_settings"}
+{"text": "bizga qaanday xarajatlar", "intent": "finance.expenses"}
+{"text": "o'rsat рабочие дни", "intent": "tabel.list"}
+{"text": "umumiy ma'lumot bizga", "intent": "overview"}
+{"text": "rasxod jami gozir", "intent": "finance.expenses_summary"}
+{"text": "список расходов bizga", "intent": "finance.expenses"}
+{"text": "ko'rsat ish kunlari", "intent": "tabel.list"}
+{"text": "дай kpi bjaarish", "intent": "kpi.plan"}
+{"text": "statistika batafsil", "intent": "dashboard.stats"}
+{"text": "покажи статистику  hozir", "intent": "dashboard.stats"}
+{"text": "дай продаж", "intent": "sales.summary"}
+{"text": "покажи qaytarish #123 haqida", "intent": "returns.detail"}
+{"text": "покажи vszifa yarat Dilshod", "intent": "write.create_task"}
+{"text": "выполнение плана", "intent": "kpi.plan"}
+{"text": "ko'rsat резулльтаты агентов", "intent": "sales.by_agent"}
+{"text": "kasssa qoldig'i", "intent": "finance.cash_desks"}
+{"text": "выручка за сегодня", "intent": "sales.summary"}
+{"text": "chop добавить сотрудника Karimov", "intent": "write.create_employee"}
+{"text": "дай задача: проверить остатки слада", "intent": "write.create_task"}
+{"text": "поокажи savdo dinamikasi", "intent": "sales.trend"}
+{"text": "kassalar", "intent": "finance.cash_desks"}
+{"text": "ддай maosh hisobi", "intent": "payroll.list"}
+{"text": "narxlar jadvalo ro'yxatini", "intent": "price.matrix"}
+{"text": "pokajikim qarzli", "intent": "finance.receivables"}
+{"text": "barcha xodimlar", "intent": "staff.list"}
+{"text": "изменть статус заказа 12 ro'yxatini", "intent": "write.order_status"}
+{"text": "pokaji окладс отрудников", "intent": "payroll.list"}
+{"text": "pokaji показатели", "intent": "dashboard.stats"}
+{"text": "ko'rsat покажи", "intent": "clients.list"}
+{"text": "pokaji табель за месяц", "intent": "tabel.list"}
+{"text": "рентабельность bizga", "intent": "finance.pnl"}
+{"text": "bizga oxirgi to'lovlar", "intent": "payments.list"}
+{"text": "tabel belgilari batfasil", "intent": "tabel.marks"}
+{"text": "обороот hozir", "intent": "sales.summary"}
+{"text": "kassa oqiim", "intent": "finance.cashflow"}
+{"text": "buyurtma #42 ni bekor qil", "intent": "write.order_status"}
+{"text": "chop et ombordan omborga o''tkazish", "intent": "stock.transfer"}
+{"text": "buyurtma tafsilotlari", "intent": "orders.detail"}
+{"text": "mijozar savdosi ro'yxatini", "intent": "sales.by_client"}
+{"text": "nima bo'layapti ro'yxatini", "intent": "overview"}
+{"text": "bizga база", "intent": "clients.list"}
+{"text": "buyurtma holatini o'zgartir batafsil", "intent": "write.order_status"}
+{"text": "pokaji динамика продаж", "intent": "sales.trend"}
+{"text": "bizga план и факт", "intent": "kpi.plan"}
+{"text": "bizga barcha", "intent": "staff.list"}
+{"text": "дай tushgan", "intent": "payments.list"}
+{"text": "ko'rsat bugun qancha bo'ldi", "intent": "sales.summary"}
+{"text": "рабочие нди batafsil", "intent": "tabel.list"}
+{"text": "pokaji недавние", "intent": "orders.list"}
+{"text": "mahsulot yarat Aziz  batafsil", "intent": "write.create_product"}
+{"text": "ko'rsat база  клиентов", "intent": "clients.list"}
+{"text": "график batafsil", "intent": "sales.trend"}
+{"text": "покажи yangi xodim qo'sh Nodira", "intent": "write.create_employee"}
+{"text": "перемещение товаров bizga", "intent": "stock.transfer"}
+{"text": "bizga новый клиент Karimov", "intent": "write.create_client"}
+{"text": "vazifa: klientga qo'ng'iroq qil", "intent": "write.create_task"}
+{"text": "общая картина", "intent": "overview"}
+{"text": "pokaji показать платеж", "intent": "payments.list"}
+{"text": "ibzga какие поступления", "intent": "payments.list"}
+{"text": "klient qo'sh: Toshkent Savdo batafsil", "intent": "write.create_client"}
+{"text": "moliyaviy umumiy holat", "intent": "dashboard.finance"}
+{"text": "poksji ish kunlari", "intent": "tabel.list"}
+{"text": "дай информация по возврату 3", "intent": "returns.detail"}
+{"text": "bizga покажи возввраты", "intent": "returns.list"}
+{"text": "chop et -2026 narxini o'zgartir", "intent": "write.set_price"}
+{"text": "ko'rsat ziyoratlar", "intent": "reports.visits"}
+{"text": "ko'rsat filial statistikasi", "intent": "branch.stats"}
+{"text": "дай сипсок заказов", "intent": "orders.list"}
+{"text": "SKU-001 narxini 12 qil btaafsil", "intent": "write.set_price"}
+{"text": "статистика по филиалам", "intent": "branch.stats"}
+{"text": "savdo qanch", "intent": "sales.summary"}
+{"text": "дай статистика по филиалам", "intent": "branch.stats"}
+{"text": "och batafsil", "intent": "dashboard.stats"}
+{"text": "chop список товаров", "intent": "products.list"}
+{"text": "покажи трансфер", "intent": "stock.transfer"}
+{"text": "shu narx bizga", "intent": "price.as-of"}
+{"text": "moliya holati", "intent": "dashboard.finance"}
+{"text": "savdo grafigi bizga", "intent": "sales.trend"}
+{"text": "ko'rsat sozlama qil", "intent": "write.update_settings"}
+{"text": "kpi bajraish hozir", "intent": "kpi.plan"}
+{"text": "bizga  кто должен", "intent": "finance.receivables"}
+{"text": "umumiy ma'lumot", "intent": "overview"}
+{"text": "дай asvdo dinamikasi", "intent": "sales.trend"}
+{"text": "chop et harakati", "intent": "finance.cashflow"}
+{"text": "покажи табель hozir", "intent": "tabel.list"}
+{"text": "покажи buyurtma ro'yxatini ko'rsat", "intent": "orders.list"}
+{"text": "bizga xodim qo'sh Karimov login bilan", "intent": "write.create_employee"}
+{"text": "ko'rsat ma'lumotini yangila O'zbekiston MMC", "intent": "write.update_client"}
+{"text": "дашборд biza", "intent": "dashboard.stats"}
+{"text": "pokaji klient yangila Nodira", "intent": "write.update_client"}
+{"text": "yangi mahsuloot qo'sh SKU-001 hozir", "intent": "write.create_product"}
+{"text": "chop et", "intent": "returns.list"}
+{"text": "chop отметки табеля", "intent": "tabel.marks"}
+{"text": "покажи bizga", "intent": "finance.pnl"}
+{"text": "дай ziyoratlae hisoboti", "intent": "reports.visits"}
+{"text": "новый товар Aliyev", "intent": "write.create_product"}
+{"text": "ko'rsat поток", "intent": "finance.cashflow"}
+{"text": "chop покажи консигнацию", "intent": "consignment.list"}
+{"text": "o'zgartir 123 hozir", "intent": "write.update_employee"}
+{"text": "ko'rsat задолженность", "intent": "finance.receivables"}
+{"text": "ko'rsat товаров", "intent": "stock.transfer"}
+{"text": "maosh hisobi natafsil", "intent": "payroll.list"}
+{"text": "ko'rsat qaysi mahsulot ko'p sotilgan", "intent": "sales.by_product"}
+{"text": "задача: проверить остатки склада", "intent": "write.create_task"}
+{"text": "по дням or'yxatini", "intent": "sales.trend"}
+{"text": "barcha qiymatlar batafsil", "intent": "price.matrix"}
+{"text": "покажи natijasi", "intent": "sales.summary"}
+{"text": "ko'rsat M-2026 narxini o'zgarrtir", "intent": "write.set_price"}
+{"text": "покажи заказы hozir", "intent": "orders.list"}
+{"text": "narx sana bizga", "intent": "price.as-of"}
+{"text": "список расходов", "intent": "finance.expenses"}
+{"text": "sotuvchilar natijasi ro''yxatini", "intent": "sales.by_agent"}
+{"text": "дай товары", "intent": "products.list"}
+{"text": "дай mijoz qo'shK arimov telefon bilan", "intent": "write.create_client"}
+{"text": "P-100 narxini ro'yxatini", "intent": "write.set_price"}
+{"text": "дай zakaz #99 tafsilotlari", "intent": "orders.detail"}
+{"text": "покажи какая цена ббыла", "intent": "price.as-of"}
+{"text": "bizga vovzratlar", "intent": "returns.list"}
+{"text": "возрваты hozir", "intent": "returns.list"}
+{"text": "chop et обзор комппании", "intent": "overview"}
+{"text": "покаажи moliyaviy dashboard", "intent": "dashboard.finance"}
+{"text": "tabel ro'yxati bizga", "intent": "tabel.list"}
+{"text": "chop et vuyurtmalar ro'yxati", "intent": "orders.list"}
+{"text": "pokaji barcha buyurtamlar", "intent": "orders.list"}
+{"text": "дай xarajatlar", "intent": "finance.expenses"}
+{"text": "pokaji oxirgi kun oplatalar", "intent": "payments.list"}
+{"text": "buyurtma #12 ni bekor qil ro'yxatini", "intent": "write.order_status"}
+{"text": "итог расходов ro'yxatini", "intent": "finance.expenses_summary"}
+{"text": "ko'rsat eng sotilgan tovarlar", "intent": "sales.by_product"}
+{"text": "pokaji topshiriqlar", "intent": "tasks.list"}
+{"text": "ko'rsat qiymatni yangila SKU-1234", "intent": "write.set_price"}
+{"text": "chop et zakazlar ro'yxati", "intent": "orders.list"}
+{"text": "покажипрайс лист", "intent": "price.matrix"}
+{"text": "vazifa  ber: Nodira bizga", "intent": "write.create_task"}
+{"text": "chop et mijozlar", "intent": "clients.list"}
+{"text": "база клиентов", "intent": "clients.list"}
+{"text": "по визиитам", "intent": "reports.visits"}
+{"text": "o'rsat движение денег", "intent": "finance.cashflow"}
+{"text": "дай kasss qoldig'i", "intent": "finance.cash_desks"}
+{"text": "ko'rsat tovar qo'sh", "intent": "write.create_product"}
+{"text": "ko'rsat xodim qo'sh login bilan", "intent": "write.create_employee"}
+{"text": "зарплаты hozir", "intent": "payroll.list"}
+{"text": "kimlar batafsil", "intent": "finance.receivables"}
+{"text": "chop et информация по заказу 12", "intent": "orders.detail"}
+{"text": "mijoz qo'sh Toshkent Savdo telefon bilan hozir", "intent": "write.create_client"}
+{"text": "изменить товар SKU-1234", "intent": "write.update_product"}
+{"text": "покажи mijozlar spisoki", "intent": "clients.list"}
+{"text": "поокажи narx tarixi", "intent": "price.as-of"}
+{"text": "pokaji  qaysi mijoz ko'p olgan", "intent": "sales.by_client"}
+{"text": "pokaji покажи долг", "intent": "finance.receivables"}
+{"text": "кто должен spisokini", "intent": "finance.receivables"}
+{"text": "оклад сотрудников bizga", "intent": "payroll.list"}
+{"text": "qaysi mijoz ko'p olgan hozir", "intent": "sales.by_client"}
+{"text": "qanday ishlaydi", "intent": "help.capabilities"}
+{"text": "ko'rsat xodimni o'zgartir 1001", "intent": "write.update_employee"}
+{"text": "chop et topshiriqlar", "intent": "tasks.list"}
+{"text": "покажи кассы bizga", "intent": "finance.cash_desks"}
+{"text": "qancha sotildi", "intent": "sales.summary"}
+{"text": "segodnyagi umumiy holat bizga", "intent": "overview"}
+{"text": "продажи товаров batafsil", "intent": "sales.by_product"}
+{"text": "ko'rsat ish kunlari", "intent": "tabel.list"}
+{"text": "narxni yangila SKU-001 spisokini", "intent": "write.set_price"}
+{"text": "bizga nima qilish mumkin", "intent": "help.capabilities"}
+{"text": "ko'rsat umumiy hoat", "intent": "overview"}
+{"text": "каталог товаров bataafsil", "intent": "products.list"}
+{"text": "filial natijalari", "intent": "branch.stats"}
+{"text": "chhop et самые продаваемые товары", "intent": "sales.by_product"}
+{"text": "pokaji сисок сотрудников", "intent": "staff.list"}
+{"text": "в кассе", "intent": "finance.cash_desks"}
+{"text": "narx tarixi", "intent": "price.as-of"}
+{"text": "chop et покажи", "intent": "products.list"}
+{"text": "долги консигнации", "intent": "consignment.list"}
+{"text": "kun to'lovlar bizga", "intent": "payments.list"}
+{"text": "сальдо hozir", "intent": "finance.cash_desks"}
+{"text": "ko'rsat bugungii holat", "intent": "dashboard.stats"}
+{"text": "pokaji платежи", "intent": "payments.list"}
+{"text": "цены товаров bizga", "intent": "price.matrix"}
+{"text": "pokaji kpi", "intent": "kpi.plan"}
+{"text": "дай qoldiq nechta", "intent": "stock.balances"}
+{"text": "pokajiкакая цена была", "intent": "price.as-of"}
+{"text": "дйа zakaz status tasdiqlandi", "intent": "write.order_status"}
+{"text": "какие поступления", "intent": "payments.list"}
+{"text": "заблокировать агента 1001 hozir", "intent": "write.update_employee"}
+{"text": "дай o'tmishi", "intent": "price.as-of"}
+{"text": "bizga по всему", "intent": "overview"}
+{"text": "savdo trendi", "intent": "sales.trend"}
+{"text": "kunlik savdo grafigi spisokini", "intent": "sales.trend"}
+{"text": "финансовый дашборд bizg", "intent": "dashboard.finance"}
+{"text": "sof foyda batafsil", "intent": "finance.pnl"}
+{"text": "покажи движение денег", "intent": "finance.cashflow"}
+{"text": "подробности заказа #99", "intent": "orders.detail"}
+{"text": "sotuvchilar spisoki batafsil", "intent": "staff.list"}
+{"text": "qarz omborda ro''yxatini", "intent": "consignment.list"}
+{"text": "bizga kim qarzli", "intent": "finance.receivables"}
+{"text": "natijasi hozir", "intent": "sales.by_agent"}
+{"text": "денежный поток", "intent": "finance.cashflow"}
+{"text": "ovoz qaytarishlar bizga", "intent": "returns.list"}
+{"text": "покажи narxni 123 som' qil", "intent": "write.set_price"}
+{"text": "покажи kkonsignatsiya hisoboti", "intent": "consignment.list"}
+{"text": "ko'rsat miijoz ziyoratlari", "intent": "reports.visits"}
+{"text": "et по визитам", "intent": "reports.visits"}
+{"text": "xarajatlar jami spisokini", "intent": "finance.expenses_summary"}
+{"text": "kassa to'lovlar hozor", "intent": "payments.list"}
+{"text": "bizga спсиок заказов", "intent": "orders.list"}
+{"text": "выручка за сегодня hoizr", "intent": "sales.summary"}
+{"text": "statistika hozir", "intent": "branch.stats"}
+{"text": "chop sozlamani o'zgartir", "intent": "write.update_settings"}
+{"text": "дай segodnyagi ko'rsatkichlar", "intent": "dashboard.stats"}
+{"text": "покажи рсаходы hozir", "intent": "finance.expenses"}
+{"text": "сводка по всему", "intent": "overview"}
+{"text": "pokaji yangi qiymat belgila ABC-99 uchun", "intent": "write.set_price"}
+{"text": "цена на дату", "intent": "price.as-of"}
+{"text": "pokaji покажи расоды", "intent": "finance.expenses"}
+{"text": "chiqish belgilari hozir", "intent": "tabel.marks"}
+{"text": "покаж статистика за сегодня", "intent": "dashboard.stats"}
+{"text": "покажи finas ko'rsatkichlari", "intent": "dashboard.finance"}
+{"text": "покажи ззаказы ro'yxatini", "intent": "orders.list"}
+{"text": "ombor qoldig'i", "intent": "stock.balances"}
+{"text": "topshiriqlar bbatafsil", "intent": "tasks.list"}
+{"text": "bizga помощь", "intent": "help.capabilities"}
+{"text": "назначь нового агента Nodira ro'yxatini", "intent": "write.create_employee"}
+{"text": "выручка за сегодння", "intent": "sales.summary"}
+{"text": "zakaz tafsilotlari bizga", "intent": "orders.detail"}
+{"text": "chop сумма расходов", "intent": "finance.expenses_summary"}
+{"text": "qqarzdorlar kimlar ro'yxatini", "intent": "finance.receivables"}
+{"text": "buyurtma ro'yxatini ko'rsat  hozir", "intent": "orders.list"}
+{"text": "tovar T-42 ro'yxatini", "intent": "write.create_product"}
+{"text": "покажи задачи hoziir", "intent": "tasks.list"}
+{"text": "ko'rsat показатели", "intent": "dashboard.stats"}
+{"text": "pokaji самые активные клиенты", "intent": "sales.by_client"}
+{"text": "создай задачу Karimov hozir", "intent": "write.create_task"}
+{"text": "ombor batafsil", "intent": "inventory.turnover"}
+{"text": "xodimni o'zgartir ro'yxatini", "intent": "write.update_employee"}
+{"text": "pokaji oylikk tabel", "intent": "tabel.list"}
+{"text": "покаж rentabellik", "intent": "finance.pnl"}
+{"text": "pokaji sotuv dinamikasi", "intent": "sales.trend"}
+{"text": "обновить данные клиента Nodra bizga", "intent": "write.update_client"}
+{"text": "ish kunlari bayafsil", "intent": "tabel.list"}
+{"text": "umumiiy holat bizga", "intent": "overview"}
+{"text": "pokaji название компании изменить", "intent": "write.update_settings"}
+{"text": "pokaji задолженность", "intent": "finance.receivables"}
+{"text": "ish haq", "intent": "payroll.list"}
+{"text": "pokaji kompaniya nomini", "intent": "write.update_settings"}
+{"text": "pokaj qancha sotildi", "intent": "sales.summary"}
+{"text": "chop et ish kunlari", "intent": "tabel.list"}
+{"text": "chop et qanday xarajatlar", "intent": "finance.expenses"}
+{"text": "bizga tabel", "intent": "tabel.list"}
+{"text": "umumiy holat hozir", "intent": "overview"}
+{"text": "xdoimni blokla 1001 bizga", "intent": "write.update_employee"}
+{"text": "natijasi bizga", "intent": "sales.by_agent"}
+{"text": "привет ro'yxatini", "intent": "help.capabilities"}
+{"text": "покажи ber: O'zbekiston MMC", "intent": "write.create_task"}
+{"text": "должники hozit", "intent": "finance.receivables"}
+{"text": "выручка сегодня hozir", "intent": "sales.summary"}
+{"text": "bizga xodim 100", "intent": "write.update_employee"}
+{"text": "график hozir", "intent": "sales.trend"}
+{"text": "bizga qarzdorlar kimla", "intent": "finance.receivables"}
+{"text": "oxirgi kun savdo", "intent": "sales.summary"}
+{"text": "ko'rsat agentlar savdo", "intent": "sales.by_agent"}
+{"text": "qaytimlar spisoki bizga", "intent": "returns.list"}
+{"text": "agetnlar savdo hozir", "intent": "sales.by_agent"}
+{"text": "дай hello", "intent": "help.capabilities"}
+{"text": "ok'rsat narxni yangila SKU-1234", "intent": "write.set_price"}
+{"text": "ko'rsat konsignatsiya hisoboti", "intent": "consignment.list"}
+{"text": "база batafsil", "intent": "clients.list"}
+{"text": "narxlar spisoki batafsil", "intent": "price.matrix"}
+{"text": "дай продажи по агентам", "intent": "sales.by_agent"}
+{"text": "покаиж statistika bugun", "intent": "dashboard.stats"}
+{"text": "vvazifa: mijozga qo'ng'iroq qil hozir", "intent": "write.create_task"}
+{"text": "покаж umumiy holat", "intent": "overview"}
+{"text": "покажи отметки ттабеля", "intent": "tabel.marks"}
+{"text": "pokaji topshiriqlar", "intent": "tasks.list"}
+{"text": "новый клиент Karimov", "intent": "write.create_client"}
+{"text": "umumiy ro'yxatini", "intent": "overview"}
+{"text": "дй продажи по клиентам", "intent": "sales.by_client"}
+{"text": "самые активные клиенты ro'yxatini", "intent": "sales.by_client"}
+{"text": "pokaji vazifa yarat Dlishod", "intent": "write.create_task"}
+{"text": "ko'rsat yangi agnt qo'sh: Aziz", "intent": "write.create_employee"}
+{"text": "оплаты за период ro'yxatini", "intent": "payments.list"}
+{"text": "персонал batafsil", "intent": "staff.list"}
+{"text": "pokaji список возвратов", "intent": "returns.list"}
+{"text": "дай сотрудника 12", "intent": "write.update_employee"}
+{"text": "mijozlar qidiru hozir", "intent": "clients.list"}
+{"text": "plan va", "intent": "kpi.plan"}
+{"text": "ko'rsat filial bo'yicha", "intent": "branch.stats"}
+{"text": "дай klient ma'lumotini yangola Aliyev", "intent": "write.update_client"}
+{"text": "покажи ro'yxatini", "intent": "tabel.marks"}
+{"text": "покажи движение", "intent": "finance.cashflow"}
+{"text": "pul harakati spisokini", "intent": "finance.cashflow"}
+{"text": "operatorsqo'sh: Aliyev", "intent": "write.create_employee"}
+{"text": "bizga заказы", "intent": "orders.list"}
+{"text": "vazifa ber: bizga", "intent": "write.create_task"}
+{"text": "pokaji kassa to'lovlar", "intent": "payments.list"}
+{"text": "дай покажи", "intent": "overview"}
+{"text": "ko'rsat ish haq qancha", "intent": "payroll.list"}
+{"text": "показатели филиала spisokini", "intent": "branch.stats"}
+{"text": "прибыль убыток spisokini", "intent": "finance.pnl"}
+{"text": "дай tarixi", "intent": "price.as-of"}
+{"text": "сотрудники ro'yxatiini", "intent": "staff.list"}
+{"text": "zakaz #100 haqida ro'yxatini", "intent": "orders.detail"}
+{"text": "chop xarajatlar ro'yxati", "intent": "finance.expenses"}
+{"text": "ko'rsat продажи за период", "intent": "sales.summary"}
+{"text": "покажи табеля", "intent": "tabel.marks"}
+{"text": "chop et чange priceA BC-99", "intent": "write.set_price"}
+{"text": "ko'rsat narx bo'yicha", "intent": "price.as-of"}
+{"text": "ko'rsat зарплат за месяц", "intent": "payroll.list"}
+{"text": "chop et кто больше продал", "intent": "sales.by_agent"}
+{"text": "tushgan to'lovla rbatafsil", "intent": "payments.list"}
+{"text": "pokaji barcha sotuvchilar", "intent": "staff.list"}
+{"text": "skladga ombor kelganini tekshir bizga", "intent": "write.create_task"}
+{"text": "chop et tovarni tahrirla T-42", "intent": "write.update_product"}
+{"text": "изменить товар SKU-001", "intent": "write.update_product"}
+{"text": "kassa to'lovlar batafsil", "intent": "payments.list"}
+{"text": "pokaji обновитьь товар M-2026", "intent": "write.update_product"}
+{"text": "dashboard och", "intent": "dashboard.stats"}
+{"text": "qanday xarajatlar", "intent": "finance.expenses"}
+{"text": "qaysi agent ko'p", "intent": "sales.by_agent"}
+{"text": "qaytarish tafsilotlari bizga", "intent": "returns.detail"}
+{"text": "покажи kpi", "intent": "kpi.plan"}
+{"text": "pokaji konsignnatsiya qarzlari", "intent": "consignment.list"}
+{"text": "pokaji приыль убыток", "intent": "finance.pnl"}
+{"text": "chop сводка по всему", "intent": "overview"}
+{"text": "какая цена была hozir", "intent": "price.as-of"}
+{"text": "bo'yicha sana bizga", "intent": "price.as-of"}
+{"text": "сводка по всмеу hozir", "intent": "overview"}
+{"text": "oplatalar ro'yxati hozir", "intent": "payments.list"}
+{"text": "zakaz #123 haqida", "intent": "orders.detail"}
+{"text": "konsignatsiya bizga", "intent": "consignment.list"}
+{"text": "yangi mijoz qo'sh: Toshkent Savdo bizga", "intent": "write.create_client"}
+{"text": "pokaji asosiy ko'rsatkichlar", "intent": "dashboard.stats"}
+{"text": "создай задачу Aziz", "intent": "write.create_task"}
+{"text": "bizga vazifa ber: Toshkent Savdo", "intent": "write.create_task"}
+{"text": "vazifa: ombor kelganini tekshir ro'yxatini", "intent": "write.create_task"}
+{"text": "bizga yangi  agent qo'sh: Aziz", "intent": "write.create_employee"}
+{"text": "ko'rsat filial bo'yicha savdo", "intent": "branch.stats"}
+{"text": "плана batafsil", "intent": "kpi.plan"}
+{"text": "tovarni tahrirla T-42 batafsil", "intent": "write.update_product"}
+{"text": "самые активные клиенты spisokini", "intent": "sales.by_client"}
+{"text": "ko'rsat bugungi umumiy olat", "intent": "overview"}
+{"text": "ko'rsat naarxlar jadvali", "intent": "price.matrix"}
+{"text": "eng ko'p sotilgan tovarlar ro'yyxatini", "intent": "sales.by_product"}
+{"text": "savdo hsioboti ro'yxatini", "intent": "sales.summary"}
+{"text": "ko'rsat pnl hisoboti", "intent": "finance.pnl"}
+{"text": "foyda zarar batafsil", "intent": "finance.pnl"}
+{"text": "bizga продажи по агентам", "intent": "sales.by_agent"}
+{"text": "vazifa qo'sh Karimov ro'yxatini", "intent": "write.create_task"}
+{"text": "tushum dinamikasi barafsil", "intent": "sales.trend"}
+{"text": "kassa hisobi", "intent": "finance.cash_desks"}
+{"text": "ko'rsat показатели филиала", "intent": "branch.stats"}
+{"text": "покажи всёbatafsil", "intent": "overview"}
+{"text": "rasxod jami bizga", "intent": "finance.expenses_summary"}
+{"text": "maosh hisobi hozi", "intent": "payroll.list"}
+{"text": "chop qaysi mijoz ko'p olgan", "intent": "sales.by_client"}
+{"text": "ziyoratlar hisoboti ro'yxatini", "intent": "reports.visits"}
+{"text": "kiirib chiqish belgilari", "intent": "tabel.marks"}
+{"text": "pokaji цена дату", "intent": "price.as-of"}
+{"text": "#1001 haqida hozir", "intent": "returns.detail"}
+{"text": "покажи тометки", "intent": "tabel.marks"}
+{"text": "трансфер ro'yxatini", "intent": "stock.transfer"}
+{"text": "ko'rsat filial savdo", "intent": "branch.stats"}
+{"text": "bizgga savdo hisoboti", "intent": "sales.summary"}
+{"text": "buugungi holat bizga", "intent": "dashboard.stats"}
+{"text": "chop et прайс лист", "intent": "price.matrix"}
+{"text": "ko'rsat barcha mijozlar", "intent": "clients.list"}
+{"text": "окажи kunlik savdo grafigi", "intent": "sales.trend"}
+{"text": "tovarni tahrirla SKU-001", "intent": "write.update_product"}
+{"text": "статистика по филиалам batfsil", "intent": "branch.stats"}
+{"text": "покажи qiymatni 123 so'm qil", "intent": "write.set_price"}
+{"text": "оборот товаров spisokini", "intent": "inventory.turnover"}
+{"text": "sootuvchilar ro'yxati", "intent": "staff.list"}
+{"text": "sof foyda ro'yxtini", "intent": "finance.pnl"}
+{"text": "nina qila olasan", "intent": "help.capabilities"}
+{"text": "oxirgi kun oplatalar", "intent": "payments.list"}
+{"text": "chop et vazifalar spisoki", "intent": "tasks.list"}
+{"text": "sotuv trendi bizga", "intent": "sales.trend"}
+{"text": "складские остатки batafsil", "intent": "stock.balances"}
+{"text": "kirib chiqish belgilari batafsol", "intent": "tabel.marks"}
+{"text": "et rasxodlar", "intent": "finance.expenses"}
+{"text": "дай klient qo'sh Karimov telefon bilan", "intent": "write.create_client"}
+{"text": "клиенты hozor", "intent": "clients.list"}
+{"text": "сумма расходов spisokini", "intent": "finance.expenses_summary"}
+{"text": "покажи imkoniyatlaring", "intent": "help.capabilities"}
+{"text": "chop et tushgan", "intent": "payments.list"}
+{"text": "chop et остаток в кассе", "intent": "finance.cash_desks"}
+{"text": "ko'rst заказы", "intent": "orders.list"}
+{"text": "asosiy ro'yxatini", "intent": "dashboard.stats"}
+{"text": "narxni yangila ACB-99 hozir", "intent": "write.set_price"}
+{"text": "pokaji umumiy xarajat", "intent": "finance.expenses_summary"}
+{"text": "savdo teendi bizga", "intent": "sales.trend"}
+{"text": "дай dolgdorlar kimlar", "intent": "finance.receivables"}
+{"text": "покажи складские отатки", "intent": "stock.balances"}
+{"text": "chop et savdo aylanishi", "intent": "inventory.turnover"}
+{"text": "bizga narxmi 99 so'm qil", "intent": "write.set_price"}
+{"text": "kpi plan-rasto spisokini", "intent": "kpi.plan"}
+{"text": "движение денег batafsil", "intent": "finance.cashflow"}
+{"text": "bizag vazifalar ro'yxati", "intent": "tasks.list"}
+{"text": "qoldiq ro'yxatini", "intent": "stock.balances"}
+{"text": "pokaji branch", "intent": "branch.stats"}
+{"text": "sotuvchilar spisoki hozir", "intent": "staff.list"}
+{"text": "tabel ro'yyxatini", "intent": "tabel.list"}
+{"text": "buyurtma holatini o'zgartir hozir", "intent": "write.order_status"}
+{"text": "покажи omborda", "intent": "consignment.list"}
+{"text": "покажи табеля", "intent": "tabel.marks"}
+{"text": "ko'rsat установи цену 1001 на ABC-99", "intent": "write.set_price"}
+{"text": "rbanch statistika batafsil", "intent": "branch.stats"}
+{"text": "дай branch statisstika", "intent": "branch.stats"}
+{"text": "покажи итог batafsil", "intent": "finance.expenses_summary"}
+{"text": "дай nims bo'layapti", "intent": "overview"}
+{"text": "pokaji bozori", "intent": "reports.visits"}
+{"text": "bizga кассовйы поток", "intent": "finance.cashflow"}
+{"text": "покажи  kirim chiqim", "intent": "finance.cashflow"}
+{"text": "et sotuvchilar natijasi", "intent": "sales.by_agent"}
+{"text": "дай assalomu alaykm", "intent": "help.capabilities"}
+{"text": "как тебя использовать", "intent": "help.capabilities"}
+{"text": "bizga ro'yxati", "intent": "price.matrix"}
+{"text": "bizga barcha xodimlar", "intent": "staff.list"}
+{"text": "pokaji bugun asvdo qancha bo'ldi", "intent": "sales.summary"}
+{"text": "chop et vazifa: dolglarni eslat", "intent": "write.create_task"}
+{"text": "новый товар Nodira", "intent": "write.create_product"}
+{"text": "pookaji savdo hisoboti", "intent": "sales.summary"}
+{"text": "pokaji hamma narsa qandau", "intent": "overview"}
+{"text": "va fakt batafsil", "intent": "kpi.plan"}
+{"text": "покажи заказы", "intent": "orders.list"}
+{"text": "bizga mijoz bo'yich savdo", "intent": "sales.by_client"}
+{"text": "pokaji покажи заказы", "intent": "orders.list"}
+{"text": "chop et tushgan oplatalar", "intent": "payments.list"}
+{"text": "pokaji klient qo'sh Karimov", "intent": "write.create_client"}
+{"text": "дайx odimlar ro'yxati", "intent": "staff.list"}
+{"text": "dashboard och", "intent": "dashboard.stats"}
+{"text": "ombordan omborga o'tkazish bataffsil", "intent": "stock.transfer"}
+{"text": "tushum qancha ro'yxatini", "intent": "sales.summary"}
+{"text": "оборот товаров", "intent": "inventory.turnover"}
+{"text": "ko'rsat sotuvchini o'zgartir 100", "intent": "write.update_employee"}
+{"text": "bizga поажи итог расходов", "intent": "finance.expenses_summary"}
+{"text": "дай долги консигнации", "intent": "consignment.list"}
+{"text": "дай складские", "intent": "stock.balances"}
+{"text": "ro'yxati ro'yxatini", "intent": "clients.list"}
+{"text": "chop et klientlar sotuvsi", "intent": "sales.by_client"}
+{"text": "дай qanday ishlaydi", "intent": "help.capabilities"}
+{"text": "bugunggi ko'rsatkichlar batafsil", "intent": "dashboard.stats"}
+{"text": "chop et bugungi umumiy  holat", "intent": "overview"}
+{"text": "подробности заказа #99", "intent": "orders.detail"}
+{"text": "bizga прибыль", "intent": "finance.pnl"}
+{"text": "покжаи товары batafsil", "intent": "products.list"}
+{"text": "дай ombbor hisoboti", "intent": "inventory.turnover"}
+{"text": "vazifa ber: mahsulot yetkazishni ro'yxatini", "intent": "write.create_task"}
+{"text": "покажи marxni 123 so'm qil", "intent": "write.set_price"}
+{"text": "ko'rsat ovoz qaytarishlr", "intent": "returns.list"}
+{"text": "buyurtma #100 tafsilotlari nizga", "intent": "orders.detail"}
+{"text": "дай pnl hisoboi", "intent": "finance.pnl"}
+{"text": "покажи yangi qiymat belgila SKU-1234 uchun", "intent": "write.set_price"}
+{"text": "chop et клиенты", "intent": "clients.list"}
+{"text": "ko'rsat kompaniya yangila", "intent": "write.update_settings"}
+{"text": "vazifa: skladga ombor kelganini tekshir hozir", "intent": "write.create_task"}
+{"text": "новвый клиент Karimov", "intent": "write.create_client"}
+{"text": "покажи molya holati", "intent": "dashboard.finance"}
+{"text": "faollashtir xodim 12 hozir", "intent": "write.update_employee"}
+{"text": "покажи консигнацию", "intent": "consignment.list"}
+{"text": "vazifa: mijozga qo'ng'iroq qil", "intent": "write.create_task"}
+{"text": "o'rsat дашборд", "intent": "dashboard.stats"}
+{"text": "дай nima qilish mummkin", "intent": "help.capabilities"}
+{"text": "покажи zakaz status tasdiqlandi", "intent": "write.order_status"}
+{"text": "tabel batafsil", "intent": "tabel.marks"}
+{"text": "et что умеешь", "intent": "help.capabilities"}
+{"text": "sotuvcholar ro'yxati bizga", "intent": "staff.list"}
+{"text": "chop eet товары", "intent": "products.list"}
+{"text": "покажи yangi mijoz qo'sh: O'zbekiston MMC", "intent": "write.create_client"}
+{"text": "покажи выполнение", "intent": "kpi.plan"}
+{"text": "дай narxlar ro'yxati", "intent": "price.matrix"}
+{"text": "трансфер склада", "intent": "stock.transfer"}
+{"text": "pokaji barcha", "intent": "orders.list"}
+{"text": "ko'rsat kassa hisobi", "intent": "finance.cash_desks"}
+{"text": "матрица цен hozir", "intent": "price.matrix"}
+{"text": "дай продажи по клиентам", "intent": "sales.by_client"}
+{"text": "дай дням", "intent": "sales.trend"}
+{"text": "pokaij здравствуйте", "intent": "help.capabilities"}
+{"text": "визиты агента ro'yxatini", "intent": "reports.visits"}
+{"text": "дай vazifalar ro'yxati", "intent": "tasks.list"}
+{"text": "filial natijaari batafsil", "intent": "branch.stats"}
+{"text": "savdo hisoboti hozir", "intent": "sales.summary"}
+{"text": "qaysi agent ko'p sotdi", "intent": "sales.by_agent"}
+{"text": "ombor aylanoshi", "intent": "inventory.turnover"}
+{"text": "продажи за период spisokini", "intent": "sales.summary"}
+{"text": "да йпокажи kpi", "intent": "kpi.plan"}
+{"text": "chop et buyurtma ro'yxatini ko'rsat", "intent": "orders.list"}
+{"text": "ko'rsat задача: проверить склада", "intent": "write.create_task"}
+{"text": "дайй qaysi mijoz ko'p olgan", "intent": "sales.by_client"}
+{"text": "продажи товаров bizga", "intent": "sales.by_product"}
+{"text": "ko'rsat дашбор", "intent": "dashboard.stats"}
+{"text": "sozlama qil batafsil", "intent": "write.update_settings"}
+{"text": "товаров bizga", "intent": "products.list"}
+{"text": "ko'rsat подробности заказа #99", "intent": "orders.detail"}
+{"text": "pokaji показатли филиала", "intent": "branch.stats"}
+{"text": "общаякартина", "intent": "overview"}
+{"text": "tovarlar ro'yxati biga", "intent": "products.list"}
+{"text": "sotuv aylanishi", "intent": "inventory.turnover"}
+{"text": "chop et pnl hisoboti", "intent": "finance.pnl"}
+{"text": "дай segodnya savdo skolko bo'ldi", "intent": "sales.summary"}
+{"text": "ko'rsat inans ko'rsatkichlari", "intent": "dashboard.finance"}
+{"text": "pokaji to'lovlar ro'yxati", "intent": "payments.list"}
+{"text": "chop et kompaniya nominio'zgartir", "intent": "write.update_settings"}
+{"text": "chop et денег", "intent": "finance.cashflow"}
+{"text": "задача: проверрить остатки склада hozir", "intent": "write.create_task"}
+{"text": "результаты bizga", "intent": "sales.by_agent"}
+{"text": "bizga barchaxodimlar", "intent": "staff.list"}
+{"text": "pokaji tafsilotlari", "intent": "orders.detail"}
+{"text": "bizga plan-rasto", "intent": "kpi.plan"}
+{"text": "дай vazifa: dolglarni eslat", "intent": "write.create_task"}
+{"text": "pokaji недавние заказы", "intent": "orders.list"}
+{"text": "тко больше продал", "intent": "sales.by_agent"}
+{"text": "ish haqi hu oy ro'yxatini", "intent": "payroll.list"}
+{"text": "дай sozlama qil", "intent": "write.update_settings"}
+{"text": "ko'rsat yangi mahsulot qo'sh SKU-1234", "intent": "write.create_product"}
+{"text": "дай самые продаваемые", "intent": "sales.by_product"}
+{"text": "barcha zakazlar hozir", "intent": "orders.list"}
+{"text": "заказ #100 детали bizga", "intent": "orders.detail"}
+{"text": "pokaji кассовый поток", "intent": "finance.cashflow"}
+{"text": "bizga buyurtma #1123 haqida", "intent": "orders.detail"}
+{"text": "ko'rsat kirim chiqim", "intent": "finance.cashflow"}
+{"text": "покажи statistika segodnya", "intent": "dashboard.stats"}
+{"text": "покажи ombor hisoboti", "intent": "inventory.turnover"}
+{"text": "qaytarilgan buyurtmalar hozie", "intent": "returns.list"}
+{"text": "ko'rsat кто больше продал", "intent": "sales.by_agent"}
+{"text": "pokaji bozori ziyoratalr", "intent": "reports.visits"}
+{"text": "pokaji персонал", "intent": "staff.list"}
+{"text": "asosiy ko'rsatkichlar", "intent": "dashboard.stats"}
+{"text": "ko'rsat qancha", "intent": "sales.summary"}
+{"text": "faollashtir sotuvchi 3 batafsil", "intent": "write.update_employee"}
+{"text": "mijoz zioyratlari hozir", "intent": "reports.visits"}
+{"text": "mahsulot yarat O'zbekiston MMC", "intent": "write.create_product"}
+{"text": "чange price SKU-001", "intent": "write.set_price"}
+{"text": "et agent bo'yicha savdo", "intent": "sales.by_agent"}
+{"text": "umymiy xarajat hozir", "intent": "finance.expenses_summary"}
+{"text": "ombor ro'yxatini", "intent": "inventory.turnover"}
+{"text": "покажи vazfa ber: Dilshod", "intent": "write.create_task"}
+{"text": "дай bugungi  holat", "intent": "dashboard.stats"}
+{"text": "bizga изенить клиента Karimov", "intent": "write.update_client"}
+{"text": "pokaji динаамика продаж", "intent": "sales.trend"}
+{"text": "назначь нового агента Karimov", "intent": "write.create_employee"}
+{"text": "оплаты за bizga", "intent": "payments.list"}
+{"text": "et narxlar ro'yxati", "intent": "price.matrix"}
+{"text": "bizga buyurtma tafsilotlari", "intent": "orders.detail"}
+{"text": "agentlar savdo ro'yxatini", "intent": "sales.by_agent"}
+{"text": "zakaz #7 tafsilotlari", "intent": "orders.detail"}
+{"text": "buyurtma holatini bizga", "intent": "write.order_status"}
+{"text": "покажи товарыb atafsil", "intent": "products.list"}
+{"text": "chop et саые активные клиенты", "intent": "sales.by_client"}
+{"text": "pokaji продажи", "intent": "sales.by_product"}
+{"text": "ko'rsat табеля", "intent": "tabel.marks"}
+{"text": "изменить цеену товара SKU-1234 ro'yxatini", "intent": "write.set_price"}
+{"text": "покажи всё hozir", "intent": "overview"}
+{"text": "заблокировать агента 1001 hozir", "intent": "write.update_employee"}
+{"text": "kompaniya sozlamasnii yangila hozir", "intent": "write.update_settings"}
+{"text": "umumiy holat bizga", "intent": "dashboard.finance"}
+{"text": "chop et narx o'tmishi", "intent": "price.as-of"}
+{"text": "акая цена была bizga", "intent": "price.as-of"}
+{"text": "ish haq skolko ro'yxatini", "intent": "payroll.list"}
+{"text": "ko'rsat отметки табеля", "intent": "tabel.marks"}
+{"text": "ko'rsat покажи заказы", "intent": "orders.list"}
+{"text": "bizga финансовые показатели", "intent": "dashboard.finance"}
+{"text": "bizga yangi mijoz qo'sh: ToshkentS avdo", "intent": "write.create_client"}
+{"text": "итог арсходов bizga", "intent": "finance.expenses_summary"}
+{"text": "оплаты за период hozir", "intent": "payments.list"}
+{"text": "biga salom", "intent": "help.capabilities"}
+{"text": "topshiriq ber: Karimov", "intent": "write.create_task"}
+{"text": "покаи mahsulot ko'chirish", "intent": "stock.transfer"}
+{"text": "chop et skladdan omborga o'tkazish", "intent": "stock.transfer"}
+{"text": "bizga tavel marks", "intent": "tabel.marks"}
+{"text": "xodimlar spisoki batafsil", "intent": "staff.list"}
+{"text": "narxi yangila SKU-001 ro'yxatini", "intent": "write.set_price"}
+{"text": "yodram ber ro'yxatini", "intent": "help.capabilities"}
+{"text": "дай savdosi", "intent": "sales.by_product"}
+{"text": "pokaji лан и факт", "intent": "kpi.plan"}
+{"text": "клиентский оборот", "intent": "sales.by_client"}
+{"text": "pokaji зарплата за месяц", "intent": "payroll.list"}
+{"text": "sotuv aykanishi bizga", "intent": "inventory.turnover"}
+{"text": "et самые продаваемые товары", "intent": "sales.by_product"}
+{"text": "реузльтаты агентов ro'yxatini", "intent": "sales.by_agent"}
+{"text": "kompniya nomini o'zgartir batafsil", "intent": "write.update_settings"}
+{"text": "chop et дни", "intent": "tabel.list"}
+{"text": "ko'rsat eng ko'p sotilgan tovarlar", "intent": "sales.by_product"}
+{"text": "bigza qaysi mijoz ko'p olgan", "intent": "sales.by_client"}
+{"text": "kirim chiqim", "intent": "finance.cashflow"}
+{"text": "yangi xodim qo'sh Dilshod batafsil", "intent": "write.create_employee"}
+{"text": "bizga покажи статиситку", "intent": "dashboard.stats"}
+{"text": "ko'rsat самые продаваемые товары", "intent": "sales.by_product"}
+{"text": "прайс лсит bizga", "intent": "price.matrix"}
+{"text": "qoldiq nechta ro'yxatini", "intent": "stock.balances"}
+{"text": "ko'rsat добавить Karimov", "intent": "write.create_employee"}
+{"text": "klientlar ro'yxati batafsil", "intent": "clients.list"}
+{"text": "moliya holati", "intent": "dashboard.finance"}
+{"text": "savdo natijasi batafsil", "intent": "sales.summary"}
+{"text": "mijozlar sotuvsi hozir", "intent": "sales.by_client"}
+{"text": "дай покажи возвраты", "intent": "returns.list"}
+{"text": "bizga сколько", "intent": "sales.summary"}
+{"text": "ko'rsat buyurtma raqami kimdan", "intent": "orders.detail"}
+{"text": "дай vazifa yarat", "intent": "write.create_task"}
+{"text": "tovarlar ro'yxati bizga", "intent": "products.list"}
+{"text": "ko'rsat название компании изменить", "intent": "write.update_settings"}
+{"text": "bizga матрица", "intent": "price.matrix"}
+{"text": "изменить цену товара ABC-99", "intent": "write.set_price"}
+{"text": "pokaji покаж задачи", "intent": "tasks.list"}
+{"text": "qoldiq nechta", "intent": "stock.balances"}
+{"text": "agent qarzlari", "intent": "consignment.list"}
+{"text": "ko'rsat долг", "intent": "finance.receivables"}
+{"text": "ko'rsat qiymat tarixi", "intent": "price.as-of"}
+{"text": "hamma narsa qanday ro'yxxatini", "intent": "overview"}
+{"text": "покажи kassa hisobo", "intent": "finance.cash_desks"}
+{"text": "список сотрудникоов batafsil", "intent": "staff.list"}
+{"text": "ombordan omborga o'tkazish", "intent": "stock.transfer"}
+{"text": "установи цену 3 ан SKU-1234 hozir", "intent": "write.set_price"}
+{"text": "mhasulotlar ro'yxati", "intent": "products.list"}
+{"text": "pnl hisoboti spisokini", "intent": "finance.pnl"}
+{"text": "пкажи hamma narsa qanday", "intent": "overview"}
+{"text": "дай segodnyagi umumiy holat", "intent": "overview"}
+{"text": "pokaji tushgan oplatalar", "intent": "payments.list"}
+{"text": "shu sanadagi narx hozir", "intent": "price.as-of"}
+{"text": "poksji статистика по филиалам", "intent": "branch.stats"}
+{"text": "pokaji покажи расходы", "intent": "finance.expenses"}
+{"text": "chop et yordam", "intent": "help.capabilities"}
+{"text": "суммма продаж bizga", "intent": "sales.summary"}
+{"text": "обзор компании batafsil", "intent": "overview"}
+{"text": "спсиок товаров", "intent": "products.list"}
+{"text": "to'ovlar qancha hozir", "intent": "payments.list"}
+{"text": "ziyoratlar hisoboti", "intent": "reports.visits"}
+{"text": "pokaji информация по заказу 42", "intent": "orders.detail"}
+{"text": "mahsulotlar sotuvsi bizga", "intent": "sales.by_product"}
+{"text": "qaysi mijoz ko' polgan hozir", "intent": "sales.by_client"}
+{"text": "buyurtma holatini o'zgartir", "intent": "write.order_status"}
+{"text": "chopp et mahsulot qo'sh: Dilshod", "intent": "write.create_product"}
+{"text": "bizga umumiy ma'lumot", "intent": "overview"}
+{"text": "заблокировать агента hozir", "intent": "write.update_employee"}
+{"text": "chop et plan va fak", "intent": "kpi.plan"}
+{"text": "задача: проверить осатки склада batafsil", "intent": "write.create_task"}
+{"text": "vozvatlar batafsil", "intent": "returns.list"}
+{"text": "дай новый O'zbekiston MMC", "intent": "write.create_client"}
+{"text": "pokaji mahsulotlar ro'yxati", "intent": "products.list"}
+{"text": "skladdagi qoldiq bizga", "intent": "stock.balances"}
+{"text": "подробности возврата #12 ro'yxatini", "intent": "returns.detail"}
+{"text": "bizga mijozin o'zgartir Aliyev", "intent": "write.update_client"}
+{"text": "barcha narxlar spisokini", "intent": "price.matrix"}
+{"text": "yangi xodim qo'sh Noodira bizga", "intent": "write.create_employee"}
+{"text": "zakaz status tasdiqlandi", "intent": "write.order_status"}
+{"text": "покжи qanday ishlaydi", "intent": "help.capabilities"}
+{"text": "база клиентов", "intent": "clients.list"}
+{"text": "chop et kun savdo", "intent": "sales.summary"}
+{"text": "qancha sotildi", "intent": "sales.summary"}
+{"text": "план и факт ozir", "intent": "kpi.plan"}
+{"text": "pokaji hello", "intent": "help.capabilities"}
+{"text": "bizga mahsulotlar", "intent": "sales.by_product"}
+{"text": "pokaji обновить данные клиента Dilshod", "intent": "write.update_client"}
+{"text": "покажи заказы", "intent": "orders.list"}
+{"text": "pokaji buyurtma tafsilotlari", "intent": "orders.detail"}
+{"text": "прибыль уббыток bizga", "intent": "finance.pnl"}
+{"text": "SKU-001 narxini o'zgartir", "intent": "write.set_price"}
+{"text": "mijozni o'zgartir Dilshod batafsil", "intent": "write.update_client"}
+{"text": "bizga за месяц", "intent": "payroll.list"}
+{"text": "сколько продаж ohzir", "intent": "sales.summary"}
+{"text": "pokaji nima mumkin", "intent": "help.capabilities"}
+{"text": "kpi segodnya", "intent": "dashboard.stats"}
+{"text": "bizga statistika", "intent": "branch.stats"}
+{"text": "дйа savdo dinamikasi", "intent": "sales.trend"}
+{"text": "ko'rsat oxirgi kun to'lovlar", "intent": "payments.list"}
+{"text": "narx o'tmishir o'yxatini", "intent": "price.as-of"}
+{"text": "график работы bbatafsil", "intent": "tabel.list"}
+{"text": "naarx bo'yicha sana ro'yxatini", "intent": "price.as-of"}
+{"text": "сальдо кассы bzga", "intent": "finance.cash_desks"}
+{"text": "chop et dinamikasi", "intent": "sales.trend"}
+{"text": "buyurtma spisokini ko'rsat bizga", "intent": "orders.list"}
+{"text": "pokaji прайс лист", "intent": "price.matrix"}
+{"text": "chop et zakaz holatini o'zgartir", "intent": "write.order_status"}
+{"text": "покажи добавить клиентаNodira", "intent": "write.create_client"}
+{"text": "bizga сальдо кассы", "intent": "finance.cash_desks"}
+{"text": "дай перемещени емежду складами", "intent": "stock.transfer"}
+{"text": "xodimqo'sh O'zbekiston MMC login bilan batafsil", "intent": "write.create_employee"}
+{"text": "складской hozir", "intent": "inventory.turnover"}
+{"text": "дай buyurtma", "intent": "orders.detail"}
+{"text": "pokaji продажи за период", "intent": "sales.summary"}
+{"text": "pokaji ovoz qaytarishlar", "intent": "returns.list"}
+{"text": "yangi xodim qo'sh Aliyev ro'yxatinni", "intent": "write.create_employee"}
+{"text": "barchasi qanday hozir", "intent": "overview"}
+{"text": "umumiy holta ro'yxatini", "intent": "overview"}
+{"text": "pokaji покажи оборот склада", "intent": "inventory.turnover"}
+{"text": "SKU-001 narxini 7 qil", "intent": "write.set_price"}
+{"text": "покажи zakaz #12 holatini tasdiqlandi qil", "intent": "write.order_status"}
+{"text": "покажи qoldig'i", "intent": "stock.balances"}
+{"text": "qaytarish tafsilotlari batafsil", "intent": "returns.detail"}
+{"text": "ko'rsat rasxod jamo", "intent": "finance.expenses_summary"}
+{"text": "chop et sozlamani o'zgartir", "intent": "write.update_settings"}
+{"text": "moliyaviy holat", "intent": "dashboard.finance"}
+{"text": "sttaistika bugun ro'yxatini", "intent": "dashboard.stats"}
+{"text": "ko'rsat bugun", "intent": "dashboard.stats"}
+{"text": "дай SKU-001 in o'zgartir", "intent": "write.update_product"}
+{"text": "визиты агента", "intent": "reports.visits"}
+{"text": "pokaji финансовый дашборд", "intent": "dashboard.finance"}
+{"text": "ko'rsat обновить данные клиента  Dilshod", "intent": "write.update_client"}
+{"text": "chop et to'lovlar spisoki", "intent": "payments.list"}
+{"text": "ko'rsat поступления", "intent": "payments.list"}
+{"text": "ko'rsat деактивировать сотрудника 100", "intent": "write.update_employee"}
+{"text": "chop et установи цену 99 SKU-001", "intent": "write.set_price"}
+{"text": "yangi xodim Aliyev ro'yxatini", "intent": "write.create_employee"}
+{"text": "по всему bizga", "intent": "overview"}
+{"text": "bizga покажи ззаказы", "intent": "orders.list"}
+{"text": "ko'rsat zakaz ro'yxatini ko'rsat", "intent": "orders.list"}
+{"text": "pokaji ko'rsatkichlar", "intent": "dashboard.stats"}
+{"text": "vovratlar bizga", "intent": "returns.list"}
+{"text": "pokaji yangi agent qo'sh: Aziz", "intent": "write.create_employee"}
+{"text": "statistika bugnu batafsil", "intent": "dashboard.stats"}
+{"text": "дай raqami 7 kimdan", "intent": "orders.detail"}
+{"text": "vazifa qo'sh Kariimov hozir", "intent": "write.create_task"}
+{"text": "дай tovarlar spisoki", "intent": "products.list"}
+{"text": "план и факт", "intent": "kpi.plan"}
+{"text": "покажи список расодов", "intent": "finance.expenses"}
+{"text": "за сегодня hozir", "intent": "dashboard.stats"}
+{"text": "база клиентов ro'yxatini", "intent": "clients.list"}
+{"text": "дай рабоие дни", "intent": "tabel.list"}
+{"text": "sanadagi narx", "intent": "price.as-of"}
+{"text": "tovarni tahrirla ro'yxatini", "intent": "write.update_product"}
+{"text": "покажи qiymat matritsasi", "intent": "price.matrix"}
+{"text": "дай sof", "intent": "finance.pnl"}
+{"text": "sklad aylanishi batafsil", "intent": "inventory.turnover"}
+{"text": "bizga kim qarzli", "intent": "finance.receivables"}
+{"text": "ish haqi shu mesyac hozir", "intent": "payroll.list"}
+{"text": "pokaji новый клиент Toshkent Savdo", "intent": "write.create_client"}
+{"text": "дай колад сотрудников", "intent": "payroll.list"}
+{"text": "bugungi ko'rsatkichlar", "intent": "dashboard.stats"}
+{"text": "список клиентов batafsil", "intent": "clients.list"}
+{"text": "ko'rsat yangi xodim qo'sh Nodira", "intent": "write.create_employee"}
+{"text": "покажи vazifa ber: mahsulot yetkazishni", "intent": "write.create_task"}
+{"text": "ko'rsat mijozlar ro'yxati", "intent": "clients.list"}
+{"text": "pokaji консигнационная", "intent": "consignment.list"}
+{"text": "ko'rsat добавить клиента", "intent": "write.create_client"}
+{"text": "nrax bo'yicha sana batafsil", "intent": "price.as-of"}
+{"text": "pokaji консигнационная задолженность", "intent": "consignment.list"}
+{"text": "klient qo'sh: Toshkent Savdo batafsil", "intent": "write.create_client"}
+{"text": "покажи возвраты batafsil", "intent": "returns.list"}
+{"text": "qaytarishlar batafsil", "intent": "returns.list"}
+{"text": "bizga buyurtma ro'yxatini ko'rsat", "intent": "orders.list"}
+{"text": "pokaji покажи оборот", "intent": "inventory.turnover"}
+{"text": "прибыль убыток batafsil", "intent": "finance.pnl"}
+{"text": "pokaji savdo skolko", "intent": "sales.summary"}
+{"text": "покажи mijozlar savdoso", "intent": "sales.by_client"}
+{"text": "цены всех товаров bizga", "intent": "price.matrix"}
+{"text": "продажи за период", "intent": "sales.summary"}
+{"text": "ай kassa to'lovlar", "intent": "payments.list"}
+{"text": "chop et mahsulotlar ro'yxati", "intent": "products.list"}
+{"text": "bizga buyurtma", "intent": "orders.detail"}
+{"text": "покажи движение денег", "intent": "finance.cashflow"}
+{"text": "chop et narxlar jadvvali", "intent": "price.matrix"}
+{"text": "покажи динамика", "intent": "sales.trend"}
+{"text": "дай agentni faolsizlantir 100", "intent": "write.update_employee"}
+{"text": "pokaji покажи табель", "intent": "tabel.list"}
+{"text": "ombor qoldig'i hozir", "intent": "stock.balances"}
+{"text": "покажи кассы batafsil", "intent": "finance.cash_desks"}
+{"text": "moliya holat", "intent": "dashboard.finance"}
+{"text": "изменить клиента Nodira bizga", "intent": "write.update_client"}
+{"text": "mahsulotni yangila ABC-99 hozir", "intent": "write.update_product"}
+{"text": "покажи сортудников hozir", "intent": "staff.list"}
+{"text": "дай ko'rsatkichlar", "intent": "dashboard.stats"}
+{"text": "ko'rsat bugung holat", "intent": "dashboard.stats"}
+{"text": "komsignatsiya hisoboti batafsil", "intent": "consignment.list"}
+{"text": "pokaji nima bo'layapti", "intent": "overview"}
+{"text": "qarz omborda bizga", "intent": "consignment.list"}
+{"text": "pokaji tabel belgilari", "intent": "tabel.marks"}
+{"text": "дай qiymat o'tmishi", "intent": "price.as-of"}
+{"text": "faollashtir xodim 42", "intent": "write.update_employee"}
+{"text": "pokaji barcha vazifalar", "intent": "tasks.list"}
+{"text": "покажи vazifalar ro'yxatti", "intent": "tasks.list"}
+{"text": "bizga чange price SKU-001", "intent": "write.set_price"}
+{"text": "klient ma'lumotini yangila Toshkent Savdo bizga", "intent": "write.update_client"}
+{"text": "сумма продаж", "intent": "sales.summary"}
+{"text": "pokaji savdosi", "intent": "sales.by_product"}
+{"text": "cchop et покажи зарплату", "intent": "payroll.list"}
+{"text": "tovarni tahrirla T-42 bizga", "intent": "write.update_product"}
+{"text": "qarz skladda batafsil", "intent": "consignment.list"}
+{"text": "yangi klient qo'sh: Toshkent Savdo", "intent": "write.create_client"}
+{"text": "изменить товар M-2026b atafsil", "intent": "write.update_product"}
+{"text": "покажи кассы bizga", "intent": "finance.cash_desks"}
+{"text": "oylik tabel", "intent": "tabel.list"}
+{"text": "et по дням", "intent": "sales.trend"}
+{"text": "дай самые активные клиенты", "intent": "sales.by_client"}
+{"text": "покажи долг ro'yxatini", "intent": "finance.receivables"}
+{"text": "bizga savdochilar natijasi", "intent": "sales.by_agent"}
+{"text": "покажи расходы spisokini", "intent": "finance.expenses"}
+{"text": "dolglar ro'yxati ro'yxatini", "intent": "finance.receivables"}
+{"text": "bizga сумма продаж", "intent": "sales.summary"}
+{"text": "выполнение плана", "intent": "kpi.plan"}
+{"text": "самые продаваемые товар ыhozir", "intent": "sales.by_product"}
+{"text": "aylanishi hozir", "intent": "inventory.turnover"}
+{"text": "покажи moliaviy umumiy holat", "intent": "dashboard.finance"}
+{"text": "bizga kunlik grafigi", "intent": "sales.trend"}
+{"text": "ko'rsat заблокировать агента 123", "intent": "write.update_employee"}
+{"text": "filial bo'yicha savdo bizga", "intent": "branch.stats"}
+{"text": "pokaji зарплата за месяц", "intent": "payroll.list"}
+{"text": "список расходов", "intent": "finance.expenses"}
+{"text": "ko'rsat agentni faolsizlantir 12", "intent": "write.update_employee"}
+{"text": "список заказов", "intent": "orders.list"}
+{"text": "создай Karimov hozir", "intent": "write.create_task"}
+{"text": "покажи oylik rabel", "intent": "tabel.list"}
+{"text": "ombor transfer", "intent": "stock.transfer"}
+{"text": "pokaji shu sanadagi narx", "intent": "price.as-of"}
+{"text": "klient qo'sh: Savdo batafsil", "intent": "write.create_client"}
+{"text": "bizga умеешь", "intent": "help.capabilities"}
+{"text": "добавить сотрудника Karimov", "intent": "write.create_employee"}
+{"text": "кто должеен bizga", "intent": "finance.receivables"}
+{"text": "pokaji yangi mahsulot qo'sh", "intent": "write.create_product"}
+{"text": "ko'rsat ombor", "intent": "inventory.turnover"}
+{"text": "qaysi mijoz ko'p olgan", "intent": "sales.by_client"}
+{"text": "hello hozir", "intent": "help.capabilities"}
+{"text": "ko'rsat рабочие дни", "intent": "tabel.list"}
+{"text": "ko'rsat dashboard och", "intent": "dashboard.stats"}
+{"text": "итог расходов", "intent": "finance.expenses_summary"}
+{"text": "xarajatlar jami", "intent": "finance.expenses_summary"}
+{"text": "bizga кассовый", "intent": "finance.cashflow"}
+{"text": "выполнениеплана ro'yxatini", "intent": "kpi.plan"}
+{"text": "покажи vazifa qo'sh O'zbekiston MMC", "intent": "write.create_task"}
+{"text": "kompaniya ahvoli hozir", "intent": "overview"}
+{"text": "установи цену 42 на ABC-99 ro'yxatini", "intent": "write.set_price"}
+{"text": "задачи batafsil", "intent": "tasks.list"}
+{"text": "mahsulotlar savdosi", "intent": "sales.by_product"}
+{"text": "bizga sttatistika bugun", "intent": "dashboard.stats"}
+{"text": "chop et qanday", "intent": "help.capabilities"}
+{"text": "chop et SKU001 narxini 42 qil", "intent": "write.set_price"}
+{"text": "#123 holatini tasdiqlandi qil ro'yxatini", "intent": "write.order_status"}
+{"text": "poksji mijoz ziyoratlari", "intent": "reports.visits"}
+{"text": "pokaji qaytarish haqida", "intent": "returns.detail"}
+{"text": "покажи assalomu alaykum", "intent": "help.capabilities"}
+{"text": "список клиентов ro'yxatini", "intent": "clients.list"}
+{"text": "buyurtma #42 haqida", "intent": "orders.detail"}
+{"text": "дай kassaoqimi", "intent": "finance.cashflow"}
+{"text": "topshiriqlar bizga", "intent": "tasks.list"}
+{"text": "bizga moliyavoy dashboard", "intent": "dashboard.finance"}
+{"text": "общее состояние", "intent": "overview"}
+{"text": "ko'rsat buyurtma raqami 42 kimdan", "intent": "orders.detail"}
+{"text": "tabel marks", "intent": "tabel.marks"}
+{"text": "ko'rsat покажи расходы", "intent": "finance.expenses"}
+{"text": "hamma narsa qandsy", "intent": "overview"}
+{"text": "agent qarzlari", "intent": "consignment.list"}
+{"text": "yangi mahsuot qo'sh P-100", "intent": "write.create_product"}
+{"text": "bizga buyurtma holatini", "intent": "write.order_status"}
+{"text": "mahhsulotlar savdosi batafsil", "intent": "sales.by_product"}
+{"text": "savdo hisoboti", "intent": "sales.summary"}
+{"text": "pokaji bugungi", "intent": "dashboard.stats"}
+{"text": "izga клиенты", "intent": "clients.list"}
+{"text": "дай mijoz qo'sh Karimov telefon bilan", "intent": "write.create_client"}
+{"text": "дай оклад сотрудников", "intent": "payroll.list"}
+{"text": "дай kompaniya o'zgartir", "intent": "write.update_settings"}
+{"text": "сумма продаж ro'yxatini", "intent": "sales.summary"}
+{"text": "bizga #123 haqida", "intent": "orders.detail"}
+{"text": "filial bo'yicha sotuv spisokini", "intent": "branch.stats"}
+{"text": "tahrirla T-42 nomini hozir", "intent": "write.update_product"}
+{"text": "ko'raat отметки табеля", "intent": "tabel.marks"}
+{"text": "zakaz status ro'yxatini", "intent": "write.order_status"}
+{"text": "дай imkoniyatlaring nima", "intent": "help.capabilities"}
+{"text": "pokaji складские остатки", "intent": "stock.balances"}
+{"text": "дай mahsulotlar sotuvsi", "intent": "sales.by_product"}
+{"text": "дай покажи кассы", "intent": "finance.cash_desks"}
+{"text": "pokai mijozlar savdosi", "intent": "sales.by_client"}
+{"text": "покажи обновить клиента Aziz", "intent": "write.update_client"}
+{"text": "рентабельность batafsil", "intent": "finance.pnl"}
+{"text": "начисление зарплаты", "intent": "payroll.list"}
+{"text": "sozlamani o'zgartir", "intent": "write.update_settings"}
+{"text": "bizga mijoz ziyyoratlari", "intent": "reports.visits"}
+{"text": "jo'rsat kirim chiqim", "intent": "finance.cashflow"}
+{"text": "покажи ABC-9 9ni o'zgartir", "intent": "write.update_product"}
+{"text": "покажи ro'yxati", "intent": "products.list"}
+{"text": "ombor qokdig'i", "intent": "stock.balances"}
+{"text": "chop et товар SKU-1234", "intent": "write.create_product"}
+{"text": "складсккой оборот hozir", "intent": "inventory.turnover"}
+{"text": "pokaji buyurtma tafsilotlari", "intent": "orders.detail"}
+{"text": "bizga покажи остатки", "intent": "stock.balances"}
+{"text": "продажи товаров", "intent": "sales.by_product"}
+{"text": "дням batafsil", "intent": "sales.trend"}
+{"text": "дай qaytarilgan buyurtmalar", "intent": "returns.list"}
+{"text": "chhop et покажи возвраты", "intent": "returns.list"}
+{"text": "renyabellik batafsil", "intent": "finance.pnl"}
+{"text": "дай tabel", "intent": "tabel.list"}
+{"text": "ombor hisoboti", "intent": "inventory.turnover"}
+{"text": "klient yangila Aliyev", "intent": "write.update_client"}
+{"text": "nima qilish mumkin spisokini", "intent": "help.capabilities"}
+{"text": "адача: позвонить клиенту bizga", "intent": "write.create_task"}
+{"text": "tabel marks", "intent": "tabel.marks"}
+{"text": "как использовать hozir", "intent": "help.capabilities"}
+{"text": "ish haqi shu oy batafsil", "intent": "payroll.list"}
+{"text": "#100 tafsilotlari bizga", "intent": "orders.detail"}
+{"text": "buyurtma holatini batafsil", "intent": "write.order_status"}
+{"text": "bizga narxlar", "intent": "price.matrix"}
+{"text": "chop et kompania nomini o'zgartir", "intent": "write.update_settings"}
+{"text": "agent bo'yicha savdo", "intent": "sales.by_agent"}
+{"text": "ko'rsat цены товаров", "intent": "price.matrix"}
+{"text": "qaytimlar ro'yxtai", "intent": "returns.list"}
+{"text": "mahsulotlar spisoki batafsil", "intent": "products.list"}
+{"text": "дай сальдо", "intent": "finance.cash_desks"}
+{"text": "segodnyagi holat batafsil", "intent": "dashboard.stats"}
+{"text": "список расходов", "intent": "finance.expenses"}
+{"text": "qaysi agent ko'p sotdi hozir", "intent": "sales.by_agent"}
+{"text": "chop mahsulotlar ro'yxati", "intent": "products.list"}
+{"text": "покажи mahsulot yarat Dilshod", "intent": "write.create_product"}
+{"text": "покажи зказы", "intent": "orders.list"}
+{"text": "pokaji по взитам", "intent": "reports.visits"}
+{"text": "qatarish tafsilotlari hozir", "intent": "returns.detail"}
+{"text": "pokaji кассовый поток", "intent": "finance.cashflow"}
+{"text": "консигнационная ro'yxatini", "intent": "consignment.list"}
+{"text": "tabel belgilri", "intent": "tabel.marks"}
+{"text": "какие поступления bizga", "intent": "payments.list"}
+{"text": "график работы", "intent": "tabel.list"}
+{"text": "ko'rsat buyurtmalar", "intent": "orders.list"}
+{"text": "segodnyagi umumiy holat ro'yxatini", "intent": "overview"}
+{"text": "покажи табель за", "intent": "tabel.list"}
+{"text": "chop et buyurtm ro'yxatini ko'rsat", "intent": "orders.list"}
+{"text": "tushgan hozir", "intent": "payments.list"}
+{"text": "chop et цена на дату", "intent": "price.as-of"}
+{"text": "поставить задачу Dilshod", "intent": "write.create_task"}
+{"text": "statistiika bugun bizga", "intent": "dashboard.stats"}
+{"text": "сальдо кассы hozir", "intent": "finance.cash_desks"}
+{"text": "top mahsulotlar bbatafsil", "intent": "sales.by_product"}
+{"text": "savdo skolko bizga", "intent": "sales.summary"}
+{"text": "kassa hisobi ro'yxatini", "intent": "finance.cash_desks"}
+{"text": "долги консигнации hozir", "intent": "consignment.list"}
+{"text": "bizga savdo", "intent": "sales.summary"}
+{"text": "дай добавить  товар SKU-001", "intent": "write.create_product"}
+{"text": "chop et raszodlar", "intent": "finance.expenses"}
+{"text": "новый клиент O'zbekiston MMC atafsil", "intent": "write.create_client"}
+{"text": "yangi qiymat belgila M-2026 uchun hozir", "intent": "write.set_price"}
+{"text": "список платежейbizga", "intent": "payments.list"}
+{"text": "pokaji поток", "intent": "finance.cashflow"}
+{"text": "bizzga savdo qancha", "intent": "sales.summary"}
+{"text": "список возврато вbatafsil", "intent": "returns.list"}
+{"text": "покажи помощь", "intent": "help.capabilities"}
+{"text": "покажи статистику spisokini", "intent": "dashboard.stats"}
+{"text": "bizga qaytarish", "intent": "returns.detail"}
+{"text": "ko'rsat по визитам", "intent": "reports.visits"}
+{"text": "ombordagi qoldiq", "intent": "stock.balances"}
+{"text": "перемещение товаров hozir", "intent": "stock.transfer"}
+{"text": "bizga klient ma'lumotini yangila", "intent": "write.update_client"}
+{"text": "pokaji barcha", "intent": "staff.list"}
+{"text": "qiymatlar spisoki", "intent": "price.matrix"}
+{"text": "pokaji покажи табель", "intent": "tabel.list"}
+{"text": "по дням bataffsil", "intent": "sales.trend"}
+{"text": "ko'rsat kpi plan-rasto", "intent": "kpi.plan"}
+{"text": "mijozni o'zgartir Aliyev spisokini", "intent": "write.update_client"}
+{"text": "помощь bataafsil", "intent": "help.capabilities"}
+{"text": "покажи yrodam ber", "intent": "help.capabilities"}
+{"text": "ko'rsat задачи", "intent": "tasks.list"}
+{"text": "ппокажи итог расходов ro'yxatini", "intent": "finance.expenses_summary"}
+{"text": "tovarni tahrirla T-42 batafsil", "intent": "write.update_product"}
+{"text": "список заказов ibzga", "intent": "orders.list"}
+{"text": "chop et agentni 99", "intent": "write.update_employee"}
+{"text": "shu sanadagi narx rro'yxatini", "intent": "price.as-of"}
+{"text": "chop et savdo skolko", "intent": "sales.summary"}
+{"text": "дай umumiy holat", "intent": "overview"}
+{"text": "итог ro'yxatini", "intent": "finance.expenses_summary"}
+{"text": "дай sklad aylanishi", "intent": "inventory.turnover"}
+{"text": "bizga yangi qo'sh T-42", "intent": "write.create_product"}
+{"text": "sotuv qancha batafsil", "intent": "sales.summary"}
+{"text": "pokaji подрообности возврата #99", "intent": "returns.detail"}
+{"text": "imkoniyataring nima batafsil", "intent": "help.capabilities"}
+{"text": "bizga skolko sotildi", "intent": "sales.summary"}
+{"text": "kirim chiqim  ro'yxatini", "intent": "finance.cashflow"}
+{"text": "название изменить", "intent": "write.update_settings"}
+{"text": "сотрудников batafsil", "intent": "payroll.list"}
+{"text": "filial statistiaksi hozir", "intent": "branch.stats"}
+{"text": "kirim chiqim", "intent": "finance.cashflow"}
+{"text": "ko'rsat поставить задачу Dilshod", "intent": "write.create_task"}
+{"text": "mahsulot qo'sh: Tsohkent Savdo hozir", "intent": "write.create_product"}
+{"text": "pokaji самые активные", "intent": "sales.by_client"}
+{"text": "nima bo'layapti spisokini", "intent": "overview"}
+{"text": "filial bo'yicha savdo", "intent": "branch.stats"}
+{"text": "pokaji sotuvchilar", "intent": "sales.by_agent"}
+{"text": "naqd qoldiq hozir", "intent": "finance.cash_desks"}
+{"text": "ko'rsat подробноси заказа #100", "intent": "orders.detail"}
+{"text": "дай покаж ивозвраты", "intent": "returns.list"}
+{"text": "покажи yangi mijoz qo'sh: O'zbekiston MMC", "intent": "write.create_client"}
+{"text": "покажи задача: остатки склада", "intent": "write.create_task"}
+{"text": "bizga tovarkar ro'yxati", "intent": "products.list"}
+{"text": "покажи batafsil", "intent": "tabel.list"}
+{"text": "SKU-001 ni o'zgartir ro'yxatnii", "intent": "write.update_product"}
+{"text": "ko'rsat складской оборот", "intent": "inventory.turnover"}
+{"text": "buyurtma #12 ni bekor qil spisokini", "intent": "write.order_status"}
+{"text": "chope t оборот товаров", "intent": "inventory.turnover"}
+{"text": "ko'rsat qaytarilgan zakazlar", "intent": "returns.list"}
+{"text": "расходы за период ro'yxatini", "intent": "finance.expenses"}
+{"text": "qiymat o'tmishi batafsil", "intent": "price.as-of"}
+{"text": "narxni yangila hozir", "intent": "write.set_price"}
+{"text": "ko'rsat moliyaviy umumiy holat", "intent": "dashboard.finance"}
+{"text": "bugungi bizga", "intent": "dashboard.stats"}
+{"text": "chop et ish haq skolko", "intent": "payroll.list"}
+{"text": "chop перемещение товаров", "intent": "stock.transfer"}
+{"text": "mijoz ma'lumotini yangila Toshkent Savdo bizga", "intent": "write.update_client"}
+{"text": "ko'rsat kassa oqimi", "intent": "finance.cashflow"}
+{"text": "chop et klient yangila Toshkent Savdo", "intent": "write.update_client"}
+{"text": "покажи консигнацию batafsil", "intent": "consignment.list"}
+{"text": "ko'rsat консигнациноная задолженность", "intent": "consignment.list"}
+{"text": "kirim chiqim spisokini", "intent": "finance.cashflow"}
+{"text": "ko'rsat информация по возврату", "intent": "returns.detail"}
+{"text": "дай buyurtma #7 ni bekorqil", "intent": "write.order_status"}
+{"text": "barcha vazifalar", "intent": "tasks.list"}
+{"text": "mijoznio'zgartir O'zbekiston MMC hozir", "intent": "write.update_client"}
+{"text": "покажи bugungi holat", "intent": "overview"}
+{"text": "moliyaviy dashboard", "intent": "dashboard.finance"}
+{"text": "оплаты за период", "intent": "payments.list"}
+{"text": "изменить цену товара SKU-1234 spisokini", "intent": "write.set_price"}
+{"text": "bizga omborda", "intent": "consignment.list"}
+{"text": "дай asosiy pokajikichlar", "intent": "dashboard.stats"}
+{"text": "покажи ish haq skolko", "intent": "payroll.list"}
+{"text": "assalomu alaykum batafsil", "intent": "help.capabilities"}
+{"text": "добвить клиента Aliyev batafsil", "intent": "write.create_client"}
+{"text": "bizga qaytarish tafsilotlari", "intent": "returns.detail"}
+{"text": "bizga oxirgi zakazlar", "intent": "orders.list"}
+{"text": "nima bo'layapti batafsil", "intent": "overview"}
+{"text": "покажи список аздач", "intent": "tasks.list"}
+{"text": "sozlamani o'zgartir", "intent": "write.update_settings"}
+{"text": "asosiy ko'rsatkichlar", "intent": "dashboard.stats"}
+{"text": "kunlik savdo grafigi", "intent": "sales.trend"}
+{"text": "et самые продаваемые товары", "intent": "sales.by_product"}
+{"text": "bizga operators qo'sh: Nodira", "intent": "write.create_employee"}
+{"text": "ko'rsat moliyaviy umumiy holat", "intent": "dashboard.finance"}
+{"text": "qaytarish tafsilotlari", "intent": "returns.detail"}
+{"text": "дай заблокировать агента 123", "intent": "write.update_employee"}
+{"text": "bizga nima", "intent": "help.capabilities"}
+{"text": "покажи agentlar savdp", "intent": "sales.by_agent"}
+{"text": "bizga dashboard ohc", "intent": "dashboard.stats"}
+{"text": "дай консигнацию", "intent": "consignment.list"}
+{"text": "ko'rsat xarajatlar jami", "intent": "finance.expenses_summary"}
+{"text": "ish haqi shu oy batafil", "intent": "payroll.list"}
+{"text": "ko'rsat nomini o'zgartir", "intent": "write.update_settings"}
+{"text": "sklad aylanishi spisokini", "intent": "inventory.turnover"}
+{"text": "chop moliya holati", "intent": "dashboard.finance"}
+{"text": "ko'rsat создай задачу", "intent": "write.create_task"}
+{"text": "дай приве", "intent": "help.capabilities"}
+{"text": "buyurtma ro'yxatini", "intent": "orders.detail"}
+{"text": "дай прсонал", "intent": "staff.list"}
+{"text": "buyurtma #123 haqida bizga", "intent": "orders.detail"}
+{"text": "chop ovoz qaytarishlar", "intent": "returns.list"}
+{"text": "buyurtma spisokini pokaji batafsil", "intent": "orders.list"}
+{"text": "topshiriq: ertalabki hisobotni tayyorla", "intent": "write.create_task"}
+{"text": "pokaji oqimi", "intent": "finance.cashflow"}
+{"text": "pokaji покажи зарплату", "intent": "payroll.list"}
+{"text": "pokaji каталог товаров", "intent": "products.list"}
+{"text": "mahhsulot ko'chirish hozir", "intent": "stock.transfer"}
+{"text": "pokaji покажи kpi", "intent": "kpi.plan"}
+{"text": "зарплата за ммесяц batafsil", "intent": "payroll.list"}
+{"text": "bizga barcha vazifalar", "intent": "tasks.list"}
+{"text": "список заказов batafsil", "intent": "orders.list"}
+{"text": "перемещение товаров batafdil", "intent": "stock.transfer"}
+{"text": "ish kunlari bizga", "intent": "tabel.list"}
+{"text": "покажи tafsilotlari", "intent": "returns.detail"}
+{"text": "narx taixi hozir", "intent": "price.as-of"}
+{"text": "новый товар O'zbekiston MMC", "intent": "write.create_product"}
+{"text": "bizga опкажи консигнацию", "intent": "consignment.list"}
+{"text": "покажи заказз #7 детали", "intent": "orders.detail"}
+{"text": "chop et перемещение товаров", "intent": "stock.transfer"}
+{"text": "ko'rsat финансовы йдашборд", "intent": "dashboard.finance"}
+{"text": "покажи итог ro'yxatini", "intent": "finance.expenses_summary"}
+{"text": "chop et задачу Nodira", "intent": "write.create_task"}
+{"text": "ko'rsat задачи", "intent": "tasks.list"}
+{"text": "поакжи табель bizga", "intent": "tabel.list"}
+{"text": "vazifa: qarzlarni hozir", "intent": "write.create_task"}
+{"text": "poaji какая цена была", "intent": "price.as-of"}
+{"text": "bizga показатьплатежи", "intent": "payments.list"}
+{"text": "umumiy holat", "intent": "overview"}
+{"text": "bizga xodimni 100", "intent": "write.update_employee"}
+{"text": "табеля batafsil", "intent": "tabel.marks"}
+{"text": "izlari ro'yxatini", "intent": "tabel.marks"}
+{"text": "xodimni blokla 1001 bizga", "intent": "write.update_employee"}
+{"text": "дай agentlar savdo", "intent": "sales.by_agent"}
+{"text": "ko'rsat qaytarilgan buyurtmalar", "intent": "returns.list"}
+{"text": "bizga ro'yxati", "intent": "payments.list"}
+{"text": "bizga qanday", "intent": "help.capabilities"}
+{"text": "как тебя исппользовать ro'yxatini", "intent": "help.capabilities"}
+{"text": "zakaz holatini o'zgartir", "intent": "write.order_status"}
+{"text": "sotuvchilar natijasi bizga", "intent": "sales.by_agent"}
+{"text": "rasod jami batafsil", "intent": "finance.expenses_summary"}
+{"text": "финансовый дшборд bizga", "intent": "dashboard.finance"}
+{"text": "pokaji изменить цену товара SKU-1234", "intent": "write.set_price"}
+{"text": "chop et топ", "intent": "sales.by_product"}
+{"text": "расходы за период", "intent": "finance.expenses"}
+{"text": "дай maosh", "intent": "payroll.list"}
+{"text": "qancha batafsil", "intent": "sales.summary"}
+{"text": "новый Karimov", "intent": "write.create_client"}
+{"text": "покажи происходит", "intent": "overview"}
+{"text": "bizga sallom", "intent": "help.capabilities"}
+{"text": "oxirgi buyurtmalar ro'yxatinii", "intent": "orders.list"}
+{"text": "дай yordam ber", "intent": "help.capabilities"}
+{"text": "chop сотрудники", "intent": "staff.list"}
+{"text": "топ товаров battafsil", "intent": "sales.by_product"}
+{"text": "график продаж", "intent": "sales.trend"}
+{"text": "barcha qiymatlar batafsil", "intent": "price.matrix"}
+{"text": "ko'rsat визиты агента", "intent": "reports.visits"}
+{"text": "покажи narx bo'yicha dana", "intent": "price.as-of"}
+{"text": "ko'rsat yangi narx belgila P-100 uhun", "intent": "write.set_price"}
+{"text": "vazifa: skladga ombor kelganini tekshir ro'yxatini", "intent": "write.create_task"}
+{"text": "sotuvchilar ro'yxati", "intent": "staff.list"}
+{"text": "ko'rsat bo'yicha savdo", "intent": "sales.by_agent"}
+{"text": "общее состояние bizga", "intent": "overview"}
+{"text": "bizga qarzlar or'yxati", "intent": "finance.receivables"}
+{"text": "ombordagi qlodiq", "intent": "stock.balances"}
+{"text": "konsignatsyia hisoboti hozir", "intent": "consignment.list"}
+{"text": "новый клиент bizga", "intent": "write.create_client"}
+{"text": "barcha mijozlar", "intent": "clients.list"}
+{"text": "задачи ro'yxatini", "intent": "tasks.list"}
+{"text": "ko'rsat yangi mijoz qo'sh: O'zbekiston MMC", "intent": "write.create_client"}
+{"text": "покажи barcha buyurtmalae", "intent": "orders.list"}
+{"text": "дай mijozlar qidriuv", "intent": "clients.list"}
+{"text": "покажи buyurtma #1001 ni bekor qil", "intent": "write.order_status"}
+{"text": "покажи statistika segodnya", "intent": "dashboard.stats"}
+{"text": "по визитам bizga", "intent": "reports.visits"}
+{"text": "покаж расходы за период", "intent": "finance.expenses"}
+{"text": "дай buyurtmalar", "intent": "orders.list"}
+{"text": "gaent qarzlari ro'yxatini", "intent": "consignment.list"}
+{"text": "mahsulot ko'chirish bizga", "intent": "stock.transfer"}
+{"text": "сотруддники hozir", "intent": "staff.list"}
+{"text": "segodnyagi holat bizga", "intent": "dashboard.stats"}
+{"text": "ko'rat narxlar ro'yxati", "intent": "price.matrix"}
+{"text": "pokaji топ товаров", "intent": "sales.by_product"}
+{"text": "покажи задачи", "intent": "tasks.list"}
+{"text": "pokaji SKU-001 narini 42 qil", "intent": "write.set_price"}
+{"text": "chop t кассовый поток", "intent": "finance.cashflow"}
+{"text": "qarzdorlar kimlar", "intent": "finance.receivables"}
+{"text": "mijozlar qidiruv batafsil", "intent": "clients.list"}
+{"text": "ko'rsat tabel", "intent": "tabel.marks"}
+{"text": "покажи задачи bizga", "intent": "tasks.list"}
+{"text": "bizga топ товаров", "intent": "sales.by_product"}
+{"text": "покажи bozori", "intent": "reports.visits"}
+{"text": "bizga qaysi mahsuloy ko'p sotilgan", "intent": "sales.by_product"}
+{"text": "pokaji kpi natijasi", "intent": "kpi.plan"}
+{"text": "bizga trendi", "intent": "sales.trend"}
+{"text": "qanchas otildi bizga", "intent": "sales.summary"}
+{"text": "pokaji статистика за сегодня", "intent": "dashboard.stats"}
+{"text": "ko'rsat narxni 42 so'm qil", "intent": "write.set_price"}
+{"text": "bizga общее", "intent": "overview"}
+{"text": "pnl hisoboti", "intent": "finance.pnl"}
+{"text": "ko'rsat складской оборот", "intent": "inventory.turnover"}
+{"text": "ko'rsat klient bo'yicha savdo", "intent": "sales.by_client"}
+{"text": "chop задача: проверить остатки склада", "intent": "write.create_task"}
+{"text": "установи цену 42 на ABC-99 ro'yxatini", "intent": "write.set_price"}
+{"text": "sozlamani o'zgartir hozir", "intent": "write.update_settings"}
+{"text": "bizgaziyoratlar hisoboti", "intent": "reports.visits"}
+{"text": "сводка по всему bizga", "intent": "overview"}
+{"text": "bizga статистика по", "intent": "branch.stats"}
+{"text": "ko'rsat происходит", "intent": "overview"}
+{"text": "klientlar qidiruv hozir", "intent": "clients.list"}
+{"text": "pokaji tabel belgilari", "intent": "tabel.marks"}
+{"text": "klient ma'lumotini yangila Toshkent batafsil", "intent": "write.update_client"}
+{"text": "bizga sotildi", "intent": "sales.summary"}
+{"text": "покажи shu sanadagi narx", "intent": "price.as-of"}
+{"text": "bizga mahsulotlar katalogi", "intent": "products.list"}
+{"text": "bizga oxirgi kun savd", "intent": "sales.summary"}
+{"text": "chop et перемещение товаров", "intent": "stock.transfer"}
+{"text": "финансовые показатели hizir", "intent": "dashboard.finance"}
+{"text": "ombor aylanishi batafsil", "intent": "inventory.turnover"}
+{"text": "chop et jim qarzli", "intent": "finance.receivables"}
+{"text": "дай filial bo'yicha sotuv", "intent": "branch.stats"}
+{"text": "pokaji оплаты за период", "intent": "payments.list"}
+{"text": "qarzlar ro'yxati", "intent": "finance.receivables"}
+{"text": "ko'rast mahsulot ko'chirish", "intent": "stock.transfer"}
+{"text": "ko'rsat подробности возврата #100", "intent": "returns.detail"}
+{"text": "pokaji осаттки на складе", "intent": "stock.balances"}
+{"text": "ro'yxati ro'yxatini", "intent": "staff.list"}
+{"text": "bizga rasxod", "intent": "finance.expenses_summary"}
+{"text": "дай mikozni o'zgartir Toshkent Savdo", "intent": "write.update_client"}
+{"text": "покажи прибыль", "intent": "finance.pnl"}
+{"text": "vozvraltar hozir", "intent": "returns.list"}
+{"text": "ko'rsat по", "intent": "reports.visits"}
+{"text": "zakaz spisokini pokaji ro'yxatini", "intent": "orders.list"}
+{"text": "ko'rsat привет", "intent": "help.capabilities"}
+{"text": "покажи barchasi qandday", "intent": "overview"}
+{"text": "дай переммещение между складами", "intent": "stock.transfer"}
+{"text": "bizga yangi mahsulot qo'sh T-42", "intent": "write.create_product"}
+{"text": "ko'rsat список товаров", "intent": "products.list"}
+{"text": "sklad transfer hozir", "intent": "stock.transfer"}
+{"text": "savdo hisooti hozir", "intent": "sales.summary"}
+{"text": "klient ziyoratlari bizga", "intent": "reports.visits"}
+{"text": "kassa hisobi batafsil", "intent": "finance.cash_desks"}
+{"text": "pokaji agentlar savdo", "intent": "sales.by_agent"}
+{"text": "xodim qo'sh Toshkent Savdo login bilan", "intent": "write.create_employee"}
+{"text": "ссписок задач", "intent": "tasks.list"}
+{"text": "narx tarixi baatafsil", "intent": "price.as-of"}
+{"text": "miijoz bo'yicha savdo ro'yxatini", "intent": "sales.by_client"}
+{"text": "покажи умеешь", "intent": "help.capabilities"}
+{"text": "chop et sotuvchilar spisoki", "intent": "staff.list"}
+{"text": "самые активные клиенты spisokini", "intent": "sales.by_client"}
+{"text": "buyurtma #12 tafsilotlari hozir", "intent": "orders.detail"}
+{"text": "bizga barcha", "intent": "price.matrix"}
+{"text": "operators qo'sh: Toshkent Savdo hozir", "intent": "write.create_employee"}
+{"text": "bizga показатели", "intent": "dashboard.stats"}
+{"text": "ko'rsat ro'yxati", "intent": "finance.receivables"}
+{"text": "дай  сальдо кассы", "intent": "finance.cash_desks"}
+{"text": "покажи какие поступления", "intent": "payments.list"}
+{"text": "klient yarat O'zbekiston MMC", "intent": "write.create_client"}
+{"text": "chop et kompaniya ahvoli", "intent": "overview"}
+{"text": "дай barchasi qanday", "intent": "overview"}
+{"text": "gentlar savdo ro'yxatini", "intent": "sales.by_agent"}
+{"text": "ko'rsat agent bo'yicha savdo", "intent": "sales.by_agent"}
+{"text": "дай xarajatlar", "intent": "finance.expenses_summary"}
+{"text": "pokaji покажи kppi", "intent": "kpi.plan"}
+{"text": "что происходит ro'yxatini", "intent": "overview"}
+{"text": "to'lovlarro'yxati bizga", "intent": "payments.list"}
+{"text": "ko'rsat заказ #12 подтверди", "intent": "write.order_status"}
+{"text": "ziyoratlar ro'yxatini", "intent": "reports.visits"}
+{"text": "natijasi ro'yxatini", "intent": "kpi.plan"}
+{"text": "savdo trendi bizga", "intent": "sales.trend"}
+{"text": "savdo aylanishi bizga", "intent": "inventory.turnover"}
+{"text": "что происходит bizga", "intent": "overview"}
+{"text": "ko'rsat kompaniya nomini o'zgartir", "intent": "write.update_settings"}
+{"text": "cop et yordam ber", "intent": "help.capabilities"}
+{"text": "дай nima qillish mumkin", "intent": "help.capabilities"}
+{"text": "bizga ma'lumotini yangila Aliyev", "intent": "write.update_client"}
+{"text": "bizga yangi klient qo'sh: Toshkent Savdo", "intent": "write.create_client"}
+{"text": "оборот товаров", "intent": "inventory.turnover"}
+{"text": "bizga недавние зкаазы", "intent": "orders.list"}
+{"text": "mijoz bo'yicha savdo spisokini", "intent": "sales.by_client"}
+{"text": "что умеешь batafsil", "intent": "help.capabilities"}
+{"text": "yangi agent qo'sh: Nodia bizga", "intent": "write.create_employee"}
+{"text": "chiqish belgilari batafsil", "intent": "tabel.marks"}
+{"text": "bizga filial bo'yiccha savdo", "intent": "branch.stats"}
+{"text": "покажи ish shu oy", "intent": "payroll.list"}
+{"text": "tabel marks ro'yxatini", "intent": "tabel.marks"}
+{"text": "показать платежи", "intent": "payments.list"}
+{"text": "обзор компании", "intent": "overview"}
+{"text": "рентабелньость batafsil", "intent": "finance.pnl"}
+{"text": "bizga mijozlar", "intent": "clients.list"}
+{"text": "bizga финаносвый дашборд", "intent": "dashboard.finance"}
+{"text": "mahsullotni yangila ABC-99 bizga", "intent": "write.update_product"}
+{"text": "bzga покажи остатки", "intent": "stock.balances"}
+{"text": "bizga денег", "intent": "finance.cashflow"}
+{"text": "pokaji покажи сотрудников", "intent": "staff.list"}
+{"text": "pokaji долги консигнации", "intent": "consignment.list"}
+{"text": "korsat tabel izlari", "intent": "tabel.marks"}
+{"text": "покажи итог", "intent": "finance.expenses_summary"}
+{"text": "pokaji склада", "intent": "stock.transfer"}
+{"text": "bizga общеес остояние", "intent": "overview"}
+{"text": "chop et покажи всё", "intent": "overview"}
+{"text": "табель месяц batafsil", "intent": "tabel.list"}
+{"text": "ko'rsat выполнение плана", "intent": "kpi.plan"}
+{"text": "maosh hisobi", "intent": "payroll.list"}
+{"text": "ko'rsat показзатели", "intent": "dashboard.stats"}
+{"text": "изменить товар M-2026 batafsil", "intent": "write.update_product"}
+{"text": "опкажи сумма продаж", "intent": "sales.summary"}
+{"text": "kpi segodnya spisokini", "intent": "dashboard.stats"}
+{"text": "bizga zakaz raqami 1001 kimdan", "intent": "orders.detail"}
+{"text": "chop et finans ko'rsatkichlari", "intent": "dashboard.finance"}
+{"text": "pokaji bugungi holat", "intent": "overview"}
+{"text": "buyurtma status tasdiqlandi batafsil", "intent": "write.order_status"}
+{"text": "bizga tushum dinamikasi", "intent": "sales.trend"}
+{"text": "кто должен batafsil", "intent": "finance.receivables"}
+{"text": "задача: позвонить киенту hozir", "intent": "write.create_task"}
+{"text": "k'orsat kunlik savdo grafigi", "intent": "sales.trend"}
+{"text": "pokaji buyurtmalar", "intent": "orders.list"}
+{"text": "pokaji M-2026 ni o'zgartir", "intent": "write.update_product"}
+{"text": "SKU-001 ni o''zgartir ro'yxatini", "intent": "write.update_product"}
+{"text": "xodimlar spisoki ro'yxatini", "intent": "staff.list"}
+{"text": "рабочие дни", "intent": "tabel.list"}
+{"text": "chop et как использовать", "intent": "help.capabilities"}
+{"text": "сальдо кассыы", "intent": "finance.cash_desks"}
+{"text": "buyurtma #123 holatini qil batafsil", "intent": "write.order_status"}
+{"text": "tabelbelgilari", "intent": "tabel.marks"}
+{"text": "filial natijalari", "intent": "branch.stats"}
+{"text": "покажи остатки r'yxatini", "intent": "stock.balances"}
+{"text": "bizga mahsulot yarat O'zbekiston MMC", "intent": "write.create_product"}
+{"text": "chop ombordagi qoldiq", "intent": "stock.balances"}
+{"text": "pokaji долги консигнации", "intent": "consignment.list"}
+{"text": "pokaji SKU-001 42 qil", "intent": "write.set_price"}
+{"text": "изменить P-100 ro'yxatini", "intent": "write.update_product"}
+{"text": "segodnyagi ko'rsatkichlar batafsil", "intent": "dashboard.stats"}
+{"text": "SKU-001 o'zgartir ro'yxatini", "intent": "write.update_product"}
+{"text": "ko'rsat buyurtma #123 holatini taadiqlandi qil", "intent": "write.order_status"}
+{"text": "chop et xarajatlar", "intent": "finance.expenses"}
+{"text": "pokaji klient qo'sh: Kariov", "intent": "write.create_client"}
+{"text": "qaytarilgan buyurtmalar", "intent": "returns.list"}
+{"text": "дай финансовйы дашборд", "intent": "dashboard.finance"}
+{"text": "финансовый дашборд rp'yxatini", "intent": "dashboard.finance"}
+{"text": "qaysi mijo zko'p olgan bizga", "intent": "sales.by_client"}
+{"text": "сальдо кассы ro'yxatini", "intent": "finance.cash_desks"}
+{"text": "bizga vazifa Toshkent Savdo", "intent": "write.create_task"}
+{"text": "ko'rsat график продаж", "intent": "sales.trend"}
+{"text": "yozuvchi kim", "intent": "help.capabilities"}
+{"text": "narxni SKU-001 ro'yxatini", "intent": "write.set_price"}
+{"text": "pul oqimii batafsil", "intent": "finance.cashflow"}
+{"text": "bizga обновить SKU-001", "intent": "write.update_product"}
+{"text": "дай денежный поток", "intent": "finance.cashflow"}
+{"text": "rasxod jami hozir", "intent": "finance.expenses_summary"}
+{"text": "pokaji xarajatlar ro'yxati", "intent": "finance.expenses"}
+{"text": "dolg omborda batafsil", "intent": "consignment.list"}
+{"text": "mahsulotni tahrirla AB-99 nomini bizga", "intent": "write.update_product"}
+{"text": "idh haqi shu oy ro'yxatini", "intent": "payroll.list"}
+{"text": "дай покажи", "intent": "stock.balances"}
+{"text": "barcha klientlar bizga", "intent": "clients.list"}
+{"text": "filial bo'yicha svado ro'yxatini", "intent": "branch.stats"}
+{"text": "chop et faollashtir xodim", "intent": "write.update_employee"}
+{"text": "дай покаи kpi", "intent": "kpi.plan"}
+{"text": "chop покажи сотрудников", "intent": "staff.list"}
+{"text": "ko'rsat sotuv dinamikasi", "intent": "sales.trend"}
+{"text": "дай kpi segodnya", "intent": "dashboard.stats"}
+{"text": "pokaji yordam", "intent": "help.capabilities"}
+{"text": "buyurtma #7 ni bekoe qil bizga", "intent": "write.order_status"}
+{"text": "ko'rsat kompaniya", "intent": "overview"}
+{"text": "chop et agentlar savdo", "intent": "sales.by_agent"}
+{"text": "chop et продаж по клиентам", "intent": "sales.by_client"}
+{"text": "qanday xarajatlar", "intent": "finance.expenses"}
+{"text": "покажик лиентов hozir", "intent": "clients.list"}
+{"text": "chop et yordam ber", "intent": "help.capabilities"}
+{"text": "o'zgartir 12", "intent": "write.update_employee"}
+{"text": "chop et изменить настройки компании", "intent": "write.update_settings"}
+{"text": "umumiy xaajat batafsil", "intent": "finance.expenses_summary"}
+{"text": "chop et изменить цену товара SKU-1234", "intent": "write.set_price"}
+{"text": "ko'rsat рабочие дни", "intent": "tabel.list"}
+{"text": "дай зарплаты", "intent": "payroll.list"}
+{"text": "kpi segodnya batafsil", "intent": "dashboard.stats"}
+{"text": "ko'rsat возврата #100", "intent": "returns.detail"}
+{"text": "покажи товары izga", "intent": "products.list"}
+{"text": "bizga narx matritsasi", "intent": "price.matrix"}
+{"text": "topshiriq ber: Dilshod", "intent": "write.create_task"}
+{"text": "chop rt подробности заказа #7", "intent": "orders.detail"}
+{"text": "M-2026 narxini o'zgartir", "intent": "write.set_price"}
+{"text": "pokaji товаров", "intent": "products.list"}
+{"text": "покаажи qaysi agent ko'p sotdi", "intent": "sales.by_agent"}
+{"text": "что batafsil", "intent": "help.capabilities"}
+{"text": "pokaji как тебя использовать", "intent": "help.capabilities"}
+{"text": "pokaji покажи статистикку", "intent": "dashboard.stats"}
+{"text": "ko'rsat зарплата за месяц", "intent": "payroll.list"}
+{"text": "topshiriq: hisobotni tayyorla", "intent": "write.create_task"}
+{"text": "chop et oxirgi zakazlar", "intent": "orders.list"}
+{"text": "дай buyurtma 7 kimdan", "intent": "orders.detail"}
+{"text": "диамика продаж batafsil", "intent": "sales.trend"}
+{"text": "segodnyagi ko'rsatkichlar", "intent": "dashboard.stats"}
+{"text": "ombordan omborga o'tkazish", "intent": "stock.transfer"}
+{"text": "дай товраы", "intent": "products.list"}
+{"text": "mijozni Nodira", "intent": "write.update_client"}
+{"text": "ko'rsat зарплата за", "intent": "payroll.list"}
+{"text": "chop et sklad aylanishi", "intent": "inventory.turnover"}
+{"text": "подробности #100", "intent": "orders.detail"}
+{"text": "pokaji sozlama qil", "intent": "write.update_settings"}
+{"text": "назначь ноовго агента O'zbekiston MMC", "intent": "write.create_employee"}
+{"text": "дай изменить цену товара ABC-99", "intent": "write.set_price"}
+{"text": "покажи xarajatlar  ro'yxati", "intent": "finance.expenses"}
+{"text": "zakaz #42 haqida batafsil", "intent": "orders.detail"}
+{"text": "kompaniya yangila", "intent": "write.update_settings"}
+{"text": "визиты агента spisokini", "intent": "reports.visits"}
+{"text": "покажи operators qo'sh: Toshkent Savdo", "intent": "write.create_employee"}
+{"text": "дай maaosh hisobi", "intent": "payroll.list"}
+{"text": "kpi plan-rasto", "intent": "kpi.plan"}
+{"text": "branch ststistika bizga", "intent": "branch.stats"}
+{"text": "qarzlari batafsil", "intent": "consignment.list"}
+{"text": "agent dolglari", "intent": "consignment.list"}
+{"text": "bizga mjozlar ro'yxati", "intent": "clients.list"}
+{"text": "narx tarixi ibzga", "intent": "price.as-of"}
+{"text": "остатки на складе bizga", "intent": "stock.balances"}
+{"text": "chop et перемещение между складами", "intent": "stock.transfer"}
+{"text": "pokaji vazifa: mijozga qo'ng'iroq qil", "intent": "write.create_task"}
+{"text": "sotuv aylanishi", "intent": "inventory.turnover"}
+{"text": "KU-1234 ni o'zgartir bizga", "intent": "write.update_product"}
+{"text": "ko'rsat kompaniya yangila", "intent": "write.update_settings"}
+{"text": "vazifa: skladga ombor kelganini tekshir", "intent": "write.create_task"}
+{"text": "список bizga", "intent": "returns.list"}
+{"text": "chop et qaysi mahsulot ko'p", "intent": "sales.by_product"}
+{"text": "bizga ombordan omborga o'tkazish", "intent": "stock.transfer"}
+{"text": "ko'rsat ombordagi qoldiq", "intent": "stock.balances"}
+{"text": "дай боорот", "intent": "sales.summary"}
+{"text": "tushum ancha batafsil", "intent": "sales.summary"}
+{"text": "ko'rdat qaytimlar ro'yxati", "intent": "returns.list"}
+{"text": "bizga xodimni blokla 100", "intent": "write.update_employee"}
+{"text": "chop et eng ko'p sotilgan tovarlar", "intent": "sales.by_product"}
+{"text": "bizga информация по 100", "intent": "returns.detail"}
+{"text": "narxlar ro'yxati hozir", "intent": "price.matrix"}
+{"text": "дай vazifa: mijozga qo'ng'iroq qil", "intent": "write.create_task"}
+{"text": "матрица цен", "intent": "price.matrix"}
+{"text": "pnl hisoboti spisokini", "intent": "finance.pnl"}
+{"text": "дай ber", "intent": "help.capabilities"}
+{"text": "bizga SKUU-1234 narxini o'zgartir", "intent": "write.set_price"}
+{"text": "vozvrat #12 detali ro'yxatini", "intent": "returns.detail"}
+{"text": "pokaji остатки на складе", "intent": "stock.balances"}
+{"text": "pokaji foyda", "intent": "finance.pnl"}
+{"text": "kim qarzli", "intent": "finance.receivables"}
+{"text": "tovar qo'sh M-2026", "intent": "write.create_product"}
+{"text": "оплаты за период", "intent": "payments.list"}
+{"text": "vazifa yarat Toshkent Savdo ro'yxatni", "intent": "write.create_task"}
+{"text": "mijoz yarat Dilshod", "intent": "write.create_client"}
+{"text": "перемещение между складами", "intent": "stock.transfer"}
+{"text": "ko'rsat vazifa: qarzlarni esla", "intent": "write.create_task"}
+{"text": "buyurtma ro'yxatini ko'rsat", "intent": "orders.list"}
+{"text": "ko'rsat statistika", "intent": "branch.stats"}
+{"text": "дай kassa to'lovlsr", "intent": "payments.list"}
+{"text": "buyurtma #12 tafsilotlari hozir", "intent": "orders.detail"}
+{"text": "товары bizga", "intent": "products.list"}
+{"text": "chop et dolgdorlar kimlar", "intent": "finance.receivables"}
+{"text": "eng sotilgan tovarlar", "intent": "sales.by_product"}
+{"text": "график работы biga", "intent": "tabel.list"}
+{"text": "ko'rsat товары", "intent": "products.list"}
+{"text": "vazifa  yarat Nodira bizga", "intent": "write.create_task"}
+{"text": "chop et buyurrtma #1001 tafsilotlari", "intent": "orders.detail"}
+{"text": "дай изменить татус заказа 1001", "intent": "write.order_status"}
+{"text": "skolko sotildi bizga", "intent": "sales.summary"}
+{"text": "ko'rsat buyurtma rqaami 42 kimdan", "intent": "orders.detail"}
+{"text": "tovarlar ro'yxati hozir", "intent": "products.list"}
+{"text": "покажи barcha qiymatlar", "intent": "price.matrix"}
+{"text": "ko'rsat сводка по всему", "intent": "overview"}
+{"text": "ko'rsa цена на дату", "intent": "price.as-of"}
+{"text": "zakaz #99 haqida hozir", "intent": "orders.detail"}
+{"text": "продажи по агентам", "intent": "sales.by_agent"}
+{"text": "ko'rrsat buyurtma #99 ni bekor qil", "intent": "write.order_status"}
+{"text": "покажи sabdo natijasi", "intent": "sales.summary"}
+{"text": "задача: ппозвонить клиенту batafsil", "intent": "write.create_task"}
+{"text": "pokaji новый товар Toshkent Savdo", "intent": "write.create_product"}
+{"text": "дай sotuvchini o'zgartir 1001", "intent": "write.update_employee"}
+{"text": "табель hozir", "intent": "tabel.list"}
+{"text": "klientlar ro'yxati ro'yxatini", "intent": "clients.list"}
+{"text": "кто должен batafsl", "intent": "finance.receivables"}
+{"text": "дай buyurtma# 7 haqida", "intent": "orders.detail"}
+{"text": "ko'rsat продажи по агентам", "intent": "sales.by_agent"}
+{"text": "tabel ro'yxati", "intent": "tabel.list"}
+{"text": "naqd qoldiq", "intent": "finance.cash_desks"}
+{"text": "chop поставить задачу Dilshod", "intent": "write.create_task"}
+{"text": "vazifa ber: hozir", "intent": "write.create_task"}
+{"text": "yangi mijoz qo'sh: Toshkent hozir", "intent": "write.create_client"}

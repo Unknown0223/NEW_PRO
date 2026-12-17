@@ -90,7 +90,8 @@ export const READ_TOOLS_OPS: AiToolSpec[] = [
         title: "To‘lovlar",
         preferred: ["paid_at", "created_at", "client_name", "agent_name", "amount", "payment_type", "cash_desk_name"],
         maxRows: 500,
-        source: "/payments"
+        source: "/payments",
+        labels: true
       });
       return {
         ...table,

@@ -34,7 +34,8 @@ describe("genericTable", () => {
     expect(out.title).toBe("Mahsulotlar");
     expect(out.columns).toContain("name");
     expect(out.columns).toContain("price");
-    expect(isSecretKey("password") && out.columns).toBe(true);
+    expect(isSecretKey("password")).toBe(true);
+    expect(out.columns).not.toContain("password");
     expect(out.rows[0]?.[0]).toBe("Olma");
   });
   it("yo‘q ma’lumot → Xulosa?", () => {

@@ -151,6 +151,61 @@ LM Studio: Server → Start → OpenAI-compatible endpoint.
 
 ---
 
+## 8b. Lokal o‘qitilgan intent modeli (bajarildi, 2026-12-17)
+
+Mavjud rules + LLM qatlamiga **uchinchi qatlam** qo‘shildi: `backend/` uchun lokal,
+tashqi API’siz **intent classifier** (softmax regression, JSON formatda).
+
+### Arxitektura
+
+```text
+Savol
+  ├─ 1. ai.model.ts      — o‘qitilgan model (confidence ≥ 0.45) → intent
+  ├─ 2. ai.intent.ts     — keyword rules (fallback)
+  └─ 3. ai.llm.ts        — ixtiyoriy LLM (JSON plan, validatsiya)
+         ↓
+   ai.plan.ts (slots + plan) → RBAC guard → preview → confirm → audit
+```
+
+### O‘qitish pipeline (`ai-service/`)
+
+| Bosqich | Fayl | Natija |
+|---|---|---|
+| Dataset generatsiya | `ai-service/generate_dataset.py` | **15 463** train / 2 439 val / 2 439 test (46 intent, uz+ru, typo/synonym augment, negative) |
+| O‘qitish | `ai-service/train_intent.py` | TF-IDF (word 1-2 + char 3-5 n-gram) → LogisticRegression (sklearn) → int8 kvantizatsiya |
+| Eksport | `backend/src/modules/ai/model/intent-model.json` | **2.99 MB**, val **95.9%**, test **95.4%** |
+| Inferens | `backend/src/modules/ai/ai.model.ts` | Python bilan bir xil featurization, softmax confidence, cache |
+
+### Ishga tushirish / qayta o‘qitish
+
+```bash
+cd ai-service
+python3 -m venv .venv && .venv/bin/pip install scikit-learn
+cd ../backend && npx tsx scripts/ai-export-intents.ts   # intent katalogi → data/intents.json
+cd ../ai-service
+.venv/bin/python generate_dataset.py                    # data/{train,val,test}.jsonl
+.venv/bin/python train_intent.py                        # model/intent-model.json
+```
+
+### Env
+
+```bash
+AI_MODEL_ENABLED=0     # modelni o‘chirish (faqat rules)
+ASSISTANT_MODEL_PATH=  # model fayli yo‘li (default: src/modules/ai/model/intent-model.json)
+AI_ASK_RATE_MAX=30     # savol/min (route rate-limit)
+```
+
+### Qabul qilingan natijalar
+
+- [x] Intent aniqlash: val **95.9%** / test **95.4%** (maqsad ≥95%)
+- [x] Typo’li savollar aniqlanadi (char n-gram)
+- [x] Model ishonchi past bo‘lsa — avtomatik **rules fallback**
+- [x] `meta.nluSource` = `model | rules | llm` (audit + frontend uchun)
+- [x] 176 ta pure test (ai-*) — barchasi o‘tadi, `tsc --noEmit` toza
+- [ ] Slot/NER modeli (FAZA 2b) — hozircha regex-based slotlar yetarli
+
+---
+
 ## 9. Muvaffaqiyat mezonlari
 
 - [ ] Key **yo‘q**: hozirgi MVP o‘zgarmagan holda ishlaydi  

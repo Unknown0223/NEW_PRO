@@ -1,11 +1,24 @@
 /** AI Assistant — matn va son yordamchilari (pure). */
 
+const CYRILLIC_TO_LATIN: Record<string, string> = {
+  "а": "a", "б": "b", "в": "v", "г": "g", "д": "d", "е": "e", "ё": "e",
+  "ж": "j", "з": "z", "и": "i", "й": "y", "к": "k", "л": "l", "м": "m",
+  "н": "n", "о": "o", "п": "p", "р": "r", "с": "s", "т": "t", "у": "u",
+  "ф": "f", "х": "h", "ц": "s", "ч": "ch", "ш": "sh", "щ": "sh",
+  "ъ": "", "ы": "y", "ь": "", "э": "e", "ю": "yu", "я": "ya",
+  "қ": "q", "ғ": "g", "ҳ": "h", "ң": "n"
+};
+
+/**
+ * Matnni bir xil ko‘rinishga keltiradi: kichik harf, kirill→lotin
+ * transliteratsiya, apostrof birlashtirish, tinish belgilarini olib tashlash.
+ * `.` va `:` saqlanadi («1.5», «vazifa:» kabi konstruksiyalar uchun).
+ */
 export function normalizeText(input: string): string {
-  return input
-    .toLowerCase()
-    .replace(/[’‘`ʻʼ]/g, "'")
-    .replace(/ё/g, "е")
-    .replace(/\u00a0/g, " ")
+  const lowered = input.toLowerCase().replace(/[’‘`ʻʼ]/g, "'").replace(/\u00a0/g, " ");
+  const transliterated = [...lowered].map((ch) => CYRILLIC_TO_LATIN[ch] ?? ch).join("");
+  return transliterated
+    .replace(/[^\p{L}\p{N}'.:-]+/gu, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -18,10 +31,11 @@ export function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-export function money(value: unknown, currency = "so'm"): string {
-  const n = Number(value ?? 0);
-  if (!Number.isFinite(n)) return String(value ?? "");
-  const formatted = n.toLocaleString("ru-RU", { maximumFractionDigits: 2 });
+export function money(value: unknown, currency = ""): string {
+  if (value === null || value === undefined) return "—";
+  const n = Number(value);
+  if (!Number.isFinite(n)) return String(value);
+  const formatted = n.toLocaleString("ru-RU", { maximumFractionDigits: 2 }).replace(/\u00a0/g, " ");
   return currency ? `${formatted} ${currency}` : formatted;
 }
 
@@ -43,12 +57,15 @@ const MULTIPLIERS: Array<{ test: RegExp; factor: number }> = [
  * Valyuta/qo‘shimcha so‘zlar e’tiborsiz qoldiriladi.
  */
 export function parseAmount(text: string): number | undefined {
-  const q = normalizeText(text);
+  // Alohida yumshoq normalize: tinish belgilari («1,250.50», «1.5») saqlanadi.
+  const q = text.toLowerCase().replace(/[’‘`ʻʼ]/g, "'").replace(/\s+/g, " ").trim();
   const m = q.match(/(\d[\d\s.,]*\d|\d)\s*(mlrd|milliard|миллиард|mln|million|миллион|ming|тыс|тысяч|k)?/);
   if (!m) return undefined;
   const raw = (m[1] ?? "").replace(/\s/g, "");
-  // «150,000» yoki «150.000» — ming ajratgich; «1.5» — kasr.
-  const normalized = /^\d{1,3}([.,]\d{3})+$/.test(raw) ? raw.replace(/[.,]/g, "") : raw.replace(/,/g, ".");
+  // «150,000» / «1,250» — ming ajratgich (keyin 3 ta raqam); «1.5», «1,250.50» — kasr.
+  const normalized = raw
+    .replace(/(\d)[.,](?=\d{3}(?:\D|$))/g, "$1")
+    .replace(/,/g, ".");
   const base = Number(normalized);
   if (!Number.isFinite(base)) return undefined;
   const unit = (m[2] ?? "").toLowerCase();
@@ -72,7 +89,7 @@ export function extractQuoted(text: string): string | undefined {
 
 export function truncate(value: string, max = 60): string {
   const t = value.trim();
-  return t.length > max ? `${t.slice(0, max - 1)}…` : t;
+  return t.length > max ? `${t.slice(0, max)}...` : t;
 }
 
 export function asString(value: unknown): string | undefined {

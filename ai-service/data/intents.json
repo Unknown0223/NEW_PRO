@@ -1,0 +1,225 @@
+{
+  "generatedAt": "2026-12-17T18:43:35.531Z",
+  "intents": [
+    {
+      "name": "write.set_price"
+    },
+    {
+      "name": "write.create_employee"
+    },
+    {
+      "name": "write.update_employee"
+    },
+    {
+      "name": "write.create_client"
+    },
+    {
+      "name": "write.update_client"
+    },
+    {
+      "name": "write.create_product"
+    },
+    {
+      "name": "write.update_settings"
+    },
+    {
+      "name": "write.create_task"
+    },
+    {
+      "name": "write.update_product"
+    },
+    {
+      "name": "write.order_status"
+    },
+    {
+      "name": "overview"
+    },
+    {
+      "name": "dashboard.stats"
+    },
+    {
+      "name": "sales.by_agent"
+    },
+    {
+      "name": "sales.by_product"
+    },
+    {
+      "name": "sales.by_client"
+    },
+    {
+      "name": "sales.trend"
+    },
+    {
+      "name": "sales.summary"
+    },
+    {
+      "name": "returns.list"
+    },
+    {
+      "name": "orders.detail"
+    },
+    {
+      "name": "returns.detail"
+    },
+    {
+      "name": "consignment.list"
+    },
+    {
+      "name": "branch.stats"
+    },
+    {
+      "name": "tabel.list"
+    },
+    {
+      "name": "tabel.marks"
+    },
+    {
+      "name": "reports.visits"
+    },
+    {
+      "name": "stock.transfer"
+    },
+    {
+      "name": "dashboard.finance"
+    },
+    {
+      "name": "kpi.plan"
+    },
+    {
+      "name": "price.matrix"
+    },
+    {
+      "name": "inventory.turnover"
+    },
+    {
+      "name": "price.as-of"
+    },
+    {
+      "name": "finance.receivables"
+    },
+    {
+      "name": "finance.cashflow"
+    },
+    {
+      "name": "finance.pnl"
+    },
+    {
+      "name": "finance.expenses_summary"
+    },
+    {
+      "name": "finance.expenses"
+    },
+    {
+      "name": "finance.cash_desks"
+    },
+    {
+      "name": "orders.list"
+    },
+    {
+      "name": "payments.list"
+    },
+    {
+      "name": "clients.list"
+    },
+    {
+      "name": "products.list"
+    },
+    {
+      "name": "stock.balances"
+    },
+    {
+      "name": "staff.list"
+    },
+    {
+      "name": "tasks.list"
+    },
+    {
+      "name": "payroll.list"
+    },
+    {
+      "name": "help.capabilities"
+    }
+  ],
+  "writeIntents": [
+    "write.set_price",
+    "write.create_employee",
+    "write.update_employee",
+    "write.create_client",
+    "write.update_client",
+    "write.create_product",
+    "write.update_settings",
+    "write.create_task",
+    "write.update_product",
+    "write.order_status"
+  ],
+  "examples": [
+    {
+      "question": "Umumiy holat: savdo, qarz, kassa",
+      "hint": "Boshlang‘ich umumiy ma’lumot"
+    },
+    {
+      "question": "Bugun savdo qancha bo‘ldi?",
+      "hint": "Bugungi savdo yakuni"
+    },
+    {
+      "question": "Shu oy savdo va top agentlar",
+      "hint": "Oy bo‘yicha savdo"
+    },
+    {
+      "question": "Qarzdorlar ro‘yxati Excelda",
+      "hint": "Qarzdorlik + fayl"
+    },
+    {
+      "question": "Oxirgi 7 kun to‘lovlar",
+      "hint": "To‘lovlar ro‘yxati"
+    },
+    {
+      "question": "Rasxodlar va foyda shu oy",
+      "hint": "Moliya"
+    },
+    {
+      "question": "Ombordagi qoldiq",
+      "hint": "Ombor"
+    },
+    {
+      "question": "Agentlar ro‘yxati",
+      "hint": "Xodimlar"
+    },
+    {
+      "question": "Ish haqi shu oy",
+      "hint": "Payroll"
+    },
+    {
+      "question": "SKU-001 narxini 150000 qil",
+      "hint": "Narx o‘zgartirish (tasdiqlash bilan)"
+    },
+    {
+      "question": "Buyurtma #123 tafsilotlari",
+      "hint": "Buyurtma haqiqiyligi"
+    },
+    {
+      "question": "Konsignatsiya qarzlari",
+      "hint": "Konsignatsiya"
+    },
+    {
+      "question": "Filial bo'yicha statistika",
+      "hint": "Filial"
+    },
+    {
+      "question": "Tabel shu oy",
+      "hint": "Ish kunlari"
+    },
+    {
+      "question": "KPI plan-rasto",
+      "hint": "Plan vs fact"
+    },
+    {
+      "question": "Narx matritsasi",
+      "hint": "Mahsulot narxlari"
+    },
+    {
+      "question": "Ombor aylanishi",
+      "hint": "Ombor aylanishi"
+    }
+  ]
+}

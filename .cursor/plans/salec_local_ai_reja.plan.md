@@ -10,10 +10,10 @@ todos:
     status: pending
   - id: ai-f1-dataset
     content: "FAZA 1 — Dataset: intent 5250+, slot 2000+, FAQ/RAG chunk, negative misollar, train/val/test split"
-    status: pending
+    status: completed
   - id: ai-f2-train-intent
     content: "FAZA 2a — Intent model oqitish (0 dan), ONNX export, accuracy ≥95%"
-    status: pending
+    status: completed
   - id: ai-f2-train-slots
     content: "FAZA 2b — Slot/NER model oqitish (0 dan), F1 ≥90%"
     status: pending

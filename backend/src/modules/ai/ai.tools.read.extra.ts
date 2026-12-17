@@ -207,8 +207,65 @@ export const READ_TOOLS_EXTRA: AiToolSpec[] = [
         maxRows: 50,
         source: "/orders/prices-as-of"
       })
+  },
+  {
+    id: "branch.stats",
+    kind: "read",
+    domain: "sales",
+    title: "Filial statistikasi",
+    description: "Filial bo'yicha savdo va ko'rsatkichlar hisoboti",
+    method: "GET",
+    anyOf: [...REPORT_VIEW_ANY_PERMISSIONS],
+    schema: z.object({ branch_id: z.coerce.number().int().positive().optional(), from: ymd.optional(), to: ymd.optional(), limit, page }),
+    path: (p) => `/reports/branch-stats${qs({ branch_id: pStr(p, "branch_id"), from: pStr(p, "from"), to: pStr(p, "to"), page: pStr(p, "page") ?? 1, limit: pStr(p, "limit") ?? 50 })}`,
+    format: (payload) =>
+      genericTable(payload, {
+        title: "Filial statistikasi",
+        preferred: ["branch_name", "orders_count", "revenue", "clients_count", "payment_sum"],
+        maxRows: 50,
+        source: "/reports/branch-stats"
+      })
+  },
+  {
+    id: "tabel.list",
+    kind: "read",
+    domain: "staff",
+    title: "Tabel (ish kunlari)",
+    description: "Oylik tabel / ish kunlari holati",
+    method: "GET",
+    anyOf: ["tabel.view", "staff.tabel.view", "settings.tabel.view"],
+    schema: z.object({
+      year: z.coerce.number().int().min(2000).max(2100),
+      month: z.coerce.number().int().min(1).max(12),
+      search
+    }),
+    path: (p) => `/workdays${qs({ year: pStr(p, "year"), month: pStr(p, "month"), search: pStr(p, "search") })}`,
+    format: (payload) =>
+      genericTable(payload, {
+        title: "Tabel (ish kunlari)",
+        preferred: ["name", "date", "status", "work_hours", "overtime"],
+        maxRows: 60,
+        source: "/workdays"
+      })
+  },
+  {
+    id: "inventory.turnover",
+    kind: "read",
+    domain: "stock",
+    title: "Ombor aylanishi",
+    description: "Ombor aylanishi va inventarizatsiya hisoboti",
+    method: "GET",
+    anyOf: ["reports.view", "warehouse.ostatki.view"],
+    schema: periodSchema,
+    path: (p) => `/reports/inventory${qs({ from: pStr(p, "from"), to: pStr(p, "to"), page: pStr(p, "page") ?? 1, limit: pStr(p, "limit") ?? 50 })}`,
+    format: (payload) =>
+      genericTable(payload, {
+        title: "Ombor aylanishi",
+        preferred: ["sku", "product_name", "qty", "sum", "status"],
+        maxRows: 50,
+        source: "/reports/inventory"
+      })
   }
-
 ];
 
 function pNum(params: Record<string, unknown>, key: string): number | undefined {

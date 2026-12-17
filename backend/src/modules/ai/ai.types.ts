@@ -63,7 +63,8 @@ export type AiPlan = {
   calls: AiToolCall[];
   /** Foydalanuvchiga ko‘rsatiladigan tushuntirish (masalan, aniqlashtirish). */
   note?: string;
-  source: "rules" | "llm";
+  /** Qaysi qatlam aniqladi: o‘qitilgan model, keyword rules yoki LLM. */
+  source: "rules" | "llm" | "model";
 };
 
 export type AiDenied = { tool: string; reason: string };
@@ -101,6 +102,8 @@ export type AiAnswer = {
     durationMs: number;
     period?: { from?: string; to?: string };
     truncated: boolean;
+    /** Qaysi qatlam aniqladi: o‘qitilgan model, keyword rules yoki LLM. */
+    nluSource?: "rules" | "llm" | "model";
   };
 };
 

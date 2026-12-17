@@ -158,11 +158,13 @@ function buildWriteDraft(intent: string, slots: AiSlots, question: string): Writ
       if (!slots.name) missing.push("xodim ismi");
       if (!slots.login) missing.push("login");
       if (!slots.password) missing.push("parol (kamida 8 belgi)");
+      // «Aziz Karimov» → first_name «Aziz» (to‘liq F.I.SH. keyin so‘raladi).
+      const firstName = slots.name?.trim().split(/\s+/)[0];
       return {
         tool: "write.create_employee",
         params: {
           staffKind: slots.staffKind ?? "agent",
-          first_name: slots.name,
+          first_name: firstName,
           login: slots.login,
           password: slots.password,
           phone: slots.phone
@@ -309,7 +311,7 @@ function buildBuiltPlan(
   intent: string,
   slots: AiSlots,
   question: string,
-  source: "rules" | "llm"
+  source: AiPlan["source"]
 ): BuiltPlan {
   const write = isWriteIntent(intent);
   if (write) {
@@ -347,7 +349,7 @@ function buildBuiltPlan(
 export function planFromQuestion(question: string, today: string = tashkentToday()): BuiltPlan {
   const match = detectIntent(question);
   const slots = extractSlots(question, today);
-  return buildBuiltPlan(match.intent, slots, question, "rules");
+  return buildBuiltPlan(match.intent, slots, question, match.source === "model" ? "model" : "rules");
 }
 
 /** LLM taklifini rules builder orqali tekshirilgan planga aylantiradi. */

@@ -40,6 +40,8 @@ export type AiAnswer = {
     durationMs: number;
     period?: { from?: string; to?: string };
     truncated: boolean;
+    /** Qaysi qatlam aniqladi: model / rules / llm. */
+    nluSource?: "rules" | "llm" | "model";
   };
 };
 

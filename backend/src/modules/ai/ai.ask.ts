@@ -21,9 +21,10 @@ export async function handleAiAsk(input: {
   actor: AiActor;
   question: string;
   exportFormat?: "xlsx" | "csv";
+  history?: Array<{ role: "user" | "assistant"; text: string }>;
   bad: (status: number, code: string, message?: string) => unknown;
 }): Promise<unknown> {
-  const { app, request: _request, reply, actor, question, exportFormat, bad } = input;
+  const { app, request: _request, reply, actor, question, exportFormat, history, bad } = input;
   const permState = await loadPermissionState(actor);
   const startedAt = Date.now();
   const today = tashkentToday();
@@ -35,7 +36,8 @@ export async function handleAiAsk(input: {
       tenantId: actor.tenantId,
       question: q,
       today,
-      intentCatalog: [...ALL_INTENT_NAMES]
+      intentCatalog: [...ALL_INTENT_NAMES],
+      history
     });
     if (llm) {
       const fromLlm = planFromLlmProposal(q, llm, today);
@@ -143,7 +145,8 @@ export async function handleAiAsk(input: {
       tools: runs.map((r) => r.tool),
       durationMs: Date.now() - startedAt,
       period: planPeriod(built.plan),
-      truncated: groups.some((g) => Boolean(g.truncated)) || Boolean(first.truncated)
+      truncated: groups.some((g) => Boolean(g.truncated)) || Boolean(first.truncated),
+      nluSource: built.plan.source
     }
   };
   /* 10+ qator yoki truncated → avtomatik Excel (batafsil). */
@@ -201,7 +204,13 @@ async function handleWriteAsk(input: {
       groups: [],
       actions: [],
       denied,
-      meta: { tools: [], durationMs: Date.now() - startedAt, period: planPeriod(plan), truncated: false }
+      meta: {
+        tools: [],
+        durationMs: Date.now() - startedAt,
+        period: planPeriod(plan),
+        truncated: false,
+        nluSource: built.plan.source
+      }
     };
     void auditAi({ actor, action: "ask", intent: built.intent, status: "clarify", denied });
     return reply.send(answer);

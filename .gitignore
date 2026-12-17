@@ -39,6 +39,12 @@ blob-report/
 **/postmaster.pid
 *.pid
 
+# AI o‘qitish muhiti (ai-service)
+ai-service/.venv/
+**/__pycache__/
+*.pyc
+backend/.db-integration-ready
+
 # OS
 Thumbs.db
 Desktop.ini
