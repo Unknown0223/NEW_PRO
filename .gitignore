@@ -155,3 +155,6 @@ tmp/
 # Local Cursor skill junctions (canonical: .agents/skills)
 .cursor/skills/
 
+
+# Locale: qo'lda yig'ilgan yuklab olish paketi (katta, commit qilinmaydi)
+SALEC-kod-paketi.zip
