@@ -35,6 +35,20 @@ const nextConfig = {
     /** next upgrade --agent=security (16.4.2 → 16.4.6) */
     agentUpgrade: "security"
   },
+  /**
+   * Preview hosti (sandbox e2b.app) cross-origin bo'lgani uchun dev resurslar
+   * (HMR, chunks) aks holda bloklanadi — login JS ishlamaydi.
+   * Format: HOSTNAME (portsiz, https://siz) — Next hostname bo'yicha match qiladi.
+   * `ASR_PREVIEW_ORIGIN` bilan qo'shish mumkin; localhost doim ruxsatli.
+   */
+  allowedDevOrigins: [
+    "localhost:3100",
+    "127.0.0.1:3100",
+    ...(process.env.ASR_PREVIEW_ORIGIN ? [process.env.ASR_PREVIEW_ORIGIN] : []),
+    ...(process.env.NODE_ENV !== "production"
+      ? ["3100-i3s3jyio77s2yda3zmrh4.e2b.app"]
+      : [])
+  ],
   // @tanstack/query-core sinf ichidagi #private maydonlarni loyiha SWC orqali maqsad brauzerga moslashtiradi
   // (aks holda ba’zi muhitlarda "Invalid or unexpected token" / layout.js xatosi).
   transpilePackages: [
