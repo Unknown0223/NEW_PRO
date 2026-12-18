@@ -150,6 +150,18 @@ export function describeOrdersIntegrationSuite(
         });
         expect(agent).toBeTruthy();
         seedAgentUserId = agent!.id;
+        // Operator scope: Dostup'da agent biriktirilgan bo'lishi shart
+        // (isOrderAgentAllowedForActor — bound_agent_ids), aks holda detail 404.
+        const operator = await prisma.user.findFirst({
+          where: { tenant_id: t!.id, login: "operator", role: "operator", is_active: true },
+          select: { id: true }
+        });
+        if (operator) {
+          await prisma.userStaffLink.createMany({
+            data: [{ tenant_id: t!.id, user_id: operator.id, staff_user_id: seedAgentUserId }],
+            skipDuplicates: true
+          });
+        }
       });
 
       beforeEach(async () => {

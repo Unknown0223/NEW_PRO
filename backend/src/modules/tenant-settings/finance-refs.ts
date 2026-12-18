@@ -431,7 +431,7 @@ function paymentMethodRefFromPriceType(
   return pt.slice(0, 64);
 }
 
-/** Jadval «Тип цены»: to‘lov usuli nomi, bo‘lmasa tip sena nomi. */
+/** Jadval «Тип цены»: avval narx tipi katalogi, bo‘lmasa to‘lov usuli nomi. */
 export function orderListPriceTypeLabel(
   refRaw: string | null | undefined,
   pmEntries: PaymentMethodEntryDto[],
@@ -439,9 +439,12 @@ export function orderListPriceTypeLabel(
 ): string | null {
   const ref = (refRaw ?? "").trim();
   if (!ref) return null;
-  const viaPm = resolvePaymentMethodRefToLabel(ref, pmEntries);
-  if (viaPm != null && viaPm !== ref) return viaPm;
-  return resolvePriceTypeKeyToLabel(ref, ptEntries);
+  // Kalit narx tipi katalogida bo‘lsa (masalan NAXT → «Naxt») — ustun nomi
+  // «Тип цены» bo‘lgani uchun katalog nomi ustunlik qiladi; naqd-alias
+  // («Наличные») faqat katalogda topilmagan hollarda qo‘llaniladi.
+  const viaPt = resolvePriceTypeKeyToLabel(ref, ptEntries);
+  if (viaPt != null && viaPt !== ref) return viaPt;
+  return resolvePaymentMethodRefToLabel(ref, pmEntries);
 }
 
 /**

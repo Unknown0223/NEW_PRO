@@ -251,9 +251,10 @@ async function main(): Promise<void> {
   console.log("=================================================\n");
 
   if (CLEANUP) {
-    await prisma.paymentAllocation.deleteMany({
-      where: { payment: { client_id: client.id } }
-    });
+    const clientPayIds = (
+      await prisma.payment.findMany({ where: { client_id: client.id }, select: { id: true } })
+    ).map((p) => p.id);
+    await prisma.paymentAllocation.deleteMany({ where: { payment_id: { in: clientPayIds } } });
     await prisma.payment.deleteMany({ where: { client_id: client.id } });
     await prisma.order.deleteMany({ where: { client_id: client.id } });
     await prisma.clientBalance.deleteMany({ where: { client_id: client.id } });
@@ -297,7 +298,10 @@ async function purgeKept(): Promise<void> {
     select: { id: true, slot_code: true }
   });
   for (const c of clients) {
-    await prisma.paymentAllocation.deleteMany({ where: { payment: { client_id: c.id } } });
+    const cPayIds = (
+      await prisma.payment.findMany({ where: { client_id: c.id }, select: { id: true } })
+    ).map((p) => p.id);
+    await prisma.paymentAllocation.deleteMany({ where: { payment_id: { in: cPayIds } } });
     await prisma.payment.deleteMany({ where: { client_id: c.id } });
     await prisma.order.deleteMany({ where: { client_id: c.id } });
     await prisma.clientBalance.deleteMany({ where: { client_id: c.id } });

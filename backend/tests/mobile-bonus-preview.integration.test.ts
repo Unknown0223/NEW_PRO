@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import request from "supertest";
 import { buildApp } from "../src/app";
+import { prisma } from "../src/config/database";
 import { loginForIntegrationTest } from "./test-auth.helpers";
 
 const app = buildApp();
@@ -14,13 +15,47 @@ describe("mobile bonus-preview", () => {
   });
 
   it("agent POST bonus-preview returns 200", async () => {
+    // agent — mobil-only rol: web-panel 403 emas bo'lishi uchun apk_version shart
     const login = await loginForIntegrationTest(app, {
       slug: "test1",
       login: "agent",
-      password: "111111"
+      password: "111111",
+      apk_version: "3.1.0"
     });
     expect(login.status).toBe(200);
     const token = login.body.accessToken as string;
+
+    // Precondition: sync agentga FAQAT unga bog'langan klientlarni qaytaradi.
+    // Seed'da komanda klientlarni o'z agentlariga taqsimlagani uchun — bu yerda
+    // test o'zi bitta klientni agentga bog'laydi (soni o'zgarmaydi, boshqa
+    // testlar bog'lanishni tekshirmaydi).
+    const tenant = await prisma.tenant.findUnique({ where: { slug: "test1" } });
+    const agentUser = tenant
+      ? await prisma.user.findFirst({
+          where: { tenant_id: tenant.id, login: "agent" }
+        })
+      : null;
+    if (tenant && agentUser) {
+      const owned = await prisma.client.count({
+        where: { tenant_id: tenant.id, agent_id: agentUser.id, merged_into_client_id: null }
+      });
+      if (owned === 0) {
+        const donate = await prisma.client.findFirst({
+          where: {
+            tenant_id: tenant.id,
+            merged_into_client_id: null,
+            is_active: true
+          },
+          orderBy: { id: "asc" }
+        });
+        if (donate) {
+          await prisma.client.update({
+            where: { id: donate.id },
+            data: { agent_id: agentUser.id }
+          });
+        }
+      }
+    }
 
     const sync = await request(app.server)
       .post("/api/test1/mobile/sync/full")

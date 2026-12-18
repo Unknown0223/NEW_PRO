@@ -3,6 +3,7 @@
  * Asosiy seed (`prisma db seed`) oxirida chaqiriladi.
  */
 import bcrypt from "bcryptjs";
+import { Prisma } from "@prisma/client";
 import { createStaff } from "../../src/modules/staff/staff.crud.create";
 import type { CreateStaffInput, StaffKind } from "../../src/modules/staff/staff.shared";
 import {
@@ -179,7 +180,7 @@ async function linkKomandaSeedRelations(tenantId: number) {
   const entitlementsSource = await prisma.user.findFirst({
     where: {
       tenant_id: tenantId,
-      agent_entitlements: { not: null }
+      agent_entitlements: { not: null as unknown as Prisma.InputJsonValue }
     },
     select: { agent_entitlements: true },
     orderBy: { id: "asc" }

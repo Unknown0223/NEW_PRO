@@ -129,7 +129,7 @@ async function fileFromWebkitEntry(item: DataTransferItem): Promise<File | null>
   const anyItem = item as DataTransferItem & {
     webkitGetAsEntry?: () => FileSystemFileEntryLike | null;
   };
-  const entry = anyItem.webkitGetAsEntry?.();
+  const entry = anyItem.webkitGetAsEntry?.() as FileSystemFileEntryLike | null;
   if (!entry || !entry.isFile) return null;
   const file = await new Promise<File | null>((resolve) => {
     entry.file(

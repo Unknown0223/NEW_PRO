@@ -67,7 +67,8 @@ export const LALAKU_FINANCE_PAYMENT_METHODS: PaymentMethodEntryDto[] = [
     sort_order: 100,
     comment: null,
     color: null,
-    active: true
+    active: true,
+    sync_with_1c: false
   },
   {
     id: "lalaku-pay-terminal",
@@ -77,7 +78,8 @@ export const LALAKU_FINANCE_PAYMENT_METHODS: PaymentMethodEntryDto[] = [
     sort_order: 101,
     comment: null,
     color: null,
-    active: true
+    active: true,
+    sync_with_1c: false
   },
   {
     id: "lalaku-pay-perechis",
@@ -87,7 +89,8 @@ export const LALAKU_FINANCE_PAYMENT_METHODS: PaymentMethodEntryDto[] = [
     sort_order: 102,
     comment: null,
     color: null,
-    active: true
+    active: true,
+    sync_with_1c: false
   }
 ];
 

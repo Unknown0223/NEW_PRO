@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -96,6 +96,8 @@ export type AgentRow = {
   work_slot_id?: number | null;
   work_slot_code?: string | null;
   has_face_reference?: boolean;
+  /** Backend ro'yxat mapperidan keladi (staff.crud.list.ts) */
+  supervisor_name?: string | null;
 };
 
 type TenantProfile = {

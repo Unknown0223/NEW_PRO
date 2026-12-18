@@ -20,6 +20,9 @@ export async function ensureAnyPermission(
   if (!Number.isInteger(userId) || userId < 1) return true;
   const keys = await resolveUserPermissionKeys(user.tenantId, userId, user.role);
   if (anyOf.some((k) => keys.has(k))) return true;
-  void sendApiError(reply, request, 403, "ForbiddenPermission", undefined, { permissions: [...anyOf] });
+  void sendApiError(reply, request, 403, "ForbiddenPermission", undefined, {
+    permissions: [...anyOf],
+    ...(anyOf.length === 1 ? { permission: anyOf[0] } : {})
+  });
   return false;
 }

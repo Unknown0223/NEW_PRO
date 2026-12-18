@@ -115,6 +115,10 @@ describe("Dostup — barcha rollar: katalog va dostup yopiq", () => {
       "orders.vozvrat_polki",
       "orders.vozvrat_po_zakazu",
       "orders.obmen",
+      // Bonus yangilash — faqat yozuv operatsiyasi (route guard: .update)
+      "orders.obnovlenie_bonusa",
+      // Klient profili — faqat PUT/DELETE profile-photo (view sahifasi yo'q)
+      "clients.profil",
       "staff.konsignatsiya_zakrytie",
       "staff.konsignatsiya_perekid",
       "staff.konsignatsiya_limity"

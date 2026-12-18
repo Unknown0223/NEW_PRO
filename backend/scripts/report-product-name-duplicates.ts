@@ -3,7 +3,7 @@
  * Usage: npx tsx scripts/report-product-name-duplicates.ts [tenantSlug=test1]
  */
 import { prisma } from "../src/config/database";
-import { listProductNameDuplicates } from "../src/modules/products/products.duplicates";
+
 
 async function main() {
   const slug = process.argv[2]?.trim() || "test1";
@@ -13,7 +13,21 @@ async function main() {
     process.exit(1);
   }
 
-  const groups = await listProductNameDuplicates(tenant.id);
+  const products = await prisma.product.findMany({
+    where: { tenant_id: tenant.id },
+    select: { id: true, sku: true, is_active: true, name: true }
+  });
+  const byName = new Map<string, typeof products>();
+  for (const p of products) {
+    const key = p.name.trim().toLowerCase();
+    if (!key) continue;
+    const arr = byName.get(key) ?? [];
+    arr.push(p);
+    byName.set(key, arr);
+  }
+  const groups = [...byName.values()]
+    .filter((g) => g.length > 1)
+    .map((g) => ({ sample_name: g[0]!.name, products: g }));
   console.log(`Tenant: ${slug} (id=${tenant.id})`);
   console.log(`Nom dublikat guruhlari: ${groups.length}`);
   console.log("");

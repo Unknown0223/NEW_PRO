@@ -40,7 +40,7 @@ function daysAgo(n: number, hour = 12): Date {
 
 async function deliver(tenantId: number, orderId: number, actorId: number) {
   for (const status of ["confirmed", "picking", "delivering", "delivered"] as const) {
-    await updateOrderStatus(tenantId, orderId, status, actorId);
+    await updateOrderStatus(tenantId, orderId, status, actorId, "admin");
   }
 }
 

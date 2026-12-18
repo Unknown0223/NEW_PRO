@@ -130,7 +130,7 @@ export async function fetchOrdersNakladnoyXlsxBlob(args: {
       },
       { responseType: "blob" }
     );
-    const ct = (res.headers["content-type"] ?? "").toLowerCase();
+    const ct = String(res.headers["content-type"] ?? "").toLowerCase();
     if (ct.includes("application/json")) {
       const text = await (res.data as Blob).text();
       let msg = "Ошибка";

@@ -42,10 +42,15 @@ function row(emp: EmployeeSource, overrides: Partial<ProposalRow> = {}): Proposa
   return {
     key: `${emp.employeeId}`,
     employee: emp,
-    origin: "formula",
+    origin: "inline",
     formula: { basis: "fact", mode: "percent", value: 10 },
+    ruleId: null,
+    ruleName: "",
     base: emp.fact?.net ?? null,
+    rawBase: null,
+    adjustment: null,
     value: null,
+    growthPercent: null,
     issues: [],
     ready: false,
     ...overrides

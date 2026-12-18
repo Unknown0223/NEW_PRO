@@ -96,7 +96,7 @@ export async function updateOrderMeta(
     return enrichOrderDetailRow(tenantId, row as unknown as OrderDetailLoaded, viewerRole);
   }
   if (commentOnly) {
-    return patchOrderMetaCommentOnly(tenantId, orderId, existing, input, viewerRole);
+    return patchOrderMetaCommentOnly(tenantId, orderId, existing, input, actorUserId, viewerRole);
   }
   if (blockOnly) {
     return patchOrderMetaBlockOnly(tenantId, orderId, existing, input, actorUserId, viewerRole);

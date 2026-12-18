@@ -2,7 +2,9 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "rootDir": "..",
-    "noEmit": true
+    "noEmit": true,
+    "module": "ES2022",
+    "allowImportingTsExtensions": true
   },
   "include": ["scripts/**/*.ts", "src/types/**/*.d.ts", "../shared/**/*.ts"],
   "exclude": [

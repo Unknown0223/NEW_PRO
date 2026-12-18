@@ -22,6 +22,7 @@ type RefreshToken = {
   user_id: number;
   token_hash: string;
   family_id: string;
+  created_at: Date;
   expires_at: Date;
   revoked_at: Date | null;
   device_name?: string | null;
@@ -55,6 +56,7 @@ const { state, mockPrisma } = vi.hoisted(() => {
         const row: RefreshToken = {
           id: state.refreshTokens.length + 1,
           ...data,
+          created_at: new Date(),
           revoked_at: data.revoked_at ?? null
         };
         state.refreshTokens.push(row);
@@ -102,6 +104,28 @@ const { state, mockPrisma } = vi.hoisted(() => {
             },
             tenant
           };
+        }
+        return row;
+      }
+    ),
+    findFirst: vi.fn(
+      async ({
+        where,
+        select
+      }: {
+        where: { family_id?: string };
+        select?: { created_at?: true; user_agent?: true };
+      }) => {
+        const rows = state.refreshTokens.filter(
+          (r) => where.family_id == null || r.family_id === where.family_id
+        );
+        const row = rows[0];
+        if (!row) return null;
+        if (select) {
+          const out: Record<string, unknown> = {};
+          if (select.created_at) out.created_at = row.created_at;
+          if (select.user_agent) out.user_agent = row.user_agent;
+          return out;
         }
         return row;
       }
@@ -226,6 +250,13 @@ vi.mock("../src/modules/auth/app-access.service", async (importOriginal) => {
 });
 
 vi.mock("../src/modules/work-slots/work-slots.query", () => ({
+  loadActiveWorkSlotsByUserIds: vi.fn(async () => new Map()),
+  getActiveSlotForUser: vi.fn(async () => ({ slot_id: 42, slot_code: "WS-42" }))
+}));
+
+// Login sessiyasi work-slots.query.read ni BEVOSITA (dinamik import) chaqiradi —
+// barrel mock shu yo'lni qamrab olmaydi, alohida mock shart.
+vi.mock("../src/modules/work-slots/work-slots.query.read", () => ({
   loadActiveWorkSlotsByUserIds: vi.fn(async () => new Map()),
   getActiveSlotForUser: vi.fn(async () => ({ slot_id: 42, slot_code: "WS-42" }))
 }));

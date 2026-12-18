@@ -5,7 +5,7 @@ import { prisma } from "../src/config/database";
 /** Integratsiya testlari: sessiya limiti (max_sessions=1) bilan to‘qnashmaslik uchun. */
 export async function loginForIntegrationTest(
   app: FastifyInstance,
-  input: { slug: string; login: string; password: string }
+  input: { slug: string; login: string; password: string; apk_version?: string }
 ) {
   const tenant = await prisma.tenant.findUnique({ where: { slug: input.slug } });
   if (tenant) {

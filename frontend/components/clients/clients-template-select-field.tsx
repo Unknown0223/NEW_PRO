@@ -25,6 +25,8 @@ type Props = {
   searchPlaceholder?: string;
   /** Balanslar va boshqa ixcham panellar uchun */
   compact?: boolean;
+  /** Ro'yxat bo'sh bo'lganda ko'rsatiladigan matn */
+  emptyMessage?: string;
 };
 
 function OptionIndicator({ checked, multi }: { checked: boolean; multi: boolean }) {
@@ -259,7 +261,7 @@ export function ClientsTemplateSelectField({
           ) : null}
           <div className="scrollbar-none max-h-56 overflow-y-auto py-1">
             {options.length === 0 ? (
-              <div className="px-3 py-4 text-center text-[13px] text-gray-500">Нет данных</div>
+              <div className="px-3 py-4 text-center text-[13px] text-gray-500">{emptyMessage}</div>
             ) : filteredOptions.length === 0 ? (
               <div className="px-3 py-4 text-center text-[13px] text-gray-500">Ничего не найдено</div>
             ) : (

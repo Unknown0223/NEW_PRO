@@ -70,16 +70,36 @@ export async function patchOrderMetaCommentOnly(
   orderId: number,
   existing: OrderMetaPatchExisting,
   input: UpdateOrderMetaInput,
+  actorUserId?: number | null,
   viewerRole?: string
 ): Promise<OrderDetailRow> {
   if (existing.status === "cancelled") {
     throw new Error("ORDER_NOT_EDITABLE");
   }
   const c = input.comment === null ? null : input.comment!.trim() || null;
-  const updated = await prisma.order.update({
-    where: { id: orderId },
-    data: { comment: c },
-    include: orderDetailInclude
+  const prev = existing.comment ?? null;
+  const logUserId =
+    actorUserId != null && Number.isFinite(actorUserId) && actorUserId > 0 ? actorUserId : null;
+  const updated = await prisma.$transaction(async (tx) => {
+    await tx.order.update({
+      where: { id: orderId },
+      data: { comment: c }
+    });
+    if (prev !== c) {
+      await tx.orderChangeLog.create({
+        data: {
+          order_id: orderId,
+          user_id: logUserId,
+          action: "meta",
+          payload: { comment: { from: prev, to: c } } as Prisma.InputJsonObject
+        }
+      });
+    }
+    // Include logdan oldin materiallashadi — logdan keyin qayta o'qish shart.
+    return tx.order.findFirstOrThrow({
+      where: { id: orderId, tenant_id: tenantId },
+      include: orderDetailInclude
+    });
   });
   emitOrderUpdated(tenantId, orderId);
   return enrichOrderDetailRow(tenantId, updated as unknown as OrderDetailLoaded, viewerRole);

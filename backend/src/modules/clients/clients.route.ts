@@ -16,4 +16,5 @@ export async function registerClientRoutes(app: FastifyInstance) {
   await registerClientDetailRoutes(app);
   await registerClientAssetsRoutes(app);
   await registerClientBalanceRoutes(app);
+  await registerClientProfilePhotoRoutes(app);
 }

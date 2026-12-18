@@ -2,14 +2,13 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { PrismaClient } from "@prisma/client";
+import { prisma } from "../src/config/database";
 import { buildApp } from "../src/app";
 
 const marker = join(__dirname, ".db-integration-ready");
 const dbReady = existsSync(marker) && readFileSync(marker, "utf8").trim() === "1";
 
 const app = buildApp();
-const prisma = new PrismaClient();
 
 async function adminToken(): Promise<string> {
   const loginResponse = await request(app.server).post("/api/auth/login").send({
@@ -38,6 +37,20 @@ describe.skipIf(!dbReady)("work-slots API (database)", () => {
   });
 
   afterAll(async () => {
+    // Tozalash: test slotlari qolmasin — faol agent-slotlari tenantda paydo bo'lsa,
+    // USER_NOT_ON_SLOT gate barcha agent loginlarini/buyurtmalarini buzadi (keyingi run'lar).
+    await prisma.workSlot
+      .deleteMany({
+        where: {
+          OR: [
+            { slot_code: { startsWith: "TST-" } },
+            { slot_code: { startsWith: "DUP-" } },
+            { slot_code: { startsWith: "ROLE-" } },
+            { slot_code: { startsWith: "MLT-" } }
+          ]
+        }
+      })
+      .catch(() => undefined);
     await prisma.$disconnect();
     await app.close();
   });
@@ -345,12 +358,26 @@ describe.skipIf(!dbReady)("work-slots API (database)", () => {
       take: 2,
       orderBy: { id: "asc" }
     });
-    const cashDesks = await prisma.cashDesk.findMany({
+    let cashDesks = await prisma.cashDesk.findMany({
       where: { tenant_id: tenant.id },
       select: { id: true },
       take: 2,
       orderBy: { id: "asc" }
     });
+    // Seed kassa yaratmaydi — test precondition sifatida kerakli sonini yaratadi.
+    if (cashDesks.length < 2) {
+      for (let i = cashDesks.length; i < 2; i++) {
+        await prisma.cashDesk.create({
+          data: { tenant_id: tenant.id, name: `Test kassa ${Date.now()}-${i}` }
+        });
+      }
+      cashDesks = await prisma.cashDesk.findMany({
+        where: { tenant_id: tenant.id },
+        select: { id: true },
+        take: 2,
+        orderBy: { id: "asc" }
+      });
+    }
     expect(warehouses.length).toBeGreaterThanOrEqual(2);
     expect(cashDesks.length).toBeGreaterThanOrEqual(2);
 

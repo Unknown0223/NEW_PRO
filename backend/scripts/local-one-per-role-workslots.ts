@@ -105,6 +105,7 @@ async function ensureSlotAndAssign(
       slot_type: slotType,
       is_active: true
     });
+    if (!created) throw new Error(`Slot yaratilmadi: ${code}`);
     slot = { id: created.id };
   }
 

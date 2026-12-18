@@ -14,7 +14,7 @@ import type { OrderItemSummary } from "../src/modules/returns/returns-enhanced.t
 
 const TAG = "[POLKI-FULL]";
 
-type VrRow = { number: string; refund: string; note: string };
+type VrRow = { number: string; refund: string | null; note: string };
 
 type ScenarioRow = {
   code: string;
@@ -39,7 +39,7 @@ type Ctx = {
 
 async function deliver(tenantId: number, orderId: number, actorId: number) {
   for (const status of ["confirmed", "picking", "delivering", "delivered"] as const) {
-    await updateOrderStatus(tenantId, orderId, status, actorId);
+    await updateOrderStatus(tenantId, orderId, status, actorId, "admin");
   }
 }
 
@@ -130,7 +130,7 @@ async function ret(
     },
     ctx.actorId
   );
-  return { number: r.number, refund: r.refund_amount, note: input.note };
+  return { number: r.number ?? "", refund: r.refund_amount, note: input.note };
 }
 
 async function retAuto(

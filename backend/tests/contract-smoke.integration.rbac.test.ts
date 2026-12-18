@@ -122,7 +122,8 @@ describe.skipIf(!contractSmokeDbReady)("contract smoke (RBAC)", () => {
       const login = await loginForIntegrationTest(app, {
         slug: "test1",
         login: "agent",
-        password: "111111"
+        password: "111111",
+        apk_version: "3.1.0"
       });
       expect(login.status).toBe(200);
       const token = login.body.accessToken as string;
@@ -143,7 +144,8 @@ describe.skipIf(!contractSmokeDbReady)("contract smoke (RBAC)", () => {
       const login = await loginForIntegrationTest(app, {
         slug: "test1",
         login: "agent",
-        password: "111111"
+        password: "111111",
+        apk_version: "3.1.0"
       });
       expect(login.status).toBe(200);
       const token = login.body.accessToken as string;
@@ -159,7 +161,8 @@ describe.skipIf(!contractSmokeDbReady)("contract smoke (RBAC)", () => {
       const login = await loginForIntegrationTest(app, {
         slug: "test1",
         login: "agent",
-        password: "111111"
+        password: "111111",
+        apk_version: "3.1.0"
       });
       expect(login.status).toBe(200);
       const token = login.body.accessToken as string;
@@ -167,8 +170,10 @@ describe.skipIf(!contractSmokeDbReady)("contract smoke (RBAC)", () => {
       expect(res.status).toBe(403);
       expectErrorContract(res);
       expect(res.body.error).toBe("ForbiddenPermission");
-      const body = res.body as { permission?: string };
-      expect(body.permission).toBe("access.manage");
+      // Route requireAnyPermission([access.upravlenie.view, access.manage]) —
+      // kontrakt: `permissions` massiv (yagona `permission` emas).
+      const body = res.body as { permissions?: string[] };
+      expect(body.permissions).toEqual(expect.arrayContaining(["access.manage"]));
     });
 
     it("admin PATCH /settings/profile — yaroqsiz name — 400 ValidationError", async () => {

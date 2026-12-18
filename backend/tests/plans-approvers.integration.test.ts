@@ -2,14 +2,13 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { PrismaClient } from "@prisma/client";
+import { prisma } from "../src/config/database";
 import { buildApp } from "../src/app";
 
 const marker = join(__dirname, ".db-integration-ready");
 const dbReady = existsSync(marker) && readFileSync(marker, "utf8").trim() === "1";
 
 const app = buildApp();
-const prisma = new PrismaClient();
 
 async function adminToken(): Promise<string> {
   const loginResponse = await request(app.server).post("/api/auth/login").send({
@@ -25,6 +24,8 @@ describe.skipIf(!dbReady)("plans approvers API (database)", () => {
   let directionId: number;
   let supervisorId: number;
   let employeeId: number;
+  let adminId: number;
+  let operatorId: number;
 
   beforeAll(async () => {
     await app.ready();
@@ -69,6 +70,26 @@ describe.skipIf(!dbReady)("plans approvers API (database)", () => {
       select: { id: true }
     });
     employeeId = employee.id;
+
+    // Scoping: getApproverConfig faqat yo'nalishga bog'langan (trade_direction_id)
+    // va supervayzeri bor maydon agentlari uchun qatorlarni qaytaradi —
+    // test uchun employee agentini shu yo'nalish/supervayzerga bog'laymiz.
+    await prisma.user.update({
+      where: { id: employee.id },
+      data: { supervisor_user_id: supervisor.id, trade_direction_id: direction.id }
+    });
+
+    const admin = await prisma.user.findFirstOrThrow({
+      where: { tenant_id: tenant.id, role: "admin", is_active: true },
+      select: { id: true }
+    });
+    adminId = admin.id;
+
+    const operator = await prisma.user.findFirstOrThrow({
+      where: { tenant_id: tenant.id, role: "operator", is_active: true },
+      select: { id: true }
+    });
+    operatorId = operator.id;
   });
 
   afterAll(async () => {
@@ -89,18 +110,21 @@ describe.skipIf(!dbReady)("plans approvers API (database)", () => {
 
   it("PUT then GET persists approval chain (replace)", async () => {
     const token = await adminToken();
-    const leaderId = employeeId;
+    // Business qoidalar: leader = APPROVER_LEADER_ROLES (admin), level = APPROVER_LEVEL_ROLES (operator).
+    // Agent bu ikkala rolda ham emas (BAD_LEADER_ROLE / BAD_LEVEL_ROLE).
+    const leaderId = adminId;
+    const levelUserId = operatorId;
 
     const put = await request(app.server)
       .put(`/api/test1/plans/approvers?direction_id=${directionId}`)
       .set("Authorization", `Bearer ${token}`)
       .send({
-        rows: [{ supervisor_user_id: supervisorId, levels: [employeeId, null] }],
+        rows: [{ supervisor_user_id: supervisorId, levels: [levelUserId, null] }],
         leaders: [leaderId]
       });
     expect(put.status).toBe(200);
     expect(put.body.data.rows).toHaveLength(1);
-    expect(put.body.data.rows[0].levels[0]).toBe(employeeId);
+    expect(put.body.data.rows[0].levels[0]).toBe(levelUserId);
     expect(put.body.data.leaders).toContain(leaderId);
 
     const get = await request(app.server)
@@ -108,7 +132,7 @@ describe.skipIf(!dbReady)("plans approvers API (database)", () => {
       .set("Authorization", `Bearer ${token}`);
     expect(get.status).toBe(200);
     expect(get.body.data.rows[0].supervisor_user_id).toBe(supervisorId);
-    expect(get.body.data.rows[0].levels[0]).toBe(employeeId);
+    expect(get.body.data.rows[0].levels[0]).toBe(levelUserId);
     expect(get.body.data.leaders).toContain(leaderId);
   });
 

@@ -601,7 +601,10 @@ export function registerRoutePermissionGuard(app: FastifyInstance) {
 
     const effective = await resolveUserPermissionKeys(user.tenantId, userId, user.role);
     if (!rule.anyOf.some((k) => effective.has(k))) {
-      return sendApiError(reply, request, 403, "ForbiddenPermission", undefined, { permissions: rule.anyOf });
+      return sendApiError(reply, request, 403, "ForbiddenPermission", undefined, {
+        permissions: rule.anyOf,
+        ...(rule.anyOf.length === 1 ? { permission: rule.anyOf[0] } : {})
+      });
     }
   });
 }

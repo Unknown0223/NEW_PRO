@@ -3,6 +3,7 @@
  * Vaqtincha agent misc.face_verification_enabled ni yoqadi, keyin qaytaradi.
  *   npx tsx scripts/smoke-face-gate.ts
  */
+import { Prisma } from "@prisma/client";
 import { prisma } from "../src/config/database";
 
 const API = process.env.API_BASE || "http://127.0.0.1:18080";
@@ -66,7 +67,7 @@ async function main() {
   try {
     await prisma.user.update({
       where: { id: agent.id },
-      data: { agent_entitlements: ent }
+      data: { agent_entitlements: ent as unknown as Prisma.InputJsonValue }
     });
 
     const token = await login(AGENT_LOGIN, AGENT_PASSWORD);

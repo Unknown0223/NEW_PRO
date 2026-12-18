@@ -82,6 +82,7 @@ async function main() {
     slot_type: "agent",
     is_active: true
   });
+  if (!slotA || !slotB) throw new Error("Slot yaratilmadi");
   console.log(`1) Slotlar yaratildi:`);
   console.log(`   A: #${slotA.id} ${slotA.slot_code}`);
   console.log(`   B: #${slotB.id} ${slotB.slot_code}`);

@@ -63,9 +63,28 @@ function formatModalDate(isoYmd: string): string {
 }
 
 function buildModalTitle(target: SupervisorPhotoReportModalTarget, date: string): string {
-  const code = target.agentCode?.trim() || "—";
-  const dateLabel = formatModalDate(date);
-  return `Фотоотчет: 01 - ${code} - [${target.agentName}] ${dateLabel}`;
+  return buildSupervisorPhotoReportTitle({
+    agentName: target.agentName,
+    agentCode: target.agentCode,
+    date
+  });
+}
+
+/**
+ * Modal/XLSX sarlavhasi: `Фотоотчет: [Agent] 23/11/26`,
+ * kod bo'lsa `Фотоотчет: AG-01 · [Agent] 23/11/26`.
+ * Bo'sh kod `01 — — —` artefaktini yaratmasligi uchun sirg'alanadi.
+ */
+export function buildSupervisorPhotoReportTitle(target: {
+  agentName: string;
+  agentCode?: string | null;
+  date: string;
+}): string {
+  const code = target.agentCode?.trim();
+  const dateLabel = formatModalDate(target.date);
+  return code
+    ? `Фотоотчет: ${code} · [${target.agentName}] ${dateLabel}`
+    : `Фотоотчет: [${target.agentName}] ${dateLabel}`;
 }
 
 type SupervisorPhotoReportModalProps = {

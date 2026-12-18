@@ -110,7 +110,7 @@ export async function applyAndijonStaff(prisma: PrismaClient, data: Bundle) {
     login: string;
     code: string;
     name: string;
-    role: "agent" | "operator" | "expeditor";
+    role: "agent" | "operator" | "expeditor" | "supervisor";
     updateName: boolean;
   }): Promise<number> {
     const byCode = await prisma.user.findFirst({ where: { tenant_id: TENANT, code: opts.code } });
@@ -134,6 +134,7 @@ export async function applyAndijonStaff(prisma: PrismaClient, data: Bundle) {
       select: { id: true }
     });
     const login = loginTaken ? `sd-${opts.code}`.toLowerCase().slice(0, 64) : opts.login;
+    if (!whMain) throw new Error("Andijon ombori (code 001) topilmadi");
     const created = await prisma.user.create({
       data: {
         tenant_id: TENANT,

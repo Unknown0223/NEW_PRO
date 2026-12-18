@@ -142,7 +142,7 @@ async function applyDealer(dealer: (typeof DEALERS)[number]) {
     where: { tenant_id: TENANT, warehouse_id: { in: ids } },
     select: { id: true, number: true, warehouse_id: true }
   });
-  const byKey = new Map<string, { id: number; warehouse_id: number }[]>();
+  const byKey = new Map<string, { id: number; warehouse_id: number | null }[]>();
   for (const row of existing) {
     const list = byKey.get(row.number) ?? [];
     list.push(row);

@@ -50,7 +50,8 @@ describe.skipIf(!dbReady)("RBAC enforcement (route-permission-guard)", () => {
     const login = await loginForIntegrationTest(app, {
       slug: "test1",
       login: "agent",
-      password: "111111"
+      password: "111111",
+      apk_version: "3.1.0"
     });
     expect(login.status).toBe(200);
     return login.body.accessToken as string;
@@ -78,14 +79,25 @@ describe.skipIf(!dbReady)("RBAC enforcement (route-permission-guard)", () => {
     expect(res.body).toHaveProperty("data");
   });
 
-  it("agent GET /stock/balances — ruxsat yo‘q (403 ForbiddenPermission)", async () => {
+  it("agent GET /stock/balances — warehouse.view (umbrella) expand sababli ochiq (200)", async () => {
+    // Agent roli `warehouse.view` kalitini oladi; legacy expand uni
+    // warehouse.ostatki.view ga kengaytiradi — guard ruxsat beradi.
     const token = await agentToken();
     const res = await request(app.server)
       .get("/api/test1/stock/balances?page=1&limit=2")
       .set("Authorization", `Bearer ${token}`);
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveProperty("data");
+  });
+
+  it("agent GET /stock/balances/export — warehouse.ostatki.copy yo‘q (403 ForbiddenPermission)", async () => {
+    const token = await agentToken();
+    const res = await request(app.server)
+      .get("/api/test1/stock/balances/export?page=1&limit=2")
+      .set("Authorization", `Bearer ${token}`);
     expect(res.status).toBe(403);
     expect(res.body.error).toBe("ForbiddenPermission");
-    expect(res.body.permissions).toEqual(expect.arrayContaining(["warehouse.ostatki.view"]));
+    expect(res.body.permissions).toEqual(expect.arrayContaining(["warehouse.ostatki.copy"]));
   });
 
   it("agent user deny orders.zakaz.view — GET /orders 403", async () => {

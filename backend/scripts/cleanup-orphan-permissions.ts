@@ -98,7 +98,7 @@ function metaForKey(key: string): { description: string; section: string; module
     const parts = key.split(".");
     return {
       description: legacy.description,
-      section: legacy.section,
+      section: legacy.section ?? "",
       module: parts[0] ?? "misc",
       action: parts[parts.length - 1] ?? "view"
     };
@@ -108,7 +108,7 @@ function metaForKey(key: string): { description: string; section: string; module
     const parts = key.split(".");
     return {
       description: def.description,
-      section: def.section,
+      section: def.section ?? "",
       module: parts[0] ?? "misc",
       action: parts[parts.length - 1] ?? "view"
     };

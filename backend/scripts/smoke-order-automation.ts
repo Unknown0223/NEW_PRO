@@ -17,6 +17,7 @@ import {
   autoConfirmRuleMatchesContext,
   ruleMatchesOrderContext
 } from "../src/modules/order-automation/order-automation.engine";
+import type { OrderAutoConfirmRule } from "@prisma/client";
 import type { OrderRuleContext } from "../src/modules/order-automation/order-automation.types";
 
 const SLUG = "test1";
@@ -75,6 +76,7 @@ function baseRule() {
     scope_cities: [] as string[],
     payment_method_ref: null,
     trade_direction_ref: null,
+    scope_trade_direction_refs: [] as string[],
     consignment_mode: "all"
   };
 }
@@ -96,18 +98,25 @@ function runEngineSmoke() {
     ),
     "warehouse scope match"
   );
-  assert(
-    autoConfirmRuleMatchesContext(
-      {
-        ...baseRule(),
-        request_type_refs: ["order"],
-        source_channels: ["web"],
-        execution_type: "instant"
-      },
-      baseCtx()
-    ),
-    "auto-confirm instant + request type"
-  );
+  const autoRule: OrderAutoConfirmRule = {
+    id: 1,
+    tenant_id: 1,
+    name: "smoke-auto-confirm",
+    comment: "",
+    execution_time: null,
+    n_value: null,
+    created_by_user_id: null,
+    updated_by_user_id: null,
+    created_at: new Date(0),
+    updated_at: new Date(0),
+    deleted_at: null,
+    deleted_by_user_id: null,
+    ...baseRule(),
+    request_type_refs: ["order"],
+    source_channels: ["web"],
+    execution_type: "instant"
+  };
+  assert(autoConfirmRuleMatchesContext(autoRule, baseCtx()), "auto-confirm instant + request type");
 }
 
 async function loginToken(app: Awaited<ReturnType<typeof buildApp>>): Promise<string> {

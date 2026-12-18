@@ -53,7 +53,7 @@ async function httpImport(token: string, xlsx: Buffer) {
   const fd = new FormData();
   fd.append(
     "file",
-    new Blob([xlsx], {
+    new Blob([new Uint8Array(xlsx)], {
       type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     }),
     "smoke-import.xlsx"

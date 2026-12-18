@@ -21,6 +21,9 @@ const SLUG = "test1";
 const NO_ID = 999_999_999;
 const CLIENT_KEYS = buildStructuredPermissionCatalog()
   .filter((e) => e.module === "clients")
+  // Endpointi yo'q katalog opsiyasi (route-permission-guard xaritasida yo'q) —
+  // 403 tekshirilib bo'lmaydi, shuning uchun chiqariladi.
+  .filter((e) => e.key !== "clients.oborudovanie.export")
   .map((e) => e.key);
 
 type Call = { method: "get" | "post" | "patch" | "delete"; path: string; body?: unknown };
@@ -70,6 +73,7 @@ const CASES: Case[] = [
   { key: "clients.oborudovanie.view", calls: (id) => [{ method: "get", path: "/equipment" }, { method: "get", path: `/clients/${id}/equipment` }] },
   { key: "clients.oborudovanie.create", calls: (id) => [{ method: "post", path: `/clients/${id}/equipment`, body: {} }] },
   { key: "clients.oborudovanie.delete", calls: (id) => [{ method: "post", path: `/clients/${id}/equipment/${NO_ID}/remove`, body: {} }] },
+  { key: "clients.profil.update", calls: (id) => [{ method: "put", path: `/clients/${id}/profile-photo`, body: {} }] },
   { key: "clients.foto.view", calls: (id) => [{ method: "get", path: `/clients/${id}/photo-reports` }] },
   { key: "clients.foto.create", calls: (id) => [{ method: "post", path: `/clients/${id}/photo-reports`, body: {} }] },
   { key: "clients.foto.void", calls: (id) => [{ method: "delete", path: `/clients/${id}/photo-reports/${NO_ID}` }] },
