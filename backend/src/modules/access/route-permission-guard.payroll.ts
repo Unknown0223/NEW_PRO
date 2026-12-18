@@ -58,6 +58,9 @@ export const PAYROLL_ROUTE_PERMISSION_RULES: PayrollRoutePermissionRule[] = [
   r(WRITE, /\/payroll\/bonus-assignments(\/|$)/, "staff.zarplaty.assign"),
   r(DEL, /\/payroll\/bonus-assignments(\/|$)/, "staff.zarplaty.assign"),
   r(READ, /\/payroll\/export(\/|$)/, "staff.zarplaty.copy"),
+  r(READ, /\/payroll\/res-report\/download$/, "staff.zarplaty.view", "staff.zarplaty.copy"),
+  r(READ, /\/payroll\/res-report\/settings$/, "staff.zarplaty.view"),
+  r(WRITE, /\/payroll\/res-report\/(settings|send|test)$/, "staff.zarplaty.update"),
 
   // Sozlamalar / katalog / formulalar / okladlar / qatorlar
   r(["POST"], /\/payroll\/(items|formulas|role-configs|employee-configs|schemes|presets\/res)$/, "staff.zarplaty.create", "staff.zarplaty.update"),

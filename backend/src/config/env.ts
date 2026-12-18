@@ -136,6 +136,8 @@ const envSchema = z.object({
 
   /** Mijoz + xodim Telegram ilova-boti. Token bo'lmasa bot o'chiq. */
   TG_APP_BOT_TOKEN: z.string().min(20).optional(),
+  /** Kunlik «РЕС» Excel hisoboti uchun default Telegram guruh chat_id (tenant sozlamasida qayta yozilishi mumkin). */
+  RES_REPORT_TG_CHAT_ID: z.string().min(1).optional(),
   /** Bot qaysi tenantga xizmat qiladi (slug). */
   TG_APP_TENANT_SLUG: z.string().min(1).optional(),
   /** polling — bitta instans (lokal); webhook — production; off — o'chiq. */
