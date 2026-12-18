@@ -14,6 +14,8 @@ import { AssistantMobileSections, AssistantRightRail } from "@/components/assist
 import { useAssistantChat } from "@/components/assistant/use-assistant-chat";
 import { PageShell } from "@/components/dashboard/page-shell";
 import { useAuthStore, useEffectiveRole } from "@/lib/auth-store";
+import { getAutoRead } from "@/lib/asr/asr-config";
+import { speak, stopSpeaking } from "@/lib/asr/speak";
 import { usePermissions } from "@/lib/use-permissions";
 
 function roleInitials(role: string | null) {
@@ -43,6 +45,17 @@ export function AssistantWorkspace() {
     else if (voice.trim()) void chat.ask(voice);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, canChat]);
+
+  /* Avto-o'qish: sozlama yoqilgan bo'lsa, yangi AI javob ovozda o'qiladi. */
+  const lastAssistantId = [...chat.messages].reverse().find((m) => m.role === "assistant" && m.answer)?.id;
+  useEffect(() => {
+    if (lastAssistantId == null || !getAutoRead()) return;
+    const m = chat.messages.find((x) => x.id === lastAssistantId);
+    const text = m?.answer ? [m.answer.title, ...m.answer.summary].filter(Boolean).join(". ") : "";
+    if (text) speak(text);
+    return () => stopSpeaking();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lastAssistantId]);
 
   if (!permsLoading && !canChat) {
     return (

@@ -1,6 +1,6 @@
 /** Ovozli buyruq parseri — o'zbekcha buyruqlar → amal. */
 import { describe, expect, it } from "vitest";
-import { parseVoiceCommand, commandHint } from "@/lib/asr/voice-commands";
+import { parseVoiceCommand, commandHint, stripWakeWord } from "@/lib/asr/voice-commands";
 
 describe("parseVoiceCommand — navigatsiya", () => {
   it("«Buyurtmalar» → /orders", () => {
@@ -102,5 +102,37 @@ describe("commandHint", () => {
 
   it("null → eshitmoqda", () => {
     expect(commandHint(null)).toBe("Eshitmoqda…");
+  });
+});
+
+describe("stripWakeWord — uy so‘zi («Salec»)", () => {
+  const strip = (s: string) => stripWakeWord(s).command;
+  const woke = (s: string) => stripWakeWord(s).woke;
+
+  it("«Salec, buyurtmalar» → «buyurtmalar»", () => {
+    expect(strip("Salec, buyurtmalar")).toBe("buyurtmalar");
+    expect(woke("Salec, buyurtmalar")).toBe(true);
+  });
+
+  it("«salec buyurtmalar» (vergulsiz) → «buyurtmalar»", () => {
+    expect(strip("salec buyurtmalar").trim()).toBe("buyurtmalar");
+  });
+
+  it("faqat «Salec» → bo‘sh matn (woke=true)", () => {
+    expect(strip("Salec")).toBe("");
+    expect(woke("Salec")).toBe(true);
+  });
+
+  it("«salom salec, moliya» → «moliya»", () => {
+    expect(strip("salom salec, moliya").trim()).toBe("moliya");
+  });
+
+  it("uy so‘zi bo‘lmasa — matn o‘zgarmaydi", () => {
+    expect(strip("Buyurtmalar")).toBe("Buyurtmalar");
+    expect(woke("Buyurtmalar")).toBe(false);
+  });
+
+  it("ortiqcha bo‘shliqlar tozalanadi", () => {
+    expect(strip("Salec,   ombor").trim()).toBe("ombor");
   });
 });

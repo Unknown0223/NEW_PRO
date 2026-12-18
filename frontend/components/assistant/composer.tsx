@@ -84,9 +84,13 @@ export function AssistantComposer({
           placeholder={
             voice.status === "listening" && voice.interim
               ? voice.interim
-              : voice.status === "loading-model" || voice.status === "booting"
-                ? "Model yuklanmoqda (birinchi safar ~34 MB)…"
-                : "Savol bering yoki mikrofonni bosing…"
+              : voice.status === "loading-model"
+                ? voice.progress > 0 && voice.progress < 1
+                  ? `Model yuklanmoqda… ${Math.round(voice.progress * 100)}%`
+                  : "Model yuklanmoqda (birinchi safar ~34 MB)…"
+                : voice.status === "booting"
+                  ? "ASR ishga tushmoqda…"
+                  : "Savol bering yoki mikrofonni bosing…"
           }
           className="w-full resize-none bg-transparent px-2 py-1.5 text-[12.5px] leading-relaxed text-[var(--ai-text)] outline-none placeholder:text-[var(--ai-faint)] disabled:opacity-60"
         />

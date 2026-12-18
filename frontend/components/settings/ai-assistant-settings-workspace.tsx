@@ -6,6 +6,7 @@ import {
   type AiProviderTier
 } from "@/components/settings/ai-assistant-provider-card";
 import { AccessDeniedBanner } from "@/components/access/access-denied-banner";
+import { VoiceSettingsSection } from "@/components/settings/voice-settings-section";
 import { Button } from "@/components/ui/button";
 import { useAuthStore, useAuthStoreHydrated } from "@/lib/auth-store";
 import { api } from "@/lib/api";
@@ -240,6 +241,9 @@ export function AiAssistantSettingsWorkspace() {
           LLM через API включён (иначе только правила / keywords)
         </label>
       </section>
+
+      {/* Ovozli boshqaruv: til, avto-o'qish, uy so'zi (localStorage) */}
+      <VoiceSettingsSection />
 
       <section className="space-y-2">
         <h2 className="text-sm font-semibold">Быстро добавить</h2>

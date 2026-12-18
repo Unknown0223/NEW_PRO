@@ -10,10 +10,28 @@ import { WORKER_SRC, THREADS_SRC, HELPER_SRC } from "./asr-worker-src";
 
 /** Model manbasi: lokal public/asr/models bo'lmasa — GitHub reposidan. */
 const MODEL_BASES = ["/asr/models/", "https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/"];
-const MODEL_FILE = "uz.tzf.gz";
+const DEFAULT_MODEL_FILE = "uz.tzf.gz";
 const WASM_BASE = "/asr/";
 const IDB_NAME = "salec-asr";
 const IDB_STORE = "models";
+
+/**
+ * Multithreading (mt) — faqat `crossOriginIsolated` sahifada:
+ * next.config headers'da `ASR_ISOLATION=1` → COOP/COEP yoqiladi.
+ * Bo'lmasa — bitta thread (barqaror ishlaydi).
+ */
+function mtCapable(): boolean {
+  try {
+    return (
+      typeof self.crossOriginIsolated === "boolean" &&
+      self.crossOriginIsolated &&
+      typeof SharedArrayBuffer === "function" &&
+      (navigator.hardwareConcurrency || 1) > 1
+    );
+  } catch {
+    return false;
+  }
+}
 
 export type AsrWord = { text: string; start: number; join?: boolean };
 
@@ -72,12 +90,37 @@ function idbPut(file: string, buf: ArrayBuffer): Promise<void> {
 }
 
 async function fetchGz(name: string): Promise<ArrayBuffer> {
+  return fetchGzWithProgress(name);
+}
+
+/** Progress bilan yuklash (content-length bo'lmasa onProgress chaqirilmaydi). */
+async function fetchGzWithProgress(
+  name: string,
+  onProgress?: (fraction: number) => void
+): Promise<ArrayBuffer> {
   let lastErr: Error | null = null;
   for (const base of MODEL_BASES) {
     try {
       const res = await fetch(base + name);
-      if (res.ok) return await res.arrayBuffer();
-      lastErr = new Error(`${base}${name}: ${res.status}`);
+      if (!res.ok) {
+        lastErr = new Error(`${base}${name}: ${res.status}`);
+        continue;
+      }
+      if (!onProgress || !res.body) return await res.arrayBuffer();
+      const total = Number(res.headers.get("content-length")) || 0;
+      const reader = res.body.getReader();
+      const parts: Uint8Array[] = [];
+      let got = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value) {
+          parts.push(value);
+          got += value.length;
+          if (total > 0) onProgress(Math.min(0.99, got / total));
+        }
+      }
+      return await new Blob(parts as BlobPart[]).arrayBuffer();
     } catch (err) {
       lastErr = err instanceof Error ? err : new Error(String(err));
     }
@@ -99,11 +142,16 @@ export class AsrEngine {
   private events: AsrEvents | null = null;
   private committed: AsrWord[] = [];
 
-  /** Worker'ni bir marta ishga tushirish. */
+  /** Worker'ni bir marta ishga tushirish (mt mumkin bo'lsa — multithread). */
   boot(): Promise<void> {
     if (this.readyPromise) return this.readyPromise;
     this.readyPromise = (async () => {
-      const wasm = await this.pickWasm("tinyasr");
+      const useMt = mtCapable();
+      const threads = useMt ? Math.min(4, navigator.hardwareConcurrency || 2) : 1;
+      const [wasm, mtWasm] = await Promise.all([
+        this.pickWasm("tinyasr"),
+        useMt ? this.pickWasm("tinyasr-mt").catch(() => null) : Promise.resolve(null)
+      ]);
       const vad = await gunzip(await fetchGz("silero_vad.onnx.gz").catch(() => fetchGz("silero_vad.onnx")));
       const src = URL.createObjectURL(
         new Blob([THREADS_SRC, WORKER_SRC], { type: "text/javascript" })
@@ -111,7 +159,20 @@ export class AsrEngine {
       this.worker = new Worker(src);
       URL.revokeObjectURL(src);
       this.worker.onmessage = (ev: MessageEvent<WorkerEvent>) => this.onWorker(ev.data);
-      this.worker.postMessage({ type: "init", wasm, vad, para: null, mt: null, threads: 1, helper: HELPER_SRC }, [wasm, vad]);
+      const transfer: Transferable[] = [wasm, vad];
+      if (mtWasm) transfer.push(mtWasm);
+      this.worker.postMessage(
+        {
+          type: "init",
+          wasm,
+          vad,
+          para: null,
+          mt: mtWasm,
+          threads: mtWasm ? threads : 1,
+          helper: HELPER_SRC
+        },
+        transfer
+      );
       await new Promise<void>((resolve, reject) => {
         const t = setTimeout(() => reject(new Error("ASR ishga tushmadi (timeout)")), 20_000);
         const prev = this.worker!.onmessage;
@@ -145,16 +206,27 @@ export class AsrEngine {
     return res.arrayBuffer();
   }
 
-  /** Modelni yuklash (keshdan yoki tarmoqdan) va worker'ga berish. */
-  async ensureModel(file = MODEL_FILE): Promise<void> {
-    if (this.modelFile === file) return;
+  /**
+   * Modelni yuklash (keshdan yoki tarmoqdan) va worker'ga berish.
+   * @param onProgress 0..1 (faqat yangi yuklashda chaqiriladi)
+   */
+  async ensureModel(
+    file: string = DEFAULT_MODEL_FILE,
+    onProgress?: (fraction: number) => void
+  ): Promise<void> {
+    if (this.modelFile === file) {
+      onProgress?.(1);
+      return;
+    }
     if (this.modelPromise) return this.modelPromise;
     this.modelPromise = (async () => {
       await this.boot();
       let gz = await idbGet(file);
       if (!gz) {
-        gz = await fetchGz(file);
+        gz = await fetchGzWithProgress(file, onProgress);
         void idbPut(file, gz);
+      } else {
+        onProgress?.(0.95);
       }
       const buf = await gunzip(gz);
       const done = new Promise<void>((resolve) => {
@@ -166,6 +238,7 @@ export class AsrEngine {
         };
       });
       this.worker!.postMessage({ type: "model", file, buf }, [buf]);
+      onProgress?.(1);
       await done;
       this.modelFile = file;
     })().finally(() => {
@@ -175,12 +248,13 @@ export class AsrEngine {
   }
 
   /** Session boshlash: til kodlari (masalan "uz-Latn"), event qabul qiluvchi. */
-  async start(langs: string, events: AsrEvents): Promise<void> {
-    await this.ensureModel();
+  async start(langs: string, events: AsrEvents, modelFile?: string): Promise<void> {
+    const file = modelFile ?? DEFAULT_MODEL_FILE;
+    await this.ensureModel(file);
     this.events = events;
     this.committed = [];
     const startLang = langs.split(",")[0] ?? "uz-Latn";
-    this.worker!.postMessage({ type: "start", file: MODEL_FILE, langs, start: startLang });
+    this.worker!.postMessage({ type: "start", file, langs, start: startLang });
   }
 
   /** 16 kHz Float32 audio bo'laklarini yuborish. */

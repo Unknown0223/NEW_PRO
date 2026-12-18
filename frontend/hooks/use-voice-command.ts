@@ -9,7 +9,8 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { parseVoiceCommand, commandHint, type VoiceCommand } from "@/lib/asr/voice-commands";
+import { parseVoiceCommand, commandHint, stripWakeWord, type VoiceCommand } from "@/lib/asr/voice-commands";
+import { getWakeWordEnabled } from "@/lib/asr/asr-config";
 import { useAsrSession } from "@/hooks/use-asr-session";
 
 /** FAB bosilganda / hotkey'da AI chatga yuborish uchun global event. */
@@ -21,6 +22,13 @@ export type UseVoiceCommandResult = {
   hint: string;
   error: string | null;
   busy: boolean;
+  /** Model yuklanish foizi 0..1. */
+  progress: number;
+  /** Web Speech fallback rejimi. */
+  fallback: boolean;
+  /** Til guruhi (uz | en). */
+  langGroup: string;
+  changeLangGroup: (group: string) => void;
   toggle: () => void;
   start: () => void;
   stop: () => void;
@@ -35,8 +43,12 @@ export function useVoiceCommand(): UseVoiceCommandResult {
   const finishedRef = useRef(false);
 
   const runCommand = useCallback(
-    (text: string) => {
-      const cmd: VoiceCommand = parseVoiceCommand(text);
+    (raw: string) => {
+      // Uy so'zi («Salec»): «Salec, buyurtmalar» → «buyurtmalar». So'zsiz ham ishlaydi.
+      const wake = getWakeWordEnabled();
+      const stripped = wake ? stripWakeWord(raw) : { command: raw, woke: false };
+      const effective = stripped.command.trim() || raw;
+      const cmd: VoiceCommand = parseVoiceCommand(effective);
       setHint(commandHint(cmd));
       if (!cmd) return;
       if (cmd.kind === "navigate") {
@@ -135,6 +147,10 @@ export function useVoiceCommand(): UseVoiceCommandResult {
     hint: shown,
     error: asr.error,
     busy: asr.status === "booting" || asr.status === "loading-model",
+    progress: asr.progress,
+    fallback: asr.fallback,
+    langGroup: asr.langGroup,
+    changeLangGroup: asr.changeLangGroup,
     toggle,
     start,
     stop

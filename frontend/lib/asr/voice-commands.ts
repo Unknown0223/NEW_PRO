@@ -4,7 +4,29 @@
  * Ikki qatlam:
  *  1) Aniq buyruq (navigatsiya / amal) — tez bajariladi;
  *  2) Aks holda matn AI yordamchiga savol sifatida yuboriladi.
+ *
+ * Uy so'zi (wake word): «Salec» → matn qirqiladi va qolgan qismi
+ * buyruq sifatida qabul qilinadi (sozlama bilan yoqiladi).
  */
+
+/** Uy so'zi namunalari (kichik harfda, apostrofsiz). */
+const WAKE_WORDS = ["salec", "saleck", "saleq", "salom salec", "hey salec"];
+
+/**
+ * Uy so'zini ajratish: «Salec, buyurtmalar» → { command: "buyurtmalar", woke: true }.
+ * Uy so'zi bo'lmasa — { command: matn, woke: false } (so'zlar o'zgarmaydi).
+ */
+export function stripWakeWord(raw: string): { command: string; woke: boolean } {
+  const n = norm(raw);
+  for (const w of WAKE_WORDS) {
+    if (n === w) return { command: "", woke: true };
+    if (n.startsWith(`${w}, `) || n.startsWith(`${w}. `) || n.startsWith(`${w} `) || n.startsWith(`${w}!`)) {
+      const rest = raw.slice(raw.search(new RegExp(w, "i")) + w.length).replace(/^[\s,.!]+/, "");
+      return { command: rest, woke: true };
+    }
+  }
+  return { command: raw, woke: false };
+}
 
 export type VoiceCommand =
   | { kind: "navigate"; path: string; label: string }

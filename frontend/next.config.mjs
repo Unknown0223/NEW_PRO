@@ -89,11 +89,35 @@ const nextConfig = {
       { key: "Cache-Control", value: "public, max-age=86400" },
       { key: "Content-Disposition", value: "attachment" }
     ];
-    return [
+    const downloadHeaders = [
       "/salec-link/SalesArena-Link-Setup.exe",
       "/salec-link/SalesArena-Link-Android.apk",
       "/salec-link/SalesArena-Link-portable.zip"
     ].map((source) => ({ source, headers: download }));
+
+    /**
+     * Ovozli boshqaruv (tinyasr) uchun cross-origin isolation — OPT-IN.
+     * `ASR_ISOLATION=1` → COOP/COEP: SharedArrayBuffer va WebAssembly
+     * multithreading (mt build, ~2× tezroq) yoqiladi. Default: o‘chirilgan
+     * (tizim resurslarini buzmaslik uchun — bitta thread barqaror ishlaydi).
+     * Eslatma: COEP credentialless cross-origin API da cookie’larsiz
+     * ishlaydi — `NEXT_PUBLIC_API_URL` (cross-origin) bilan ehtiyot bo‘ling.
+     */
+    const asrIsolation =
+      process.env.ASR_ISOLATION === "1"
+        ? [
+            {
+              source: "/(.*)",
+              headers: [
+                { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+                { key: "Cross-Origin-Embedder-Policy", value: "credentialless" },
+                { key: "Cross-Origin-Resource-Policy", value: "cross-origin" }
+              ]
+            }
+          ]
+        : [];
+
+    return [...asrIsolation, ...downloadHeaders];
   },
   webpack(config, { dev }) {
     // Package root — dist entry orqali; transpilePackages dan olib tashlangan (export * buzilmasin).
