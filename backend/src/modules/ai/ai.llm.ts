@@ -54,11 +54,42 @@ type ChatOpts = {
   maxTokens?: number;
 };
 
+/**
+ * HTTP status → foydalanuvchiga tushunarli xato (sozlamalar «Tekshirish»
+ * va LLM xatolari uchun). Doim status kodini saqlaydi.
+ */
+export function friendlyProviderError(status: number, snippet?: string): string {
+  const tail = snippet ? ` Tafsilot: ${snippet.slice(0, 140)}` : "";
+  switch (status) {
+    case 401:
+      return `API key noto‘g‘ri yoki muddati tugagan (HTTP 401). Sozlamalarda API kalitingizni tekshiring.${tail}`;
+    case 402:
+      return `Balans yetarli emas (HTTP 402). Provayder hisobini to‘ldiring.${tail}`;
+    case 403:
+      return `API key‘ga ruxsat yo‘q (HTTP 403). Kalit to‘g‘ri modelga ruxsatga ega emas.${tail}`;
+    case 404:
+      return `Model yoki endpoint topilmadi (HTTP 404). Base URL va model nomini tekshiring.${tail}`;
+    case 408:
+      return `Server javob bermadi (HTTP 408 timeout). Keyinroq qayta urinib ko‘ring.${tail}`;
+    case 429:
+      return `So‘rovlar limiti oshdi (HTTP 429). Bir necha daqiqadan keyin qayta urinib ko‘ring.${tail}`;
+    case 500:
+    case 502:
+    case 503:
+    case 504:
+      return `Provayder serverida xatolik (HTTP ${status}). Vaqtincha — so‘rov boshqa provayderga o‘tkaziladi.${tail}`;
+    default:
+      return `Provayder xatolik berdi (HTTP ${status}).${tail}`;
+  }
+}
+
 async function chatCompletion(
   provider: AiProviderRuntime,
   messages: ChatMessage[],
   opts: ChatOpts = {}
-): Promise<{ ok: true; text: string } | { ok: false; error: string; retryable: boolean }> {
+): Promise<
+  { ok: true; text: string; status: number } | { ok: false; error: string; retryable: boolean; status?: number }
+> {
   const url = `${provider.baseUrl.replace(/\/+$/, "")}/chat/completions`;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs());
@@ -87,8 +118,9 @@ async function chatCompletion(
       const snippet = errBody.slice(0, 200).replace(/\s+/g, " ");
       return {
         ok: false,
-        error: `HTTP ${res.status}${snippet ? `: ${snippet}` : ""}`,
-        retryable: isRetryableStatus(res.status)
+        error: friendlyProviderError(res.status, snippet),
+        retryable: isRetryableStatus(res.status),
+        status: res.status
       };
     }
     const json = (await res.json()) as {
@@ -96,12 +128,18 @@ async function chatCompletion(
     };
     const msg = json.choices?.[0]?.message;
     const text = (msg?.content ?? "").trim() || (msg?.reasoning ?? "").trim();
-    if (!text) return { ok: false, error: "Bo‘sh javob", retryable: true };
-    return { ok: true, text };
+    if (!text) return { ok: false, error: "Bo‘sh javob", retryable: true, status: res.status };
+    return { ok: true, text, status: res.status };
   } catch (err) {
     const msg = err instanceof Error ? err.message : "network error";
     const aborted = err instanceof Error && err.name === "AbortError";
-    return { ok: false, error: aborted ? "timeout" : msg, retryable: true };
+    return {
+      ok: false,
+      error: aborted
+        ? `Server javob bermadi (timeout ${Math.round(timeoutMs() / 1000)}s). Keyinroq qayta urinib ko‘ring.`
+        : `Ulanishda xatolik: ${msg}. Base URL va tarmoqni tekshiring.`,
+      retryable: true
+    };
   } finally {
     clearTimeout(timer);
   }
@@ -282,7 +320,7 @@ export async function proposePlanFromLlm(input: {
 export async function probeProviders(input: {
   tenantId: number;
   providerId?: string;
-}): Promise<Array<{ id: string; name: string; ok: boolean; error?: string; ms: number }>> {
+}): Promise<Array<{ id: string; name: string; ok: boolean; error?: string; ms: number; httpStatus?: number }>> {
   const stored = await persistRemappedProviderModels(input.tenantId);
   let list: AiProviderRuntime[] = pickRuntimeProviders({
     ...stored,
@@ -310,25 +348,40 @@ export async function probeProviders(input: {
     }
   }
 
-  const out: Array<{ id: string; name: string; ok: boolean; error?: string; ms: number }> = [];
+  const out: Array<{ id: string; name: string; ok: boolean; error?: string; ms: number; httpStatus?: number }> = [];
   for (const provider of list) {
     const started = Date.now();
     /* Probe: oddiy ping — json_object + past max_tokens gpt-oss da bo‘sh javob beradi. */
-    const result = await chatCompletion(
-      provider,
-      [
-        { role: "system", content: "Reply with the single word: pong" },
-        { role: "user", content: "ping" }
-      ],
-      { jsonMode: false, maxTokens: 256 }
-    );
+    const noKey = !provider.apiKey || provider.apiKey === "no-key";
+    const result = noKey
+      ? {
+          ok: false as const,
+          error:
+            "API kiritilmagan. Sozlamalarda provayder uchun API kiriting yoki tarmoqda env orqali belgilang.",
+          retryable: false
+        }
+      : await chatCompletion(
+          provider,
+          [
+            { role: "system", content: "Reply with the single word: pong" },
+            { role: "user", content: "ping" }
+          ],
+          { jsonMode: false, maxTokens: 256 }
+        );
     const ms = Date.now() - started;
     if (result.ok) {
       await updateProviderHealth(input.tenantId, provider.id, { ok: true });
-      out.push({ id: provider.id, name: provider.name, ok: true, ms });
+      out.push({ id: provider.id, name: provider.name, ok: true, ms, httpStatus: result.status });
     } else {
       await updateProviderHealth(input.tenantId, provider.id, { ok: false, error: result.error });
-      out.push({ id: provider.id, name: provider.name, ok: false, error: result.error, ms });
+      out.push({
+        id: provider.id,
+        name: provider.name,
+        ok: false,
+        error: result.error,
+        ms,
+        httpStatus: "status" in result ? result.status : undefined
+      });
     }
   }
   return out;

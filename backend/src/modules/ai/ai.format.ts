@@ -5,7 +5,7 @@
  * maxfiy maydonlar (parol/token/PINFL/INN) olib tashlanadi.
  */
 import { money, truncate } from "./ai.text";
-import type { AiTableResult } from "./ai.types";
+import type { AiTableResult, AiChart, AiClarify } from "./ai.types";
 
 const SECRET_KEY = /(password|passwd|token|secret|hash|pinfl|passport|inn|refresh)/i;
 const MONEY_KEY = /(sum|amount|price|debt|balance|revenue|cost|total|outstanding|salary|limit|paid|refund|profit)/i;
@@ -238,4 +238,104 @@ export function mergeTables(tables: AiTableResult[]): { columns: string[]; rows:
     }
   }
   return { columns, rows };
+}
+
+// ─── Statistika va diagrammalar (jadvaldan avtomatik) ───
+
+const NUMERIC_STRIP = /[\s\u00a0']/g;
+
+/** «150 000» / «1 250,5» / «42%» → son; emas bo‘lsa undefined. */
+function parseNumericCell(value: string): number | undefined {
+  const raw = value.replace(NUMERIC_STRIP, "").replace(/[^0-9.,-]/g, "");
+  if (!raw || !/[0-9]/.test(raw)) return undefined;
+  // «1.250,5» (evropa) yoki «1,250.5» (ingliz) — oxirgi separator kasr bo‘ladi.
+  const lastComma = raw.lastIndexOf(",");
+  const lastDot = raw.lastIndexOf(".");
+  let normalized = raw;
+  if (lastComma > lastDot) normalized = raw.replace(/\./g, "").replace(",", ".");
+  else if (lastDot > lastComma && lastComma >= 0) normalized = raw.replace(/,/g, "");
+  else if (lastComma >= 0) {
+    const parts = raw.split(",");
+    normalized = parts.length === 2 && parts[1]!.length !== 3 ? raw.replace(",", ".") : raw.replace(/,/g, "");
+  }
+  const n = Number(normalized);
+  return Number.isFinite(n) ? n : undefined;
+}
+
+function isDateLabel(value: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) || /^\d{2}\.\d{2}(\.\d{2,4})?$/.test(value);
+}
+
+/**
+ * Jadvaldan tez statistika: yozuvlar soni, raqamli ustunlar uchun
+ * jami / o‘rtacha / eng katta / eng kichik.
+ */
+export function statsFromTable(table: Pick<AiTableResult, "columns" | "rows">): Array<[string, string]> {
+  const stats: Array<[string, string]> = [["Yozuvlar", String(table.rows.length)]];
+  if (!table.rows.length) return stats;
+  for (let ci = 0; ci < table.columns.length; ci += 1) {
+    const values: number[] = [];
+    for (const row of table.rows) {
+      const n = parseNumericCell(String(row[ci] ?? ""));
+      if (n !== undefined) values.push(n);
+    }
+    if (values.length < Math.max(2, Math.ceil(table.rows.length * 0.6))) continue;
+    const label = table.columns[ci]!;
+    const sum = values.reduce((a, b) => a + b, 0);
+    const max = Math.max(...values);
+    stats.push([`${label} · jami`, money(sum, "")]);
+    stats.push([`${label} · o‘rtacha`, money(Math.round(sum / values.length), "")]);
+    if (max !== sum) stats.push([`${label} · eng katta`, money(max, "")]);
+  }
+  return stats.slice(0, 8);
+}
+
+/**
+ * Jadvaldan diagramma yasash:
+ *  - birinchi ustun (sana / kategoriya) → X o‘qi (labels)
+ *  - raqamli ustunlar → series
+ *  - sana ustuni bo‘lsa → line, aks holda → bar (top 10)
+ * Mos kelmasa → undefined.
+ */
+export function chartsFromTable(
+  table: Pick<AiTableResult, "title" | "columns" | "rows">,
+  opts: { maxLabels?: number; maxSeries?: number } = {}
+): AiChart | undefined {
+  const { columns, rows } = table;
+  if (rows.length < 2 || columns.length < 2) return undefined;
+  const maxLabels = opts.maxLabels ?? 30;
+  const maxSeries = opts.maxSeries ?? 3;
+
+  // Raqamli ustunlarni aniqlash (qatorlarning ≥60% parse bo‘lsa).
+  const numericCols: number[] = [];
+  for (let ci = 1; ci < columns.length; ci += 1) {
+    let ok = 0;
+    for (const row of rows) {
+      if (parseNumericCell(String(row[ci] ?? "")) !== undefined) ok += 1;
+    }
+    if (ok >= Math.ceil(rows.length * 0.6)) numericCols.push(ci);
+  }
+  if (!numericCols.length) return undefined;
+
+  const labelIsDate = isDateLabel(String(rows[0]?.[0] ?? ""));
+  const sorted = labelIsDate ? rows.slice().sort((a, b) => String(a[0]).localeCompare(String(b[0]))) : rows;
+  const shown = sorted.slice(0, maxLabels);
+  const labels = shown.map((r) => {
+    const raw = String(r[0] ?? "");
+    // YYYY-MM-DD → DD.MM
+    const iso = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    return iso ? `${iso[3]}.${iso[2]}` : truncate(raw, 14);
+  });
+
+  const series = numericCols.slice(0, maxSeries).map((ci) => ({
+    name: columns[ci]!,
+    values: shown.map((r) => parseNumericCell(String(r[ci] ?? "")) ?? 0)
+  }));
+
+  return {
+    kind: labelIsDate ? "line" : "bar",
+    title: table.title,
+    labels,
+    series
+  };
 }

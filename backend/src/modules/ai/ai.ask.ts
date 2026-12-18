@@ -6,7 +6,7 @@ import { tashkentToday } from "./ai.dates";
 import { runTool } from "./ai.exec";
 import { signToken, newJti, type TokenPayload } from "./ai.token";
 import { auditAi } from "./ai.audit";
-import { answerForEmptyPlan, answerFromRun } from "./ai.answer";
+import { answerForEmptyPlan, answerFromRun, clarifyFor } from "./ai.answer";
 import { pickRows } from "./ai.format";
 import { getTool, listCapabilities } from "./ai.registry";
 import { gateWrite, loadPermissionState, type PermissionState } from "./ai.guard";
@@ -141,6 +141,7 @@ export async function handleAiAsk(input: {
     groups: groups.length ? groups : firstGroups,
     actions: [],
     denied,
+    charts: first.charts,
     meta: {
       tools: runs.map((r) => r.tool),
       durationMs: Date.now() - startedAt,
@@ -204,6 +205,7 @@ async function handleWriteAsk(input: {
       groups: [],
       actions: [],
       denied,
+      clarify: clarifyFor({ intent: built.intent, missing: plan.missing }),
       meta: {
         tools: [],
         durationMs: Date.now() - startedAt,

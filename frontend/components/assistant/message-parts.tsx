@@ -13,7 +13,15 @@ import {
   Sparkles,
   X
 } from "lucide-react";
-import type { AiAction, AiDenied, AiExportLink, AiTableResult, QuickPrompt } from "@/components/assistant/types";
+import type {
+  AiAction,
+  AiChart,
+  AiClarify,
+  AiDenied,
+  AiExportLink,
+  AiTableResult,
+  QuickPrompt
+} from "@/components/assistant/types";
 import { AiSpark } from "@/components/assistant/brand";
 import { cn } from "@/lib/utils";
 
@@ -308,6 +316,167 @@ export function TypingIndicator() {
           So‘rov tushinilmoqda · ruxsat tekshirilmoqda · ma&apos;lumot yig‘ilmoqda…
         </span>
       </div>
+    </div>
+  );
+}
+
+// ─── Diagramma (kutubxonasiz SVG) ───
+
+function formatCompact(n: number): string {
+  const abs = Math.abs(n);
+  if (abs >= 1_000_000) return `${(n / 1_000_000).toFixed(abs >= 10_000_000 ? 0 : 1)}M`;
+  if (abs >= 1_000) return `${(n / 1_000).toFixed(abs >= 10_000 ? 0 : 1)}k`;
+  return Number.isInteger(n) ? String(n) : n.toFixed(1);
+}
+
+const SERIES_COLORS = ["#35c8ae", "#4d8ff0", "#e8a13c"];
+
+/** Chat ichida chiziladigan diagramma: line (sana) yoki bar (kategoriya). */
+export function ChartView({ chart }: { chart: AiChart }) {
+  const { kind, title, labels, series } = chart;
+  const W = 480;
+  const H = 168;
+  const padL = 46;
+  const padR = 8;
+  const padT = 10;
+  const padB = 24;
+  const innerW = W - padL - padR;
+  const innerH = H - padT - padB;
+  const all = series.flatMap((s) => s.values);
+  const max = Math.max(...all, 1);
+  const min = Math.min(...all, 0);
+  const range = max - min || 1;
+  const yOf = (v: number) => padT + innerH - ((v - min) / range) * innerH;
+  const grid = [0, 0.25, 0.5, 0.75, 1];
+  const step = labels.length > 1 ? innerW / (labels.length - 1) : 0;
+  const band = labels.length ? innerW / labels.length : 1;
+  const labelEvery = labels.length > 12 ? Math.ceil(labels.length / 6) : 1;
+
+  return (
+    <div className="mt-3 rounded-xl border border-[var(--ai-line)] bg-[var(--ai-surface-2)] p-3">
+      <div className="mb-1.5 flex flex-wrap items-center gap-2">
+        <span className="text-[11.5px] font-semibold text-[var(--ai-text)]">{title}</span>
+        <span className="rounded-full bg-[var(--ai-teal-soft)] px-1.5 py-0.5 text-[9px] font-semibold text-[var(--ai-teal)]">
+          {kind === "line" ? "trend" : "taqqoslash"}
+        </span>
+        <div className="ml-auto flex flex-wrap gap-2">
+          {series.map((s, si) => (
+            <span key={s.name} className="flex items-center gap-1 text-[9px] text-[var(--ai-muted)]">
+              <span
+                className="inline-block h-2 w-2 rounded-full"
+                style={{ background: SERIES_COLORS[si % SERIES_COLORS.length] }}
+              />
+              {s.name}
+            </span>
+          ))}
+        </div>
+      </div>
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={title}>
+        {grid.map((g) => {
+          const yy = padT + innerH * g;
+          const val = min + range * (1 - g);
+          return (
+            <g key={g}>
+              <line x1={padL} x2={W - padR} y1={yy} y2={yy} stroke="currentColor" className="text-[var(--ai-line)]" strokeWidth={1} />
+              <text x={padL - 6} y={yy + 3} textAnchor="end" fontSize={9} fill="currentColor" className="text-[var(--ai-faint)]">
+                {formatCompact(val)}
+              </text>
+            </g>
+          );
+        })}
+        {labels.map((lb, li) =>
+          li % labelEvery === 0 ? (
+            <text
+              key={`${lb}-${li}`}
+              x={kind === "bar" ? padL + band * li + band / 2 : padL + step * li}
+              y={H - 8}
+              textAnchor="middle"
+              fontSize={8.5}
+              fill="currentColor"
+              className="text-[var(--ai-faint)]"
+            >
+              {lb}
+            </text>
+          ) : null
+        )}
+        {kind === "line"
+          ? series.map((s, si) => {
+              const color = SERIES_COLORS[si % SERIES_COLORS.length];
+              const pts = s.values.map((v, i) => `${padL + step * i},${yOf(v)}`).join(" ");
+              return (
+                <g key={s.name}>
+                  <polyline points={pts} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+                  {s.values.map((v, i) => (
+                    <circle key={i} cx={padL + step * i} cy={yOf(v)} r={2.2} fill={color} />
+                  ))}
+                </g>
+              );
+            })
+          : series.map((s, si) => {
+              const color = SERIES_COLORS[si % SERIES_COLORS.length];
+              const barW = Math.max(2, (band * 0.72) / series.length);
+              return (
+                <g key={s.name}>
+                  {s.values.map((v, i) => {
+                    const x = padL + band * i + band * 0.14 + barW * si;
+                    const y = yOf(v);
+                    return (
+                      <rect
+                        key={i}
+                        x={x}
+                        y={y}
+                        width={barW}
+                        height={Math.max(1, padT + innerH - y)}
+                        rx={1.5}
+                        fill={color}
+                        opacity={0.9}
+                      />
+                    );
+                  })}
+                </g>
+              );
+            })}
+      </svg>
+    </div>
+  );
+}
+
+// ─── Aniqlashtirish: tayyor variantlar ───
+
+/** «Qaysi holat?» — bir bosishda yuboriladigan javob variantlari. */
+export function ClarifyChips({
+  clarify,
+  onPick,
+  disabled
+}: {
+  clarify: AiClarify;
+  onPick: (value: string) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="mt-3 rounded-xl border border-[var(--ai-line)] bg-[var(--ai-surface-2)] p-3">
+      <p className="flex items-start gap-1.5 text-[11.5px] font-semibold leading-snug text-[var(--ai-text)]">
+        <AiSpark size={13} className="mt-0.5 shrink-0 text-[var(--ai-teal)]" />
+        {clarify.question}
+      </p>
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        {clarify.options.map((opt) => (
+          <button
+            key={`${opt.label}-${opt.value}`}
+            type="button"
+            disabled={disabled}
+            onClick={() => onPick(opt.value)}
+            className={cn(
+              "rounded-full border border-[var(--ai-teal)]/40 bg-[var(--ai-teal-soft)] px-3 py-1.5",
+              "text-[11px] font-medium text-[var(--ai-teal)] transition hover:bg-[var(--ai-teal)] hover:text-white",
+              "disabled:cursor-not-allowed disabled:opacity-50"
+            )}
+          >
+            {opt.label}
+          </button>
+        ))}
+      </div>
+      <p className="mt-2 text-[9.5px] text-[var(--ai-faint)]">Yoki o‘z so‘rovingizni yozib yuboring.</p>
     </div>
   );
 }

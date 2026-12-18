@@ -45,10 +45,28 @@ export type AiTableResult = {
   rows: string[][];
   /** Qo‘shimcha ko‘rsatkichlar (metric kartochkalari). */
   metrics?: Array<[string, string]>;
+  /** Tez statistika: jami / o‘rtacha / eng katta va h.k. */
+  stats?: Array<[string, string]>;
   /** Manba endpoint (audit / ishonch uchun). */
   source?: string;
   /** Qatorlar cheklangan bo‘lsa `true`. */
   truncated?: boolean;
+};
+
+/** Diagramma — frontend SVG ko‘rinishida chizadi. */
+export type AiChart = {
+  kind: "line" | "bar";
+  title: string;
+  /** X o‘qi (kunlar / kategoriyalar). */
+  labels: string[];
+  /** Ko‘rsatkichlar (bir nechta bo‘lishi mumkin). */
+  series: Array<{ name: string; values: number[] }>;
+};
+
+/** Aniqlashtirish savoli — tayyor javob variantlari bilan. */
+export type AiClarify = {
+  question: string;
+  options: Array<{ label: string; value: string }>;
 };
 
 export type AiToolCall = {
@@ -97,6 +115,10 @@ export type AiAnswer = {
   actions: AiAction[];
   denied: AiDenied[];
   export?: AiExportLink;
+  /** Aniqlashtirish kerak bo‘lsa — tayyor variantlar (tugmalar). */
+  clarify?: AiClarify;
+  /** Diagrammalar (trend / taqqoslash). */
+  charts?: AiChart[];
   meta: {
     tools: string[];
     durationMs: number;

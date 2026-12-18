@@ -1,9 +1,9 @@
 /** AI Assistant — tool run → foydalanuvchi javobi (AiAnswer shaklda). */
 import { AI_CONFIG } from "./ai.config";
-import { genericTable } from "./ai.format";
+import { genericTable, chartsFromTable, statsFromTable } from "./ai.format";
 import type { CapabilityItem } from "./ai.registry";
 import { AI_EXAMPLES, getTool } from "./ai.registry";
-import type { AiActor, AiAnswer, AiParams, AiToolRun } from "./ai.types";
+import type { AiActor, AiAnswer, AiChart, AiClarify, AiParams, AiToolRun } from "./ai.types";
 
 export type AnswerFromRunInput = {
   actor: AiActor;
@@ -14,6 +14,56 @@ export type AnswerFromRunInput = {
   /** Chat preview limti; eksport uchun kattaroq beriladi. */
   maxRows?: number;
 };
+
+const STATUS_OPTIONS = [
+  { label: "Tasdiqlangan", value: "status:tasdiqlangan" },
+  { label: "Bekor qilingan", value: "status:bekor qilingan" },
+  { label: "Yuborilgan", value: "status:yuborilgan" },
+  { label: "Bajarilgan", value: "status:bajarilgan" }
+];
+const PERIOD_OPTIONS = [
+  { label: "Bugun", value: "Bugun" },
+  { label: "Shu hafta", value: "Shu hafta" },
+  { label: "Shu oy", value: "Shu oy" },
+  { label: "Oxirgi 30 kun", value: "Oxirgi 30 kun" }
+];
+const STAFF_OPTIONS = [
+  { label: "Sotuvchilar", value: "Sotuvchilar" },
+  { label: "Omborchi", value: "Omborchi" },
+  { label: "Barcha xodimlar", value: "Xodimlar" }
+];
+const PRICE_OPTIONS = [
+  { label: "Chakana", value: "Chakana narx" },
+  { label: "Ulgurji", value: "Ulgurji narx" },
+  { label: "Tannarx", value: "Tannarx" }
+];
+
+/**
+ * Aniqlashtirish uchun tayyor variantlar: savol matni + bir bosishda
+ * yuboriladigan qiymatlar. `missing` va intentga qarab tanlanadi.
+ */
+export function clarifyFor(input: { intent: string; missing: string[] }): AiClarify | undefined {
+  const missing = input.missing.map((m) => m.toLowerCase());
+  const has = (...keys: string[]) => keys.some((k) => missing.some((m) => m.includes(k)));
+  const options = has("holat", "status")
+    ? STATUS_OPTIONS
+    : has("sana", "davr", "period", "yil", "oy")
+      ? PERIOD_OPTIONS
+      : has("xodim", "kimga", "kimni")
+        ? STAFF_OPTIONS
+        : has("narx", "turi")
+          ? PRICE_OPTIONS
+          : input.intent === "help.capabilities" || !missing.length
+            ? AI_EXAMPLES.slice(0, 5).map((e) => ({ label: e.question, value: e.question }))
+            : undefined;
+  if (!options) return undefined;
+  const question = missing.length
+    ? `Qaysi ${missing.join(", ").replace(/,$/, "")} ni nazarda tutdingiz? Variant tanlang yoki yozing.`
+    : input.intent === "help.capabilities"
+      ? "Qanday savol bermoqchisiz? Namunadan birini tanlang."
+      : "Savolingizni to‘liqroq yozing — masalan, bir variantni tanlang.";
+  return { question, options };
+}
 
 /** Bo‘sh plan / salom / noma’lum savol — soxta 404 o‘rniga yordam. */
 export function answerForEmptyPlan(input: {
@@ -47,6 +97,7 @@ export function answerForEmptyPlan(input: {
     ],
     actions: [],
     denied: [],
+    clarify: clarifyFor({ intent: input.intent, missing: input.missing }),
     meta: {
       tools: ["help.capabilities"],
       durationMs: input.durationMs,
@@ -68,8 +119,10 @@ export function answerFromRun(input: AnswerFromRunInput): {
     summary?: string;
     columns: string[];
     rows: string[][];
+    stats?: Array<[string, string]>;
     truncated?: boolean;
   }>;
+  charts?: AiChart[];
   truncated?: boolean;
 } {
   const { run, toolId, slots } = input;
@@ -98,11 +151,13 @@ export function answerFromRun(input: AnswerFromRunInput): {
     rows: formatted.rows.slice(0, maxRows),
     truncated
   };
+  const stats = statsFromTable(table);
+  const chart = chartsFromTable({ title: table.title, columns: table.columns, rows: table.rows });
   const lines = table.summary ? [table.summary] : [];
   if (truncated && !/excel|xlsx|batafsil|preview/i.test(table.summary ?? "")) {
     lines.push(`Chatda ${maxRows} qator ko‘rsatildi — to‘liq jadval Excelda.`);
   }
-  return { title: table.title, groups: [table], lines, truncated };
+  return { title: table.title, groups: [{ ...table, stats }], lines, charts: chart ? [chart] : undefined, truncated };
 }
 
 function slotTitle(toolId: string): string | undefined {

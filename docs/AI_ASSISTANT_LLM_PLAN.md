@@ -215,6 +215,34 @@ AI_ASK_RATE_MAX=30     # savol/min (route rate-limit)
 - [ ] Agent scope buzilmaydi  
 - [ ] Auditda `nlu_source: llm|rules` ko‘rinadi  
 
+## 8c. Aqillaroq javoblar: variantlar, diagramma, aniq xatolar (bajarildi, 2026-12-17)
+
+**1. Aniqlashtirish — tayyor javob variantlari (clarify).**
+- `AiAnswer.clarify?: { question, options: [{label, value}] }` (backend + frontend tip).
+- `clarifyFor(intent, missing)` (`ai.answer.ts`): holat → status variantlari; sana/davr → Bugun/Shu hafta/Shu oy/Oxirgi 30 kun; xodim → Sotuvchi/Omborchi/Xodimlar; narx turi → Chakana/Ulgurji/Tannarx; help → AI_EXAMPLES.
+- Chatda variant **tugmalari** (`ClarifyChips`) — bosilganda `ask(value)` sifatida yuboriladi (`onPickOption`).
+
+**2. Diagramma + statistika (javoblar to‘liqroq).**
+- `AiChart {kind: line|bar, title, labels, series}` — jadvaldan avtomatik (`chartsFromTable`):
+  sana ustuni → **line** (YYYY-MM-DD → DD.MM), kategoriya → **bar** (top-30 raqamli ustun series).
+  Raqamli ustun: qatorlarning ≥60% parse bo‘lsa («1 500», «12%» ham).
+- `statsFromTable`: Yozuvlar soni + har raqamli ustun uchun jami / o‘rtacha / eng katta (chatda kartochka).
+- Frontend: `ChartView` — kutubxonasiz SVG (grid, legend, line+bar, compact scale1.2k/1.5M).
+
+**3. API key / ulanish — aniq xato xabarlari.**
+- `friendlyProviderError(status)` (`ai.llm.ts`): 401 → «API key noto‘g‘ri…», 403 → ruxsat,
+  404 → Base URL/model nomi, 402 → balans, 429 → limit+kutish, 5xx → vaqtincha+failover,
+  timeout → «Server javob bermadi (N s)».
+- Probe (`/ai/settings/probe`): natijada `httpStatus` + kalit bo‘lmasa «API kiritilmagan» aniq xato.
+- `probeProviders` result tipi: `{id, name, ok, error?, ms, httpStatus?}`.
+
+**Tekshiruv:** backend `tsc --noEmit` toza; AI testlar **18 fayl / 202 passed**
+(`ai-answer-clarify`, `ai-answer-charts`, `ai-llm-error` yangi); eslint 0 error;
+frontend `tsc` — assistant’da 0 xato (qolgan 18 xato boshqa eski modullarda).
+
+**Eslatma:** `xlsx` hamma joyda registry `0.18.5` ga o‘tkazildi (frontend, packages/pivot-engine,
+root lock) — cdn.sheetjs.com yopiq, ECONNRESET.
+
 ---
 
 *Bu hujjat uy kompyuterida LLM ulash uchun asosiy reja. Kodni shu tartibda yozing; parallel yangi “AI engine” uydirmang.*

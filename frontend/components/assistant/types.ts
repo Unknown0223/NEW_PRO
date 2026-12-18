@@ -3,7 +3,23 @@ export type AiTableResult = {
   summary: string;
   columns: string[];
   rows: string[][];
+  /** Tez statistika: [yozuv, qiymat] juftliklari. */
+  stats?: Array<[string, string]>;
   truncated?: boolean;
+};
+
+/** Diagramma (SVG chiziladi — kutubxona talab qilinmaydi). */
+export type AiChart = {
+  kind: "line" | "bar";
+  title: string;
+  labels: string[];
+  series: Array<{ name: string; values: number[] }>;
+};
+
+/** Aniqlashtirish savoli — tayyor variant tugmalari. */
+export type AiClarify = {
+  question: string;
+  options: Array<{ label: string; value: string }>;
 };
 
 export type AiAction = {
@@ -35,6 +51,8 @@ export type AiAnswer = {
   actions?: AiAction[];
   export?: AiExportLink;
   denied?: AiDenied[];
+  clarify?: AiClarify;
+  charts?: AiChart[];
   meta?: {
     tools: string[];
     durationMs: number;

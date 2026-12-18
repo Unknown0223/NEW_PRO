@@ -200,6 +200,7 @@ export function AssistantWorkspace() {
                     chat.setResolved((prev) => ({ ...prev, [m.id]: "cancelled" }));
                     chat.setToast("Amal bekor qilindi — hech narsa o‘zgarmadi");
                   }}
+                  onPickOption={(value) => void chat.ask(value)}
                 />
               )
             )}

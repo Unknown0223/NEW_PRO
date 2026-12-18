@@ -4,6 +4,8 @@ import { Check, CheckCircle2, Copy, Database, RefreshCw, ThumbsDown, ThumbsUp } 
 import { AiSpark, SalecAiIcon } from "@/components/assistant/brand";
 import {
   ActionCard,
+  ChartView,
+  ClarifyChips,
   DeniedBanner,
   ExportButton,
   TableView
@@ -46,7 +48,8 @@ export function AssistantMessage({
   onLike,
   onConfirm,
   onCancel,
-  onTableCopy
+  onTableCopy,
+  onPickOption
 }: {
   message: ChatMessage;
   resolved?: "done" | "cancelled";
@@ -59,6 +62,8 @@ export function AssistantMessage({
   onConfirm: (action: AiAction) => void;
   onCancel: () => void;
   onTableCopy: (t: AiTableResult) => void;
+  /** Aniqlashtirish varianti tanlandi → yangi so‘rov sifatida yuboriladi. */
+  onPickOption?: (value: string) => void;
 }) {
   const answer = message.answer;
 
@@ -132,6 +137,9 @@ export function AssistantMessage({
             </p>
           ))}
 
+          {answer.charts?.map((chart, ci) => (
+            <ChartView key={`c-${ci}-${chart.title}`} chart={chart} />
+          ))}
           {answer.groups?.map((group, gi) => (
             <TableView
               key={`g-${gi}-${group.title}-${group.columns.join("-")}`}
@@ -140,6 +148,13 @@ export function AssistantMessage({
             />
           ))}
           {answer.export ? <ExportButton data={answer.export} /> : null}
+          {answer.clarify?.options.length && onPickOption ? (
+            <ClarifyChips
+              clarify={answer.clarify}
+              onPick={onPickOption}
+              disabled={busy}
+            />
+          ) : null}
           {confirmAction ? (
             <ActionCard
               action={confirmAction}
