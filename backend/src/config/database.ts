@@ -1,6 +1,7 @@
 /** Zod defaultlar + `process.env.DATABASE_URL` — `PrismaClient` dan oldin. */
 import "./env";
 import { Prisma, PrismaClient } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
 
 declare global {
   var __prisma__: PrismaClient | undefined;
@@ -9,7 +10,11 @@ declare global {
 const SLOW_QUERY_MS = Number.parseInt(process.env.PRISMA_SLOW_QUERY_MS ?? "100", 10);
 
 function createPrismaClient(): PrismaClient {
+  // Engine'siz rejim (queryCompiler): pg adapter orqali to'g'ridan-to'g'ri
+  // Postgresga ulanadi — binaries.prisma.sh kerak emas.
+  const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
   const client = new PrismaClient({
+    adapter,
     log:
       process.env.PRISMA_QUERY_LOG === "1"
         ? [

@@ -1,7 +1,10 @@
 import "dotenv/config";
 import { Prisma, PrismaClient } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
 
-export const prisma = new PrismaClient();
+// Engine'siz rejim (queryCompiler + pg adapter) — app database.ts bilan bir xil.
+const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
+export const prisma = new PrismaClient({ adapter });
 
 /**
  * Seed ma’lumotlari — `docs/PHASE_PROGRESS.md` dagi test/reja bo‘limlari bilan mos.

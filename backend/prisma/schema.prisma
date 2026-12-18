@@ -1,5 +1,8 @@
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  // Engine'siz rejim: binaries.prisma.sh yopiq bo'lgan muhitlar uchun —
+  // queryCompiler (WASM, npm ichida) + driverAdapters (pg) ishlatiladi.
+  previewFeatures = ["queryCompiler", "driverAdapters"]
 }
 
 datasource db {
