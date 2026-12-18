@@ -1,6 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect } from "react";
 import { Check, ChevronDown, History, LockKeyhole, MessageSquare, Plus, ShieldCheck, X } from "lucide-react";
 import { Forbidden403 } from "@/components/access/forbidden-403";
 import { AssistantMessage, UserBubble } from "@/components/assistant/assistant-message";
@@ -28,6 +29,20 @@ export function AssistantWorkspace() {
   const canChat = role === "admin" || has("assistant.chat.view");
   const chat = useAssistantChat(slug);
   const initials = roleInitials(role);
+  const searchParams = useSearchParams();
+
+  /* Ovozli boshqaruvdan kelgan buyruq (?voice=…): savol → ask, help/new → amal. */
+  useEffect(() => {
+    const voice = searchParams.get("voice");
+    if (!voice || !canChat || chat.busy) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("voice");
+    window.history.replaceState({}, "", url.toString());
+    if (voice === "help") void chat.ask("Nima qila olasan?");
+    else if (voice === "new") chat.newChat();
+    else if (voice.trim()) void chat.ask(voice);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, canChat]);
 
   if (!permsLoading && !canChat) {
     return (

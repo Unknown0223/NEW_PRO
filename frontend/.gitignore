@@ -44,3 +44,7 @@ next-env.d.ts
 /vendor/pivot-engine/tests/
 /vendor/plans-proposal/node_modules/
 /vendor/plans-proposal/tests/
+
+# tinyasr ASR modeli (~34 MB) — birinchi foydalanishda GitHub'dan yuklanadi
+# (yoki shu yo'lga qo'ying: public/asr/models/uz.tzf.gz)
+/public/asr/models/

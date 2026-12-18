@@ -1,9 +1,10 @@
 "use client";
 
 import { type Ref } from "react";
-import { Send, ShieldCheck } from "lucide-react";
+import { Mic, Send, ShieldCheck, Square } from "lucide-react";
 import { AiSpark } from "@/components/assistant/brand";
 import { PROMPT_GROUPS, QUICK_PROMPTS } from "@/components/assistant/prompts";
+import { useAsrSession } from "@/hooks/use-asr-session";
 import { cn } from "@/lib/utils";
 
 export function AssistantComposer({
@@ -29,6 +30,10 @@ export function AssistantComposer({
     group === "Barchasi"
       ? QUICK_PROMPTS.slice(0, 4)
       : QUICK_PROMPTS.filter((p) => p.group === group).slice(0, 4);
+
+  // Chat ichidagi ovozli kiritish: gap tugasa → matn yig'iladi (yuborish Enter bilan).
+  const voice = useAsrSession((text) => setInput(text.slice(0, 500)));
+  const listening = voice.status === "listening" || voice.status === "booting" || voice.status === "loading-model";
 
   return (
     <div className="border-t border-[var(--ai-line)] bg-[var(--ai-surface-2)]/60 px-4 pb-3 pt-2.5 sm:px-5">
@@ -76,11 +81,33 @@ export function AssistantComposer({
           }}
           rows={2}
           disabled={busy || confirmPending}
-          placeholder="Savol bering: masalan, «Bugun savdo qancha bo‘ldi?»"
+          placeholder={
+            voice.status === "listening" && voice.interim
+              ? voice.interim
+              : voice.status === "loading-model" || voice.status === "booting"
+                ? "Model yuklanmoqda (birinchi safar ~34 MB)…"
+                : "Savol bering yoki mikrofonni bosing…"
+          }
           className="w-full resize-none bg-transparent px-2 py-1.5 text-[12.5px] leading-relaxed text-[var(--ai-text)] outline-none placeholder:text-[var(--ai-faint)] disabled:opacity-60"
         />
         <div className="flex items-center gap-1.5 border-t border-[var(--ai-line)] pt-2">
           <span className="hidden text-[9.5px] text-[var(--ai-faint)] sm:inline">Enter — yuborish</span>
+          <button
+            type="button"
+            onClick={() => (listening ? voice.finish() : void voice.start())}
+            disabled={busy || confirmPending}
+            aria-label={listening ? "Ovozli kiritishni to‘xtatish" : "Ovozli kiritish"}
+            title={listening ? "To‘xtatish" : "Ovozli kiritish (mikrofon)"}
+            className={cn(
+              "flex size-8 items-center justify-center rounded-full border transition",
+              listening
+                ? "border-[#cf4343] bg-[#cf4343] text-white"
+                : "border-[var(--ai-line)] text-[var(--ai-muted)] hover:border-[#0f9d89] hover:text-[var(--ai-teal)]",
+              (voice.status === "booting" || voice.status === "loading-model") && "animate-pulse opacity-70"
+            )}
+          >
+            {listening ? <Square size={12} fill="currentColor" /> : <Mic size={14} />}
+          </button>
           <span className="ml-auto text-[9.5px] text-[var(--ai-faint)]">{input.length}/500</span>
           <button
             type="button"

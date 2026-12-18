@@ -1,7 +1,9 @@
 "use client";
 
-import { Check, CheckCircle2, Copy, Database, RefreshCw, ThumbsDown, ThumbsUp } from "lucide-react";
+import { useState } from "react";
+import { Check, CheckCircle2, Copy, Database, RefreshCw, ThumbsDown, ThumbsUp, Volume2, Square } from "lucide-react";
 import { AiSpark, SalecAiIcon } from "@/components/assistant/brand";
+import { speak, stopSpeaking } from "@/lib/asr/speak";
 import {
   ActionCard,
   ChartView,
@@ -66,6 +68,20 @@ export function AssistantMessage({
   onPickOption?: (value: string) => void;
 }) {
   const answer = message.answer;
+  const [speaking, setSpeaking] = useState(false);
+
+  /* Ovozli o'qish: xabar matnini speechSynthesis bilan o'qish. */
+  const toggleSpeak = () => {
+    if (speaking) {
+      stopSpeaking();
+      setSpeaking(false);
+      return;
+    }
+    const text = answer
+      ? [answer.title, ...answer.summary, ...answer.lines].filter(Boolean).join(". ")
+      : message.text;
+    if (speak(text)) setSpeaking(true);
+  };
 
   if (!answer) {
     return (
@@ -180,6 +196,18 @@ export function AssistantMessage({
           ) : null}
 
           <div className="mt-3 flex flex-wrap items-center gap-1">
+            <button
+              type="button"
+              onClick={toggleSpeak}
+              className={cn(
+                "flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[10.5px] font-medium transition hover:bg-[var(--ai-surface-2)]",
+                speaking ? "text-[#cf4343]" : "text-[var(--ai-muted)] hover:text-[var(--ai-teal)]"
+              )}
+              title={speaking ? "O‘qishni to‘xtatish" : "Javobni ovozli o‘qish"}
+            >
+              {speaking ? <Square size={13} fill="currentColor" /> : <Volume2 size={13} />}
+              {speaking ? "To‘xtatish" : "O‘qish"}
+            </button>
             <button
               type="button"
               onClick={onCopy}
