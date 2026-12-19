@@ -798,7 +798,7 @@ export const dashboardSidebarLayout: SidebarLayoutEntry[] = [
   },
   {
     kind: "link",
-    item: { href: "/assistant", label: "Помощник", showIfAnyPermission: [...NAV_PERM.assistant] }
+    item: { href: "/assistant", label: "AI Yordamchi", showIfAnyPermission: [...NAV_PERM.assistant] }
   },
   { kind: "link", item: { href: "/activity", label: "Активность и история", showIfAnyPermission: [...NAV_PERM.activity] } },
   {
@@ -933,7 +933,7 @@ const BREADCRUMB_ENTRIES: Array<{ path: string; section: string | null; label: s
     { href: "/reports/gps/map", label: "GPS мониторинг" },
     { href: "/audit", label: "Аудит" },
     { href: "/suspicious-logins", label: "Подозрительные входы" },
-    { href: "/assistant", label: "Помощник" },
+    { href: "/assistant", label: "AI Yordamchi" },
     { href: "/activity", label: "Активность и история" },
     { href: "/diagnostics/errors", label: "Журнал ошибок" },
     { href: "/access", label: "Доступ" },

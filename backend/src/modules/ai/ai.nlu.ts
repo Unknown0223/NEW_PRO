@@ -87,6 +87,12 @@ export function hasKeyword(text: string, key: string): boolean {
   return variants.some((v) => text.includes(v));
 }
 
+/** Savoldagi o‘zbek/rus sinonimlar uchun kanonik kalitlar. */
+export function synonymHints(text: string): string[] {
+  const q = normalizeText(text);
+  return Object.keys(SYNONYMS).filter((key) => hasKeyword(q, key) || matchKeywords(q, [key]).length > 0);
+}
+
 /**
  * Intent bo'yicha kalit so'zlar topiladi (sinonim + typo).
  * Qaytaradi: topilgan variantlar ro'yxati.

@@ -1,0 +1,31 @@
+import type { TtsVoiceLike } from "@/lib/asr/speech-types";
+
+const RECOGNITION_LANGS = ["uz-UZ", "ru-RU", ""] as const;
+
+export function initialRecognitionLang(): string {
+  return "uz-UZ";
+}
+
+export function nextRecognitionLang(current: string): string | null {
+  const idx = RECOGNITION_LANGS.indexOf(current as (typeof RECOGNITION_LANGS)[number]);
+  if (idx < 0) return "ru-RU";
+  if (idx >= RECOGNITION_LANGS.length - 1) return null;
+  return RECOGNITION_LANGS[idx + 1];
+}
+
+function langKey(lang: string): string {
+  return lang.trim().toLowerCase().replace(/_/g, "-");
+}
+
+function matchVoice(voices: TtsVoiceLike[], wanted: string): TtsVoiceLike | undefined {
+  const key = langKey(wanted);
+  const prefix = key.split("-")[0];
+  return (
+    voices.find((v) => langKey(v.lang) === key) ??
+    voices.find((v) => langKey(v.lang).startsWith(`${prefix}-`) || langKey(v.lang) === prefix)
+  );
+}
+
+export function pickTtsVoice(voices: TtsVoiceLike[]): TtsVoiceLike | null {
+  return matchVoice(voices, "uz-UZ") ?? matchVoice(voices, "ru-RU") ?? null;
+}

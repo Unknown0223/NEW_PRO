@@ -1,0 +1,123 @@
+{"q":"Bugun qancha pul tushdi?","intent":"sales.summary"}
+{"q":"Kecha do'kon qancha ishladi, savdo bormi?","intent":"sales.summary"}
+{"q":"Shu hafta jami tushumimiz qancha bo'ldi?","intent":"sales.summary"}
+{"q":"Сколько мы продали за сегодня?","intent":"sales.summary"}
+{"q":"Qaysi agent eng ko'p sotgan?","intent":"sales.by_agent"}
+{"q":"Sotuvchilar reytingini chiqar","intent":"sales.by_agent"}
+{"q":"Кто из агентов лучше торговал?","intent":"sales.by_agent"}
+{"q":"Qaysi tovar yaxshi ketyapti?","intent":"sales.by_product"}
+{"q":"Eng ko'p ketgan mahsulotlar qaysilar?","intent":"sales.by_product"}
+{"q":"Какие товары продаются лучше всего?","intent":"sales.by_product"}
+{"q":"Qaysi mijoz ko'proq xarid qilgan?","intent":"sales.by_client"}
+{"q":"Xaridorlar bo'yicha savdo kimda katta?","intent":"sales.by_client"}
+{"q":"Кто из клиентов больше всех купил?","intent":"sales.by_client"}
+{"q":"Kunlar bo'yicha savdo qanday o'zgardi?","intent":"sales.trend"}
+{"q":"Savdo o'syaptimi yoki tushyaptimi?","intent":"sales.trend"}
+{"q":"Как менялись продажи по дням?","intent":"sales.trend"}
+{"q":"Kimlar hali pulini bermagan?","intent":"finance.receivables"}
+{"q":"Nasiyaga olganlar kimlar?","intent":"finance.receivables"}
+{"q":"Кто нам ещё должен деньги?","intent":"finance.receivables"}
+{"q":"Qarzi bor odamlar ro'yxati kerak","intent":"finance.receivables"}
+{"q":"Pulimiz qayerda, ahvol qanday?","intent":"dashboard.finance"}
+{"q":"Moliyaviy ahvolimizni aytib ber","intent":"dashboard.finance"}
+{"q":"Какое сейчас финансовое положение?","intent":"dashboard.finance"}
+{"q":"Omborda nima qolgan, ko'rsat","intent":"stock.balances"}
+{"q":"Qaysi tovar tugayapti omborda?","intent":"stock.balances"}
+{"q":"Что осталось на складе?","intent":"stock.balances"}
+{"q":"Tovarlar omborda qancha aylanadi?","intent":"inventory.turnover"}
+{"q":"Qaysi mahsulot sekin sotilyapti, omborda yotibdi?","intent":"inventory.turnover"}
+{"q":"Как оборачиваются товары на складе?","intent":"inventory.turnover"}
+{"q":"Bu oy kimlar ishga chiqqan?","intent":"tabel.list"}
+{"q":"Davomatni ko'rsat","intent":"tabel.list"}
+{"q":"Xodimlar shu oy necha kun ishladi?","intent":"tabel.list"}
+{"q":"Кто в этом месяце выходил на работу?","intent":"tabel.list"}
+{"q":"Kim kech keldi, belgilarni och","intent":"tabel.marks"}
+{"q":"Yuz bilan o'tganlar jurnali","intent":"tabel.marks"}
+{"q":"Покажи отметки прихода сотрудников","intent":"tabel.marks"}
+{"q":"Har bir filial qancha ishladi?","intent":"branch.stats"}
+{"q":"Filiallar reytingi qanday?","intent":"branch.stats"}
+{"q":"Как отработали филиалы?","intent":"branch.stats"}
+{"q":"Andijon do'koni bugun nima qildi?","intent":"branch.stats"}
+{"q":"Kassada qancha naqd bor?","intent":"finance.cash_desks"}
+{"q":"Kassalar qoldig'ini ko'rsat","intent":"finance.cash_desks"}
+{"q":"Сколько денег в кассах?","intent":"finance.cash_desks"}
+{"q":"Pul qayerdan kelib qayerga ketdi?","intent":"finance.cashflow"}
+{"q":"Kirim chiqim oqimini och","intent":"finance.cashflow"}
+{"q":"Покажи движение денег","intent":"finance.cashflow"}
+{"q":"Foyda qildikmi yoki zarar?","intent":"finance.pnl"}
+{"q":"Rentabellik qanday chiqdi?","intent":"finance.pnl"}
+{"q":"Мы в плюсе или в минусе?","intent":"finance.pnl"}
+{"q":"Nimalarga pul sarfladik?","intent":"finance.expenses"}
+{"q":"Chiqimlar ro'yxatini ber","intent":"finance.expenses"}
+{"q":"Какие были расходы?","intent":"finance.expenses"}
+{"q":"Jami qancha xarajat bo'ldi?","intent":"finance.expenses_summary"}
+{"q":"Chiqimlar yig'indisi qancha?","intent":"finance.expenses_summary"}
+{"q":"Сколько всего потратили?","intent":"finance.expenses_summary"}
+{"q":"Yangi buyurtmalar bormi?","intent":"orders.list"}
+{"q":"Ochiq zakazlarni ko'rsat","intent":"orders.list"}
+{"q":"Какие заказы сейчас висят?","intent":"orders.list"}
+{"q":"15-buyurtmada nima bor?","intent":"orders.detail"}
+{"q":"Zakaz raqami 42 ni ochib ber","intent":"orders.detail"}
+{"q":"Покажи заказ номер 8","intent":"orders.detail"}
+{"q":"Mijozlar to'lovlarini ko'rsat","intent":"payments.list"}
+{"q":"Kim qancha pul tashlagan?","intent":"payments.list"}
+{"q":"Какие оплаты поступили?","intent":"payments.list"}
+{"q":"Mijozlar ro'yxatini och","intent":"clients.list"}
+{"q":"Qaysi do'konlar biz bilan ishlaydi?","intent":"clients.list"}
+{"q":"Список клиентов нужен","intent":"clients.list"}
+{"q":"Tovarlar katalogini chiqar","intent":"products.list"}
+{"q":"Qanday mahsulotlarimiz bor?","intent":"products.list"}
+{"q":"Какие товары есть в базе?","intent":"products.list"}
+{"q":"Xodimlar kimlar, ro'yxat kerak","intent":"staff.list"}
+{"q":"Agentlarimizni ko'rsat","intent":"staff.list"}
+{"q":"Кто у нас работает?","intent":"staff.list"}
+{"q":"Ochiq vazifalar bormi?","intent":"tasks.list"}
+{"q":"Kimga nima topshirilgan?","intent":"tasks.list"}
+{"q":"Какие задачи ещё не закрыты?","intent":"tasks.list"}
+{"q":"Maoshlar qanday hisoblangan?","intent":"payroll.list"}
+{"q":"Kimga qancha oylik yozilgan?","intent":"payroll.list"}
+{"q":"Покажи зарплаты сотрудников","intent":"payroll.list"}
+{"q":"Qaytarilgan tovarlar bormi?","intent":"returns.list"}
+{"q":"Vozvratlar ro'yxatini och","intent":"returns.list"}
+{"q":"Какие возвраты были?","intent":"returns.list"}
+{"q":"3-qaytarishda nima bor?","intent":"returns.detail"}
+{"q":"Vozvrat raqami 11 ni och","intent":"returns.detail"}
+{"q":"Agentlarda konsignatsiya qancha?","intent":"consignment.list"}
+{"q":"Kimda tovar qarzga turibdi?","intent":"consignment.list"}
+{"q":"Bozor aylanmalarini ko'rsat","intent":"reports.visits"}
+{"q":"Agentlar qaysi nuqtalarga borgan?","intent":"reports.visits"}
+{"q":"Plan bajarildimi?","intent":"kpi.plan"}
+{"q":"Reja va faktni solishtir","intent":"kpi.plan"}
+{"q":"Narxlar jadvalini och","intent":"price.matrix"}
+{"q":"Hamma tovarning narxi qancha?","intent":"price.matrix"}
+{"q":"O'tgan oyning 5-sanasidagi narx qancha edi?","intent":"price.as-of"}
+{"q":"O'sha kundagi narxni top","intent":"price.as-of"}
+{"q":"Ombordan omborga nima o'tkazilgan?","intent":"stock.transfer"}
+{"q":"Ichki ko'chirishlar bormi?","intent":"stock.transfer"}
+{"q":"Bugungi asosiy raqamlarni ayt","intent":"dashboard.stats"}
+{"q":"Hozir biznes qanday ketyapti, qisqa","intent":"dashboard.stats"}
+{"q":"Umuman nima bo'lyapti, qisqacha","intent":"overview"}
+{"q":"Hamma narsadan xulosa ber","intent":"overview"}
+{"q":"Nima qila olasan?","intent":"help.capabilities"}
+{"q":"Salom, yordam kerak","intent":"help.capabilities"}
+{"q":"Что ты умеешь?","intent":"help.capabilities"}
+{"q":"Coca cola narxini 12 ming qilib qo'y","intent":"write.set_price"}
+{"q":"SKU-12 narxini o'zgartir 15000","intent":"write.set_price"}
+{"q":"Yangi haydovchi qo'shib bering","intent":"write.create_employee"}
+{"q":"Agent qo'sh: Aziz Karimov","intent":"write.create_employee"}
+{"q":"Добавь нового агента","intent":"write.create_employee"}
+{"q":"Karimovni bloklab qo'y","intent":"write.update_employee"}
+{"q":"Bu xodimni ishdan chetlatib qo'y","intent":"write.update_employee"}
+{"q":"Yangi mijoz ochib ber","intent":"write.create_client"}
+{"q":"Klient qo'sh, nomi Baraka","intent":"write.create_client"}
+{"q":"Mijoz telefonini yangila","intent":"write.update_client"}
+{"q":"Yangi tovar kiritib qo'y","intent":"write.create_product"}
+{"q":"Kompaniya nomini o'zgartir","intent":"write.update_settings"}
+{"q":"Sozlamani yangilab qo'y","intent":"write.update_settings"}
+{"q":"Azizga vazifa ber: ertaga hisobot","intent":"write.create_task"}
+{"q":"Topshiriq qo'y operatorga","intent":"write.create_task"}
+{"q":"Mahsulot nomini tuzatib qo'y","intent":"write.update_product"}
+{"q":"15-buyurtmani tasdiqla","intent":"write.order_status"}
+{"q":"Zakazni bekor qil","intent":"write.order_status"}
+{"q":"ertaga ob-havo qanday bo'ladi?","intent":"help.capabilities"}
+{"q":"futbol o'yini qachon?","intent":"help.capabilities"}

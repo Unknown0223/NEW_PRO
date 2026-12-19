@@ -19,6 +19,7 @@ class AgentMenuItem {
 List<AgentMenuItem> agentMenuItems(MobileConfig? config) {
   final items = <AgentMenuItem>[
     const AgentMenuItem(label: 'Главная', route: '/home'),
+    const AgentMenuItem(label: 'AI Yordamchi', route: '/assistant'),
     const AgentMenuItem(
       label: 'Добавить новую торговую точку',
       route: '/clients/new',
@@ -104,6 +105,7 @@ const agentNavigationPages = <String>[
   '/orders/special',
   '/search',
   '/route',
+  '/assistant',
 ];
 
 const agentShellTabPaths = <String>[

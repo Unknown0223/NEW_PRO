@@ -63,7 +63,7 @@ export type AiPlan = {
   calls: AiToolCall[];
   /** Foydalanuvchiga ko‘rsatiladigan tushuntirish (masalan, aniqlashtirish). */
   note?: string;
-  source: "rules" | "llm";
+  source: "rules" | "llm" | "local";
 };
 
 export type AiDenied = { tool: string; reason: string };
@@ -101,6 +101,8 @@ export type AiAnswer = {
     durationMs: number;
     period?: { from?: string; to?: string };
     truncated: boolean;
+    nlu_source?: "rules" | "llm" | "mixed" | "local";
+    rag_source?: "local" | "pgvector";
   };
 };
 

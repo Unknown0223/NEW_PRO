@@ -90,6 +90,7 @@ import '../features/supervisor/clients/supervisor_clients_page.dart';
 import '../features/supervisor/clients/supervisor_client_edit_page.dart';
 import '../features/supervisor/clients/supervisor_notifications_page.dart';
 import '../features/shared/profile/profile_page.dart';
+import '../features/ai/ai_chat_page.dart';
 import '../features/cashier/cashier_home_page.dart';
 import '../features/cashier/bank_transfer_inbox_page.dart';
 import '../features/cashier/bank_transfer_inbox_detail_page.dart';
@@ -405,6 +406,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/settings',
         parentNavigatorKey: rootNavigatorKey,
         builder: (_, __) => const AgentSettingsPage(),
+      ),
+      GoRoute(
+        path: '/assistant',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (_, __) => const AiChatPage(),
       ),
       GoRoute(
         path: '/tabel',

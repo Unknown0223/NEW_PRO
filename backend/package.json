@@ -86,6 +86,8 @@
     "smoke:bank-transfer-inbox": "tsx scripts/smoke-bank-transfer-inbox.ts",
     "smoke:bank-transfer-assign": "tsx scripts/smoke-bank-transfer-assign.ts",
     "smoke:bank-transfer-import": "tsx scripts/smoke-bank-transfer-import.ts",
+    "ai:intent-train": "tsx scripts/ai-intent-train.ts",
+    "ai:intent-eval": "tsx scripts/ai-intent-eval.ts",
     "smoke:bti": "tsx scripts/smoke-bank-transfer-inbox.ts",
     "smoke:bti:import": "tsx scripts/smoke-bank-transfer-import.ts",
     "audit:bti-bank-ids": "tsx scripts/audit-client-bank-identifiers.ts",

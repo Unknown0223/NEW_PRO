@@ -22,6 +22,9 @@ describe("isSecretKey", () => {
     expect(isSecretKey("pinfl")).toBe(true);
     expect(isSecretKey("name")).toBe(false);
     expect(isSecretKey("price")).toBe(false);
+    expect(isSecretKey("inn")).toBe(true);
+    expect(isSecretKey("client_inn")).toBe(true);
+    expect(isSecretKey("beginning_stock")).toBe(false);
   });
 });
 

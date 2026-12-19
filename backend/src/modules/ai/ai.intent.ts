@@ -138,6 +138,17 @@ function extractBranchId(q: string): number | undefined {
   return extractNumberAfter(q, ["filial", "branch", "филиал"]);
 }
 
+/** SKU, sana, telefon va #id ni olib tashlab, pul summasini ajratadi. */
+function extractMoneyAmount(question: string): number | undefined {
+  const cleaned = question
+    .replace(/\b[A-Za-z]{2,6}-?\d{2,10}\b/g, " ")
+    .replace(/\b\d{4}-\d{2}-\d{2}\b/g, " ")
+    .replace(/\b\d{4}-\d{2}\b/g, " ")
+    .replace(/#\d+/g, " ")
+    .replace(/\+?\d{9,13}/g, " ");
+  return parseAmount(cleaned);
+}
+
 function extractYearMonth(q: string, today: string): { year?: number; month?: number } {
   const m = q.match(/(\d{4})[-/](\d{1,2})/);
   if (m) return { year: Number(m[1]), month: Number(m[2]) };
@@ -175,12 +186,15 @@ export function extractSlots(question: string, today: string = tashkentToday()):
     has(q, "excel", "exsel", "fayl", "csv", "yuklab", "скачат", "скачать", "в excel", "выгруз", "otchot fayl") ||
     /\b(xlsx|csv|pdf)\b/.test(q);
 
+  const money = extractMoneyAmount(question);
   const slots: AiSlots = {
     raw: q,
     from: period?.from,
     to: period?.to,
     search: extractSearch(question),
     limit: extractLimit(q),
+    amount: money,
+    price: money,
     priceType,
     staffKind,
     status: extractOrderStatus(q),

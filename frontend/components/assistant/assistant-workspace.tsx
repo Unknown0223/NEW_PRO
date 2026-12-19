@@ -1,16 +1,31 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, ChevronDown, History, LockKeyhole, MessageSquare, Plus, ShieldCheck, X } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  History,
+  LockKeyhole,
+  MessageSquare,
+  Plus,
+  ShieldCheck,
+  X
+} from "lucide-react";
 import { Forbidden403 } from "@/components/access/forbidden-403";
 import { AssistantMessage, UserBubble } from "@/components/assistant/assistant-message";
 import { BrandLockup, AiSpark, SalecAiIcon } from "@/components/assistant/brand";
 import { AssistantComposer } from "@/components/assistant/composer";
 import { ConversationList } from "@/components/assistant/conversation-list";
 import { PromptCard, TypingIndicator } from "@/components/assistant/message-parts";
+import { nluBadgeLabel } from "@/components/assistant/nlu-badge";
 import { QUICK_PROMPTS } from "@/components/assistant/prompts";
+import { filterAssistantPrompts } from "@/components/assistant/prompt-access";
 import { AssistantMobileSections, AssistantRightRail } from "@/components/assistant/right-rail";
+import { useAssistantCapabilities } from "@/components/assistant/use-assistant-capabilities";
 import { useAssistantChat } from "@/components/assistant/use-assistant-chat";
+import { useAssistantVoice } from "@/components/assistant/use-assistant-voice";
+import { speakableAnswerText } from "@/lib/asr";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { PageShell } from "@/components/dashboard/page-shell";
 import { useAuthStore, useEffectiveRole } from "@/lib/auth-store";
@@ -28,7 +43,29 @@ export function AssistantWorkspace() {
   const { has, isLoading: permsLoading } = usePermissions();
   const canChat = role === "admin" || has("assistant.chat.view");
   const chat = useAssistantChat(slug);
+  const voice = useAssistantVoice(chat.input, chat.setInput);
+  const caps = useAssistantCapabilities(slug);
+  const [speakingId, setSpeakingId] = useState<number | null>(null);
+  const haltVoice = () => {
+    voice.stopSpeaking();
+    voice.stopListening();
+    setSpeakingId(null);
+  };
+  const ask = (text: string) => {
+    haltVoice();
+    void chat.ask(text);
+  };
+  const startNewChat = () => {
+    haltVoice();
+    chat.newChat();
+  };
+  const visiblePrompts = filterAssistantPrompts(QUICK_PROMPTS, caps);
   const initials = roleInitials(role);
+  const lastNlu = [...chat.messages]
+    .reverse()
+    .map((m) => m.answer?.meta?.nlu_source)
+    .find((src) => src);
+  const nluBadge = nluBadgeLabel(lastNlu);
 
   if (!permsLoading && !canChat) {
     return (
@@ -55,9 +92,11 @@ export function AssistantWorkspace() {
             title={
               <span className="inline-flex flex-wrap items-center gap-2 text-[var(--ai-text)]">
                 AI Yordamchi
-                <span className="inline-flex items-center gap-1 rounded-full border border-[#bfe4dc] bg-[var(--ai-teal-soft)] px-2 py-0.5 text-[9px] font-bold text-[var(--ai-teal)]">
-                  <span className="size-1.5 rounded-full bg-[var(--ai-teal)]" /> Lokal
-                </span>
+                {nluBadge ? (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[#bfe4dc] bg-[var(--ai-teal-soft)] px-2 py-0.5 text-[9px] font-bold text-[var(--ai-teal)]">
+                    <span className="size-1.5 rounded-full bg-[var(--ai-teal)]" /> {nluBadge}
+                  </span>
+                ) : null}
               </span>
             }
             description="Savdo, qarz, kassa va ombor bo‘yicha savol bering — javob faqat sizning ruxsatingiz doirasidagi ma'lumotdan olinadi."
@@ -77,7 +116,7 @@ export function AssistantWorkspace() {
                 ))}
                 <button
                   type="button"
-                  onClick={chat.newChat}
+                  onClick={startNewChat}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-[#16233f] px-3 py-2 text-[10.5px] font-semibold text-white transition hover:bg-[#1e63c9]"
                 >
                   <Plus size={13} /> Yangi suhbat
@@ -99,7 +138,7 @@ export function AssistantWorkspace() {
               chat.setActiveId(id);
             }}
             onDelete={chat.deleteConversation}
-            onNew={chat.newChat}
+            onNew={startNewChat}
             onClear={chat.clearConversations}
           />
         </aside>
@@ -116,7 +155,9 @@ export function AssistantWorkspace() {
               <p className="truncate text-[9.5px] text-[var(--ai-faint)]">
                 {chat.messages.length
                   ? `${chat.messages.length} xabar · ${chat.activeConversation?.time}`
-                  : "Savolingizni yozing yoki tayyor shablondan tanlang"}
+                  : voice.asrSupported
+                    ? "Savolingizni yozing, gapiring yoki tayyor shablondan tanlang"
+                    : "Savolingizni yozing yoki tayyor shablondan tanlang"}
               </p>
             </div>
             <div className="ml-auto flex items-center gap-1.5">
@@ -129,7 +170,7 @@ export function AssistantWorkspace() {
               </button>
               <button
                 type="button"
-                onClick={chat.newChat}
+                onClick={startNewChat}
                 className="flex items-center gap-1.5 rounded-xl bg-[#16233f] px-3 py-2 text-[10.5px] font-semibold text-white transition hover:bg-[#1e63c9]"
               >
                 <Plus size={13} /> <span className="hidden sm:inline">Yangi</span>
@@ -161,8 +202,8 @@ export function AssistantWorkspace() {
                     shablonlardan ham foydalanishingiz mumkin.
                   </p>
                   <div className="mt-5 grid grid-cols-1 gap-2 text-left sm:grid-cols-2">
-                    {QUICK_PROMPTS.slice(0, 6).map((p) => (
-                      <PromptCard key={p.text} prompt={p} onClick={(t) => void chat.ask(t)} />
+                    {visiblePrompts.slice(0, 6).map((p) => (
+                      <PromptCard key={p.text} prompt={p} onClick={(t) => ask(t)} />
                     ))}
                   </div>
                   <div className="mt-4 flex items-center justify-center gap-1.5 text-[10px] text-[var(--ai-faint)]">
@@ -186,8 +227,25 @@ export function AssistantWorkspace() {
                   busy={chat.busy}
                   onCopy={() => chat.handleCopy(m)}
                   onRegenerate={() =>
-                    void chat.ask(chat.lastQuestion || chat.activeConversation?.title || "")
+                    ask(chat.lastQuestion || chat.activeConversation?.title || "")
                   }
+                  canSpeak={voice.ttsSupported}
+                  speaking={voice.speaking && speakingId === m.id}
+                  onSpeak={() => {
+                    setSpeakingId(m.id);
+                    voice.speakText(
+                      speakableAnswerText({
+                        title: m.answer?.title,
+                        summary: m.answer?.summary,
+                        lines: m.answer?.lines,
+                        text: m.text
+                      })
+                    );
+                  }}
+                  onStopSpeak={() => {
+                    setSpeakingId(null);
+                    voice.stopSpeaking();
+                  }}
                   onLike={(v) => {
                     chat.setLikes((prev) => ({ ...prev, [m.id]: v }));
                     chat.setToast(
@@ -231,14 +289,20 @@ export function AssistantWorkspace() {
             busy={chat.busy}
             confirmPending={chat.hasPendingConfirm}
             inputRef={chat.inputRef}
-            onSend={(t) => void chat.ask(t)}
+            onSend={(t) => ask(t)}
+            prompts={visiblePrompts}
+            asrSupported={voice.asrSupported}
+            listening={voice.listening}
+            voiceError={voice.voiceError}
+            onMicStart={voice.startListening}
+            onMicStop={voice.stopListening}
           />
         </section>
 
-        <AssistantRightRail onAsk={(t) => void chat.ask(t)} />
+        <AssistantRightRail caps={caps} onAsk={(t) => ask(t)} />
       </div>
 
-      <AssistantMobileSections onAsk={(t) => void chat.ask(t)} />
+      <AssistantMobileSections caps={caps} onAsk={(t) => ask(t)} />
 
       {chat.convOpen ? (
         <>
@@ -269,7 +333,7 @@ export function AssistantWorkspace() {
                 chat.setConvOpen(false);
               }}
               onDelete={chat.deleteConversation}
-              onNew={chat.newChat}
+              onNew={startNewChat}
               onClear={chat.clearConversations}
             />
           </aside>

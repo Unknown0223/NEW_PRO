@@ -29,6 +29,7 @@ class _RoleRoutes {
     '/kpi/calc',
     '/orders/create',
     '/client-location',
+    '/assistant',
   };
   static const expeditor = {
     '/home',
@@ -67,6 +68,7 @@ class _RoleRoutes {
     '/sv-notifications',
     '/agents',
     '/cover',
+    '/assistant',
   };
   static const cashier = {
     '/home',

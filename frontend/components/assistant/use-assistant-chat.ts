@@ -11,6 +11,13 @@ import type {
   Conversation
 } from "@/components/assistant/types";
 import { formatChatTime, shortTitle } from "@/components/assistant/types";
+import {
+  assistantAskError,
+  assistantConfirmError,
+  confirmAnswerErrorText,
+  confirmAnswerFailed,
+  hintFromUnknown
+} from "@/components/assistant/assistant-errors";
 import { api } from "@/lib/api";
 
 function freshConversation(id: number): Conversation {
@@ -135,7 +142,7 @@ export function useAssistantChat(slug: string | null) {
           router.replace(`/forbidden?from=${encodeURIComponent("AI Yordamchi")}`);
           return;
         }
-        setError("Javob olinmadi. Server va AI sozlamalarini tekshiring.");
+        setError(assistantAskError(hintFromUnknown(err)));
       } finally {
         setBusy(false);
       }
@@ -150,7 +157,11 @@ export function useAssistantChat(slug: string | null) {
     try {
       const res = await api.post<AiAnswer>(`/api/${slug}/ai/confirm`, { token: action.token });
       const data = res.data;
-      const body = [data.title, ...data.summary, ...data.lines].filter(Boolean).join("\n");
+      if (confirmAnswerFailed(data)) {
+        setError(confirmAnswerErrorText(data));
+        return;
+      }
+      const body = [data.title, ...(data.summary ?? []), ...(data.lines ?? [])].filter(Boolean).join("\n");
       setResolved((prev) => ({ ...prev, [messageId]: "done" }));
       setConversations((prev) =>
         prev.map((c) =>
@@ -173,8 +184,8 @@ export function useAssistantChat(slug: string | null) {
         )
       );
       setToast("Amal bajarildi · audit jurnaliga yozildi");
-    } catch {
-      setError("Tasdiqlash bajarilmadi. Qaytadan urinib ko‘ring.");
+    } catch (err) {
+      setError(assistantConfirmError(hintFromUnknown(err)));
     } finally {
       setBusy(false);
     }

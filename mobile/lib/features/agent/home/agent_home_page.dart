@@ -28,6 +28,7 @@ import 'last_created_order_banner.dart';
 import 'sync_count_provider.dart';
 import 'sync_window_denied_banner.dart';
 import '../../cover/cover_active_banner.dart';
+import '../../ai/ai_entry_button.dart';
 
 String planDashboardLine(AgentDashboardResult dash, String? planVersion) {
   final base =
@@ -209,6 +210,7 @@ class _AgentHomePageState extends ConsumerState<AgentHomePage> {
         title: S.home,
         useShellDrawer: true,
         actions: [
+          const AiEntryButton(),
           const AgentNotificationsBell(),
           AgentIconButton(
             icon: Icons.map_outlined,

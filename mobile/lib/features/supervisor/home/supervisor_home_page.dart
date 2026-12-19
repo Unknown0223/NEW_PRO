@@ -13,6 +13,7 @@ import '../shared/supervisor_api_parse.dart';
 import '../shared/supervisor_ui.dart';
 import '../supervisor_providers.dart';
 import '../../cover/cover_active_banner.dart';
+import '../../ai/ai_entry_button.dart';
 
 /// CACTUS «Главная» — KPI + kategoriyalar (mavjud API).
 class SupervisorHomePage extends ConsumerStatefulWidget {
@@ -65,6 +66,7 @@ class _SupervisorHomePageState extends ConsumerState<SupervisorHomePage> with Si
         context,
         title: 'Главная',
         actions: [
+          const AiEntryButton(),
           IconButton(
             icon: const Icon(Icons.insights_outlined),
             tooltip: 'KPI',

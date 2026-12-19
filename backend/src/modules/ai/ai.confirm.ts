@@ -8,6 +8,8 @@ import { gateWrite, loadPermissionState } from "./ai.guard";
 import { getTool } from "./ai.registry";
 import { auditAi } from "./ai.audit";
 import { answerFromRun } from "./ai.answer";
+import { applyWriteResolve } from "./ai.resolve.apply";
+import { AI_DISABLED_MESSAGE, assistantKillSwitchOn } from "./ai.security.pure";
 import type { AiActor, AiDenied } from "./ai.types";
 
 export type ConfirmBody = { token: string };
@@ -23,6 +25,9 @@ export async function handleConfirm(
   now: number = Date.now()
 ): Promise<{ answer: unknown; denied: AiDenied[] }> {
   const denied: AiDenied[] = [];
+  if (assistantKillSwitchOn()) {
+    return { answer: { title: "Xatolik", lines: [AI_DISABLED_MESSAGE] }, denied };
+  }
   const tokenRaw = body && typeof body === "object" ? (body as ConfirmBody).token : undefined;
   const token = typeof tokenRaw === "string" ? tokenRaw : "";
   const verified = verifyToken(token, now);
@@ -53,14 +58,6 @@ export async function handleConfirm(
     return { answer: { title: "Xatolik", lines: ["Token sizga tegishli emas"] }, denied };
   }
 
-  const ttlSec = Math.max(1, Math.floor((payload.exp - now) / 1000));
-  const claimed = await claimOnce(payload.jti, ttlSec);
-  if (!claimed) {
-    denied.push(runDenied("Token allaqachon ishlatilgan (bir martalik)", toolId));
-    auditAi({ actor, action: "confirm", status: "reused", denied });
-    return { answer: { title: "Xatolik", lines: ["Token allaqachon ishlatilgan"] }, denied };
-  }
-
   const allowedCheck = tool.kind === "write"
     ? gateWrite(tool, actor, state)
     : ({ allowed: true } as { allowed: boolean; reason?: string });
@@ -70,7 +67,24 @@ export async function handleConfirm(
     return { answer: { title: "Ruxsat yo‘q", lines: [allowedCheck.reason ?? ""] }, denied };
   }
 
-  const scopedParams = verifyParams(payload.params, tool.schema) ?? {};
+  let resolvedParams = payload.params ?? {};
+  if (tool.kind === "write") {
+    const resolved = await applyWriteResolve(app, actor, tool.id, resolvedParams);
+    if (!resolved.ok) {
+      return { answer: { title: "Aniqlashtirish kerak", lines: resolved.lines }, denied };
+    }
+    resolvedParams = resolved.params;
+  }
+
+  const ttlSec = Math.max(1, Math.floor((payload.exp - now) / 1000));
+  const claimed = await claimOnce(payload.jti, ttlSec);
+  if (!claimed) {
+    denied.push(runDenied("Token allaqachon ishlatilgan (bir martalik)", toolId));
+    auditAi({ actor, action: "confirm", status: "reused", denied });
+    return { answer: { title: "Xatolik", lines: ["Token allaqachon ishlatilgan"] }, denied };
+  }
+
+  const scopedParams = verifyParams(resolvedParams, tool.schema) ?? {};
   const run = await runTool(app, actor, tool, scopedParams);
   if (run.status === "denied") {
     denied.push(runDenied(run.message ?? "Ruxsat rad etildi", toolId));

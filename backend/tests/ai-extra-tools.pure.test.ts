@@ -64,13 +64,13 @@ describe("READ_TOOLS_EXTRA catalog", () => {
     expect(parsed.success).toBe(true);
   });
 
-  it("tabel.marks → year/month required", () => {
+  it("tabel.marks → from/to yoki year/month", () => {
     const tool = READ_TOOLS_EXTRA.find((t) => t.id === "tabel.marks");
     expect(tool).toBeDefined();
-    const parsed = tool!.schema.safeParse({ year: 2026, month: 11 });
+    const parsed = tool!.schema.safeParse({ from: "2026-11-01", to: "2026-11-30" });
     expect(parsed.success).toBe(true);
-    const bad = tool!.schema.safeParse({ year: 2026 });
-    expect(bad.success).toBe(false);
+    const legacy = tool!.schema.safeParse({ year: 2026, month: 11 });
+    expect(legacy.success).toBe(true);
   });
 
   it("kpi.plan → period schema", () => {
@@ -99,8 +99,10 @@ describe("READ_TOOLS_EXTRA catalog", () => {
     expect(ordersDetail.path({ order_id: 42 })).toBe("/orders/42");
 
     const marks = READ_TOOLS_EXTRA.find((t) => t.id === "tabel.marks")!;
-    expect(marks.path({ year: 2026, month: 11 })).toContain("year=2026");
-    expect(marks.path({ year: 2026, month: 11 })).toContain("month=11");
+    expect(marks.path({ from: "2026-11-01", to: "2026-11-30" })).toContain("from=2026-11-01");
+    expect(marks.path({ from: "2026-11-01", to: "2026-11-30" })).toContain("to=2026-11-30");
+    expect(marks.path({ year: 2026, month: 11 })).toContain("from=2026-11-01");
+    expect(marks.path({ year: 2026, month: 11 })).toContain("to=2026-11-30");
 
     const priceMatrix = READ_TOOLS_EXTRA.find((t) => t.id === "price.matrix")!;
     expect(priceMatrix.path({ search: "Olma" })).toContain("search=Olma");

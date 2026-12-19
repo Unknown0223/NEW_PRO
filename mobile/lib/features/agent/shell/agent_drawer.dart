@@ -13,6 +13,7 @@ import 'agent_display_title.dart';
 import 'agent_menu_config.dart';
 import '../warehouse/warehouse_stock_providers.dart';
 import '../orders/create_order_exit_guard.dart';
+import '../../ai/ai_access.dart';
 
 /// Menyu → root navigator overlay (back stack saqlanadi).
 const _agentMenuPushPaths = <String>{
@@ -24,6 +25,7 @@ const _agentMenuPushPaths = <String>{
   '/map',
   '/clients/new',
   '/orders/special',
+  '/assistant',
 };
 
 /// Menyu ekrani — salec-agent-mobile-ui-design shablon.
@@ -80,7 +82,13 @@ class _AgentDrawerState extends ConsumerState<AgentDrawer> {
     final session = ref.watch(sessionProvider);
     final user = session.user;
     final config = session.mobileConfig;
-    final menu = agentMenuItems(config);
+    final menu = agentMenuItems(config).where((item) {
+      if (item.route != '/assistant') return true;
+      return aiCanOpenChat(
+        role: user?.role ?? 'agent',
+        permissionKeys: session.permissions.keys,
+      );
+    }).toList();
 
     final agentName = (user?.name ?? '').trim();
     final agentCode = user?.code?.trim();
@@ -280,6 +288,7 @@ class _AgentDrawerState extends ConsumerState<AgentDrawer> {
 
   IconData _iconFor(String label) {
     if (label.contains('Главная')) return Icons.home_outlined;
+    if (label.contains('AI Yordamchi')) return Icons.smart_toy_outlined;
     if (label.contains('торговую')) return Icons.add_business_outlined;
     if (label.contains('Заказы')) return Icons.shopping_cart_outlined;
     if (label.contains('обмен') || label.contains('Almashinuv')) return Icons.swap_horiz_outlined;

@@ -12,6 +12,7 @@ import '../../auth/auth_provider.dart';
 import '../config/supervisor_config_enforcement.dart';
 import '../shared/supervisor_ui.dart';
 import '../supervisor_providers.dart';
+import '../../ai/ai_access.dart';
 
 /// CACTUS uslubidagi profil/menyu — ishlaydigan funksiyalar ulangan.
 class SupervisorMenuPage extends ConsumerWidget {
@@ -205,6 +206,17 @@ class SupervisorMenuPage extends ConsumerWidget {
                       subtitle: 'Изменения координат от других SVR',
                       onTap: () => context.push('/sv-notifications'),
                     ),
+                    if (aiCanOpenChat(
+                      role: user?.role ?? 'supervisor',
+                      permissionKeys: session.permissions.keys,
+                    )) ...[
+                      const Divider(height: 1),
+                      tile(
+                        icon: Icons.smart_toy_outlined,
+                        title: 'AI Yordamchi',
+                        onTap: () => context.push('/assistant'),
+                      ),
+                    ],
                     const Divider(height: 1),
                     tile(
                       icon: Icons.task_alt_outlined,

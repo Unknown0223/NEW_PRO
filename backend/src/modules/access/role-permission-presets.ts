@@ -276,6 +276,7 @@ const PRESET_BUILDERS: Record<string, () => string[]> = {
       secOnly("reports", "dnevnye_kpi_plany", ["view"]),
       secOnly("staff", "kpi", ["view"]),
       secOnly("staff", "tabel", ["view"]),
+      assistantChatReports(),
       tabelOwnPunch()
     ),
 
@@ -302,6 +303,7 @@ const PRESET_BUILDERS: Record<string, () => string[]> = {
       sec("gps", "marshrut"),
       sec("staff", "zadachi_spisok"),
       sec("staff", "avans"),
+      assistantChatReports(),
       tabelLeadView()
     ),
 

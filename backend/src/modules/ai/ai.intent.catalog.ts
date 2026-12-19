@@ -17,6 +17,11 @@ export const READ_INTENTS: IntentSpec[] = [
     kind: "read",
     keywords: ["dashboard", "bugungi holat", "asosiy ko'rsatkich", "kpi", "статистика", "показатели"]
   },
+  {
+    name: "dashboard.finance",
+    kind: "read",
+    keywords: ["moliya holati", "moliyaviy", "finance", "финансы", "финансовое состояние"]
+  },
   { name: "sales.by_agent", kind: "read", keywords: ["agent savdo", "agentlar savdo", "agent bo'yicha", "agentlar bo'yicha", "по агентам", "агенты продажи"] },
   { name: "sales.by_product", kind: "read", keywords: ["top mahsulot", "mahsulot savdosi", "mahsulotlar savdosi", "tovar savdosi", "продажи товаров", "топ товар", "по товарам"] },
   { name: "sales.by_client", kind: "read", keywords: ["mijoz savdosi", "mijozlar savdosi", "mijoz bo'yicha", "по клиентам", "продажи клиентов"] },
@@ -53,9 +58,9 @@ export const READ_INTENTS: IntentSpec[] = [
     kind: "read",
     keywords: ["bozori ziyorat", "bozori ziyoratlar", "ziyoratlar", "vizity", "vizitlar", "visits"]
   },
-  { name: "tabel.marks", kind: "read", keywords: ["tabel marks", "tabel mark", "otmetki", "отметки"] },
+  { name: "tabel.marks", kind: "read", keywords: ["tabel marks", "tabel mark", "davomat belgi", "otmetki", "отметки"] },
   { name: "tabel.list", kind: "read", keywords: ["tabel", "табель", "ish kunlari", "ish kun"] },
-  { name: "kpi.plan", kind: "read", keywords: ["kpi", "plan-rasto", "plan vs", "кпи", "planni bajarish"] },
+  { name: "kpi.plan", kind: "read", keywords: ["kpi", "plan-rasto", "reja bajarilishi", "plan vs", "кпи", "planni bajarish"] },
   { name: "price.matrix", kind: "read", keywords: ["narx matritsa", "narxlar ro'yxati", "цена матрица", "price matrix"] },
   { name: "inventory.turnover", kind: "read", keywords: ["ombor aylanishi", "sotuv aylanishi", "склад оборот", "turnover"] },
   {
