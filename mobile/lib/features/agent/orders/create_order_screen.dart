@@ -1429,6 +1429,12 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
           } else if (action == HeldOrderSyncAction.sent) {
             context.go('/orders');
           } else if (action == HeldOrderSyncAction.goHome) {
+            // Hold: server ID hali yo‘q — baribir asosiy sahifada bildirishnoma.
+            ref.read(lastCreatedOrderBannerProvider.notifier).state = LastCreatedOrderBanner(
+              number: '${held.id}',
+              clientName: held.clientName,
+              queued: true,
+            );
             context.go('/home');
           } else {
             // Dismiss — faol vizitga qaytish (yuborish u yerda).
@@ -1516,27 +1522,27 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
         ref.read(ordersHistoryDateProvider.notifier).state =
             ordersHistoryDateKey(DateTime(now.year, now.month, now.day));
         refreshVisitStatsProviders(ref.invalidate);
-        final vanCfg = ref.read(sessionProvider).mobileConfig?.vanSelling;
-        if (vanCfg?.paymentRequired == true && orderId != null) {
-          final paid = await VanSellingPaymentSheet.show(
-            context,
-            clientId: _selectedClientId,
-            orderId: orderId,
-          );
-          if (!mounted) return;
-          if (paid != true) {
-            _toast('To‘lov qayd etilmadi — keyinroq kassadan kiriting', accent: AppColors.warning);
-          }
-        }
-        if (!mounted) return;
-        _releaseExitGuard();
+        // Banner van to‘lov sheet / unmount dan OLDIN — asosiy sahifada ID ko‘rinsin.
         ref.read(lastCreatedOrderBannerProvider.notifier).state = LastCreatedOrderBanner(
           number: orderNumber,
           orderId: orderId,
           clientName: _selectedClient?['name']?.toString(),
         );
-        context.go('/home');
+        final vanCfg = ref.read(sessionProvider).mobileConfig?.vanSelling;
+        if (vanCfg?.paymentRequired == true && orderId != null && mounted) {
+          final paid = await VanSellingPaymentSheet.show(
+            context,
+            clientId: _selectedClientId,
+            orderId: orderId,
+          );
+          if (mounted && paid != true) {
+            _toast('To‘lov qayd etilmadi — keyinroq kassadan kiriting', accent: AppColors.warning);
+          }
+        }
         invalidateAfterOrderSubmit(ref.invalidate);
+        if (!mounted) return;
+        _releaseExitGuard();
+        context.go('/home');
       }
     } on ApiException catch (e) {
       ErrorReporter.instance?.reportCaught(

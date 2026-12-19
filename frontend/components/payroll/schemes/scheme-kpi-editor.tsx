@@ -172,7 +172,7 @@ export function KpiRuleEditor({ params, onChange, disabled }: { params: RulePara
       <div className="grid gap-1.5">
         <div className="flex items-center gap-2 text-[12.5px] font-semibold">
           Части фонда
-          <span className={cn("text-[11.5px] font-normal", weightSum === 100 ? "text-emerald-600" : "text-amber-600")}>
+          <span className={cn("text-[11.5px] font-normal", weightSum === 100 ? "text-[var(--salec-color-action-primary)]" : "text-amber-600")}>
             сумма весов: {money(weightSum, 2)}%{weightSum !== 100 ? " (обычно 100%)" : ""}
           </span>
         </div>

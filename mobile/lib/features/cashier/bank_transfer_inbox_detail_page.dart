@@ -5,6 +5,7 @@ import '../../../core/api/api_exceptions.dart';
 import '../../../core/api/bank_transfer_inbox_api.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/format/money_display.dart';
+import '../../../core/navigation/pop_or_go_home.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import 'bank_transfer_inbox_providers.dart';
@@ -344,6 +345,7 @@ class _BankTransferInboxDetailPageState
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        leading: appBarBackLeading(context),
         title: Text('Перевод #${widget.inboxId}'),
         backgroundColor: AppColors.surface,
         foregroundColor: AppColors.textTitle,

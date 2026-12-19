@@ -298,7 +298,7 @@ export function EprConfirmReviewWorkspace() {
     return (
       <EprPageLayout>
         <p className="text-sm text-muted-foreground">Не выбраны заявки.</p>
-        <Link href="/expeditor-payment-requests" className="mt-2 text-sm text-teal-700 underline">
+        <Link href="/expeditor-payment-requests" className="mt-2 text-sm text-[var(--salec-color-status-success)] underline">
           ← Назад к заявкам
         </Link>
       </EprPageLayout>
@@ -325,7 +325,7 @@ export function EprConfirmReviewWorkspace() {
                       const v = e.target.value;
                       setRows((prev) => prev.map((r) => ({ ...r, agentId: v })));
                     }}
-                    className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm font-normal text-slate-600 shadow-sm outline-none focus:border-teal-500"
+                    className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm font-normal text-slate-600 shadow-sm outline-none focus:border-[var(--salec-color-action-primary)]"
                   >
                     <option value="">Агент</option>
                     {(agentsQ.data ?? []).map((a) => (
@@ -342,7 +342,7 @@ export function EprConfirmReviewWorkspace() {
                     onBlur={applyBulkAmount}
                     onKeyDown={(e) => e.key === "Enter" && applyBulkAmount()}
                     placeholder="Сумма для всех"
-                    className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm font-normal text-slate-600 shadow-sm outline-none focus:border-teal-500"
+                    className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm font-normal text-slate-600 shadow-sm outline-none focus:border-[var(--salec-color-action-primary)]"
                   />
                 </th>
                 <th className="w-[210px] px-3 text-left font-medium">
@@ -352,7 +352,7 @@ export function EprConfirmReviewWorkspace() {
                       const v = e.target.value;
                       setRows((prev) => prev.map((r) => ({ ...r, paymentType: v })));
                     }}
-                    className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm font-normal text-slate-600 shadow-sm outline-none focus:border-teal-500"
+                    className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm font-normal text-slate-600 shadow-sm outline-none focus:border-[var(--salec-color-action-primary)]"
                   >
                     <option value="">Способ оплаты</option>
                     {payMethods.map((m) => (
@@ -369,7 +369,7 @@ export function EprConfirmReviewWorkspace() {
                       const v = e.target.value;
                       setRows((prev) => prev.map((r) => ({ ...r, tradeDirection: v })));
                     }}
-                    className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm font-normal text-slate-600 shadow-sm outline-none focus:border-teal-500"
+                    className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm font-normal text-slate-600 shadow-sm outline-none focus:border-[var(--salec-color-action-primary)]"
                   >
                     <option value="">Направление</option>
                     {tradeDirections.map((td) => (
@@ -385,7 +385,7 @@ export function EprConfirmReviewWorkspace() {
                   <input
                     ref={consignmentHeaderRef}
                     type="checkbox"
-                    className="size-4 rounded border-input accent-teal-600"
+                    className="size-4 rounded border-input accent-[var(--salec-color-action-primary)]"
                     aria-label="Консигнация для всех"
                     title="Консигнация для всех"
                     onChange={(e) =>
@@ -400,7 +400,7 @@ export function EprConfirmReviewWorkspace() {
                     onBlur={applyBulkNote}
                     onKeyDown={(e) => e.key === "Enter" && applyBulkNote()}
                     placeholder="Комментарий для всех"
-                    className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm font-normal text-slate-600 shadow-sm outline-none focus:border-teal-500"
+                    className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm font-normal text-slate-600 shadow-sm outline-none focus:border-[var(--salec-color-action-primary)]"
                   />
                 </th>
               </tr>
@@ -429,7 +429,7 @@ export function EprConfirmReviewWorkspace() {
                     <select
                       value={row.agentId}
                       onChange={(e) => updateRow(row.id, { agentId: e.target.value })}
-                      className="w-full rounded-lg border border-border bg-card px-3 py-2 text-slate-800 shadow-sm outline-none focus:border-teal-500"
+                      className="w-full rounded-lg border border-border bg-card px-3 py-2 text-slate-800 shadow-sm outline-none focus:border-[var(--salec-color-action-primary)]"
                     >
                       <option value="">—</option>
                       {(agentsQ.data ?? []).map((a) => (
@@ -443,14 +443,14 @@ export function EprConfirmReviewWorkspace() {
                     <input
                       value={formatNumberGrouped(row.amount, { minFractionDigits: 0, maxFractionDigits: 0 })}
                       onChange={(e) => updateRow(row.id, { amount: e.target.value.replace(/[^\d.,]/g, "") })}
-                      className="w-full rounded-lg border border-border px-3 py-2 text-right text-slate-900 shadow-sm outline-none focus:border-teal-500"
+                      className="w-full rounded-lg border border-border px-3 py-2 text-right text-slate-900 shadow-sm outline-none focus:border-[var(--salec-color-action-primary)]"
                     />
                   </td>
                   <td className="px-3">
                     <select
                       value={row.paymentType}
                       onChange={(e) => updateRow(row.id, { paymentType: e.target.value })}
-                      className="w-full rounded-lg border border-border bg-card px-3 py-2 text-slate-900 shadow-sm outline-none focus:border-teal-500"
+                      className="w-full rounded-lg border border-border bg-card px-3 py-2 text-slate-900 shadow-sm outline-none focus:border-[var(--salec-color-action-primary)]"
                     >
                       {payMethods.map((m) => (
                         <option key={m.value} value={m.value}>
@@ -463,7 +463,7 @@ export function EprConfirmReviewWorkspace() {
                     <select
                       value={row.tradeDirection}
                       onChange={(e) => updateRow(row.id, { tradeDirection: e.target.value })}
-                      className="w-full rounded-lg border border-border bg-card px-3 py-2 text-slate-900 shadow-sm outline-none focus:border-teal-500"
+                      className="w-full rounded-lg border border-border bg-card px-3 py-2 text-slate-900 shadow-sm outline-none focus:border-[var(--salec-color-action-primary)]"
                     >
                       <option value="">—</option>
                       {tradeDirections.map((td) => (
@@ -481,7 +481,7 @@ export function EprConfirmReviewWorkspace() {
                       <span
                         className={cn(
                           "inline-block h-5 w-9 rounded-full p-0.5 transition",
-                          row.consignment ? "bg-teal-500" : "bg-slate-300"
+                          row.consignment ? "bg-[var(--salec-color-action-primary)]" : "bg-slate-300"
                         )}
                       >
                         <span
@@ -497,7 +497,7 @@ export function EprConfirmReviewWorkspace() {
                     <input
                       value={row.note}
                       onChange={(e) => updateRow(row.id, { note: e.target.value })}
-                      className="w-full rounded-lg border border-border px-3 py-2 shadow-sm outline-none focus:border-teal-500"
+                      className="w-full rounded-lg border border-border px-3 py-2 shadow-sm outline-none focus:border-[var(--salec-color-action-primary)]"
                     />
                   </td>
                 </tr>
@@ -559,7 +559,7 @@ export function EprConfirmReviewWorkspace() {
           ) : null}
           <div className="mt-3 h-2 rounded-full bg-slate-300 shadow-inner">
             <div
-              className="h-full rounded-full bg-teal-600 transition-all"
+              className="h-full rounded-full bg-[var(--salec-color-action-primary)] transition-colors"
               style={{ width: `${Math.max(4, successPct)}%` }}
             />
           </div>
@@ -576,7 +576,7 @@ export function EprConfirmReviewWorkspace() {
               type="checkbox"
               checked={onlyErrors}
               onChange={(e) => setOnlyErrors(e.target.checked)}
-              className="size-4 rounded border-border accent-teal-600"
+              className="size-4 rounded border-border accent-[var(--salec-color-action-primary)]"
             />
             Показать только ошибочные платежи
           </label>
@@ -610,7 +610,7 @@ export function EprConfirmReviewWorkspace() {
         <select
           value={cashDeskId}
           onChange={(e) => setCashDeskId(e.target.value)}
-          className="h-9 w-[215px] rounded-lg border border-border bg-card px-3 text-sm text-slate-700 shadow-sm outline-none focus:border-teal-500"
+          className="h-9 w-[215px] rounded-lg border border-border bg-card px-3 text-sm text-slate-700 shadow-sm outline-none focus:border-[var(--salec-color-action-primary)]"
         >
           <option value="">Выберите кассу</option>
           {(cashDesksQ.data ?? []).map((d) => (
@@ -623,14 +623,14 @@ export function EprConfirmReviewWorkspace() {
           type="button"
           onClick={() => patchAndConfirmMut.mutate()}
           disabled={patchAndConfirmMut.isPending || rows.length === 0}
-          className="h-9 rounded-lg bg-teal-600 px-4 text-sm font-semibold text-white shadow-sm hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
+          className="h-9 rounded-lg bg-[var(--salec-color-action-primary)] px-4 text-sm font-semibold text-white shadow-sm hover:bg-[var(--salec-color-action-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {patchAndConfirmMut.isPending ? "Оплата..." : "Оплатить"}
         </button>
       </div>
 
       {toast ? (
-        <div className="fixed right-6 top-16 z-50 rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white shadow-lg">
+        <div className="fixed right-6 top-16 z-50 rounded-lg bg-[var(--salec-color-action-primary-hover)] px-4 py-2 text-sm font-medium text-white shadow-lg">
           {toast}
         </div>
       ) : null}

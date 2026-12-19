@@ -99,6 +99,8 @@ export type StaffRow = {
   /** Ish o‘rnidagi barcha bog‘langan hududlar (slot territories). */
   work_slot_territories?: string[];
   login: string;
+  /** Saqlangan to‘liq ism (`users.name`). Jadval boshqa tartibda ko‘rsatishi mumkin. */
+  name?: string | null;
   is_active: boolean;
   /** Nofaol bo‘lsa ham filtr, qidiruv va dostupda ko‘rinadi */
   filter_visible: boolean;
@@ -198,6 +200,8 @@ export type ListStaffFilters = {
   branch?: string;
   trade_direction?: string;
   position?: string;
+  /** Operator-like ichida aniq rol (`operator`, `manager`, …) */
+  role?: string;
   /** To‘liq moslik (masalan «зона») */
   territory?: string;
   /** `territory` maydonida qator bo‘yicha qidiruv (область) */

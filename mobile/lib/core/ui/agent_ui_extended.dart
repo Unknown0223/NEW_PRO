@@ -1422,7 +1422,9 @@ class AgentEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Stage 4: Agent empty chrome keeps art; key aligns with SalecStateView.empty.
     return Padding(
+      key: const ValueKey('salec-state-empty'),
       padding: padding,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,

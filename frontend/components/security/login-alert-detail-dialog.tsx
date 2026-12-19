@@ -178,7 +178,7 @@ export function LoginAlertDetailDialog({ alertId, onClose, canUpdate }: Props) {
               ) : a.review_note ? (
                 <p className="whitespace-pre-wrap">{a.review_note}</p>
               ) : null}
-              {info ? <p className="text-emerald-600">{info}</p> : null}
+              {info ? <p className="text-[var(--salec-color-action-primary)]">{info}</p> : null}
               {err ? <p className="text-destructive">{err}</p> : null}
             </div>
           ) : null}

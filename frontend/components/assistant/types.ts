@@ -26,6 +26,8 @@ export type AiExportLink = {
 
 export type AiDenied = { tool: string; reason: string };
 
+export type AiNluSource = "rules" | "local" | "llm" | "mixed";
+
 export type AiAnswer = {
   title: string;
   intent: string;
@@ -40,6 +42,8 @@ export type AiAnswer = {
     durationMs: number;
     period?: { from?: string; to?: string };
     truncated: boolean;
+    nlu_source?: AiNluSource;
+    rag_source?: "local" | "pgvector";
   };
 };
 
@@ -67,6 +71,7 @@ export type QuickPrompt = {
   short: string;
   group: string;
   icon: string;
+  tools: string[];
 };
 
 export function formatChatTime(date = new Date()) {

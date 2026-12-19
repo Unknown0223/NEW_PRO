@@ -8,6 +8,7 @@ import {
 } from "../tenant-settings/finance-refs";
 import type { ReportActor } from "./client-sales-4-report.service";
 import { buildScopedAgentExistsSql, type ScopedReportActor } from "../access/access-agent-scope";
+import { deliveryDateExpr, shipmentDateExpr } from "../orders/order-milestone-date";
 import { mergeTerritoryFilterOptions } from "./territory-nodes";
 import type { ExpeditorReturnsFilters, ExpeditorReturnsUnitMode } from "./expeditor-returns.types";
 
@@ -72,8 +73,8 @@ export const STATUS_CTE = Prisma.sql`
   )`;
 
 export function dateFilterExpr(f: ExpeditorReturnsFilters): Prisma.Sql {
-  if (f.date_type === "delivered_date") return Prisma.sql`sl.delivered_at`;
-  if (f.date_type === "shipped_date") return Prisma.sql`sl.shipped_at`;
+  if (f.date_type === "delivered_date") return deliveryDateExpr();
+  if (f.date_type === "shipped_date") return shipmentDateExpr();
   return Prisma.sql`o.created_at`;
 }
 

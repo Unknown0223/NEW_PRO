@@ -3,12 +3,12 @@
  * Ishga tushirish: npx tsx scripts/ensure-mobile-role-permissions.ts [slug]
  */
 import { prisma } from "../src/config/database";
+import { derivePermissionModule } from "../src/modules/access/rbac.resolve";
 import {
   ensureRoleByKey,
   ensureTenantRolesForRoleDefaults,
   syncTenantUserRolesFromProfile
 } from "../src/modules/access/rbac.roles";
-import { setRolePermissions } from "../src/modules/access/rbac.permissions";
 
 const MOBILE_PERMISSION_KEYS = [
   "orders.view",
@@ -28,6 +28,26 @@ const MOBILE_PERMISSION_KEYS = [
 
 const MOBILE_ROLES = ["agent", "supervisor", "expeditor"] as const;
 
+/** Mavjud rol ruxsatlarini o‘chirmaydi — faqat mobil kalitlarni qo‘shadi. */
+async function ensureRoleHasMobilePermissions(tenantId: number, roleId: number): Promise<number> {
+  const permissions = await Promise.all(
+    MOBILE_PERMISSION_KEYS.map((key) =>
+      prisma.permission.upsert({
+        where: { tenant_id_key: { tenant_id: tenantId, key } },
+        create: { tenant_id: tenantId, key, module: derivePermissionModule(key) },
+        update: {}
+      })
+    )
+  );
+  const before = await prisma.rolePermission.count({ where: { role_id: roleId } });
+  await prisma.rolePermission.createMany({
+    data: permissions.map((p) => ({ role_id: roleId, permission_id: p.id })),
+    skipDuplicates: true
+  });
+  const after = await prisma.rolePermission.count({ where: { role_id: roleId } });
+  return after - before;
+}
+
 async function main() {
   const slug = (process.argv[2] ?? "test1").trim();
   const tenant = await prisma.tenant.findUnique({ where: { slug } });
@@ -41,8 +61,9 @@ async function main() {
 
   for (const roleKey of MOBILE_ROLES) {
     const role = await ensureRoleByKey(tenant.id, roleKey);
-    await setRolePermissions(tenant.id, role.id, [...MOBILE_PERMISSION_KEYS]);
-    console.log(`✓ ${slug} / ${roleKey}: ${MOBILE_PERMISSION_KEYS.length} ruxsat`);
+    const added = await ensureRoleHasMobilePermissions(tenant.id, role.id);
+    const total = await prisma.rolePermission.count({ where: { role_id: role.id } });
+    console.log(`✓ ${slug} / ${roleKey}: +${added} (jami ${total})`);
   }
 
   console.log("\nTayyor. Mobil ilovada qayta login qiling.");

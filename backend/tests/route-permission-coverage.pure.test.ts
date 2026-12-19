@@ -20,6 +20,8 @@ const COVERED_SAMPLES: Array<{ method: string; path: string; key: string }> = [
   { method: "GET", path: "/api/:slug/linkage", key: "clients.klient.view" },
   { method: "GET", path: "/api/:slug/gps-monitoring/employees", key: "gps.agenty.view" },
   { method: "GET", path: "/api/:slug/gps-monitoring/employees", key: "gps.dostavshchiki.view" },
+  { method: "GET", path: "/api/:slug/agent-locations", key: "gps.trek.view" },
+  { method: "GET", path: "/api/:slug/agent-locations", key: "gps.agenty.view" },
   { method: "GET", path: "/api/:slug/tabel-audit", key: "audit.tabel.view" },
   { method: "GET", path: "/api/:slug/notifications", key: "staff.zadachi.view" },
   { method: "GET", path: "/api/:slug/orders/:id/approval", key: "orders.zakaz.view" },

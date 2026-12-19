@@ -6,6 +6,7 @@ import '../../../core/api/api_exceptions.dart';
 import '../../../core/api/expeditor_api.dart';
 import '../../../core/auth/biometric_transaction_confirm.dart';
 import '../../../core/auth/session.dart';
+import '../../../core/navigation/pop_or_go_home.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/ui/agent_ui.dart';
@@ -13,8 +14,10 @@ import '../../../core/ui/agent_ui_extended.dart';
 import '../../agent/orders/order_create_models.dart' show formatMoneySpaced;
 import '../config/expeditor_config_enforcement.dart';
 import '../expeditor_providers.dart';
+import '../shared/tezyuk_expeditor_chrome.dart';
 import '../shell/expeditor_drawer.dart';
 import 'expeditor_bonus_calc_sheet.dart';
+import 'expeditor_return_by_order_l10n.dart';
 
 /// Qaytarish usuli:
 /// - [byProducts] — savdo va bonus dona alohida belgilanadi (qo'lda);
@@ -29,7 +32,12 @@ enum _ReturnMethod { byProducts, byOrder, fullOrder }
 /// mahsulotlar, ortiqcha kiritib bo'lmaydi; savdo va bonus alohida hisoblanadi.
 class ExpeditorReturnByOrderPage extends ConsumerStatefulWidget {
   final int? initialOrderId;
-  const ExpeditorReturnByOrderPage({super.key, this.initialOrderId});
+  final int? initialClientId;
+  const ExpeditorReturnByOrderPage({
+    super.key,
+    this.initialOrderId,
+    this.initialClientId,
+  });
 
   @override
   ConsumerState<ExpeditorReturnByOrderPage> createState() =>
@@ -71,6 +79,7 @@ class _ExpeditorReturnByOrderPageState
   void initState() {
     super.initState();
     _orderId = widget.initialOrderId;
+    _fClient = widget.initialClientId;
   }
 
   @override
@@ -84,15 +93,18 @@ class _ExpeditorReturnByOrderPageState
     showAgentToast(context, msg, accentColor: color);
   }
 
+  Color get _accent => expeditorChromeAccent();
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: expeditorPageBackground(),
       drawer: const ExpeditorDrawer(),
       appBar: AppBar(
+        leading: appBarBackLeading(context),
         title: Text(_orderId == null
-            ? 'Возврат с полки по заказу'
-            : 'Возврат · заказ',),
+            ? ExpeditorReturnByOrderL10n.pageTitlePickOrder()
+            : ExpeditorReturnByOrderL10n.pageTitleComposition()),
       ),
       body: _orderId == null ? _orderPicker() : _composition(_orderId!),
     );
@@ -100,10 +112,10 @@ class _ExpeditorReturnByOrderPageState
 
   // ─── 1) Zakaz tanlash (balans/davr filtri) ───────────────────────────────
   Widget _orderPicker() {
-    final async = ref.watch(expeditorReturnByOrderOrdersProvider);
+    final async = ref.watch(expeditorReturnByOrderOrdersProvider(widget.initialClientId));
     return async.when(
-      loading: () => const Center(
-          child: CircularProgressIndicator(color: AppColors.expeditorAccent),),
+      loading: () => Center(
+          child: CircularProgressIndicator(color: _accent),),
       error: (e, _) => _errorView(e),
       data: (data) {
         final orders = ((data['orders'] as List?) ?? const [])
@@ -112,16 +124,15 @@ class _ExpeditorReturnByOrderPageState
         final mode = data['filter_mode']?.toString();
         if (orders.isEmpty) {
           return RefreshIndicator(
-            onRefresh: () async =>
-                ref.invalidate(expeditorReturnByOrderOrdersProvider),
+            onRefresh: () async => ref.invalidate(
+                expeditorReturnByOrderOrdersProvider(widget.initialClientId),),
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               children: [
                 SizedBox(
                   height: MediaQuery.sizeOf(context).height * 0.6,
                   child: AgentEmptyState.fill(
-                      message:
-                          'Нет заказов, доступных для возврата по текущим настройкам',),
+                      message: ExpeditorReturnByOrderL10n.emptyOrders(),),
                 ),
               ],
             ),
@@ -134,7 +145,8 @@ class _ExpeditorReturnByOrderPageState
             Expanded(
               child: RefreshIndicator(
                 onRefresh: () async =>
-                    ref.invalidate(expeditorReturnByOrderOrdersProvider),
+                    ref.invalidate(
+                        expeditorReturnByOrderOrdersProvider(widget.initialClientId),),
                 child: shown.isEmpty
                     ? ListView(
                         physics: const AlwaysScrollableScrollPhysics(),
@@ -143,7 +155,7 @@ class _ExpeditorReturnByOrderPageState
                             height: MediaQuery.sizeOf(context).height * 0.5,
                             child: AgentEmptyState.fill(
                                 message:
-                                    'По выбранным фильтрам заказов нет',),
+                                    ExpeditorReturnByOrderL10n.emptyFiltered(),),
                           ),
                         ],
                       )
@@ -152,21 +164,20 @@ class _ExpeditorReturnByOrderPageState
                         itemCount: shown.length,
                         itemBuilder: (_, i) {
                           final o = shown[i];
-                          return Card(
+                          return Container(
                             margin: const EdgeInsets.only(bottom: 8),
+                            decoration: expeditorListCardDecoration(),
                             child: ListTile(
                               leading: CircleAvatar(
-                                backgroundColor: AppColors.expeditorAccent
-                                    .withValues(alpha: 0.1),
-                                child: const Icon(Icons.receipt_long,
-                                    color: AppColors.expeditorAccent,),
+                                backgroundColor: _accent.withValues(alpha: 0.1),
+                                child: Icon(Icons.receipt_long, color: _accent),
                               ),
                               title: Text('№ ${o['number'] ?? o['id']}',
                                   style: const TextStyle(
                                       fontWeight: FontWeight.w700,),),
                               subtitle: Text(
                                 '${o['client_name'] ?? ''}\n'
-                                "${formatMoneySpaced((o['total_sum'] as num?)?.toDouble() ?? 0)} So'm",
+                                "${formatMoneySpaced((o['total_sum'] as num?)?.toDouble() ?? 0)}",
                                 maxLines: 2,
                               ),
                               isThreeLine: true,
@@ -197,7 +208,7 @@ class _ExpeditorReturnByOrderPageState
   }
 
   bool get _hasActiveFilter =>
-      _fClient != null ||
+      (widget.initialClientId == null && _fClient != null) ||
       _fCategory != null ||
       _fProduct != null ||
       _fFrom != null ||
@@ -241,20 +252,19 @@ class _ExpeditorReturnByOrderPageState
         children: [
           Row(
             children: [
-              const Icon(Icons.tune,
-                  size: 16, color: AppColors.expeditorAccent,),
+              Icon(Icons.tune, size: 16, color: _accent),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(_modeLabel(mode),
-                    style: AppTypography.caption
-                        .copyWith(color: AppColors.expeditorAccent),),
+                    style: AppTypography.caption.copyWith(color: _accent),),
               ),
               TextButton.icon(
                 onPressed: () => _openFilterSheet(orders),
                 icon: const Icon(Icons.filter_list, size: 18),
-                label: Text(_hasActiveFilter ? 'Фильтр •' : 'Фильтр'),
+                label: Text(
+                    ExpeditorReturnByOrderL10n.filterButton(_hasActiveFilter),),
                 style: TextButton.styleFrom(
-                  foregroundColor: AppColors.expeditorAccent,
+                  foregroundColor: _accent,
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   minimumSize: const Size(0, 32),
                 ),
@@ -266,7 +276,7 @@ class _ExpeditorReturnByOrderPageState
               spacing: 6,
               runSpacing: 6,
               children: [
-                if (_fClient != null)
+                if (_fClient != null && widget.initialClientId == null)
                   _chip(_clientName(orders, _fClient!),
                       () => setState(() => _fClient = null),),
                 if (_fFrom != null || _fTo != null)
@@ -292,9 +302,9 @@ class _ExpeditorReturnByOrderPageState
     return Chip(
       label: Text(label, style: const TextStyle(fontSize: 12)),
       backgroundColor: AppColors.surface,
-      side: const BorderSide(color: AppColors.expeditorAccent),
-      labelStyle: const TextStyle(color: AppColors.expeditorAccent),
-      deleteIconColor: AppColors.expeditorAccent,
+      side: BorderSide(color: _accent),
+      labelStyle: TextStyle(color: _accent),
+      deleteIconColor: _accent,
       onDeleted: onClear,
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
       visualDensity: VisualDensity.compact,
@@ -445,22 +455,23 @@ class _ExpeditorReturnByOrderPageState
                       ],
                     ),
                     const SizedBox(height: 4),
-                    DropdownButtonFormField<int>(
-                      isExpanded: true,
-                      initialValue: client,
-                      decoration: const InputDecoration(
-                          labelText: 'Клиент', border: OutlineInputBorder(),),
-                      items: [
-                        const DropdownMenuItem<int>(
-                            value: null, child: Text('Все клиенты'),),
-                        ...clientOpts.map((c) => DropdownMenuItem<int>(
-                              value: c['id'] as int,
-                              child: Text(c['name'] as String,
-                                  overflow: TextOverflow.ellipsis,),
-                            ),),
-                      ],
-                      onChanged: (v) => setSheet(() => client = v),
-                    ),
+                    if (widget.initialClientId == null)
+                      DropdownButtonFormField<int>(
+                        isExpanded: true,
+                        initialValue: client,
+                        decoration: const InputDecoration(
+                            labelText: 'Клиент', border: OutlineInputBorder(),),
+                        items: [
+                          const DropdownMenuItem<int>(
+                              value: null, child: Text('Все клиенты'),),
+                          ...clientOpts.map((c) => DropdownMenuItem<int>(
+                                value: c['id'] as int,
+                                child: Text(c['name'] as String,
+                                    overflow: TextOverflow.ellipsis,),
+                              ),),
+                        ],
+                        onChanged: (v) => setSheet(() => client = v),
+                      ),
                     const SizedBox(height: 12),
                     Row(
                       children: [
@@ -592,8 +603,8 @@ class _ExpeditorReturnByOrderPageState
   Widget _composition(int orderId) {
     final async = ref.watch(expeditorReturnCompositionProvider(orderId));
     return async.when(
-      loading: () => const Center(
-          child: CircularProgressIndicator(color: AppColors.expeditorAccent),),
+      loading: () => Center(
+          child: CircularProgressIndicator(color: _accent),),
       error: (e, _) => _errorView(e, allowBack: widget.initialOrderId == null),
       data: (data) {
         final items = ((data['items'] as List?) ?? const [])
@@ -601,7 +612,7 @@ class _ExpeditorReturnByOrderPageState
             .toList();
         if (items.isEmpty) {
           return AgentEmptyState.fill(
-              message: 'Нет товаров, доступных к возврату',);
+              message: ExpeditorReturnByOrderL10n.noItems(),);
         }
         return _form(orderId, data, items);
       },
@@ -708,7 +719,8 @@ class _ExpeditorReturnByOrderPageState
                         color: AppColors.expeditorAccent,),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text('Заказ № $orderNo',
+                      child: Text(
+                          ExpeditorReturnByOrderL10n.orderChip(orderNo),
                           style: const TextStyle(
                               fontWeight: FontWeight.w800, fontSize: 15,),),
                     ),
@@ -722,13 +734,19 @@ class _ExpeditorReturnByOrderPageState
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                 child: Text(
                     fullOrder
-                        ? 'Полный возврат заказа — всё автоматически'
+                        ? ExpeditorReturnByOrderL10n.hintFullReturn()
                         : byOrder
-                            ? 'По категориям — количество к возврату'
-                            : 'Товары к возврату',
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.expeditorAccent,),),
+                            ? ExpeditorReturnByOrderL10n.hintByOrder()
+                            : ExpeditorReturnByOrderL10n.hintByProducts(),
+                    style: TextStyle(
+                        fontWeight: FontWeight.w800, color: _accent),),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                child: Text(
+                  ExpeditorReturnByOrderL10n.photoNotRequiredNote(),
+                  style: TextStyle(fontSize: 11, color: Colors.black54),
+                ),
               ),
               if (!fullOrder && !byOrder && hasAnyBonus) ...[
                 _bonusCashToggle(),
@@ -794,7 +812,7 @@ class _ExpeditorReturnByOrderPageState
             duration: const Duration(milliseconds: 150),
             padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
             decoration: BoxDecoration(
-              color: selected ? AppColors.expeditorAccent : Colors.transparent,
+              color: selected ? _accent : Colors.transparent,
               borderRadius: BorderRadius.circular(9),
             ),
             child: Column(
@@ -825,9 +843,11 @@ class _ExpeditorReturnByOrderPageState
       ),
       child: Row(
         children: [
-          seg('По\nпродуктам', Icons.checklist_rtl, _ReturnMethod.byProducts),
-          seg('По\nзаказу', Icons.category_outlined, _ReturnMethod.byOrder),
-          seg('Полный\nзаказ', Icons.all_inbox_outlined,
+          seg(ExpeditorReturnByOrderL10n.tabByProducts(), Icons.checklist_rtl,
+              _ReturnMethod.byProducts,),
+          seg(ExpeditorReturnByOrderL10n.tabByOrder(), Icons.category_outlined,
+              _ReturnMethod.byOrder,),
+          seg(ExpeditorReturnByOrderL10n.tabFullOrder(), Icons.all_inbox_outlined,
               _ReturnMethod.fullOrder,),
         ],
       ),
@@ -856,7 +876,9 @@ class _ExpeditorReturnByOrderPageState
     final groups = <String, List<Map<String, dynamic>>>{};
     for (final p in products) {
       final name = (p['category_name'] as String?)?.trim();
-      final key = (name == null || name.isEmpty) ? 'Без категории' : name;
+      final key = (name == null || name.isEmpty)
+          ? ExpeditorReturnByOrderL10n.uncategorized()
+          : name;
       if (!groups.containsKey(key)) {
         order.add(key);
         groups[key] = [];
@@ -905,11 +927,12 @@ class _ExpeditorReturnByOrderPageState
                       color: AppColors.expeditorAccent.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    child: Text('${_fmtQty(catQty)} шт',
-                        style: const TextStyle(
+                    child: Text(
+                        ExpeditorReturnByOrderL10n.qtyPcs(_fmtQty(catQty)),
+                        style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.expeditorAccent,),),
+                            color: _accent),),
                   ),
               ],
             ),
@@ -958,10 +981,10 @@ class _ExpeditorReturnByOrderPageState
                     color: AppColors.expeditorAccent.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Text('${_fmtQty(qty)} шт',
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.expeditorAccent,),),
+                  child: Text(
+                      ExpeditorReturnByOrderL10n.qtyPcs(_fmtQty(qty)),
+                      style: TextStyle(
+                          fontWeight: FontWeight.w800, color: _accent),),
                 )
               else
                 AgentEditableQuantityStepper(
@@ -1260,7 +1283,7 @@ class _ExpeditorReturnByOrderPageState
               maxQty: maxPaid,
               value: paid,
               hint: paid > 0
-                  ? "= ${formatMoneySpaced(paid * price)} So'm"
+                  ? "= ${formatMoneySpaced(paid * price)}"
                   : null,
               onChanged: (v) => setState(() {
                 if (v <= 0) {
@@ -1305,7 +1328,7 @@ class _ExpeditorReturnByOrderPageState
                 maxQty: cashMax,
                 value: cashQty.clamp(0.0, cashMax),
                 hint: cashQty > 0
-                    ? "= ${formatMoneySpaced(cashSum)} So'm"
+                    ? "= ${formatMoneySpaced(cashSum)}"
                     : 'сумма = дона × таннарх',
                 onChanged: (v) => setState(() {
                   final next = v.clamp(0.0, cashMax);
@@ -1470,7 +1493,7 @@ class _ExpeditorReturnByOrderPageState
                 children: [
                   Expanded(
                     child: _totalChip(
-                        'Сумма (продажа)', "${formatMoneySpaced(saleSum)} So'm",
+                        'Сумма (продажа)', "${formatMoneySpaced(saleSum)}",
                         color: AppColors.expeditorAccent,),
                   ),
                   const SizedBox(width: 8),
@@ -1487,7 +1510,7 @@ class _ExpeditorReturnByOrderPageState
                 const SizedBox(height: 8),
                 _totalChip(
                   'Бонус оплатой',
-                  "${formatMoneySpaced(bonusCashSum)} So'm",
+                  "${formatMoneySpaced(bonusCashSum)}",
                   color: AppColors.warning,
                 ),
               ],
@@ -1522,8 +1545,8 @@ class _ExpeditorReturnByOrderPageState
                         child: CircularProgressIndicator(
                             strokeWidth: 2, color: Colors.white,),
                       )
-                    : const Text('Оформить возврат',
-                        style: TextStyle(
+                    : Text(ExpeditorReturnByOrderL10n.submitReturn(),
+                        style: const TextStyle(
                             fontSize: 16, fontWeight: FontWeight.w700,),),
               ),
             ),
@@ -1731,7 +1754,7 @@ class _ExpeditorReturnByOrderPageState
                     children: [
                       Expanded(
                         child: _totalChip('К возврату (продажа)',
-                            "${formatMoneySpaced(refund)} So'm",
+                            "${formatMoneySpaced(refund)}",
                             color: AppColors.expeditorAccent,),
                       ),
                       const SizedBox(width: 8),
@@ -1746,7 +1769,7 @@ class _ExpeditorReturnByOrderPageState
                     const SizedBox(height: 8),
                     _totalChip(
                       'Бонус оплатой',
-                      "${formatMoneySpaced(bonusCashSum)} So'm",
+                      "${formatMoneySpaced(bonusCashSum)}",
                       color: AppColors.warning,
                     ),
                   ],
@@ -1785,7 +1808,7 @@ class _ExpeditorReturnByOrderPageState
                       title: 'Не хватает бонусной части',
                       body:
                           'По правилам возврата с полки бонусной части не хватает на '
-                          "${formatMoneySpaced(bonusDebt)} So'm. "
+                          "${formatMoneySpaced(bonusDebt)}. "
                           'Эта сумма будет отнесена на баланс (долг) клиента '
                           'после приёмки на складе.',
                       extra: warnings
@@ -1799,11 +1822,11 @@ class _ExpeditorReturnByOrderPageState
                       title: 'Долг скидка',
                       body: discountDebtNote?.trim().isNotEmpty == true
                           ? '${discountDebtNote!.trim()}\n\n'
-                              "${formatMoneySpaced(discountDebt)} So'm будет отнесено "
+                              "${formatMoneySpaced(discountDebt)} будет отнесено "
                               'на баланс клиента после приёмки на складе '
                               '(скидка по оставшемуся товару отозвана).'
                           : 'Условие скидки по заказу больше не выполняется. '
-                              "${formatMoneySpaced(discountDebt)} So'm — долг скидка "
+                              "${formatMoneySpaced(discountDebt)} — долг скидка "
                               'на баланс клиента после приёмки на складе.',
                     ),
                   ] else if (hasDiscountRecalc) ...[
@@ -1946,7 +1969,7 @@ class _ExpeditorReturnByOrderPageState
       ref,
       context: context,
       required: policy.fingerprintRequired,
-      reason: 'Подтвердите возврат',
+      reason: ExpeditorReturnByOrderL10n.confirmReturn(),
     );
     if (!confirmed) return;
 
@@ -1960,7 +1983,7 @@ class _ExpeditorReturnByOrderPageState
             note: _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
           );
       ref.invalidate(expeditorReturnCompositionProvider(orderId));
-      ref.invalidate(expeditorReturnByOrderOrdersProvider);
+      ref.invalidate(expeditorReturnByOrderOrdersProvider(widget.initialClientId));
       ref.invalidate(expeditorDashboardProvider);
       ref.invalidate(deliveriesProvider(null));
       if (!mounted) return;
@@ -2019,7 +2042,7 @@ class _ExpeditorReturnByOrderPageState
                   _swap.clear();
                   _method = _ReturnMethod.byProducts;
                 }),
-                child: const Text('К списку заказов'),
+                child: Text(ExpeditorReturnByOrderL10n.backToOrders()),
               ),
             ],
           ],

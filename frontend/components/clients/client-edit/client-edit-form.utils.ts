@@ -54,10 +54,19 @@ export type AgentSlotForm = {
   /** UI da ko‘rinmaydi — mavjud yozuvni saqlash uchun */
   legacyVisitDate: string;
   legacyExpeditorPhone: string;
+  /** Agent `trade_direction` (API yoki picker) — kartochka sarlavhasi */
+  tradeDirectionLabel: string;
 };
 
 export function emptyAgentSlot(): AgentSlotForm {
-  return { agentId: "", expeditorUserId: "", weekdays: [], legacyVisitDate: "", legacyExpeditorPhone: "" };
+  return {
+    agentId: "",
+    expeditorUserId: "",
+    weekdays: [],
+    legacyVisitDate: "",
+    legacyExpeditorPhone: "",
+    tradeDirectionLabel: ""
+  };
 }
 
 /** Jamoa bog‘langan: agent yoki dostavshik tanlangan. */
@@ -82,7 +91,8 @@ export function buildAgentSlots(client: ClientRow): AgentSlotForm[] {
         expeditorUserId: a.expeditor_user_id != null ? String(a.expeditor_user_id) : "",
         weekdays: wd,
         legacyVisitDate: isoToDateInput(a.visit_date),
-        legacyExpeditorPhone: a.expeditor_phone ?? ""
+        legacyExpeditorPhone: a.expeditor_phone ?? "",
+        tradeDirectionLabel: (a.agent_trade_direction ?? "").trim()
       });
     }
   }
@@ -92,7 +102,8 @@ export function buildAgentSlots(client: ClientRow): AgentSlotForm[] {
       expeditorUserId: "",
       weekdays: [],
       legacyVisitDate: isoToDateInput(client.visit_date),
-      legacyExpeditorPhone: ""
+      legacyExpeditorPhone: "",
+      tradeDirectionLabel: ""
     });
   }
   return rows.length > 0 ? rows : [emptyAgentSlot()];

@@ -66,6 +66,7 @@ class _AgentReportPageState extends ConsumerState<AgentReportPage> {
       appBar: AgentAppBar(
         title: 'Отчёты',
         useShellDrawer: true,
+        showBack: true,
         actions: [
           AgentIconButton(icon: Icons.filter_alt_outlined, showDot: true, onPressed: () => AgentFilterSheet.show(context)),
         ],

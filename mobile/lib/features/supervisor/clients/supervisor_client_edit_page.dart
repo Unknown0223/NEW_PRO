@@ -202,7 +202,7 @@ class _SupervisorClientEditPageState extends ConsumerState<SupervisorClientEditP
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: supervisorAppBar(context, title: title),
+      appBar: supervisorAppBar(context, title: title, showMenu: false),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _client == null

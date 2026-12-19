@@ -182,7 +182,10 @@ export function normalizeHeaderLabel(h: string): string {
     .replace(/[''`«»]/g, "");
 }
 
-export function parseImportSlotFromHeader(n: string, stem: "агент" | "экспедитор"): number | null {
+export function parseImportSlotFromHeader(
+  n: string,
+  stem: "агент" | "экспедитор" | "доставщик"
+): number | null {
   const m = new RegExp(`^${stem}_?(\\d+)$`).exec(n);
   if (m) {
     const slot = Number.parseInt(m[1], 10);
@@ -243,6 +246,77 @@ export function excelHeaderToImportKey(label: string): string | null {
   if (daySlot != null) return `import_agent_${daySlot}_days`;
   const expeditorSlot = parseImportSlotFromHeader(n, "экспедитор");
   if (expeditorSlot != null) return `import_expeditor_${expeditorSlot}`;
+  const dostavSlot = parseImportSlotFromHeader(n, "доставщик");
+  if (dostavSlot != null) return `import_expeditor_${dostavSlot}`;
   return null;
+}
+
+/** SD 3-qatorli shablon: «Агент» / «Агент день» / «Экспедитор» raqamsiz, chapdan o‘ngga slot 1…N. */
+export function isBareRepeatingAssignmentHeader(n: string): "agent" | "days" | "expeditor" | null {
+  if (n === "агент" || n === "agent") return "agent";
+  if (
+    n === "агент_день" ||
+    n === "агент_дни" ||
+    n === "агент_день_посещения" ||
+    n === "агент_дни_посещения"
+  ) {
+    return "days";
+  }
+  if (
+    n === "экспедитор" ||
+    n === "экспедиторы" ||
+    n === "доставщик" ||
+    n === "доставщики" ||
+    n === "эксп"
+  ) {
+    return "expeditor";
+  }
+  return null;
+}
+
+/**
+ * Sarlavha qatorini import kalit → ustun indeksiga aylantiradi.
+ * Raqamli «Агент 1» va SD uslubidagi takroriy «Агент» ustunlarini qo‘llab-quvvatlaydi.
+ */
+export function mapHeaderCellsToImportColIndex(
+  labels: Array<string | null | undefined>
+): Record<string, number> {
+  const colIndexByKey: Record<string, number> = {};
+  let bareAgent = 0;
+  let bareDay = 0;
+  let bareExp = 0;
+
+  labels.forEach((raw, idx) => {
+    const label = (raw ?? "").trim();
+    if (!label) return;
+    const n = normalizeHeaderLabel(label);
+    const bare = isBareRepeatingAssignmentHeader(n);
+    if (bare === "agent") {
+      bareAgent += 1;
+      if (bareAgent <= CONTACT_SLOTS) colIndexByKey[`import_agent_${bareAgent}`] = idx;
+      return;
+    }
+    if (bare === "days") {
+      bareDay += 1;
+      if (bareDay <= CONTACT_SLOTS) colIndexByKey[`import_agent_${bareDay}_days`] = idx;
+      return;
+    }
+    if (bare === "expeditor") {
+      bareExp += 1;
+      if (bareExp <= CONTACT_SLOTS) colIndexByKey[`import_expeditor_${bareExp}`] = idx;
+      return;
+    }
+    const key = excelHeaderToImportKey(label);
+    if (key && colIndexByKey[key] === undefined) colIndexByKey[key] = idx;
+  });
+
+  return colIndexByKey;
+}
+
+export function scoreImportHeaderMap(colIndexByKey: Record<string, number>): number {
+  let score = Object.keys(colIndexByKey).length;
+  if (Object.prototype.hasOwnProperty.call(colIndexByKey, "client_db_id")) score += 100;
+  if (Object.prototype.hasOwnProperty.call(colIndexByKey, "name")) score += 10;
+  return score;
 }
 

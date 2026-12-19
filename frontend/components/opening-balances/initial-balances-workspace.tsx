@@ -522,7 +522,7 @@ export function InitialBalancesWorkspace() {
               </button>
               <button
                 type="button"
-                className={cn(buttonVariants({ size: "sm" }), "gap-1 bg-teal-600 text-white hover:bg-teal-700")}
+                className={cn(buttonVariants({ size: "sm" }), "gap-1 bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)]")}
                 onClick={() => setAddOpen(true)}
               >
                 + Добавить
@@ -715,7 +715,7 @@ export function InitialBalancesWorkspace() {
                   </button>
                   <button
                     type="button"
-                    className={cn(buttonVariants({ size: "default" }), "min-w-[7.5rem] bg-teal-600 text-white hover:bg-teal-700")}
+                    className={cn(buttonVariants({ size: "default" }), "min-w-[7.5rem] bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)]")}
                     onClick={applyFilters}
                   >
                     Применить
@@ -821,7 +821,7 @@ export function InitialBalancesWorkspace() {
                       <th className="w-10 px-2 py-2.5">
                         <input
                           type="checkbox"
-                          className="h-4 w-4 accent-teal-600"
+                          className="h-4 w-4 accent-[var(--salec-color-action-primary)]"
                           checked={allPageSelected}
                           ref={(el) => {
                             if (el) el.indeterminate = somePageSelected;
@@ -845,13 +845,13 @@ export function InitialBalancesWorkspace() {
                         className={cn(
                           "border-b border-border/60 hover:bg-muted/40",
                           idx % 2 === 1 && "bg-muted/15",
-                          selectedIds.has(r.id) && "bg-teal-50/70 dark:bg-teal-950/20"
+                          selectedIds.has(r.id) && "bg-[var(--salec-color-soft-success)]/70 dark:bg-[var(--salec-color-soft-success)]/20"
                         )}
                       >
                         <td className="px-2 py-2">
                           <input
                             type="checkbox"
-                            className="h-4 w-4 accent-teal-600"
+                            className="h-4 w-4 accent-[var(--salec-color-action-primary)]"
                             checked={selectedIds.has(r.id)}
                             onChange={(e) => toggleRow(r.id, e.target.checked)}
                             aria-label={`Выбрать #${r.id}`}

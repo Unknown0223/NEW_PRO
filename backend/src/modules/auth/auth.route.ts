@@ -87,14 +87,24 @@ function registerAuthAtBase(app: FastifyInstance, base: string) {
           "Неверный логин или пароль. Проверьте код компании, логин и пароль."
         );
       }
-      if (msg === "ACCOUNT_LOCKED") {
-        return sendApiError(
-          reply,
-          request,
-          429,
-          msg,
-          "Слишком много неудачных попыток. Попробуйте позже."
+      {
+        const { formatLoginLockoutMessageRu, parseAccountLockedErrorCode } = await import(
+          "./login-lockout.pure"
         );
+        const retryAfterMs = parseAccountLockedErrorCode(msg);
+        if (msg === "ACCOUNT_LOCKED" || retryAfterMs != null) {
+          const waitMs = retryAfterMs ?? 30_000;
+          const retryAfterSec = Math.max(1, Math.ceil(waitMs / 1000));
+          reply.header("Retry-After", String(retryAfterSec));
+          return sendApiError(
+            reply,
+            request,
+            429,
+            "ACCOUNT_LOCKED",
+            formatLoginLockoutMessageRu(waitMs),
+            { retry_after_seconds: retryAfterSec, retry_after_ms: waitMs }
+          );
+        }
       }
       if (msg === "APP_ACCESS_DENIED") {
         return sendApiError(reply, request, 403, msg, "Доступ к приложению отключён");
@@ -198,6 +208,7 @@ function registerAuthAtBase(app: FastifyInstance, base: string) {
           select: {
             app_access: true,
             is_active: true,
+            dismissed_at: true,
             name: true,
             code: true,
             first_name: true,
@@ -207,7 +218,8 @@ function registerAuthAtBase(app: FastifyInstance, base: string) {
           }
         })
       ]);
-      if (!userRow?.is_active) {
+      const { isLoginAccountOpen } = await import("./login-account-open.pure");
+      if (!userRow || !isLoginAccountOpen(userRow)) {
         return sendApiError(reply, request, 401, "Unauthorized");
       }
       if (MOBILE_FIELD_ROLES.has(u.role) && userRow.app_access === false) {

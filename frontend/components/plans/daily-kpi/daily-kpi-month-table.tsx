@@ -333,7 +333,7 @@ export function DailyKpiMonthTable({
   };
 
   const selectCls =
-    "h-8 max-w-[180px] rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700 outline-none focus:border-teal-500";
+    "h-8 max-w-[180px] rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700 outline-none focus:border-[var(--salec-color-action-primary)]";
 
   return (
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -358,7 +358,7 @@ export function DailyKpiMonthTable({
                 onClick={() => onModeChange(m.id)}
                 className={cn(
                   "h-7 whitespace-nowrap rounded-md px-2.5 text-xs font-medium transition",
-                  mode === m.id ? "bg-white text-teal-800 shadow-sm" : "text-slate-500 hover:text-slate-800"
+                  mode === m.id ? "bg-white text-[var(--salec-color-soft-on-success)] shadow-sm" : "text-slate-500 hover:text-slate-800"
                 )}
               >
                 {m.label}
@@ -373,7 +373,7 @@ export function DailyKpiMonthTable({
               value={filters.search}
               onChange={(e) => setFilter({ search: e.target.value })}
               placeholder="Поиск: агент, СВР, филиал…"
-              className="h-8 w-[170px] rounded-lg border border-slate-200 bg-white pl-7 pr-2 text-xs text-slate-700 outline-none focus:border-teal-500"
+              className="h-8 w-[170px] rounded-lg border border-slate-200 bg-white pl-7 pr-2 text-xs text-slate-700 outline-none focus:border-[var(--salec-color-action-primary)]"
             />
           </label>
 
@@ -442,7 +442,7 @@ export function DailyKpiMonthTable({
               type="button"
               disabled={exporting || rows.length === 0}
               onClick={() => void exportExcel()}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] bg-[var(--salec-color-soft-success)] px-2.5 text-xs font-semibold text-[var(--salec-color-soft-on-success)] hover:bg-[var(--salec-color-soft-success)] disabled:opacity-50"
             >
               {exporting ? <Loader2 className="size-3.5 animate-spin" /> : <FileSpreadsheet className="size-3.5" />}
               Excel
@@ -475,7 +475,7 @@ export function DailyKpiMonthTable({
                       className={cn(
                         "inline-flex items-center gap-1 whitespace-nowrap uppercase hover:text-slate-800",
                         c.align === "right" && "flex-row-reverse",
-                        active && "text-teal-700"
+                        active && "text-[var(--salec-color-status-success)]"
                       )}
                     >
                       {c.label}
@@ -497,7 +497,7 @@ export function DailyKpiMonthTable({
               rows.map((r) => (
                 <tr
                   key={r.key}
-                  className="cursor-pointer border-b border-slate-100 hover:bg-teal-50/40"
+                  className="cursor-pointer border-b border-slate-100 hover:bg-[var(--salec-color-soft-success)]/40"
                   onClick={() => drillDown(r)}
                   title={r.kind === "agents" ? undefined : "Показать агентов"}
                 >

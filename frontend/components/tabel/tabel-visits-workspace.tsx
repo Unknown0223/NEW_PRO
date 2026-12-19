@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, Camera, Clock, LogIn, LogOut, Users } from "lucide-react";
+import { PageHeader } from "@/components/dashboard/page-header";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
@@ -201,12 +202,12 @@ export function TabelVisitsWorkspace() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Статистика посещений</h1>
-          <p className="text-sm text-slate-500">Снимок только с отметки (photo_front). Аватар сотрудника не подставляется.</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 text-sm">
+      <PageHeader
+        headingId="tabel-visits-title"
+        title="Статистика посещений"
+        description="Снимок только с отметки (photo_front). Аватар сотрудника не подставляется."
+        actions={
+          <div className="flex flex-wrap items-center gap-2 text-sm">
           <input
             type="date"
             className="h-9 rounded-md border px-2"
@@ -223,8 +224,9 @@ export function TabelVisitsWorkspace() {
           <Link href="/tabel/devices" className="rounded-md border px-3 py-1.5 hover:bg-slate-50">
             Терминалы
           </Link>
-        </div>
-      </div>
+          </div>
+        }
+      />
 
       {query.isError ? <Card className="p-4 text-sm text-red-700">Не удалось загрузить статистику.</Card> : null}
 
@@ -245,7 +247,7 @@ export function TabelVisitsWorkspace() {
                 className="flex h-full min-w-0 flex-1 flex-col justify-end gap-0.5"
                 title={`${row.day}: на работе ${row.present}, нет ${row.absent}`}
               >
-                <div className="rounded-sm bg-teal-500" style={{ height: `${Math.max(2, (row.present / maxBar) * 100)}%` }} />
+                <div className="rounded-sm bg-[var(--salec-color-action-primary)]" style={{ height: `${Math.max(2, (row.present / maxBar) * 100)}%` }} />
                 {row.absent > 0 ? (
                   <div className="rounded-sm bg-slate-200" style={{ height: `${Math.max(1, (row.absent / maxBar) * 100)}%` }} />
                 ) : null}
@@ -297,7 +299,7 @@ export function TabelVisitsWorkspace() {
                     {row.first_in_at ? ` · ${timeLabel(row.first_in_at, tz)}` : ""}
                   </div>
                 </div>
-                {row.has_photo ? <Camera className="size-4 text-teal-700" /> : null}
+                {row.has_photo ? <Camera className="size-4 text-[var(--salec-color-status-success)]" /> : null}
                 {href ? (
                   <Link href={href} className="text-xs text-sky-700 hover:underline">
                     Отметки
@@ -327,7 +329,7 @@ export function TabelVisitsWorkspace() {
                 </div>
                 <span className="text-xs tabular-nums text-slate-500">{timeLabel(row.at, tz)}</span>
                 {row.direction === "IN" ? (
-                  <LogIn className="size-4 text-teal-700" />
+                  <LogIn className="size-4 text-[var(--salec-color-status-success)]" />
                 ) : (
                   <LogOut className="size-4 text-amber-700" />
                 )}

@@ -7,6 +7,12 @@ test.describe("Dashboard shell (FAZA 10)", () => {
 
     await page.goto("/dashboard");
 
+    await expect(page.locator("html")).toHaveAttribute("lang", "ru");
+    await expect(page.locator("main#salec-main")).toBeAttached();
+    await expect(
+      page.getByRole("link", { name: "Перейти к основному содержимому" })
+    ).toHaveAttribute("href", "#salec-main");
+
     await expect(page.getByRole("heading", { name: "Панель управления" })).toBeVisible({
       timeout: 20_000
     });

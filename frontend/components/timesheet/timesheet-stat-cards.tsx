@@ -47,7 +47,7 @@ export function TimesheetStatCards({
   //  Отпуск — yellow, Больничный — orange, Командировка — purple.
   const cards = [
     { label: "Сотрудников", value: stats.employees, icon: Users, chip: "bg-muted", accent: "text-foreground" },
-    { label: "В работе", value: stats.worked, icon: UserCheck, chip: "bg-emerald-50 dark:bg-emerald-500/10", accent: "text-emerald-600 dark:text-emerald-400" },
+    { label: "В работе", value: stats.worked, icon: UserCheck, chip: "bg-[var(--salec-color-soft-success)] dark:bg-[var(--salec-color-status-success)]/10", accent: "text-[var(--salec-color-action-primary)] dark:text-[var(--salec-color-action-primary)]" },
     { label: "Отсутствуют", value: stats.absent, icon: UserX, chip: "bg-rose-50 dark:bg-rose-500/10", accent: "text-rose-600 dark:text-rose-400" },
     { label: "Отпуск", value: stats.vacation, icon: Palmtree, chip: "bg-yellow-50 dark:bg-yellow-500/10", accent: "text-yellow-600 dark:text-yellow-400" },
     { label: "Больничный", value: stats.sick, icon: Stethoscope, chip: "bg-orange-50 dark:bg-orange-500/10", accent: "text-orange-600 dark:text-orange-400" },

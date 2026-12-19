@@ -13,9 +13,15 @@ import {
 } from "@/components/payments/payment-history-detail/payment-history-detail-modals";
 import { PaymentHistoryDetailSkeleton } from "@/components/payments/payment-history-detail/payment-history-detail-skeleton";
 import {
-  buildPaymentHistoryRows,
-  formatPaymentHistoryDateTime
-} from "@/components/payments/payment-history-detail/payment-history-detail-utils";
+  buildPaymentHistoryVersions,
+  paymentHistoryAuditMeta,
+  type PaymentHistoryAuditEvent
+} from "@/components/payments/payment-history-detail/build-payment-history-versions";
+import { PaymentHistoryAllocationsSection } from "@/components/payments/payment-history-detail/payment-history-allocations-section";
+import { PaymentHistoryAuditSection } from "@/components/payments/payment-history-detail/payment-history-audit-section";
+import { formatPaymentHistoryDateTime } from "@/components/payments/payment-history-detail/payment-history-detail-utils";
+import { PaymentHistoryPageHeader } from "@/components/payments/payment-history-detail/payment-history-page-header";
+import { PaymentHistoryVersionsTable } from "@/components/payments/payment-history-detail/payment-history-versions-table";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { api } from "@/lib/api";
 import {
@@ -23,8 +29,8 @@ import {
   type ProfilePaymentMethodEntry
 } from "@/lib/payment-method-options";
 import { useAuthStore, useAuthStoreHydrated, useEffectiveRole } from "@/lib/auth-store";
+import { useEntityHistory } from "@/lib/use-entity-history";
 import { usePermissions } from "@/lib/use-permissions";
-import { formatNumberGrouped } from "@/lib/format-numbers";
 import type { PaymentDetailPayload } from "@/lib/payment-detail-types";
 import { STALE } from "@/lib/query-stale";
 import { cn } from "@/lib/utils";
@@ -33,82 +39,6 @@ import { ArrowLeft, Check, History, Printer, Split, Trash2, XCircle } from "luci
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
-
-function PaymentHistoryComparisonTable({ rows }: { rows: ReturnType<typeof buildPaymentHistoryRows> }) {
-  return (
-    <div className="rounded-xl bg-white p-6 shadow-[0_1px_4px_rgba(15,52,56,0.08)]">
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse">
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.label} className={cn("border border-slate-200", r.shaded && "bg-slate-50")}>
-                <td className="w-[240px] border border-slate-200 px-4 py-2 text-[14px] text-slate-400">
-                  {r.label}
-                </td>
-                <td className="border border-slate-200 px-4 py-2 text-[14px] text-slate-700">
-                  <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
-                    {r.v1 != null && r.v1 !== "" ? <span>{r.v1}</span> : null}
-                    {r.v2 != null && r.v2 !== "" ? <span>{r.v2}</span> : null}
-                    {(r.v1 == null || r.v1 === "") && (r.v2 == null || r.v2 === "") ? (
-                      <span className="text-slate-400">—</span>
-                    ) : null}
-                  </div>
-                </td>
-              </tr>
-            ))}
-            <tr>
-              <td colSpan={2} className="h-4" />
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
-
-function AllocationsSection({ data }: { data: PaymentDetailPayload }) {
-  if (data.allocations.length === 0) {
-    return (
-      <p className="rounded-xl border border-dashed border-slate-200 bg-white p-4 text-sm text-slate-500 shadow-sm">
-        Распределение по заказам отсутствует. Используйте «Распределить по заказам» для FIFO-закрытия долгов.
-      </p>
-    );
-  }
-
-  return (
-    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
-      <table className="w-full min-w-[480px] border-collapse text-sm">
-        <thead className="bg-slate-50 text-left text-xs text-slate-500">
-          <tr>
-            <th className="px-4 py-2.5 font-semibold">Заказ</th>
-            <th className="px-4 py-2.5 text-right font-semibold">Сумма</th>
-            <th className="px-4 py-2.5 font-semibold">Дата</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.allocations.map((a) => (
-            <tr key={a.id} className="border-t border-slate-100">
-              <td className="px-4 py-2">
-                <Link
-                  className="font-mono text-teal-700 underline-offset-2 hover:underline"
-                  href={`/orders/${a.order_id}`}
-                >
-                  {a.order_number}
-                </Link>
-              </td>
-              <td className="px-4 py-2 text-right font-medium tabular-nums">
-                {formatNumberGrouped(a.amount, { maxFractionDigits: 2 })}
-              </td>
-              <td className="px-4 py-2 whitespace-nowrap text-xs text-slate-500">
-                {formatPaymentHistoryDateTime(a.created_at)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
 
 export function PaymentHistoryDetailWorkspace() {
   const params = useParams();
@@ -195,11 +125,35 @@ export function PaymentHistoryDetailWorkspace() {
     };
   }, [profileQ.data]);
 
+  const historyQ = useEntityHistory({
+    tenantSlug,
+    entityType: "payment",
+    entityId: invalid ? null : paymentId,
+    enabled: Boolean(tenantSlug) && hydrated && !invalid
+  });
+
   const p = detailQ.data?.payment;
   const data = detailQ.data;
   const isVoided = Boolean(p?.deleted_at);
   const isPending = p?.workflow_status === "pending_confirmation" && !isVoided;
-  const rows = data ? buildPaymentHistoryRows(data, methodLabel) : [];
+  const historyEvents = useMemo((): PaymentHistoryAuditEvent[] => {
+    const items = historyQ.data?.items ?? [];
+    return items
+      .filter((it) => it.source === "audit")
+      .map((it) => ({
+        action: it.action,
+        actor_name: (it.actor_name || it.actor_login || "").trim(),
+        created_at: it.created_at,
+        detail: it.detail
+      }))
+      .filter((e) => e.action.toLowerCase().includes("payment"));
+  }, [historyQ.data?.items]);
+  const versions = useMemo(
+    () =>
+      data ? buildPaymentHistoryVersions(data, methodLabel, { events: historyEvents }) : [],
+    [data, methodLabel, historyEvents]
+  );
+  const audit = useMemo(() => paymentHistoryAuditMeta(versions), [versions]);
 
   const handlePrint = () => {
     setPrintOpen(false);
@@ -208,18 +162,6 @@ export function PaymentHistoryDetailWorkspace() {
 
   return (
     <PageShell className="pb-24">
-      <div className="bg-gradient-to-b from-slate-200/70 via-slate-100/60 to-transparent -mx-4 px-4 pt-5 pb-1 sm:-mx-6 sm:px-6">
-        <h1 className="text-[24px] leading-8 font-bold tracking-tight text-slate-800">
-          История оплаты клиентов
-        </h1>
-        {p ? (
-          <p className="mt-1 text-sm text-slate-500">
-            Платёж #{p.number?.trim() || p.id} · {p.client_name}
-            {p.client_code ? ` (${p.client_code})` : ""}
-          </p>
-        ) : null}
-      </div>
-
       {!hydrated ? (
         <p className="text-sm text-muted-foreground">Сессия…</p>
       ) : !tenantSlug ? (
@@ -248,6 +190,18 @@ export function PaymentHistoryDetailWorkspace() {
         </div>
       ) : (
         <>
+          <PaymentHistoryPageHeader
+            paymentId={p.id}
+            paymentNumber={p.number}
+            backHref="/payments"
+          />
+
+          <PaymentHistoryAuditSection
+            createdBy={audit.createdBy}
+            updatedBy={audit.updatedBy}
+            lastChange={audit.lastChange}
+          />
+
           {isVoided ? (
             <div className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm">
               <p className="font-medium text-amber-900 dark:text-amber-100">Платёж в архиве (отменён)</p>
@@ -259,11 +213,11 @@ export function PaymentHistoryDetailWorkspace() {
             </div>
           ) : null}
 
-          <PaymentHistoryComparisonTable rows={rows} />
+          <PaymentHistoryVersionsTable versions={versions} />
 
           <div className="mt-6 space-y-2">
             <h2 className="text-sm font-semibold text-slate-700">Распределение по заказам</h2>
-            <AllocationsSection data={data} />
+            <PaymentHistoryAllocationsSection data={data} />
           </div>
 
           <PaymentAllocateDialog
@@ -421,7 +375,7 @@ export function PaymentHistoryDetailWorkspace() {
                 type="button"
                 className={cn(
                   buttonVariants({ size: "sm" }),
-                  "inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700"
+                  "inline-flex items-center gap-1.5 bg-[var(--salec-color-action-primary)] hover:bg-[var(--salec-color-action-primary-hover)]"
                 )}
                 onClick={() => setRestoreOpen(true)}
               >
@@ -431,7 +385,7 @@ export function PaymentHistoryDetailWorkspace() {
 
             <Link
               href={`/clients/${p.client_id}`}
-              className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "ml-auto text-teal-700")}
+              className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "ml-auto text-[var(--salec-color-status-success)]")}
             >
               Клиент · {formatPaymentMoney(p.amount)}
             </Link>

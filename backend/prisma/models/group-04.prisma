@@ -156,6 +156,8 @@ model Order {
   client_uuid                String?          @db.VarChar(64)
   /// Vizit/zakaz GPS tekshiruvi: koordinata, masofa, radius, aniqlik, soxta GPS, oflayn
   visit_geo                  Json?
+  /// Snapshot: yaratilgandagi savdo yo‘nalishi (agent/slot); balans guruhlash uchun
+  trade_direction_id         Int?
   agent_visit                AgentVisit?      @relation(fields: [agent_visit_id], references: [id], onDelete: SetNull)
   payments                    Payment[]
   change_logs                 OrderChangeLog[]
@@ -169,6 +171,7 @@ model Order {
   warehouse                   Warehouse?       @relation(fields: [warehouse_id], references: [id])
   warehouse_block             WarehouseBlock?  @relation(fields: [warehouse_block_id], references: [id], onDelete: SetNull)
   work_slot                   WorkSlot?        @relation(fields: [work_slot_id], references: [id], onDelete: SetNull)
+  trade_direction             TradeDirection?  @relation("OrderTradeDirection", fields: [trade_direction_id], references: [id], onDelete: SetNull)
   sales_returns               SalesReturn[]
   client_photo_reports        ClientPhotoReport[]
   auto_confirm_schedules      OrderAutoConfirmSchedule[]
@@ -192,6 +195,7 @@ model Order {
   @@index([warehouse_block_id])
   @@index([agent_visit_id])
   @@index([tenant_id, is_consignment, consignment_moved_at(sort: Desc)])
+  @@index([tenant_id, trade_direction_id])
   @@map("orders")
 }
 
@@ -267,6 +271,8 @@ model Payment {
   source_created_by    String?   @db.VarChar(200)
   /// Offline/retry UUID — bir xil kalit bilan ikkinchi create qayta ishlanadi
   client_uuid          String?   @db.VarChar(64)
+  /// Snapshot: to‘lov yo‘nalishi (allocation filtri / balans kartochkalari)
+  trade_direction_id   Int?
   client             Client    @relation(fields: [client_id], references: [id], onDelete: Cascade)
   created_by         User?     @relation("PaymentCreator", fields: [created_by_user_id], references: [id])
   deleted_by         User?     @relation("PaymentVoidedBy", fields: [deleted_by_user_id], references: [id], onDelete: SetNull)
@@ -275,6 +281,7 @@ model Payment {
   order              Order?    @relation(fields: [order_id], references: [id])
   tenant             Tenant    @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
   cash_desk          CashDesk? @relation(fields: [cash_desk_id], references: [id], onDelete: SetNull)
+  trade_direction    TradeDirection? @relation("PaymentTradeDirection", fields: [trade_direction_id], references: [id], onDelete: SetNull)
 
   @@index([tenant_id, client_id])
   @@index([tenant_id, client_id, entry_kind])
@@ -290,6 +297,7 @@ model Payment {
   @@index([tenant_id, paid_at(sort: Desc)])
   @@index([expeditor_user_id])
   @@index([ledger_agent_id])
+  @@index([tenant_id, trade_direction_id])
   @@unique([tenant_id, cash_desk_id, number])
   @@unique([tenant_id, client_uuid])
   @@index([tenant_id, number])
@@ -466,17 +474,21 @@ model SalesReturn {
   return_type        String            @default("partial") @db.VarChar(20)
   /// Offline/retry UUID — bir xil kalit bilan ikkinchi create qayta ishlanadi
   client_uuid        String?           @db.VarChar(64)
+  /// Snapshot: полка / qaytarish yo‘nalishi
+  trade_direction_id Int?
   lines              SalesReturnLine[]
   client             Client?           @relation(fields: [client_id], references: [id])
   created_by         User?             @relation("SalesReturnCreator", fields: [created_by_user_id], references: [id])
   order              Order?            @relation(fields: [order_id], references: [id])
   tenant             Tenant            @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
   warehouse          Warehouse         @relation(fields: [warehouse_id], references: [id])
+  trade_direction    TradeDirection?   @relation("SalesReturnTradeDirection", fields: [trade_direction_id], references: [id], onDelete: SetNull)
 
   @@unique([tenant_id, warehouse_id, number])
   @@unique([tenant_id, client_uuid])
   @@index([tenant_id, created_at(sort: Desc)])
   @@index([tenant_id, order_id, status])
+  @@index([tenant_id, trade_direction_id])
   @@map("sales_returns")
 }
 
@@ -541,6 +553,9 @@ model TradeDirection {
   sales_kpi_plans       SalesKpiPlan[]
   sales_plan_proposals  SalesPlanProposal[]
   product_links         ProductTradeDirectionLink[]
+  orders                Order[]                  @relation("OrderTradeDirection")
+  payments              Payment[]                @relation("PaymentTradeDirection")
+  sales_returns         SalesReturn[]            @relation("SalesReturnTradeDirection")
 
   @@unique([tenant_id, code])
   @@index([tenant_id, is_active])

@@ -13,7 +13,7 @@ import { ADVANCE_STATUS, fmtDateTime, money, payrollApi, roleLabel, ymLabel, typ
 import { downloadXlsx } from "@/lib/payroll/payroll-xlsx";
 import { cn } from "@/lib/utils";
 import { StatusBadge, useNotice, useSelection } from "@/components/payroll/payroll-ui";
-import { PayrollFilterCard, PayrollFloatInput, PayrollFloatSelect, PayrollRelatedBar, PayrollSegmentedTabs } from "@/components/payroll/kit/payroll-kit-layout";
+import { PayrollFilterCard, PayrollFloatInput, PayrollFloatSelect, PayrollSegmentedTabs } from "@/components/payroll/kit/payroll-kit-layout";
 import {
   PAYROLL_TABLE,
   PAYROLL_TD as TD,
@@ -161,7 +161,6 @@ export function PayrollAdvanceApprovalsWorkspace() {
 
   return (
     <PageShell className="payroll-template">
-      <PayrollRelatedBar current="approvals" />
       <PayrollFilterCard
         title="Утверждение авансов"
         description="Авансы, отправленные руководителями. Утверждённые попадают в очередь кассира филиала по времени утверждения."

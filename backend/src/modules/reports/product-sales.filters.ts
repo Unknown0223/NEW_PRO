@@ -21,7 +21,7 @@ import {
 } from "../access/access-filter-options-scope";
 
 export async function getProductSalesReportFilterOptions(tenantId: number, actor?: ReportActor) {
-  const cacheKey = `tenant:${tenantId}:reports:product-sales:filter-options:v5:${actor?.role ?? "none"}:${actor?.userId ?? 0}`;
+  const cacheKey = `tenant:${tenantId}:reports:product-sales:filter-options:v6:${actor?.role ?? "none"}:${actor?.userId ?? 0}`;
   try {
     const redis = await getRedisForApp();
     const cached = await redis.get(cacheKey);

@@ -1,6 +1,7 @@
 /** Spravochnik (katalog) qiymatlari — faqat tizimda ro‘yxatdan o‘tgan faol yozuvlar. */
 
 export type TradeDirectionCatalogRow = {
+  id?: number;
   name: string;
   code?: string | null;
   is_active?: boolean;

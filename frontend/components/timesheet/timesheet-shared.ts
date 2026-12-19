@@ -211,8 +211,8 @@ export const STATUS_META: Record<AttendanceStatus, StatusMeta> = {
     short: "0.5",
     label: "Полдня",
     color: "#5eead4",
-    dot: "bg-teal-300",
-    cell: "bg-[#99f6e4] text-teal-950",
+    dot: "bg-[color-mix(in_srgb,var(--salec-color-status-success)_55%,white)]",
+    cell: "bg-[#99f6e4] text-[var(--salec-color-soft-on-success)]",
     chipActive: "bg-[#0e8c7a] text-white border-[#0e8c7a]"
   },
   absent: {
@@ -264,7 +264,7 @@ export const STATUS_META: Record<AttendanceStatus, StatusMeta> = {
   early_leave: { code: "7", short: "РУ", label: "Ранний уход", color: "#ea580c", dot: "bg-orange-600", cell: "bg-orange-400 text-white", chipActive: "bg-orange-600 text-white border-orange-600" },
   excused_absent: { code: "8", short: "УП", label: "Уважительная причина", color: "#64748b", dot: "bg-slate-500", cell: "bg-slate-300 text-slate-800", chipActive: "bg-slate-600 text-white border-slate-600" },
   unpaid_leave: { code: "9", short: "БС", label: "Без содержания", color: "#ca8a04", dot: "bg-yellow-600", cell: "bg-yellow-500 text-white", chipActive: "bg-yellow-600 text-white border-yellow-600" },
-  overtime: { code: "10", short: "СВ", label: "Сверхурочно", color: "#059669", dot: "bg-emerald-600", cell: "bg-emerald-600 text-white", chipActive: "bg-emerald-600 text-white border-emerald-600" },
+  overtime: { code: "10", short: "СВ", label: "Сверхурочно", color: "#059669", dot: "bg-[var(--salec-color-action-primary)]", cell: "bg-[var(--salec-color-action-primary)] text-white", chipActive: "bg-[var(--salec-color-action-primary)] text-white border-[var(--salec-color-action-primary)]" },
   weekend_work: { code: "11", short: "РВ", label: "Работа в выходной", color: "#0284c7", dot: "bg-sky-600", cell: "bg-sky-600 text-white", chipActive: "bg-sky-600 text-white border-sky-600" },
   remote: { code: "12", short: "УД", label: "Удалённо", color: "#4f46e5", dot: "bg-indigo-600", cell: "bg-indigo-600 text-white", chipActive: "bg-indigo-600 text-white border-indigo-600" },
   not_started: { code: "13", short: "—", label: "Не начался", color: "#cbd5e1", dot: "bg-slate-300", cell: "bg-[#f1f5f9] text-slate-600 ring-1 ring-inset ring-slate-300", chipActive: "bg-slate-400 text-white border-slate-400" }

@@ -67,7 +67,7 @@ export function PaymentsTemplateListToolbar({
             onClick={onExportExcel}
             className="flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-xs font-medium text-gray-800 transition-colors hover:border-border hover:bg-muted disabled:opacity-50"
           >
-            <Download className="h-4 w-4 text-emerald-600" />
+            <Download className="h-4 w-4 text-[var(--salec-color-action-primary)]" />
             Excel
           </button>
         ) : null}
@@ -84,7 +84,7 @@ export function PaymentsTemplateListToolbar({
         <div className="text-right">
           <Link
             href="/payments/edit-grants"
-            className="text-sm font-medium text-emerald-600 hover:text-emerald-700 hover:underline"
+            className="text-sm font-medium text-[var(--salec-color-action-primary)] hover:text-[var(--salec-color-status-success)] hover:underline"
           >
             Список платежей, разрешенных для изменения
           </Link>

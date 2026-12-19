@@ -69,7 +69,7 @@ function ConfigCheckRow({
     >
       <input
         type="checkbox"
-        className="mt-0.5 size-[17px] shrink-0 rounded border-2 border-muted-foreground/35 bg-background accent-teal-600"
+        className="mt-0.5 size-[17px] shrink-0 rounded border-2 border-muted-foreground/35 bg-background accent-[var(--salec-color-action-primary)]"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
       />
@@ -462,7 +462,7 @@ export function ExpeditorConfigurationsDialog({
                     )}
                   </div>
                 </div>
-                <div className="rounded-lg border border-teal-100 bg-teal-50/60 p-3 text-xs text-teal-900">
+                <div className="rounded-lg border border-[color-mix(in_srgb,var(--salec-color-status-success)_25%,white)] bg-[var(--salec-color-soft-success)]/60 p-3 text-xs text-[var(--salec-color-soft-on-success)]">
                   Направления торговли, склады и условия автопривязки — в{" "}
                   <a
                     href={
@@ -520,6 +520,18 @@ export function ExpeditorConfigurationsDialog({
                   }
                   label="Face ID / отпечаток при доставке, оплате, возврате и накладных"
                 />
+                <ConfigCheckRow
+                  checked={Boolean(draft.expeditor?.photo_required_for_shipment_confirm)}
+                  onChange={(v) =>
+                    setDraft((d) =>
+                      setDraftPath(d, "expeditor", (x) => ({
+                        ...x,
+                        photo_required_for_shipment_confirm: v
+                      }))
+                    )
+                  }
+                  label="Фотоотчёт при приёмке отгрузочной накладной (блок / груз)"
+                />
               </div>
             </div>
           </div>
@@ -537,7 +549,7 @@ export function ExpeditorConfigurationsDialog({
           </Button>
           <Button
             type="button"
-            className="bg-teal-700 text-white hover:bg-teal-800"
+            className="bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)]"
             disabled={saving}
             onClick={() => void handleSave()}
           >

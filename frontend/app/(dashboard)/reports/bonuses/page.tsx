@@ -44,11 +44,14 @@ const config: FlatReportConfig = {
   apiPath: "bonuses",
   exportPermission: "reports.po_bonusam.export",
   exportFilename: "po-bonusam.xlsx",
+  tablePrefsId: "report.bonuses.v1",
+  dateTypeAsRadio: true,
+  /** group_by + multi-selectlar → xl 9 ≈ 1–2 qator. */
+  filterGridCols: 9,
   filterFields: [
     { kind: "dateRange" },
     { kind: "select", paramKey: "date_type", optionsFrom: "date_types", defaultValue: "created_at" },
     { kind: "select", paramKey: "group_by", optionsFrom: "group_by", defaultValue: "product" },
-    { kind: "search", placeholder: "Товар / клиент / агент" },
     { kind: "multiSelect", paramKey: "statuses", optionsFrom: "statuses", placeholder: "Статус" },
     { kind: "multiSelect", paramKey: "agent_ids", optionsFrom: "agents", placeholder: "Агент" },
     {
@@ -67,19 +70,19 @@ const config: FlatReportConfig = {
       kind: "multiSelect",
       paramKey: "territory_1_list",
       optionsFrom: "territory_1",
-      placeholder: "Территория 1"
+      placeholder: "Зона"
     },
     {
       kind: "multiSelect",
       paramKey: "territory_2_list",
       optionsFrom: "territory_2",
-      placeholder: "Территория 2"
+      placeholder: "Область"
     },
     {
       kind: "multiSelect",
       paramKey: "territory_3_list",
       optionsFrom: "territory_3",
-      placeholder: "Территория 3"
+      placeholder: "Город"
     }
   ],
   columns: ({ applied }) => bonusesColumns(String(applied.group_by ?? "product")),

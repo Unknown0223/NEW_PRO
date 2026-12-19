@@ -97,7 +97,7 @@ export function TotalsSection({
           className={cn(
             "border-b-2 px-4 py-2.5 text-sm font-medium transition-colors",
             activeTab === "detailed"
-              ? "border-teal-600 text-teal-700"
+              ? "border-[var(--salec-color-action-primary)] text-[var(--salec-color-status-success)]"
               : "border-transparent text-slate-500 hover:text-slate-700"
           )}
         >
@@ -109,7 +109,7 @@ export function TotalsSection({
           className={cn(
             "border-b-2 px-4 py-2.5 text-sm font-medium transition-colors",
             activeTab === "general"
-              ? "border-teal-600 text-teal-700"
+              ? "border-[var(--salec-color-action-primary)] text-[var(--salec-color-status-success)]"
               : "border-transparent text-slate-500 hover:text-slate-700"
           )}
         >
@@ -127,14 +127,14 @@ export function TotalsSection({
                 placeholder="Поиск"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="h-9 w-52 rounded-lg border border-slate-200 bg-white pl-8 pr-3 text-sm text-slate-700 outline-none placeholder:text-slate-400 focus:border-teal-500"
+                className="h-9 w-52 rounded-lg border border-slate-200 bg-white pl-8 pr-3 text-sm text-slate-700 outline-none placeholder:text-slate-400 focus:border-[var(--salec-color-action-primary)]"
               />
             </div>
             <button
               type="button"
               className="flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-600 hover:bg-slate-50"
             >
-              <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
+              <FileSpreadsheet className="h-4 w-4 text-[var(--salec-color-action-primary)]" />
               Excel
             </button>
           </div>
@@ -146,7 +146,7 @@ export function TotalsSection({
                 onClick={() => setActiveMetric(m)}
                 className={cn(
                   "rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
-                  activeMetric === m ? "bg-teal-600 text-white" : "text-slate-500 hover:bg-slate-100"
+                  activeMetric === m ? "bg-[var(--salec-color-action-primary)] text-white" : "text-slate-500 hover:bg-slate-100"
                 )}
               >
                 {m}

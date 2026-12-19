@@ -6,15 +6,21 @@ import '../../../core/api/expeditor_api.dart';
 import '../../../core/auth/biometric_transaction_confirm.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/face/face_verification_flow.dart';
+import '../../../core/navigation/pop_or_go_home.dart';
+import '../../../core/design_system/salec_button.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/theme/generated/salec_tokens.dart';
 import '../../../core/ui/agent_ui_extended.dart';
 import '../../agent/orders/order_create_models.dart' show formatMoneySpaced;
 import '../config/expeditor_config_enforcement.dart';
 import '../expeditor_status_labels.dart';
 import '../expeditor_providers.dart';
+import '../shared/expeditor_client_scope.dart';
 import '../shared/expeditor_order_picker.dart';
+import '../shared/tezyuk_expeditor_chrome.dart';
 import '../shell/expeditor_drawer.dart';
+import 'expeditor_client_payments_page.dart';
 import 'expeditor_returned_payments_banner.dart';
 
 class ExpeditorPaymentsPage extends ConsumerStatefulWidget {
@@ -47,7 +53,12 @@ class _ExpeditorPaymentsPageState extends ConsumerState<ExpeditorPaymentsPage> {
     final pt = _selectedPaymentType;
     if (amount <= 0 || pt == null || pt.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Summa va to\'lov usulini kiriting')),
+        SnackBar(
+          content: Text(expeditorLabel(
+            'Введите сумму и способ оплаты',
+            'Summa va to\'lov usulini kiriting',
+          )),
+        ),
       );
       return;
     }
@@ -60,7 +71,7 @@ class _ExpeditorPaymentsPageState extends ConsumerState<ExpeditorPaymentsPage> {
         ref,
         context: context,
         required: policy.fingerprintRequired,
-        reason: 'Подтвердите оплату',
+        reason: expeditorLabel('Подтвердите оплату', 'To\'lovni tasdiqlang'),
       );
       if (!confirmed) return;
       if (!await FaceVerificationFlow.ensure(
@@ -68,7 +79,8 @@ class _ExpeditorPaymentsPageState extends ConsumerState<ExpeditorPaymentsPage> {
         ref,
         verifyContext: 'payment_accept',
         orderId: orderId,
-        title: 'Подтверждение лица при оплате',
+        title: expeditorLabel(
+            'Подтверждение лица при оплате', 'To\'lovda yuzni tasdiqlash'),
       )) {
         return;
       }
@@ -82,8 +94,11 @@ class _ExpeditorPaymentsPageState extends ConsumerState<ExpeditorPaymentsPage> {
       ref.invalidate(expeditorOrderDetailProvider(orderId));
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('To\'lov arizasi yuborildi. Kassa tasdiqlashini kuting.'),
+          SnackBar(
+            content: Text(expeditorLabel(
+              'Заявка на оплату отправлена. Ожидайте подтверждения кассы.',
+              'To\'lov arizasi yuborildi. Kassa tasdiqlashini kuting.',
+            )),
             backgroundColor: AppColors.warning,
           ),
         );
@@ -105,20 +120,34 @@ class _ExpeditorPaymentsPageState extends ConsumerState<ExpeditorPaymentsPage> {
     final session = ref.watch(sessionProvider);
     final policy = ExpeditorConfigPolicy.fromMobileConfig(session.mobileConfig);
     final orderId = _orderIdFromRoute();
+    final clientId = parseOptionalClientId(
+      GoRouterState.of(context).uri.queryParameters['client_id'],
+    );
     final slug = session.tenantSlug ?? '';
 
     if (!policy.paymentsEnabled) {
       return Scaffold(
+        backgroundColor: expeditorPageBackground(),
         drawer: const ExpeditorDrawer(),
-        appBar: AppBar(title: const Text('To\'lovlar')),
+        appBar: AppBar(
+          leading: appBarBackLeading(context),
+          title: Text(expeditorLabel('Оплаты', 'To\'lovlar')),
+        ),
         body: Center(child: Text(policy.blockPaymentMessage())),
       );
     }
 
+    if (orderId == null && clientId != null) {
+      return ExpeditorClientPaymentsPage(clientId: clientId);
+    }
+
     if (orderId == null) {
       return ExpeditorOrderPicker(
-        title: 'To\'lov uchun buyurtma',
-        emptyMessage: 'To\'lov qabul qilish uchun yetkazilgan buyurtma yo\'q',
+        title: expeditorLabel('Заказ для оплаты', 'To\'lov uchun buyurtma'),
+        emptyMessage: expeditorLabel(
+          'Нет доставленных заказов для приёма оплаты',
+          'To\'lov qabul qilish uchun yetkazilgan buyurtma yo\'q',
+        ),
         onlyDelivered: true,
         onlyWithDebt: true,
         header: const ExpeditorReturnedPaymentsBanner(),
@@ -129,8 +158,12 @@ class _ExpeditorPaymentsPageState extends ConsumerState<ExpeditorPaymentsPage> {
     final ctxAsync = ref.watch(expeditorPaymentContextProvider(orderId));
 
     return Scaffold(
+      backgroundColor: expeditorPageBackground(),
       drawer: const ExpeditorDrawer(),
-      appBar: AppBar(title: Text('To\'lov #$orderId')),
+      appBar: AppBar(
+        leading: appBarBackLeading(context),
+        title: Text(expeditorLabel('Оплата #$orderId', 'To\'lov #$orderId')),
+      ),
       body: ctxAsync.when(
         data: (ctx) {
           final methods = (ctx['payment_methods'] as List?)?.cast<Map>() ?? [];
@@ -156,11 +189,14 @@ class _ExpeditorPaymentsPageState extends ConsumerState<ExpeditorPaymentsPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Qoldiq: ${formatMoneySpaced(remaining)} $currency', style: AppTypography.titleMedium),
+                Text(
+                  '${expeditorLabel('Остаток', 'Qoldiq')}: ${formatMoneySpaced(remaining)} $currency',
+                  style: AppTypography.titleMedium,
+                ),
                 if (pendingTotal > 0) ...[
                   const SizedBox(height: 8),
                   Text(
-                    'Tasdiqlanishni kutmoqda: ${formatMoneySpaced(pendingTotal)} $currency',
+                    '${expeditorLabel('Ожидает подтверждения', 'Tasdiqlanishni kutmoqda')}: ${formatMoneySpaced(pendingTotal)} $currency',
                     style: AppTypography.bodyMedium.copyWith(color: AppColors.warning),
                   ),
                 ],
@@ -172,7 +208,12 @@ class _ExpeditorPaymentsPageState extends ConsumerState<ExpeditorPaymentsPage> {
                       dense: true,
                       contentPadding: EdgeInsets.zero,
                       title: Text('${formatMoneySpaced((m['amount'] as num?)?.toDouble() ?? 0)} $currency — ${expeditorPaymentWorkflowLabel(m['workflow_status']?.toString() ?? '')}'),
-                      subtitle: const Text('Web panelda «Заявки на оплату экспедиторов» orqali tasdiqlanadi'),
+                      subtitle: Text(
+                        expeditorLabel(
+                          'Подтверждается в веб-панели через «Заявки на оплату экспедиторов»',
+                          'Veb panelda ekspeditor to\'lovlari orqali tasdiqlanadi',
+                        ),
+                      ),
                     );
                   }),
                 ],
@@ -182,12 +223,12 @@ class _ExpeditorPaymentsPageState extends ConsumerState<ExpeditorPaymentsPage> {
                   keyboardType: TextInputType.number,
                   inputFormatters: const [ThousandsTextInputFormatter()],
                   decoration: InputDecoration(
-                    labelText: 'Summa ($currency)',
+                    labelText: '${expeditorLabel('Сумма', 'Summa')} ($currency)',
                     border: const OutlineInputBorder(),
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Text('To\'lov usuli', style: AppTypography.labelLarge),
+                Text(expeditorLabel('Способ оплаты', 'To\'lov usuli'), style: AppTypography.labelLarge),
                 ...methods.map((m) {
                   final map = Map<String, dynamic>.from(m);
                   final pt = map['payment_type']?.toString() ?? '';
@@ -202,18 +243,28 @@ class _ExpeditorPaymentsPageState extends ConsumerState<ExpeditorPaymentsPage> {
                   );
                 }),
                 const SizedBox(height: 24),
-                ElevatedButton(
-                  onPressed: _submitting || !canSubmit ? null : () => _submit(orderId, slug),
+                SalecButton(
+                  expanded: true,
+                  onPressed: _submitting || !canSubmit
+                      ? null
+                      : () => _submit(orderId, slug),
                   child: _submitting
-                      ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Text('ARIZA YUBORISH'),
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: SalecTokens.actionOnPrimary,
+                          ),
+                        )
+                      : Text(expeditorLabel('ОТПРАВИТЬ ЗАЯВКУ', 'ARIZA YUBORISH')),
                 ),
               ],
             ),
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Xato: $e')),
+        error: (e, _) => Center(child: Text(expeditorLabel('Ошибка: $e', 'Xato: $e'))),
       ),
     );
   }

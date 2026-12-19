@@ -8,7 +8,7 @@ import type { ApproverPerson } from "./approvers-api";
 
 const ROUND_BTN =
   "absolute z-20 flex items-center justify-center rounded-full border bg-background opacity-0 shadow-sm transition-opacity group-hover:opacity-100";
-const ADD_BTN = "border-teal-500 text-teal-600 hover:bg-teal-50";
+const ADD_BTN = "border-[var(--salec-color-action-primary)] text-[var(--salec-color-action-primary)] hover:bg-[var(--salec-color-soft-success)]";
 const DEL_BTN = "border-red-400 text-red-500 hover:bg-red-50";
 
 /** Zanjirdagi bitta bosqich katagi (Степень N) — xodim tanlash + qo'shish/o'chirish. */

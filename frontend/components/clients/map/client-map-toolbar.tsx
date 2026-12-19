@@ -42,7 +42,7 @@ export function ClientMapBottomLinks() {
         href="https://yandex.ru/maps"
         target="_blank"
         rel="noopener noreferrer"
-        className="flex items-center gap-1.5 font-medium text-slate-700 transition hover:text-teal-700"
+        className="flex items-center gap-1.5 font-medium text-slate-700 transition hover:text-[var(--salec-color-status-success)]"
       >
         <MapPin size={12} />
         <span className="underline">Открыть в Яндекс Картах</span>
@@ -51,7 +51,7 @@ export function ClientMapBottomLinks() {
         href="https://tech.yandex.ru/maps/mapsapi/?from=api-maps"
         target="_blank"
         rel="noopener noreferrer"
-        className="text-slate-700 transition hover:text-teal-700"
+        className="text-slate-700 transition hover:text-[var(--salec-color-status-success)]"
       >
         <span className="underline">Создать свою карту</span>
       </a>

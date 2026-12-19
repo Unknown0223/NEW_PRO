@@ -84,6 +84,37 @@ class HeldOrder {
     return diff.isNegative ? Duration.zero : diff;
   }
 
+  HeldOrder copyWith({
+    DateTime? submitAt,
+    DateTime? captureDeadline,
+    String? status,
+  }) {
+    return HeldOrder(
+      id: id,
+      clientId: clientId,
+      clientName: clientName,
+      warehouseId: warehouseId,
+      priceType: priceType,
+      comment: comment,
+      items: items,
+      applyBonus: applyBonus,
+      applyDiscount: applyDiscount,
+      giftOverrides: giftOverrides,
+      giftLines: giftLines,
+      isConsignment: isConsignment,
+      consignmentDueDate: consignmentDueDate,
+      shipmentDate: shipmentDate,
+      estimatedTotal: estimatedTotal,
+      itemCount: itemCount,
+      bonusQty: bonusQty,
+      discountPct: discountPct,
+      createdAt: createdAt,
+      submitAt: submitAt ?? this.submitAt,
+      captureDeadline: captureDeadline ?? this.captureDeadline,
+      status: status ?? this.status,
+    );
+  }
+
   factory HeldOrder.fromMap(Map<String, dynamic> m) {
     final itemsRaw = jsonDecode(m['items_json'] as String? ?? '[]') as List;
     final items = itemsRaw

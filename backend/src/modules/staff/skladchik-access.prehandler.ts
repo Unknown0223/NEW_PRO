@@ -169,7 +169,8 @@ export const SKLADCHIK_ORDER_META_ANY: SkladchikEntitlementKey[] = [
   "assembly_collect",
   "return_invoice_detail",
   "warehouse_block_list",
-  "warehouse_block_confirm_empty"
+  "warehouse_block_confirm_empty",
+  "warehouse_block_assign"
 ];
 
 export const SKLADCHIK_ALL_ENTITLEMENT_KEYS: readonly SkladchikEntitlementKey[] = SKLADCHIK_ENTITLEMENT_KEYS;
@@ -183,6 +184,7 @@ export const WAREHOUSE_DIRECTORY_VIEW_PERMISSIONS = [
   "warehouse.materialnyy_otchet.view",
   "warehouse.postuplenie.view",
   "warehouse.peremeshchenie.view",
+  "warehouse.peremeshchenie_filial.view",
   "warehouse.bloki.view",
   "warehouse.korrektirovka.view"
 ] as const;

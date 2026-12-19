@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { prisma } from "../../config/database";
 import {
+  accountLockedErrorCode,
   decideLoginLockout,
   nextLockedUntilMs,
   resetLockoutFields
@@ -29,7 +30,7 @@ export async function assertNotLocked(user: LoginUserRow | null): Promise<void> 
     lockedUntilMs: user.locked_until ? user.locked_until.getTime() : null
   });
   if (decision.action === "reject_locked") {
-    throw new Error("ACCOUNT_LOCKED");
+    throw new Error(accountLockedErrorCode(decision.retryAfterMs));
   }
 }
 

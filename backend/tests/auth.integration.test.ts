@@ -24,6 +24,7 @@ type RefreshToken = {
   family_id: string;
   expires_at: Date;
   revoked_at: Date | null;
+  created_at?: Date;
   device_name?: string | null;
   device_id?: string | null;
   user_agent?: string | null;
@@ -55,10 +56,44 @@ const { state, mockPrisma } = vi.hoisted(() => {
         const row: RefreshToken = {
           id: state.refreshTokens.length + 1,
           ...data,
-          revoked_at: data.revoked_at ?? null
+          revoked_at: data.revoked_at ?? null,
+          created_at: data.created_at ?? new Date()
         };
         state.refreshTokens.push(row);
         if (select?.id) return { id: row.id };
+        return row;
+      }
+    ),
+    findFirst: vi.fn(
+      async ({
+        where,
+        orderBy,
+        select
+      }: {
+        where?: { family_id?: string };
+        orderBy?: { created_at?: "asc" | "desc" };
+        select?: { created_at?: true; user_agent?: true };
+      }) => {
+        let rows = state.refreshTokens.filter((r) =>
+          where?.family_id != null ? r.family_id === where.family_id : true
+        );
+        if (orderBy?.created_at === "asc") {
+          rows = [...rows].sort(
+            (a, b) => (a.created_at?.getTime() ?? 0) - (b.created_at?.getTime() ?? 0)
+          );
+        } else if (orderBy?.created_at === "desc") {
+          rows = [...rows].sort(
+            (a, b) => (b.created_at?.getTime() ?? 0) - (a.created_at?.getTime() ?? 0)
+          );
+        }
+        const row = rows[0];
+        if (!row) return null;
+        if (select) {
+          const out: Record<string, unknown> = {};
+          if (select.created_at) out.created_at = row.created_at ?? new Date();
+          if (select.user_agent) out.user_agent = row.user_agent ?? null;
+          return out;
+        }
         return row;
       }
     ),
@@ -225,9 +260,18 @@ vi.mock("../src/modules/auth/app-access.service", async (importOriginal) => {
   };
 });
 
-vi.mock("../src/modules/work-slots/work-slots.query", () => ({
-  loadActiveWorkSlotsByUserIds: vi.fn(async () => new Map()),
-  getActiveSlotForUser: vi.fn(async () => ({ slot_id: 42, slot_code: "WS-42" }))
+const { workSlotQueryMocks } = vi.hoisted(() => ({
+  workSlotQueryMocks: {
+    loadActiveWorkSlotsByUserIds: vi.fn(async () => new Map()),
+    getActiveSlotForUser: vi.fn(async () => ({ slot_id: 42, slot_code: "WS-42" }))
+  }
+}));
+vi.mock("../src/modules/work-slots/work-slots.query", () => workSlotQueryMocks);
+vi.mock("../src/modules/work-slots/work-slots.query.read", () => workSlotQueryMocks);
+
+/** Redis rate-limit umumiy — testlar ketma-ket 429 olmasin. */
+vi.mock("../src/lib/rate-limit-redis", () => ({
+  createRateLimitRedis: () => undefined
 }));
 
 import { buildApp } from "../src/app";

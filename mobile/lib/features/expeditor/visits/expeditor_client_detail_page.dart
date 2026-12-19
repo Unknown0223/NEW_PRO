@@ -11,7 +11,9 @@ import '../../../core/api/mobile_api.dart';
 import '../../../core/auth/biometric_transaction_confirm.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/gps/gps_tracker.dart';
+import '../../../core/config/app_product.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/tezyuk_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/ui/agent_ui.dart';
 import '../../../core/utils/external_actions.dart';
@@ -20,9 +22,11 @@ import '../../agent/orders/order_create_models.dart' show formatMoneySpaced;
 import '../config/expeditor_config_enforcement.dart';
 import '../expeditor_providers.dart';
 import '../expeditor_status_labels.dart';
-import '../payments/expeditor_payment_sheet.dart';
+import '../shared/expeditor_client_scope.dart';
+import '../shared/tezyuk_expeditor_chrome.dart';
 import 'expeditor_photo_flow.dart';
 import 'expeditor_photo_section.dart';
+import 'tezyuk_client_steps.dart';
 
 /// Ekspeditor mijoz kartasi (Маршруты → mijoz) + vizit sessiyasi.
 class ExpeditorClientDetailPage extends ConsumerStatefulWidget {
@@ -290,17 +294,12 @@ class _ExpeditorClientDetailPageState
   }
 
   Future<void> _addPayment() async {
+    await context.push(expeditorVisitPaymentsPath(widget.clientId));
+    if (!mounted) return;
     final orderId = _orderId;
-    if (orderId == null) {
-      _toast('Нет заказа для оплаты');
-      return;
-    }
-    final added = await showExpeditorPaymentSheet(context, orderId: orderId);
-    if (added == true && mounted) {
+    if (orderId != null) {
       ref.invalidate(expeditorPaymentContextProvider(orderId));
       ref.invalidate(expeditorOrderDetailProvider(orderId));
-      _toast('Оплата отправлена. Ожидает подтверждения кассой',
-          color: AppColors.success,);
     }
   }
 
@@ -316,22 +315,47 @@ class _ExpeditorClientDetailPageState
     return h > 0 ? '${h.toString().padLeft(2, '0')}:$m:$s' : '$m:$s';
   }
 
+  int get _tezyukStepIndex {
+    if (_readOnly) return 2;
+    if (!_visitStarted) return 0;
+    return 1;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final tezyuk = useTezyukExpeditorUi;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor:
+          tezyuk ? TezyukColors.background : AppColors.background,
       appBar: AppBar(
-        title: Text(_readOnly ? 'Завершённый визит' : 'Клиент'),
+        backgroundColor: tezyuk ? TezyukColors.background : null,
+        surfaceTintColor: tezyuk ? Colors.transparent : null,
+        title: Text(
+          tezyuk
+              ? (_readOnly
+                  ? expeditorLabel('Завершённый визит', 'Tugallangan vizit')
+                  : _name)
+              : (_readOnly ? 'Завершённый визит' : 'Клиент'),
+        ),
         actions: [
           PopupMenuButton<String>(
             onSelected: (v) {
               if (v == 'location') _location();
             },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'location', child: Text('Локация')),
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: 'location',
+                child: Text(tezyuk ? expeditorLabel('Карта', 'Xarita') : 'Локация'),
+              ),
             ],
           ),
         ],
+        bottom: tezyuk
+            ? PreferredSize(
+                preferredSize: const Size.fromHeight(56),
+                child: TezyukClientSteps(activeIndex: _tezyukStepIndex),
+              )
+            : null,
       ),
       body: Column(
         children: [
@@ -453,7 +477,7 @@ class _ExpeditorClientDetailPageState
               Text('Общая сумма',
                   style: AppTypography.bodyMedium
                       .copyWith(color: AppColors.textSecondary),),
-              Text("${formatMoneySpaced(_orderSum)} So'm",
+              Text("${formatMoneySpaced(_orderSum)}",
                   style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
@@ -493,7 +517,7 @@ class _ExpeditorClientDetailPageState
               _orderRow('Тип заказа:', 'Заказ'),
               const SizedBox(height: 6),
               _orderRow(
-                  'Сумма:', "${formatMoneySpaced(_orderSum)} So'm",
+                  'Сумма:', "${formatMoneySpaced(_orderSum)}",
                   valueColor: AppColors.expeditorAccent,),
             ],
           ),
@@ -584,7 +608,7 @@ class _ExpeditorClientDetailPageState
                       const SizedBox(height: 8),
                     ],
                     if (showShelfReturn)
-                      SizedBox(width: double.infinity, child: _shelfReturnButton(orderId)),
+                      SizedBox(width: double.infinity, child: _shelfReturnButton()),
                   ],
                 ),
               ],
@@ -666,13 +690,13 @@ class _ExpeditorClientDetailPageState
     );
   }
 
-  Widget _shelfReturnButton(int orderId) {
+  Widget _shelfReturnButton() {
     return SizedBox(
       height: 42,
       child: OutlinedButton.icon(
         onPressed: (_busy || !_visitStarted)
             ? null
-            : () => context.push('/exp-return-by-order/$orderId'),
+            : () => context.push(expeditorVisitReturnsPath(widget.clientId)),
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.expeditorAccent,
           disabledForegroundColor: AppColors.textMuted,

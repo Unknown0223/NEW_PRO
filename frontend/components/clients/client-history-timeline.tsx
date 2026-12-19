@@ -62,7 +62,7 @@ function ChangeRow({ fieldLabel, oldValue, newValue }: ClientFieldChange) {
           <path d="M5 12h14M13 6l6 6-6 6" />
         </svg>
         {newValue ? (
-          <span className="rounded-md bg-emerald-50 px-2 py-0.5 font-medium text-emerald-700">{newValue}</span>
+          <span className="rounded-md bg-[var(--salec-color-soft-success)] px-2 py-0.5 font-medium text-[var(--salec-color-status-success)]">{newValue}</span>
         ) : (
           <span className="rounded-md bg-slate-100 px-2 py-0.5 italic text-slate-400">пусто</span>
         )}
@@ -142,7 +142,7 @@ function TimelineItem({ entry, isLast }: { entry: ClientHistoryEntry; isLast: bo
               {entry.user}
             </span>
             {hasChanges ? (
-              <span className="flex items-center gap-1 text-[11px] font-medium text-teal-600">
+              <span className="flex items-center gap-1 text-[11px] font-medium text-[var(--salec-color-action-primary)]">
                 {entry.changes.length} изм.
                 <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} />
               </span>

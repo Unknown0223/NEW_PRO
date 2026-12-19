@@ -79,7 +79,7 @@ export function ClientBalancesFiltersVisibilityDialog({
           <label className="flex cursor-pointer items-start gap-2.5 rounded-md border border-border/70 bg-muted/40 px-2.5 py-2 text-sm">
             <input
               type="checkbox"
-              className="mt-0.5 size-4 accent-emerald-600"
+              className="mt-0.5 size-4 accent-[var(--salec-color-action-primary)]"
               checked={rememberFilters}
               onChange={(e) => onRememberFiltersChange(e.target.checked)}
             />
@@ -117,13 +117,13 @@ export function ClientBalancesFiltersVisibilityDialog({
               >
                 <input
                   type="checkbox"
-                  className="size-4 accent-emerald-600"
+                  className="size-4 accent-[var(--salec-color-action-primary)]"
                   checked={visible}
                   onChange={(e) => setDraft((d) => ({ ...d, [key]: e.target.checked }))}
                 />
                 <span className="min-w-0 flex-1 truncate">{label}</span>
                 {visible ? (
-                  <Eye className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden />
+                  <Eye className="h-4 w-4 shrink-0 text-[var(--salec-color-action-primary)]" aria-hidden />
                 ) : (
                   <EyeOff className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
                 )}

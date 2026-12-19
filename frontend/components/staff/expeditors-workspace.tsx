@@ -44,6 +44,7 @@ import { buildTerritoryTreeOnlyCascade } from "@/lib/territory-client-filters";
 import type { TerritoryNode } from "@/lib/territory-tree";
 import {
   StaffKomandaApkCell,
+  StaffKomandaAppAccessToggle,
   StaffKomandaBranchCell,
   StaffKomandaCreatedAtCell,
   StaffKomandaDeviceCell,
@@ -127,6 +128,7 @@ type TenantProfile = {
 const COLS = [
   "Ф.И.О",
   "Авторизоваться",
+  "Доступ к приложению",
   "Телефон",
   "Склад",
   "Версия APK",
@@ -138,11 +140,12 @@ const COLS = [
   "Дата создания"
 ] as const;
 
-/** v2: код / должность / сессии / app_access olib tashlandi — Рабочее место */
-const EXPEDITOR_TABLE_ID = "staff.expeditors.v2";
+/** v3: «Доступ к приложению» qaytarildi (mobil kirish kill-switch). */
+const EXPEDITOR_TABLE_ID = "staff.expeditors.v3";
 const EXPEDITOR_COLUMN_IDS = [
   "fio",
   "login",
+  "app_access",
   "phone",
   "warehouse",
   "apk_version",
@@ -316,6 +319,17 @@ export function ExpeditorsWorkspace({ tenantSlug }: Props) {
     }
   });
 
+  const appAccessMut = useMutation({
+    mutationFn: async (input: { id: number; app_access: boolean }) => {
+      await api.patch(`/api/${tenantSlug}/expeditors/${input.id}`, {
+        app_access: input.app_access
+      });
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["expeditors", tenantSlug] });
+    }
+  });
+
   const filteredRows = useMemo(() => {
     const src = listQ.data ?? [];
     const q = search.trim().toLowerCase();
@@ -463,6 +477,8 @@ export function ExpeditorsWorkspace({ tenantSlug }: Props) {
         return formatPersonDisplayName(r);
       case "login":
         return r.login;
+      case "app_access":
+        return r.app_access ? "Вкл" : "Выкл";
       case "phone":
         return r.phone ?? "";
       case "warehouse":
@@ -503,6 +519,14 @@ export function ExpeditorsWorkspace({ tenantSlug }: Props) {
         );
       case "login":
         return <StaffKomandaLoginCell login={r.login} />;
+      case "app_access":
+        return (
+          <StaffKomandaAppAccessToggle
+            checked={r.app_access}
+            disabled={!perms.canUpdate || appAccessMut.isPending || bulk.bulkBusy}
+            onChange={(next) => void appAccessMut.mutateAsync({ id: r.id, app_access: next })}
+          />
+        );
       case "phone":
         return <StaffKomandaPhoneCell phone={r.phone} />;
       case "warehouse":
@@ -546,6 +570,7 @@ export function ExpeditorsWorkspace({ tenantSlug }: Props) {
       />
 
       <StaffWorkspaceFilterPanel
+        filtersLayout="clients-row"
         filters={
           <ExpeditorsFiltersRow
             draftBranch={draftBranch}
@@ -563,8 +588,7 @@ export function ExpeditorsWorkspace({ tenantSlug }: Props) {
           />
         }
         onReset={resetFilters}
-        onApply={applyFilters}
-        tab={tab}
+        onApply={applyFilters}        tab={tab}
         onTabChange={setTab}
         pageSize={pageSize}
         onPageSizeChange={(n) => tablePrefs.setPageSize(n)}
@@ -664,6 +688,8 @@ export function ExpeditorsWorkspace({ tenantSlug }: Props) {
           count={selectedIds.size}
           isActiveTab={tab === "active"}
           busy={bulk.bulkBusy}
+          onToggleAccess={perms.canUpdate ? () => bulk.onToggleAccess() : undefined}
+          allAccessOn={bulk.allAccessOn}
           onToggleActive={
             (tab === "active" && perms.canDeactivate) || (tab === "inactive" && perms.canActivate)
               ? () => bulk.onRequestToggleActive(tab === "active")

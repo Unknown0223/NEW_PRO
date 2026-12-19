@@ -116,24 +116,24 @@ export function FinanceClientLedger(props: {
           title="Список клиенты"
           subtitle="Реестр задолженности с серверной пагинацией и поиском"
         />
-        {isFetching ? <span className="text-xs font-medium text-teal-700">Обновление…</span> : null}
+        {isFetching ? <span className="text-xs font-medium text-[var(--salec-color-status-success)]">Обновление…</span> : null}
       </div>
       <div className="mb-3 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           {canExport ? (
             <button
               type="button"
-              className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-semibold text-slate-700 transition hover:border-teal-300 hover:text-teal-700"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-semibold text-slate-700 transition hover:border-[color-mix(in_srgb,var(--salec-color-status-success)_45%,white)] hover:text-[var(--salec-color-status-success)]"
               onClick={exportCsv}
             >
-              <Download className="h-4 w-4 text-emerald-600" />
+              <Download className="h-4 w-4 text-[var(--salec-color-action-primary)]" />
               Excel
             </button>
           ) : null}
           <select
             value={pageSize}
             onChange={(e) => onPageSizeChange(Number(e.target.value))}
-            className="h-10 rounded-lg border border-border bg-card px-3 text-sm font-semibold text-slate-700 outline-none focus:border-teal-500"
+            className="h-10 rounded-lg border border-border bg-card px-3 text-sm font-semibold text-slate-700 outline-none focus:border-[var(--salec-color-action-primary)]"
           >
             {[10, 20, 30, 50, 100, 200].map((n) => (
               <option key={n} value={n}>
@@ -143,7 +143,7 @@ export function FinanceClientLedger(props: {
           </select>
           <button
             type="button"
-            className="inline-flex h-10 items-center gap-1 rounded-lg border border-border px-3 text-sm font-semibold text-slate-700 hover:border-teal-300"
+            className="inline-flex h-10 items-center gap-1 rounded-lg border border-border px-3 text-sm font-semibold text-slate-700 hover:border-[color-mix(in_srgb,var(--salec-color-status-success)_45%,white)]"
             onClick={() => setColumnsOpen(true)}
           >
             <LayoutGrid className="h-4 w-4" />
@@ -156,7 +156,7 @@ export function FinanceClientLedger(props: {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Поиск клиента"
-            className="h-10 w-full rounded-lg border border-border bg-card pl-9 pr-3 text-sm font-medium outline-none transition focus:border-teal-500 focus:ring-4 focus:ring-teal-100"
+            className="h-10 w-full rounded-lg border border-border bg-card pl-9 pr-3 text-sm font-medium outline-none transition focus:border-[var(--salec-color-action-primary)] focus:ring-4 focus:ring-[color-mix(in_srgb,var(--salec-color-status-success)_25%,white)]"
           />
         </label>
       </div>
@@ -185,7 +185,7 @@ export function FinanceClientLedger(props: {
                       }
                     >
                       {col.label}
-                      <span className={`text-[10px] ${sort.key === col.id ? "text-teal-600" : "text-slate-300"}`}>
+                      <span className={`text-[10px] ${sort.key === col.id ? "text-[var(--salec-color-action-primary)]" : "text-slate-300"}`}>
                         {sort.key === col.id ? (sort.direction === "asc" ? "▲" : "▼") : "↕"}
                       </span>
                     </button>
@@ -207,7 +207,7 @@ export function FinanceClientLedger(props: {
                 return (
                   <tr
                     key={`${row.client_id}-${idx}`}
-                    className="border-b border-border/80 text-slate-700 transition hover:bg-teal-50/45"
+                    className="border-b border-border/80 text-slate-700 transition hover:bg-[var(--salec-color-soft-success)]/45"
                   >
                     {visibleCols.map((col) => (
                       <td

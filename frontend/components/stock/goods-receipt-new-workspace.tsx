@@ -587,7 +587,7 @@ export function GoodsReceiptNewWorkspace({ tenantSlug }: Props) {
             "mb-3 flex items-start justify-between gap-3 rounded-md border px-3 py-2 text-sm",
             notice.kind === "error"
               ? "border-destructive/40 bg-destructive/10 text-destructive"
-              : "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+              : "border-[color-mix(in_srgb,var(--salec-color-status-success)_40%,transparent)] bg-[var(--salec-color-status-success)]/10 text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]"
           )}
         >
           <span>{notice.text}</span>
@@ -975,7 +975,7 @@ export function GoodsReceiptNewWorkspace({ tenantSlug }: Props) {
 
           <div className="mt-6 grid gap-4 sm:grid-cols-3">
             <div className="bg-muted/20 flex items-center gap-3 rounded-xl border border-border px-4 py-4">
-              <div className="flex size-11 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+              <div className="flex size-11 items-center justify-center rounded-lg bg-[var(--salec-color-status-success)]/15 text-[var(--salec-color-action-primary)] dark:text-[var(--salec-color-action-primary)]">
                 <Box className="size-5" />
               </div>
               <div>

@@ -1,6 +1,7 @@
 export type ClientBalanceViewMode =
   | "clients"
   | "agents"
+  | "directions"
   | "clients_delivery"
   | "clients_legacy"
   | "clients_consignment";
@@ -56,9 +57,19 @@ export type AgentBalanceRow = {
   payment_amounts: ClientBalancePaymentTypeSummary[];
 };
 
+export type DirectionBalanceListRow = {
+  trade_direction_id: number | null;
+  direction_name: string;
+  clients_count: number;
+  balance: string;
+  legacy_debt?: string;
+  current_debt?: string;
+  payment_amounts: ClientBalancePaymentTypeSummary[];
+};
+
 export type ClientBalanceListResponse = {
   view: ClientBalanceViewMode;
-  data: ClientBalanceRow[] | AgentBalanceRow[];
+  data: ClientBalanceRow[] | AgentBalanceRow[] | DirectionBalanceListRow[];
   total: number;
   page: number;
   limit: number;

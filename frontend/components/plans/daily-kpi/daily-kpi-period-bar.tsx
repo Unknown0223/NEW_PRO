@@ -44,7 +44,7 @@ export function DailyKpiPeriodBar({
     onChange({ preset: "custom", ...clampRangeToMonth(from, to, anchorDay) });
 
   const inputCls =
-    "h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700 outline-none focus:border-teal-500";
+    "h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700 outline-none focus:border-[var(--salec-color-action-primary)]";
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -58,7 +58,7 @@ export function DailyKpiPeriodBar({
             onClick={() => pickPreset(p.id)}
             className={cn(
               "h-7 whitespace-nowrap rounded-md px-2.5 text-xs font-medium transition",
-              period.preset === p.id ? "bg-white text-teal-800 shadow-sm" : "text-slate-500 hover:text-slate-800"
+              period.preset === p.id ? "bg-white text-[var(--salec-color-soft-on-success)] shadow-sm" : "text-slate-500 hover:text-slate-800"
             )}
           >
             {p.label}
@@ -91,7 +91,7 @@ export function DailyKpiPeriodBar({
       ) : null}
 
       <span
-        className="inline-flex items-center gap-1 rounded-md bg-teal-50 px-2 py-1 text-[11px] font-medium text-teal-800"
+        className="inline-flex items-center gap-1 rounded-md bg-[var(--salec-color-soft-success)] px-2 py-1 text-[11px] font-medium text-[var(--salec-color-soft-on-success)]"
         title="Период всегда в пределах одного месяца"
       >
         <CalendarRange className="size-3.5" />

@@ -1,9 +1,13 @@
 import PDFDocument from "pdfkit";
+import QRCode from "qrcode";
 import type { NakladnoyOrderPayload } from "./order-nakladnoy-xlsx";
+import { yandexClientRouteUrl } from "./order-nakladnoy-client-route-qr.pure";
 
 type NakladnoyTemplateId = "nakladnoy_warehouse" | "nakladnoy_expeditor";
 
 type PdfFormat = "a4";
+
+const PDF_QR_SIZE = 56;
 
 function money(n: number): string {
   return new Intl.NumberFormat("ru-RU", {
@@ -40,30 +44,55 @@ function ensureSpace(doc: PDFKit.PDFDocument, y: number, need = 20): number {
   return 48;
 }
 
-function renderOrderBlock(
+async function renderOrderBlock(
   doc: PDFKit.PDFDocument,
   order: NakladnoyOrderPayload,
   template: NakladnoyTemplateId,
   startY: number
-): number {
+): Promise<number> {
   let y = startY;
   y = ensureSpace(doc, y, 88);
   const title =
     template === "nakladnoy_warehouse"
       ? "Загруз зав.склада 5.1.8 (PDF)"
       : "Накладные 2.1.7 (PDF)";
+
+  const routeUrl =
+    template === "nakladnoy_expeditor"
+      ? yandexClientRouteUrl(order.clientLat, order.clientLng)
+      : null;
+  const qrPng = routeUrl
+    ? await QRCode.toBuffer(routeUrl, {
+        type: "png",
+        margin: 0,
+        width: 128,
+        errorCorrectionLevel: "M"
+      })
+    : null;
+  const textRight = qrPng ? 566 - PDF_QR_SIZE - 10 : 566;
+  const textW = textRight - 36;
+
+  if (qrPng) {
+    doc.image(Buffer.from(qrPng), textRight + 4, y, {
+      width: PDF_QR_SIZE,
+      height: PDF_QR_SIZE
+    });
+  }
+
   doc
     .font("Helvetica-Bold")
     .fontSize(12)
-    .text(`${title} — Zakaz #${order.number}`, 36, y);
+    .text(`${title} — Zakaz #${order.number}`, 36, y, { width: textW });
   y += 16;
 
   doc
     .font("Helvetica")
     .fontSize(9)
     .text(`Sana: ${dateTime(order.createdAt)}`, 36, y)
-    .text(`Mijoz: ${order.clientName}`, 196, y, { width: 260 });
-  if (order.territory?.trim() && order.territory.trim() !== "—") {
+    .text(`Mijoz: ${order.clientName}`, 196, y, {
+      width: Math.max(80, textRight - 196)
+    });
+  if (order.territory?.trim() && order.territory.trim() !== "—" && !qrPng) {
     doc.text(`Hudud: ${order.territory}`, 460, y, { width: 106, align: "right" });
   }
   y += 13;
@@ -72,9 +101,12 @@ function renderOrderBlock(
     const agentTxt = order.agentName?.trim()
       ? `Agent: ${order.agentName}${order.agentPhone?.trim() ? ` ${order.agentPhone.trim()}` : ""}`
       : `Agent: ${order.agentLine}`;
-    doc.text(agentTxt, 36, y, { width: 340 });
+    doc.text(agentTxt, 36, y, { width: Math.min(340, textW) });
   }
-  if (order.expeditorName?.trim() || (order.expeditorLine?.trim() && order.expeditorLine !== "—")) {
+  if (
+    !qrPng &&
+    (order.expeditorName?.trim() || (order.expeditorLine?.trim() && order.expeditorLine !== "—"))
+  ) {
     const exTxt = order.expeditorName?.trim()
       ? `Ekspeditor: ${order.expeditorName}`
       : `Ekspeditor: ${order.expeditorLine}`;
@@ -82,24 +114,42 @@ function renderOrderBlock(
   }
   y += 13;
 
+  if (qrPng && (order.expeditorName?.trim() || order.expeditorLine?.trim())) {
+    const exTxt = order.expeditorName?.trim()
+      ? `Ekspeditor: ${order.expeditorName}`
+      : `Ekspeditor: ${order.expeditorLine}`;
+    if (exTxt && order.expeditorLine !== "—") {
+      doc.text(exTxt, 36, y, { width: textW });
+      y += 13;
+    }
+  }
+
+  if (order.territory?.trim() && order.territory.trim() !== "—" && qrPng) {
+    doc.text(`Hudud: ${order.territory}`, 36, y, { width: textW });
+    y += 13;
+  }
+
   if (order.clientAddress?.trim() && order.clientAddress.trim() !== "—") {
-    const addrH = doc.heightOfString(`Manzil: ${order.clientAddress}`, { width: 530 });
-    doc.text(`Manzil: ${order.clientAddress}`, 36, y, { width: 530 });
+    const addrH = doc.heightOfString(`Manzil: ${order.clientAddress}`, { width: textW });
+    doc.text(`Manzil: ${order.clientAddress}`, 36, y, { width: textW });
     y += Math.min(36, Math.max(13, addrH + 2));
   }
   if (order.clientLandmark?.trim()) {
-    const h = doc.heightOfString(`Orientir: ${order.clientLandmark}`, { width: 530 });
-    doc.text(`Orientir: ${order.clientLandmark}`, 36, y, { width: 530 });
+    const h = doc.heightOfString(`Orientir: ${order.clientLandmark}`, { width: textW });
+    doc.text(`Orientir: ${order.clientLandmark}`, 36, y, { width: textW });
     y += Math.min(36, Math.max(13, h + 2));
   }
   if (order.discountSum > 0) {
-    doc.text(`Skidka: ${money(order.discountSum)} UZS`, 36, y, { width: 530 });
+    doc.text(`Skidka: ${money(order.discountSum)} UZS`, 36, y, { width: textW });
     y += 13;
   }
   if (order.orderComment?.trim()) {
-    const h = doc.heightOfString(`Izoh: ${order.orderComment}`, { width: 530 });
-    doc.text(`Izoh: ${order.orderComment}`, 36, y, { width: 530 });
+    const h = doc.heightOfString(`Izoh: ${order.orderComment}`, { width: textW });
+    doc.text(`Izoh: ${order.orderComment}`, 36, y, { width: textW });
     y += Math.min(36, Math.max(13, h + 2));
+  }
+  if (qrPng) {
+    y = Math.max(y, startY + PDF_QR_SIZE + 6);
   }
   y += 3;
 
@@ -169,7 +219,7 @@ export async function buildNakladnoyPdf(
 
   let y = 42;
   for (let i = 0; i < orders.length; i++) {
-    y = renderOrderBlock(doc, orders[i]!, template, y);
+    y = await renderOrderBlock(doc, orders[i]!, template, y);
     if (i < orders.length - 1 && y > 760) {
       doc.addPage();
       y = 42;

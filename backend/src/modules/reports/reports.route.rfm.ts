@@ -7,6 +7,7 @@ import { ensureTenantContext } from "../../lib/tenant-context";
 import {
   exportRfmReportXlsx,
   getRfmReport,
+  getRfmReportDataset,
   getRfmReportFilterOptions
 } from "./rfm-report.service";
 import { createReportRouteGuards, parseReportQueryOr400, reportQueryRaw } from "./reports.route.shared";
@@ -16,6 +17,28 @@ export function registerRfmReportRoutes(
   guards: ReturnType<typeof createReportRouteGuards> = createReportRouteGuards()
 ) {
   const { reportViewPreHandler, reportExportPreHandler } = guards;
+
+  app.get(
+    "/api/:slug/reports/rfm/dataset",
+    { preHandler: reportViewPreHandler },
+    async (request, reply) => {
+      if (!ensureTenantContext(request, reply)) return;
+      const q = parseReportQueryOr400<RfmReportFilters>(
+        reply,
+        request,
+        rfmReportQuerySchema,
+        reportQueryRaw(request)
+      );
+      if (!q) return;
+      const u = getAccessUser(request);
+      const data = await getRfmReportDataset(
+        request.tenant!.id,
+        { ...q, page: 1, limit: 5000 },
+        { userId: actorUserIdOrNull(request), role: u.role }
+      );
+      return reply.send({ data });
+    }
+  );
 
   app.get(
     "/api/:slug/reports/rfm/filter-options",

@@ -4,6 +4,7 @@
  */
 
 import * as XLSX from "xlsx";
+import { sheetFromAoa } from "../../lib/excel-aoa";
 import type { StaffImportKind, StaffOfficeWebRole } from "./staff.import.kinds";
 import {
   STAFF_IMPORT_KINDS,
@@ -14,7 +15,7 @@ import {
 } from "./staff.import.kinds";
 
 function appendAoASheet(wb: XLSX.WorkBook, sheetName: string, headers: string[], example: string[]): void {
-  const ws = XLSX.utils.aoa_to_sheet([headers, example]);
+  const ws = sheetFromAoa([headers, example]);
   ws["!cols"] = headers.map(() => ({ wch: 22 }));
   XLSX.utils.book_append_sheet(wb, ws, sheetName.slice(0, 31));
 }

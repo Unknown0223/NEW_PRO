@@ -19,7 +19,13 @@ import {
   overdueBadgeClass
 } from "@/components/client-balances/client-balances-template-ui";
 import { TableColumnSettingsDialog } from "@/components/data-table/table-column-settings-dialog";
+import { PageHeader } from "@/components/dashboard/page-header";
 import { PageShell } from "@/components/dashboard/page-shell";
+import {
+  DataTableFrame,
+  DataTableSurface
+} from "@/components/design-system/data-table";
+import { ErrorState } from "@/components/design-system/error-state";
 import { useUserTablePrefs } from "@/hooks/use-user-table-prefs";
 import { branchLabelLookup, branchVisibleName, type BranchRefRow } from "@/lib/branch-options";
 import { api } from "@/lib/api";
@@ -42,8 +48,10 @@ import type {
   ClientBalanceListResponse,
   ClientBalanceRow,
   ClientBalanceTerritoryOptions,
-  ClientBalanceViewMode
+  ClientBalanceViewMode,
+  DirectionBalanceListRow
 } from "@/lib/client-balances-types";
+import { mapDirectionRowsAsAgents } from "@/lib/client-balances-direction-rows";
 import {
   CLIENT_BALANCES_AGENTS_COLUMN_DEFS,
   CLIENT_BALANCES_AGENTS_COLUMN_IDS,
@@ -136,7 +144,14 @@ const defaultForm = (): FilterForm => ({
   agent_payment_type: ""
 });
 
-const FILTER_VIEWS = ["clients", "agents", "clients_delivery", "clients_legacy", "clients_consignment"] as const;
+const FILTER_VIEWS = [
+  "clients",
+  "agents",
+  "directions",
+  "clients_delivery",
+  "clients_legacy",
+  "clients_consignment"
+] as const;
 
 function rememberedBalancesState(): {
   draft: FilterForm;
@@ -671,6 +686,7 @@ function filterAgentsForBalances(
 
 function parseClientBalancesView(raw: string | null | undefined): ClientBalanceViewMode {
   if (raw === "agents") return "agents";
+  if (raw === "directions") return "directions";
   if (raw === "clients_delivery") return "clients_delivery";
   if (raw === "clients_legacy") return "clients_legacy";
   if (raw === "clients_consignment" || raw === "consignment") return "clients_consignment";
@@ -755,13 +771,13 @@ export function ClientBalancesWorkspace() {
         ? legacyTablePrefs
         : view === "clients_consignment"
           ? consignmentTablePrefs
-          : view === "agents"
+          : view === "agents" || view === "directions"
             ? agentsTablePrefs
             : clientsTablePrefs;
   const limit = columnPrefs.pageSize;
 
   const isConsignmentView = view === "clients_consignment";
-  const activeSort = view === "agents" ? agentSort : clientSort;
+  const activeSort = view === "agents" || view === "directions" ? agentSort : clientSort;
   const mainView = view === "clients_consignment" ? "clients" : view;
   const queryString = useMemo(
     () =>
@@ -948,6 +964,12 @@ export function ClientBalancesWorkspace() {
           ? (listQ.data.data as ClientBalanceRow[])
           : [];
   const agentRows = (listQ.data?.view === "agents" ? listQ.data.data : []) as AgentBalanceRow[];
+  const directionRowsAsAgents: AgentBalanceRow[] =
+    listQ.data?.view === "directions"
+      ? mapDirectionRowsAsAgents(listQ.data.data as DirectionBalanceListRow[])
+      : [];
+  /** Agents jadvali «По агентам» va «По направлениям» uchun umumiy. */
+  const agentTableRows = view === "directions" ? directionRowsAsAgents : agentRows;
   const consignmentRows = (consignmentQ.data?.data ?? []) as ConsignmentBalanceRow[];
   const summaryBalance = isConsignmentView
     ? consignmentQ.data?.summary.total_debt
@@ -991,7 +1013,36 @@ export function ClientBalancesWorkspace() {
   const isClientLikeView =
     view === "clients" || view === "clients_delivery" || view === "clients_legacy";
   const showColumnSettings =
-    isClientLikeView || view === "clients_consignment" || view === "agents";
+    isClientLikeView ||
+    view === "clients_consignment" ||
+    view === "agents" ||
+    view === "directions";
+
+  const surfaceLoading = isConsignmentView ? consignmentQ.isLoading : listQ.isLoading;
+  const surfaceRows = useMemo(() => {
+    if (isConsignmentView) return consignmentRows;
+    if (view === "agents") return agentRows;
+    if (view === "directions") return directionRowsAsAgents;
+    if (view === "clients" && listQ.data?.view === "clients") {
+      return rowsMatchingSearch(listQ.data.data as ClientBalanceRow[], search);
+    }
+    if (view === "clients_delivery" && listQ.data?.view === "clients_delivery") {
+      return rowsMatchingSearch(listQ.data.data as ClientBalanceRow[], search);
+    }
+    if (view === "clients_legacy" && listQ.data?.view === "clients_legacy") {
+      return rowsMatchingSearch(listQ.data.data as ClientBalanceRow[], search);
+    }
+    return [];
+  }, [
+    isConsignmentView,
+    consignmentRows,
+    view,
+    agentRows,
+    directionRowsAsAgents,
+    listQ.data,
+    search
+  ]);
+  const surfaceEmpty = !surfaceLoading && !listErrorDetail && surfaceRows.length === 0;
 
   const onTabView = (v: string | null) => {
     const next = parseClientBalancesView(v);
@@ -1072,12 +1123,12 @@ export function ClientBalancesWorkspace() {
         `/api/${tenantSlug}/client-balances?${qs}`
       );
       const payLabels = data.summary.payment_by_type.map((x) => x.label);
-      if (data.view === "agents") {
-        await downloadAgentsExcel(
-          data.data as AgentBalanceRow[],
-          payLabels,
-          agentsTablePrefs.visibleColumnOrder
-        );
+      if (data.view === "agents" || data.view === "directions") {
+        const excelRows =
+          data.view === "directions"
+            ? mapDirectionRowsAsAgents(data.data as DirectionBalanceListRow[])
+            : (data.data as AgentBalanceRow[]);
+        await downloadAgentsExcel(excelRows, payLabels, agentsTablePrefs.visibleColumnOrder);
       } else {
         const visible =
           data.view === "clients_delivery"
@@ -1315,6 +1366,10 @@ export function ClientBalancesWorkspace() {
 
   return (
     <PageShell>
+      <PageHeader
+        title="Балансы клиентов"
+        description="Долг и предоплата по клиентам, агентам, доставке и консигнации."
+      />
       <TableColumnSettingsDialog
         open={columnDialogOpen}
         onOpenChange={setColumnDialogOpen}
@@ -1327,7 +1382,7 @@ export function ClientBalancesWorkspace() {
               ? [...CLIENT_BALANCES_LEGACY_COLUMN_DEFS]
               : view === "clients_consignment"
                 ? [...CLIENT_BALANCES_CONSIGNMENT_COLUMN_DEFS]
-                : view === "agents"
+                : view === "agents" || view === "directions"
                   ? [...CLIENT_BALANCES_AGENTS_COLUMN_DEFS]
                   : [...CLIENT_BALANCES_COLUMN_DEFS]
         }
@@ -1388,6 +1443,9 @@ export function ClientBalancesWorkspace() {
             <CbTabButton active={view === "agents"} onClick={() => onTabView("agents")}>
               По агентам
             </CbTabButton>
+            <CbTabButton active={view === "directions"} onClick={() => onTabView("directions")}>
+              По направлениям
+            </CbTabButton>
             <CbTabButton active={view === "clients_delivery"} onClick={() => onTabView("clients_delivery")}>
               По доставке
             </CbTabButton>
@@ -1422,7 +1480,7 @@ export function ClientBalancesWorkspace() {
               {isClientLikeView && selectedClients.size > 0 ? (
                 <button
                   type="button"
-                  className="flex h-10 shrink-0 items-center gap-2 rounded-lg bg-[#0e9180] px-4 text-[13.5px] font-medium text-white hover:bg-[#0c7d6f]"
+                  className="flex h-10 shrink-0 items-center gap-2 rounded-lg bg-[var(--salec-color-action-primary)] px-4 text-[13.5px] font-medium text-white hover:bg-[var(--salec-color-action-primary-hover)]"
                   onClick={openBulkPayModal}
                 >
                   Оплатить
@@ -1457,7 +1515,7 @@ export function ClientBalancesWorkspace() {
                   onClick={() => void runExcelExport()}
                   className="flex h-10 items-center gap-2 rounded-lg border border-border bg-card px-4 text-[13.5px] font-medium text-slate-700 transition-colors hover:bg-muted disabled:opacity-60"
                 >
-                  <FileSpreadsheet size={16} className="text-emerald-600" />
+                  <FileSpreadsheet size={16} className="text-[var(--salec-color-action-primary)]" />
                   {excelBusy ? "Экспорт…" : "Excel"}
                 </button>
               ) : null}
@@ -1470,7 +1528,7 @@ export function ClientBalancesWorkspace() {
                 <RefreshCw
                   size={16}
                   className={cn(
-                    "text-[#0e9180]",
+                    "text-[var(--salec-color-action-primary)]",
                     (isConsignmentView ? consignmentQ.isFetching : listQ.isFetching) && "animate-spin"
                   )}
                 />
@@ -1478,102 +1536,105 @@ export function ClientBalancesWorkspace() {
             </div>
 
             {listErrorDetail ? (
-              <p className="px-4 pb-4 text-sm text-red-600">{listErrorDetail}</p>
-            ) : view === "clients" ? (
-              <ClientLikeTable
-                variant="clients"
-                statusFilter={applied.status}
-                visibleColumnOrder={clientsTablePrefs.visibleColumnOrder}
-                rowKey={(r, idx) => clientBalanceRowKey(view, r, idx)}
-                paymentColumnLabels={paymentColumnLabels}
-                sort={clientSort}
-                onSort={onClientSort}
-                loading={listQ.isLoading}
-                rows={
-                  listQ.data?.view === "clients"
-                    ? rowsMatchingSearch(listQ.data.data as ClientBalanceRow[], search)
-                    : []
+              <ErrorState
+                className="px-4 pb-4"
+                message={listErrorDetail}
+                onRetry={() =>
+                  void (isConsignmentView ? consignmentQ.refetch() : listQ.refetch())
                 }
-                selected={selectedClients}
-                onToggle={toggleSelect}
-                onToggleAll={toggleSelectAllPage}
-                onCopyId={(text) =>
-                  void copyToClipboard(text).then((ok) => {
-                    if (ok) {
-                      setCopyFlash(true);
-                      window.setTimeout(() => setCopyFlash(false), 1200);
-                    }
-                  })
-                }
-              />
-            ) : view === "clients_delivery" ? (
-              <ClientLikeTable
-                variant="delivery"
-                statusFilter={applied.status}
-                visibleColumnOrder={deliveryTablePrefs.visibleColumnOrder}
-                rowKey={(r, idx) => clientBalanceRowKey(view, r, idx)}
-                paymentColumnLabels={paymentColumnLabels}
-                sort={clientSort}
-                onSort={onClientSort}
-                loading={listQ.isLoading}
-                rows={
-                  listQ.data?.view === "clients_delivery"
-                    ? rowsMatchingSearch(listQ.data.data as ClientBalanceRow[], search)
-                    : []
-                }
-                selected={selectedClients}
-                onToggle={toggleSelect}
-                onToggleAll={toggleSelectAllPage}
-                onCopyId={(text) =>
-                  void copyToClipboard(text).then((ok) => {
-                    if (ok) {
-                      setCopyFlash(true);
-                      window.setTimeout(() => setCopyFlash(false), 1200);
-                    }
-                  })
-                }
-              />
-            ) : view === "clients_legacy" ? (
-              <ClientLikeTable
-                variant="legacy"
-                statusFilter={applied.status}
-                visibleColumnOrder={legacyTablePrefs.visibleColumnOrder}
-                rowKey={(r, idx) => clientBalanceRowKey(view, r, idx)}
-                paymentColumnLabels={paymentColumnLabels}
-                sort={clientSort}
-                onSort={onClientSort}
-                loading={listQ.isLoading}
-                rows={
-                  listQ.data?.view === "clients_legacy"
-                    ? rowsMatchingSearch(listQ.data.data as ClientBalanceRow[], search)
-                    : []
-                }
-                selected={selectedClients}
-                onToggle={toggleSelect}
-                onToggleAll={toggleSelectAllPage}
-                onCopyId={(text) =>
-                  void copyToClipboard(text).then((ok) => {
-                    if (ok) {
-                      setCopyFlash(true);
-                      window.setTimeout(() => setCopyFlash(false), 1200);
-                    }
-                  })
-                }
-              />
-            ) : view === "clients_consignment" ? (
-              <ConsignmentBalancesTable
-                loading={consignmentQ.isLoading}
-                rows={consignmentRows}
-                paymentColumnLabels={paymentColumnLabels}
-                visibleColumnOrder={consignmentTablePrefs.visibleColumnOrder}
-                statusFilter={applied.status}
               />
             ) : (
+              <DataTableSurface
+                className="px-0"
+                loading={surfaceLoading}
+                empty={surfaceEmpty}
+                emptyTitle="По заданным фильтрам данные не найдены"
+                table={
+                  view === "clients" ? (
+                    <ClientLikeTable
+                      variant="clients"
+                      statusFilter={applied.status}
+                      visibleColumnOrder={clientsTablePrefs.visibleColumnOrder}
+                      rowKey={(r, idx) => clientBalanceRowKey(view, r, idx)}
+                      paymentColumnLabels={paymentColumnLabels}
+                      sort={clientSort}
+                      onSort={onClientSort}
+                      loading={false}
+                      rows={surfaceRows as ClientBalanceRow[]}
+                      selected={selectedClients}
+                      onToggle={toggleSelect}
+                      onToggleAll={toggleSelectAllPage}
+                      onCopyId={(text) =>
+                        void copyToClipboard(text).then((ok) => {
+                          if (ok) {
+                            setCopyFlash(true);
+                            window.setTimeout(() => setCopyFlash(false), 1200);
+                          }
+                        })
+                      }
+                    />
+                  ) : view === "clients_delivery" ? (
+                    <ClientLikeTable
+                      variant="delivery"
+                      statusFilter={applied.status}
+                      visibleColumnOrder={deliveryTablePrefs.visibleColumnOrder}
+                      rowKey={(r, idx) => clientBalanceRowKey(view, r, idx)}
+                      paymentColumnLabels={paymentColumnLabels}
+                      sort={clientSort}
+                      onSort={onClientSort}
+                      loading={false}
+                      rows={surfaceRows as ClientBalanceRow[]}
+                      selected={selectedClients}
+                      onToggle={toggleSelect}
+                      onToggleAll={toggleSelectAllPage}
+                      onCopyId={(text) =>
+                        void copyToClipboard(text).then((ok) => {
+                          if (ok) {
+                            setCopyFlash(true);
+                            window.setTimeout(() => setCopyFlash(false), 1200);
+                          }
+                        })
+                      }
+                    />
+                  ) : view === "clients_legacy" ? (
+                    <ClientLikeTable
+                      variant="legacy"
+                      statusFilter={applied.status}
+                      visibleColumnOrder={legacyTablePrefs.visibleColumnOrder}
+                      rowKey={(r, idx) => clientBalanceRowKey(view, r, idx)}
+                      paymentColumnLabels={paymentColumnLabels}
+                      sort={clientSort}
+                      onSort={onClientSort}
+                      loading={false}
+                      rows={surfaceRows as ClientBalanceRow[]}
+                      selected={selectedClients}
+                      onToggle={toggleSelect}
+                      onToggleAll={toggleSelectAllPage}
+                      onCopyId={(text) =>
+                        void copyToClipboard(text).then((ok) => {
+                          if (ok) {
+                            setCopyFlash(true);
+                            window.setTimeout(() => setCopyFlash(false), 1200);
+                          }
+                        })
+                      }
+                    />
+                  ) : view === "clients_consignment" ? (
+                    <ConsignmentBalancesTable
+                      loading={false}
+                      rows={consignmentRows}
+                      paymentColumnLabels={paymentColumnLabels}
+                      visibleColumnOrder={consignmentTablePrefs.visibleColumnOrder}
+                      statusFilter={applied.status}
+                    />
+                  ) : (
               <div className="space-y-2">
-                <p className="px-4 text-xs text-slate-500">
-                  Только активные агенты на рабочем месте. Долг текущего агента — его заказы и остаток
-                  уволенных агентов; долг старого агента — только ещё активных предыдущих агентов.
+                <p className="px-4 text-xs text-[var(--salec-color-text-secondary)]">
+                  {view === "directions"
+                    ? "Группировка по направлению торговли. Колонка «Направление» — название направления (в т.ч. «Без направления»)."
+                    : "Только активные агенты на рабочем месте. Долг текущего агента — его заказы и остаток уволенных агентов; долг старого агента — только ещё активных предыдущих агентов."}
                 </p>
+                <DataTableFrame density="compact" className="rounded-none border-0">
                 <div className="scrollbar-none overflow-x-auto">
                   <table
                     className="w-full min-w-0 border-collapse text-[13px]"
@@ -1589,12 +1650,17 @@ export function ClientBalancesWorkspace() {
                     <thead>
                       <tr className="border-y border-border text-left text-[12.5px] font-medium text-slate-500">
                         {agentsTablePrefs.visibleColumnOrder.map((colId) => {
-                          const label = clientBalancesColLabel(colId, "agents");
+                          const label = clientBalancesColLabel(
+                            colId,
+                            view === "directions" ? "directions" : "agents"
+                          );
                           const sortKey =
                             colId === "is_active"
                               ? undefined
                               : colId === "agent_name"
-                                ? "agent_name"
+                                ? view === "directions"
+                                  ? "direction_name"
+                                  : "agent_name"
                                 : colId;
                           const right =
                             colId === "clients_count" ||
@@ -1650,7 +1716,7 @@ export function ClientBalancesWorkspace() {
                             Загрузка…
                           </td>
                         </tr>
-                      ) : agentRows.length === 0 ? (
+                      ) : agentTableRows.length === 0 ? (
                         <tr>
                           <td
                             colSpan={
@@ -1663,7 +1729,7 @@ export function ClientBalancesWorkspace() {
                           </td>
                         </tr>
                       ) : (
-                        agentRows.map((r, idx) => (
+                        agentTableRows.map((r, idx) => (
                           <tr
                             key={`${r.agent_id ?? "none"}-${idx}`}
                             className="border-b border-slate-50 transition-colors hover:bg-muted/60"
@@ -1676,17 +1742,18 @@ export function ClientBalancesWorkspace() {
                                       key={colId}
                                       className="max-w-[14rem] truncate whitespace-nowrap px-4 py-3.5"
                                       title={
-                                        r.agent_id != null
-                                          ? (r.agent_name ?? undefined)
-                                          : "Без агента"
+                                        r.agent_name?.trim() ||
+                                        (view === "directions" ? "Без направления" : "Без агента")
                                       }
                                     >
-                                      {r.agent_id != null ? (
+                                      {r.agent_name?.trim() ? (
                                         <span className="font-medium text-slate-800">
-                                          {r.agent_name ?? "—"}
+                                          {r.agent_name}
                                         </span>
                                       ) : (
-                                        <span className="text-slate-400">Без агента</span>
+                                        <span className="text-slate-400">
+                                          {view === "directions" ? "Без направления" : "Без агента"}
+                                        </span>
                                       )}
                                     </td>
                                   );
@@ -1738,7 +1805,7 @@ export function ClientBalancesWorkspace() {
                                           Архив
                                         </span>
                                       ) : r.is_active === true ? (
-                                        <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-emerald-700">
+                                        <span className="rounded-md bg-[var(--salec-color-soft-success)] px-2 py-0.5 text-[var(--salec-color-status-success)]">
                                           Активен
                                         </span>
                                       ) : (
@@ -1773,11 +1840,18 @@ export function ClientBalancesWorkspace() {
                     </tbody>
                   </table>
                 </div>
+                </DataTableFrame>
               </div>
+                  )
+                }
+              />
             )}
 
             {copyFlash ? (
-              <p className="px-4 pb-2 text-xs text-[#0c8f5a]" role="status">
+              <p
+                className="px-4 pb-2 text-xs text-[var(--salec-color-status-success)]"
+                role="status"
+              >
                 Скопировано
               </p>
             ) : null}
@@ -1929,7 +2003,7 @@ function ClientLikeTable({
           <td key={colId} className="max-w-[12rem] whitespace-nowrap px-3 py-3.5 text-xs">
             {orderLabel != null && oid != null ? (
               <Link
-                className="block truncate font-medium text-[#0e9180] underline-offset-2 hover:underline"
+                className="block truncate font-medium text-[var(--salec-color-action-primary)] underline-offset-2 hover:underline"
                 href={`/orders/${oid}`}
                 title={orderLabel}
               >
@@ -1946,7 +2020,7 @@ function ClientLikeTable({
           <td key={colId} className="whitespace-nowrap px-3 py-3.5 font-mono text-xs">
             <div className="flex items-center gap-1.5">
               <Link
-                className="shrink-0 font-medium text-[#0e9180] underline-offset-2 hover:underline"
+                className="shrink-0 font-medium text-[var(--salec-color-action-primary)] underline-offset-2 hover:underline"
                 href={`/clients/${r.client_id}/balances`}
               >
                 {clientDisplayId(r)}
@@ -1994,7 +2068,7 @@ function ClientLikeTable({
           <td key={colId} className="max-w-[16rem] whitespace-nowrap px-3 py-3.5">
             <div className="flex min-w-0 items-center gap-1">
               <span
-                className="min-w-0 truncate rounded-md bg-[#e6f4f2] px-2 py-1 text-[11.5px] font-medium uppercase text-[#0c7d6f]"
+                className="min-w-0 truncate rounded-md bg-[var(--salec-color-soft-success)] px-2 py-1 text-[11.5px] font-medium uppercase text-[var(--salec-color-soft-on-success)]"
                 title={first}
               >
                 {first}

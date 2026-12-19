@@ -25,7 +25,10 @@ import { WorkplaceMovedNotice } from "@/components/staff/workplace-moved-notice"
 import { TableColumnSettingsDialog } from "@/components/data-table/table-column-settings-dialog";
 import { useUserTablePrefs } from "@/hooks/use-user-table-prefs";
 import { DEFAULT_TABLE_PAGE_SIZES } from "@/lib/table-page-sizes";
-import { WEB_ACCESS_ROLE_LABELS } from "@/lib/distribution-roles";
+import {
+  WEB_ACCESS_ROLE_LABELS,
+  WEB_PANEL_ACCESS_ROLE_OPTIONS
+} from "@/lib/distribution-roles";
 import { StaffFioCell } from "@/components/staff/staff-fio-cell";
 import { formatPersonDisplayName } from "@/lib/person-display";
 import { AgentIconButton } from "@/components/staff/agent-workspace-template-ui";
@@ -37,9 +40,12 @@ import {
   StaffWorkspaceLayout,
   StaffWorkspaceTable
 } from "@/components/staff/staff-workspace-shell";
+import { StaffListFiltersRow } from "@/components/staff/staff-list-filters-row";
 import { StaffImportDialog } from "@/components/staff/staff-import-dialog";
 import { useStaffExcelImport } from "@/components/staff/use-staff-excel-import";
 import { StaffFaceReferencePanel } from "@/components/staff/staff-face-reference-panel";
+import { StaffPasswordChangeDialog } from "@/components/staff/staff-password-change-dialog";
+import { activeBranchNamesFromProfile } from "@/lib/branch-options";
 
 type WebStaffRow = {
   id: number;
@@ -152,8 +158,12 @@ export function OperatorsWorkspace({ tenantSlug }: Props) {
   const [tab, setTab] = useState<"active" | "inactive">("active");
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
-
-  const [selected, setSelected] = useState<Set<number>>(() => new Set());
+  const [filterBranch, setFilterBranch] = useState("");
+  const [filterPosition, setFilterPosition] = useState("");
+  const [filterRole, setFilterRole] = useState("");
+  const [appliedBranch, setAppliedBranch] = useState("");
+  const [appliedPosition, setAppliedPosition] = useState("");
+  const [appliedRole, setAppliedRole] = useState("");  const [selected, setSelected] = useState<Set<number>>(() => new Set());
   const filterVisibleMut = useStaffFilterVisible({
     tenantSlug,
     segment: "operators",
@@ -175,21 +185,57 @@ export function OperatorsWorkspace({ tenantSlug }: Props) {
   const pageSize = tablePrefs.pageSize;
   const staffImport = useStaffExcelImport(tenantSlug, "operator");
 
+  const profileQ = useQuery({
+    queryKey: ["settings", "profile", tenantSlug, "operators-ws"],
+    enabled: Boolean(tenantSlug),
+    staleTime: STALE.profile,
+    queryFn: async () => {
+      const { data } = await api.get<{
+        references: { branches?: Array<{ id: string; name: string; active?: boolean }> };
+      }>(`/api/${tenantSlug}/settings/profile`);
+      return data;
+    }
+  });
+
+  const filterOptsQ = useQuery({
+    queryKey: ["operators-filter-options", tenantSlug],
+    enabled: Boolean(tenantSlug),
+    staleTime: STALE.reference,
+    queryFn: async () => {
+      const { data } = await api.get<{
+        data: { branches: string[]; positions: string[] };
+      }>(`/api/${tenantSlug}/operators/meta/filter-options`);
+      return data.data;
+    }
+  });
+
+  const branchOptions = useMemo(() => {
+    const fromApi = filterOptsQ.data?.branches ?? [];
+    if (fromApi.length > 0) return fromApi;
+    return activeBranchNamesFromProfile(profileQ.data?.references.branches);
+  }, [filterOptsQ.data, profileQ.data]);
+
+  const positionOptions = useMemo(
+    () => filterOptsQ.data?.positions ?? [],
+    [filterOptsQ.data]
+  );
+
   const listQ = useQuery({
-    queryKey: ["operators", tenantSlug, tab],
+    queryKey: ["operators", tenantSlug, tab, appliedBranch, appliedPosition, appliedRole],
     enabled: Boolean(tenantSlug),
     staleTime: STALE.live,
     queryFn: async () => {
       const params = new URLSearchParams();
       params.set("is_active", tab === "active" ? "true" : "false");
+      if (appliedBranch.trim()) params.set("branch", appliedBranch.trim());
+      if (appliedPosition.trim()) params.set("position", appliedPosition.trim());
+      if (appliedRole.trim()) params.set("role", appliedRole.trim());
       const { data } = await api.get<{ data: WebStaffRow[] }>(
         `/api/${tenantSlug}/operators?${params.toString()}`
       );
       return data.data;
     }
-  });
-
-  const deactivateMut = useMutation({
+  });  const deactivateMut = useMutation({
     mutationFn: async (row: WebStaffRow) => {
       await api.patch(`/api/${tenantSlug}/operators/${row.id}`, {
         is_active: !row.is_active
@@ -224,7 +270,7 @@ export function OperatorsWorkspace({ tenantSlug }: Props) {
   useEffect(() => {
     setSelected(new Set());
     setPage(1);
-  }, [tab, search]);
+  }, [tab, search, appliedBranch, appliedPosition, appliedRole]);
 
   const allOnPageSelected = pageRows.length > 0 && pageRows.every((r) => selected.has(r.id));
 
@@ -245,14 +291,21 @@ export function OperatorsWorkspace({ tenantSlug }: Props) {
   }
 
   function resetFilters() {
+    setFilterBranch("");
+    setFilterPosition("");
+    setFilterRole("");
+    setAppliedBranch("");
+    setAppliedPosition("");
+    setAppliedRole("");
     setPage(1);
   }
 
   function applyFilters() {
+    setAppliedBranch(filterBranch);
+    setAppliedPosition(filterPosition);
+    setAppliedRole(filterRole);
     setPage(1);
-  }
-
-  return (
+  }  return (
     <StaffWorkspaceLayout>
       <StaffWorkspaceHeader
         title="Сотрудники"
@@ -267,7 +320,20 @@ export function OperatorsWorkspace({ tenantSlug }: Props) {
       />
 
       <StaffWorkspaceFilterPanel
-        filters={null}
+        filtersLayout="clients-row"
+        filters={
+          <StaffListFiltersRow
+            draftBranch={filterBranch}
+            onDraftBranch={setFilterBranch}
+            branchOptions={branchOptions}
+            draftRole={filterRole}
+            onDraftRole={setFilterRole}
+            roleOptions={[...WEB_PANEL_ACCESS_ROLE_OPTIONS]}
+            draftPosition={filterPosition}
+            onDraftPosition={setFilterPosition}
+            positionOptions={positionOptions}
+          />
+        }
         onReset={resetFilters}
         onApply={applyFilters}
         tab={tab}
@@ -307,9 +373,7 @@ export function OperatorsWorkspace({ tenantSlug }: Props) {
         onImport={perms.canImport ? () => staffImport.setOpen(true) : undefined}
         onRefresh={() => void listQ.refetch()}
         isFetching={listQ.isFetching}
-      />
-
-      <TableColumnSettingsDialog
+      />      <TableColumnSettingsDialog
         open={columnDialogOpen}
         onOpenChange={setColumnDialogOpen}
         title="Управление столбцами"
@@ -395,7 +459,7 @@ export function OperatorsWorkspace({ tenantSlug }: Props) {
               ) : null}
               {tab === "inactive" && perms.canActivate ? (
                 <AgentIconButton title="Активировать" onClick={() => deactivateMut.mutate(r)}>
-                  <UserRoundCheck className="h-4 w-4 text-teal-600" />
+                  <UserRoundCheck className="h-4 w-4 text-[var(--salec-color-action-primary)]" />
                 </AgentIconButton>
               ) : null}
             </div>
@@ -423,7 +487,7 @@ export function OperatorsWorkspace({ tenantSlug }: Props) {
       <p className="text-xs text-slate-500">
         <strong className="text-slate-700">Системная роль</strong> сейчас только{" "}
         <code className="text-slate-700">operator</code> (JWT). Код места, должность и сессии — в{" "}
-        <Link href="/work-slots" className="text-teal-700 underline">
+        <Link href="/work-slots" className="text-[var(--salec-color-status-success)] underline">
           Рабочее место
         </Link>
         .
@@ -460,13 +524,16 @@ export function OperatorsWorkspace({ tenantSlug }: Props) {
         }}
       />
 
-      <WebStaffPasswordDialog
-        row={passwordRow}
+      <StaffPasswordChangeDialog
+        open={passwordRow != null}
         tenantSlug={tenantSlug}
+        apiSegment="operators"
+        userId={passwordRow?.id ?? null}
+        login={passwordRow?.login ?? ""}
         onClose={() => setPasswordRow(null)}
-        onDone={async () => {
-          await qc.invalidateQueries({ queryKey: ["operators", tenantSlug] });
+        onDone={() => {
           setPasswordRow(null);
+          void qc.invalidateQueries({ queryKey: ["operators", tenantSlug] });
         }}
       />
 
@@ -487,60 +554,6 @@ export function OperatorsWorkspace({ tenantSlug }: Props) {
       />
       {confirmDialog}
     </StaffWorkspaceLayout>
-  );
-}
-
-function WebStaffPasswordDialog({
-  row,
-  onClose,
-  tenantSlug,
-  onDone
-}: {
-  row: WebStaffRow | null;
-  onClose: () => void;
-  tenantSlug: string;
-  onDone: () => void;
-}) {
-  const [password, setPassword] = useState("");
-
-  useEffect(() => {
-    setPassword("");
-  }, [row?.id]);
-
-  const mut = useMutation({
-    mutationFn: async () => {
-      if (!row) return;
-      await api.patch(`/api/${tenantSlug}/operators/${row.id}`, { password });
-    },
-    onSuccess: () => void onDone()
-  });
-
-  if (!row) return null;
-
-  return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-sm" showCloseButton>
-        <DialogHeader>
-          <DialogTitle>Смена пароля — {row.login}</DialogTitle>
-        </DialogHeader>
-        <label className="grid gap-1 text-sm">
-          <span className="text-xs text-muted-foreground">Новый пароль (мин. 6)</span>
-          <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
-        </label>
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
-            Отмена
-          </Button>
-          <Button
-            type="button"
-            disabled={mut.isPending || password.trim().length < 6}
-            onClick={() => mut.mutate()}
-          >
-            {mut.isPending ? "…" : "Сохранить"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }
 

@@ -111,8 +111,8 @@ export function SlotExpeditorRulesEditor({ tenant, value, onChange }: Props) {
     () =>
       (agentsQ.data ?? []).map((a) => ({
         id: a.id,
-        title: a.fio, searchText: [a.fio, a.code].filter(Boolean).join(" "),
-        searchText: `${a.code ?? ""} ${a.id}`
+        title: a.fio,
+        searchText: [a.fio, a.code, a.id].filter(Boolean).join(" ")
       })),
     [agentsQ.data]
   );

@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { sheetFromAoa } from "../../lib/excel-aoa";
 import * as XLSX from "xlsx";
 import { prisma } from "../../config/database";
 import { ORDER_STATUSES_OUTSTANDING_RECEIVABLE } from "../orders/order-status";
@@ -49,7 +50,7 @@ export async function exportClientReceivablesXlsx(
     r.over_limit ? "Да" : "Нет"
   ]);
   const aoa = [headers, ...rows];
-  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  const ws = sheetFromAoa(aoa);
   ws["!cols"] = [
     { wch: 8 },
     { wch: 28 },

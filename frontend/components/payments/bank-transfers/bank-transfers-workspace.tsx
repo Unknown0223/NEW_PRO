@@ -718,7 +718,7 @@ export function BankTransfersWorkspace() {
                   {detail.status === "matched" && !detail.payment_id ? (
                     <button
                       type="button"
-                      className="rounded-md bg-emerald-700 px-3 py-1.5 text-white disabled:opacity-50"
+                      className="rounded-md bg-[var(--salec-color-action-primary-hover)] px-3 py-1.5 text-white disabled:opacity-50"
                       disabled={runAction.isPending}
                       title="Клиент уже сопоставлен — создать pending-оплату"
                       onClick={() =>

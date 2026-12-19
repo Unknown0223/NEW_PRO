@@ -403,7 +403,7 @@ export function BonusStrategyForm({ initial }: Props) {
 
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
         {savedOk && isEdit ? (
-          <p className="text-sm text-emerald-700 dark:text-emerald-400">Сохранено. Возврат к списку…</p>
+          <p className="text-sm text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]">Сохранено. Возврат к списку…</p>
         ) : null}
 
         <div className="flex flex-wrap gap-2">

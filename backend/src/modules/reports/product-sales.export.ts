@@ -1,4 +1,5 @@
 import * as XLSX from "xlsx";
+import { sheetFromAoa } from "../../lib/excel-aoa";
 import type { ReportActor } from "./client-sales-4-report.service";
 import { rowToDto, runProductAggCore } from "./product-sales.agg";
 import { parseProductSalesReportQuery } from "./product-sales.parse";
@@ -62,7 +63,7 @@ export async function exportProductSalesReportXlsx(
     ];
   });
 
-  const ws = XLSX.utils.aoa_to_sheet([header, ...dataRows]);
+  const ws = sheetFromAoa([header, ...dataRows]);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Продажи по товарам");
   const buffer = XLSX.write(wb, { type: "buffer", bookType: "xlsx" }) as Buffer;

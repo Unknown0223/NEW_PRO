@@ -14,6 +14,7 @@ import '../../../core/ui/agent_ui_extended.dart';
 import '../../auth/auth_provider.dart';
 import '../../../core/sync/sync_data_refresh.dart';
 import '../../../core/sync/sync_engine.dart';
+import '../home/last_created_order_banner.dart';
 import '../shell/agent_app_bar.dart';
 import 'held_order_model.dart' show formatHeldCountdown;
 import 'held_orders_provider.dart';
@@ -243,6 +244,12 @@ class _AgentOrdersPageState extends ConsumerState<AgentOrdersPage> {
                             if (action == HeldOrderSyncAction.edit) {
                               context.push('/orders/create?held_id=${h.id}');
                             } else if (action == HeldOrderSyncAction.goHome) {
+                              ref.read(lastCreatedOrderBannerProvider.notifier).state =
+                                  LastCreatedOrderBanner(
+                                number: '${h.id}',
+                                clientName: h.clientName,
+                                queued: true,
+                              );
                               context.go('/home');
                             } else if (action == HeldOrderSyncAction.sent) {
                               showAgentToast(

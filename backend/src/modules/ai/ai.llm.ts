@@ -15,6 +15,7 @@ import {
 } from "./ai.providers.store";
 import type { AiProviderRuntime } from "./ai.providers.types";
 import { remapProviderModel } from "./ai.providers.pure";
+import { redactLlmQuestion } from "./ai.security.pure";
 
 export type LlmPlanProposal = {
   intent: string;
@@ -162,7 +163,7 @@ export async function proposePlanFromLlm(input: {
 
   const messages: ChatMessage[] = [
     { role: "system", content: buildLlmSystemPrompt(input.intentCatalog, input.today) },
-    { role: "user", content: input.question.slice(0, 1000) }
+    { role: "user", content: redactLlmQuestion(input.question).slice(0, 1000) }
   ];
 
   for (const provider of providers) {

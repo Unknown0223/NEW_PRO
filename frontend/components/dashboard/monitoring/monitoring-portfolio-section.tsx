@@ -27,7 +27,7 @@ export function MonitoringPortfolioSection({ branches }: { branches: MonitoringS
             </thead>
             <tbody>
               {branches.map((r) => (
-                <tr key={r.branch} className="border-b border-border hover:bg-teal-50/50">
+                <tr key={r.branch} className="border-b border-border hover:bg-[var(--salec-color-soft-success)]/50">
                   <td className="px-4 py-3 font-medium text-slate-800">{r.branch}</td>
                   <td className="px-4 py-3 text-right tabular-nums">{fmtCount(r.akb)}</td>
                   <td className="px-4 py-3 text-right tabular-nums">{fmtCount(r.okb ?? 0)}</td>

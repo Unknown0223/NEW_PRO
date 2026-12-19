@@ -356,7 +356,7 @@ export function OrdersConsignmentTransfersWorkspace({ tenantSlug }: Props) {
           <Button
             type="button"
             size="sm"
-            className="bg-emerald-600 hover:bg-emerald-700"
+            className="bg-[var(--salec-color-action-primary)] hover:bg-[var(--salec-color-action-primary-hover)]"
             disabled={selected.size === 0}
             onClick={() => {
               setModalErr(null);
@@ -636,7 +636,7 @@ export function OrdersConsignmentTransfersWorkspace({ tenantSlug }: Props) {
             </Button>
             <Button
               type="button"
-              className="bg-emerald-600 hover:bg-emerald-700"
+              className="bg-[var(--salec-color-action-primary)] hover:bg-[var(--salec-color-action-primary-hover)]"
               disabled={convertMut.isPending || selected.size === 0}
               onClick={() => void convertMut.mutateAsync()}
             >

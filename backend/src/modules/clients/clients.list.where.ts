@@ -3,7 +3,10 @@ import { prisma } from "../../config/database";
 import type { ListClientsQuery } from "./clients.types";
 import { buildClientListSearchOrClause } from "./clients.list.search";
 import type { ScopedReportActor } from "../access/access-agent-scope";
-import { intersectRequestedAgentIds } from "../access/access-agent-scope";
+import {
+  buildClientAccessScopeWhereForActor,
+  intersectRequestedAgentIds
+} from "../access/access-agent-scope";
 import {
   clientWhereForCityFilter,
   clientWhereForRegionFilter,
@@ -129,10 +132,29 @@ export async function buildClientListWhereInput(
   ];
   let uniqAgentIds = [...new Set(agentIds)];
   if (actorScope) {
+    const hasExplicitAgents = uniqAgentIds.length > 0;
     const scoped = intersectRequestedAgentIds(uniqAgentIds, actorScope);
     if (scoped.restricted) {
-      uniqAgentIds = scoped.agentIds;
-      if (uniqAgentIds.length === 0) return null;
+      if (hasExplicitAgents) {
+        uniqAgentIds = scoped.agentIds;
+        if (uniqAgentIds.length === 0) return null;
+      } else {
+        const accessWhere = await buildClientAccessScopeWhereForActor(tenantId, actorScope);
+        if (accessWhere == null) {
+          /* admin — cheklov yo‘q */
+        } else if (
+          typeof accessWhere.id === "object" &&
+          accessWhere.id != null &&
+          "in" in accessWhere.id &&
+          Array.isArray(accessWhere.id.in) &&
+          accessWhere.id.in.length === 0
+        ) {
+          return null;
+        } else {
+          andList.push(accessWhere);
+        }
+        uniqAgentIds = [];
+      }
     }
   }
 

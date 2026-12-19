@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { maxSessionsValueSchema } from "../../lib/max-sessions";
+import { staffPasswordSchema } from "../auth/password-policy.schema";
 import type { ListStaffFilters } from "./staff.service";
 
 export const agentEntitlementsPayloadSchema = z
@@ -25,7 +26,7 @@ export const createBodySchema = z.object({
   last_name: z.string().nullable().optional(),
   middle_name: z.string().nullable().optional(),
   login: z.string().min(1),
-  password: z.string().min(8),
+  password: staffPasswordSchema,
   phone: z.string().nullable().optional(),
   email: z.string().nullable().optional(),
   product: z.string().nullable().optional(),
@@ -92,7 +93,7 @@ export const patchStaffMutableBody = z.object({
   territory: z.string().nullable().optional(),
   is_active: z.boolean().optional(),
   filter_visible: z.boolean().optional(),
-  password: z.string().min(8).optional(),
+  password: staffPasswordSchema.optional(),
   max_sessions: maxSessionsValueSchema.optional(),
   require_face_login: z.boolean().optional(),
   kpi_color: z.string().max(16).nullable().optional()

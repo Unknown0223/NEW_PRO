@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  accountLockedErrorCode,
   decideLoginLockout,
+  formatLoginLockoutMessageRu,
+  loginLockFieldsForApi,
   nextLockedUntilMs,
+  parseAccountLockedErrorCode,
   resetLockoutFields
 } from "../src/modules/auth/login-lockout.pure";
 import {
@@ -39,6 +43,51 @@ describe("nextLockedUntilMs", () => {
 describe("resetLockoutFields", () => {
   it("clears counters", () => {
     expect(resetLockoutFields()).toEqual({ failed_login_count: 0, locked_until: null });
+  });
+});
+
+describe("loginLockFieldsForApi", () => {
+  it("marks active lock with iso until", () => {
+    expect(
+      loginLockFieldsForApi({
+        failedLoginCount: 6,
+        lockedUntil: new Date("2026-12-05T12:00:00.000Z"),
+        nowMs: Date.parse("2026-12-05T11:59:00.000Z")
+      })
+    ).toEqual({
+      failed_login_count: 6,
+      locked_until: "2026-12-05T12:00:00.000Z",
+      login_locked: true
+    });
+  });
+
+  it("clears expired lock flag", () => {
+    expect(
+      loginLockFieldsForApi({
+        failedLoginCount: 4,
+        lockedUntil: new Date("2026-12-05T10:00:00.000Z"),
+        nowMs: Date.parse("2026-12-05T11:00:00.000Z")
+      }).login_locked
+    ).toBe(false);
+  });
+});
+
+describe("accountLockedErrorCode / formatLoginLockoutMessageRu", () => {
+  it("round-trips retry ms in error code", () => {
+    expect(parseAccountLockedErrorCode(accountLockedErrorCode(90_500))).toBe(90_500);
+    expect(parseAccountLockedErrorCode("ACCOUNT_LOCKED")).toBeNull();
+  });
+
+  it("formats remaining wait in Russian", () => {
+    expect(formatLoginLockoutMessageRu(45_000)).toBe(
+      "Слишком много неудачных попыток. Повторите через 45 с."
+    );
+    expect(formatLoginLockoutMessageRu(125_000)).toBe(
+      "Слишком много неудачных попыток. Повторите через 2 мин 5 с."
+    );
+    expect(formatLoginLockoutMessageRu(3_600_000)).toBe(
+      "Слишком много неудачных попыток. Повторите через 1 ч."
+    );
   });
 });
 

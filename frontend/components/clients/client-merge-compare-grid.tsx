@@ -85,7 +85,7 @@ function dataCellClass(i: number, c: ClientDedupePreview | null, masterId: numbe
   return cn(
     COL_W,
     "mx-1.5 shrink-0 border-x bg-card px-3",
-    isMasterColumn(i, c, masterId) ? "border-x-emerald-500 bg-emerald-50/25" : "border-border",
+    isMasterColumn(i, c, masterId) ? "border-x-[var(--salec-color-status-success)] bg-[var(--salec-color-soft-success)]/25" : "border-border",
     extra
   );
 }
@@ -209,7 +209,7 @@ export function MergeCompareGrid(props: {
                     "flex items-center justify-between rounded-t-xl border-x border-t px-4 py-2.5",
                     HEADER_SLOT_H,
                     isMasterColumn(idx, client, masterId)
-                      ? "border-emerald-500 bg-emerald-50"
+                      ? "border-[var(--salec-color-status-success)] bg-[var(--salec-color-soft-success)]"
                       : "border-border bg-card"
                   )}
                 >
@@ -222,7 +222,7 @@ export function MergeCompareGrid(props: {
                     <Pin
                       className={cn(
                         "h-4 w-4 shrink-0",
-                        isMasterColumn(idx, client, masterId) ? "rotate-45 text-emerald-600" : "text-slate-300"
+                        isMasterColumn(idx, client, masterId) ? "rotate-45 text-[var(--salec-color-action-primary)]" : "text-slate-300"
                       )}
                     />
                     <span className="truncate">#{client.id}</span>
@@ -352,11 +352,11 @@ function GroupHeaderRow(props: {
           className={dataCellClass(i, c, masterId, cn("flex items-center py-2", isBalance ? "justify-end" : "justify-between"))}
         >
           {c && isBalance ? (
-            <span className="text-[13px] font-bold text-emerald-700 tabular-nums">
+            <span className="text-[13px] font-bold text-[var(--salec-color-status-success)] tabular-nums">
               {parseBalanceNumber(c.balance).toLocaleString("ru-RU")} UZS
             </span>
           ) : c && !isBalance ? (
-            <span className="text-[13px] font-medium text-emerald-700">{label}</span>
+            <span className="text-[13px] font-medium text-[var(--salec-color-status-success)]">{label}</span>
           ) : null}
         </div>
       ))}
@@ -380,7 +380,7 @@ function FieldRow(props: {
           field.indent ? "pl-10" : ""
         )}
       >
-        {field.dot ? <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500/80" /> : null}
+        {field.dot ? <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--salec-color-status-success)]/80" /> : null}
         {field.indent && !field.dot ? <span className="h-1 w-1 shrink-0 rounded-full bg-slate-300" /> : null}
         <span className="truncate">{field.label}</span>
       </div>
@@ -415,7 +415,7 @@ function MergeCell(props: {
         className={cn(
           "flex h-9 w-full items-center justify-end rounded-md border px-2 text-[13px] tabular-nums",
           tone,
-          n < 0 ? "font-semibold text-red-700" : n > 0 ? "text-emerald-700" : "text-slate-500"
+          n < 0 ? "font-semibold text-red-700" : n > 0 ? "text-[var(--salec-color-status-success)]" : "text-slate-500"
         )}
       >
         {text}
@@ -427,7 +427,7 @@ function MergeCell(props: {
     return (
       <div className={cn("flex h-9 w-full items-center gap-2 rounded-md border border-border bg-card px-3 text-[13px]", tone)}>
         <span className="block min-w-0 flex-1 truncate">{text}</span>
-        {field.copy ? <Copy className="h-3.5 w-3.5 shrink-0 text-emerald-500" /> : null}
+        {field.copy ? <Copy className="h-3.5 w-3.5 shrink-0 text-[var(--salec-color-status-success)]" /> : null}
       </div>
     );
   }
@@ -458,7 +458,7 @@ function MergeCell(props: {
         )}
       >
         <span className="truncate tabular-nums">{text}</span>
-        <span className="shrink-0 text-emerald-500">{icon}</span>
+        <span className="shrink-0 text-[var(--salec-color-status-success)]">{icon}</span>
       </div>
     );
   }
@@ -474,15 +474,15 @@ function statIcon(kind: NonNullable<MergeFieldDef["statIcon"]>) {
   const cls = "h-4 w-4";
   switch (kind) {
     case "orders":
-      return <FileText className={cn(cls, "text-emerald-500")} />;
+      return <FileText className={cn(cls, "text-[var(--salec-color-status-success)]")} />;
     case "unfinished":
       return <FileText className={cn(cls, "text-slate-400")} />;
     case "cancel":
       return <Ban className={cn(cls, "text-rose-400")} />;
     case "bonus":
-      return <Gift className={cn(cls, "text-emerald-500")} />;
+      return <Gift className={cn(cls, "text-[var(--salec-color-status-success)]")} />;
     case "equipment":
-      return <Box className={cn(cls, "text-emerald-500")} />;
+      return <Box className={cn(cls, "text-[var(--salec-color-status-success)]")} />;
     case "code":
       return <Hash className={cn(cls, "text-slate-400")} />;
     case "date":
@@ -508,7 +508,7 @@ function TeamsBlock(props: {
         <div className={cn(LABEL_STICKY_CELL, "flex items-center gap-2 px-5 py-3")}>
           <button type="button" onClick={onToggle} className="flex items-center gap-2 text-[13px] font-bold text-slate-700">
             {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-            Команды
+            Направления
           </button>
         </div>
         {displayColumns.map((c, i) => (
@@ -518,7 +518,7 @@ function TeamsBlock(props: {
                 {Array.from({ length: c.team_lines?.length ?? 0 }).map((_, idx) => (
                   <span
                     key={idx}
-                    className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-[10px] font-bold text-white"
+                    className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--salec-color-action-primary)] text-[10px] font-bold text-white"
                   >
                     {idx + 1}
                   </span>
@@ -531,9 +531,9 @@ function TeamsBlock(props: {
       {expanded
         ? Array.from({ length: maxTeams }).map((_, teamIdx) => (
             <div key={teamIdx}>
-              <TeamSubRow label="Название команды" teamIdx={teamIdx + 1} part={0} {...props} />
+              <TeamSubRow label="Направление" teamIdx={teamIdx + 1} part={0} {...props} />
               <TeamSubRow label="Агент" teamIdx={teamIdx + 1} part={1} {...props} />
-              <TeamSubRow label="Экспедитор" teamIdx={teamIdx + 1} part={2} {...props} />
+              <TeamSubRow label="Доставщик" teamIdx={teamIdx + 1} part={2} {...props} />
             </div>
           ))
         : null}

@@ -897,7 +897,7 @@ export function ConsignmentWorkspace({ tenantSlug }: { tenantSlug: string }) {
             </Button>
             <Button
               type="button"
-              className="bg-emerald-600 text-white hover:bg-emerald-700"
+              className="bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)]"
               disabled={savingClose || !closeScheduleDirty || !canCloseSchedule}
               onClick={() => void saveGlobalCloseSchedule()}
             >
@@ -1005,7 +1005,7 @@ export function ConsignmentWorkspace({ tenantSlug }: { tenantSlug: string }) {
                   type="button"
                   variant="default"
                   size="sm"
-                  className="h-9 shrink-0 bg-emerald-600 px-4 text-white hover:bg-emerald-700 disabled:opacity-50"
+                  className="h-9 shrink-0 bg-[var(--salec-color-action-primary)] px-4 text-white hover:bg-[var(--salec-color-action-primary-hover)] disabled:opacity-50"
                   disabled={!directionSelected || !anyDirtyGlobal || savingAll || savingGroupKey != null}
                   onClick={() => void saveAllDrafts()}
                 >
@@ -1088,7 +1088,7 @@ export function ConsignmentWorkspace({ tenantSlug }: { tenantSlug: string }) {
                     {groupTitle}
                   </h3>
                   {groupClearedAt ? (
-                    <p className="mt-0.5 text-[11px] text-emerald-700 dark:text-emerald-400">
+                    <p className="mt-0.5 text-[11px] text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]">
                       Все агенты закрыли долг: {formatDateRu(groupClearedAt)}
                     </p>
                   ) : visible.some((r) => r.consignment && r.consignment_period_closed_at) ? (
@@ -1129,7 +1129,7 @@ export function ConsignmentWorkspace({ tenantSlug }: { tenantSlug: string }) {
                             type="button"
                             size="sm"
                             variant="default"
-                            className="h-8 bg-emerald-600 text-white hover:bg-emerald-700"
+                            className="h-8 bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)]"
                             disabled={!dirty || savingGroupKey === groupTitle || savingAll}
                             onClick={() => void saveGroupDrafts(groupTitle, visible)}
                           >
@@ -1303,7 +1303,7 @@ export function ConsignmentWorkspace({ tenantSlug }: { tenantSlug: string }) {
                             className={cn(
                               "px-2 py-1.5 align-middle text-xs tabular-nums",
                               r.consignment_debt_cleared_at
-                                ? "font-medium text-emerald-700 dark:text-emerald-400"
+                                ? "font-medium text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]"
                                 : "text-muted-foreground"
                             )}
                           >
@@ -1392,7 +1392,7 @@ export function ConsignmentWorkspace({ tenantSlug }: { tenantSlug: string }) {
                         <td className="px-2 py-1.5 text-right font-mono text-sm text-sky-700 dark:text-sky-400 tabular-nums">
                           {sumEstablished}
                         </td>
-                        <td className="px-2 py-1.5 text-right font-mono text-sm text-teal-700 dark:text-teal-400 tabular-nums">
+                        <td className="px-2 py-1.5 text-right font-mono text-sm text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)] tabular-nums">
                           {sumCurrent}
                         </td>
                       </tr>

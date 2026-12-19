@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/components/dashboard/page-header";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -201,10 +202,11 @@ export function TransferAmaliyotWorkspace() {
       setWhError(null);
       try {
         const params = new URLSearchParams();
+        params.set("purpose", "transfer");
         if (agentFilterId.trim()) params.set("selected_agent_id", agentFilterId.trim());
         const qs = params.toString();
         const res = await apiFetch<{ data?: Warehouse[] }>(
-          `/api/${tenant}/warehouses${qs ? `?${qs}` : ""}`
+          `/api/${tenant}/warehouses?${qs}`
         );
         const list = res.data ?? [];
         const branchMap = new Map<number, string>();
@@ -484,31 +486,33 @@ export function TransferAmaliyotWorkspace() {
 
   return (
     <div className="w-full space-y-4 pb-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight">
-            {branchScope ? "Перемещение между филиалами" : "Оформление перемещения"}
-          </h1>
-          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            {branchScope
-              ? "Сначала документ «Новый», затем «Ожидание подтверждения». Остаток принимающего склада меняется только после подтверждения."
-              : "Перемещение товаров между складами. Количество не может превышать доступный остаток."}
-          </p>
-          {branchScope ? (
-            <div className="mt-3 flex flex-wrap gap-2 text-xs">
+      <PageHeader
+        headingId="stock-transfer-amaliyot-title"
+        className="border-0 pb-0"
+        title={branchScope ? "Перемещение между филиалами" : "Оформление перемещения"}
+        description={
+          branchScope
+            ? "Сначала документ «Новый», затем «Ожидание подтверждения». Остаток принимающего склада меняется только после подтверждения."
+            : "Перемещение товаров между складами. Количество не может превышать доступный остаток."
+        }
+        meta={
+          branchScope ? (
+            <div className="flex flex-wrap gap-2 text-xs">
               <span className="rounded-full bg-yellow-100 px-2.5 py-1 font-medium text-yellow-900">Новый</span>
               <span className="rounded-full bg-amber-100 px-2.5 py-1 font-medium text-amber-950">Ожидание</span>
               <span className="rounded-full bg-green-100 px-2.5 py-1 font-medium text-green-900">На складе после подтверждения</span>
             </div>
-          ) : null}
-        </div>
-        <Link
-          href={branchScope ? "/stock/transfers?scope=branch" : "/stock/transfers"}
-          className={cn(buttonVariants({ variant: "outline" }), "shrink-0 self-start sm:self-center")}
-        >
-          К журналу
-        </Link>
-      </div>
+          ) : null
+        }
+        actions={
+          <Link
+            href={branchScope ? "/stock/transfers?scope=branch" : "/stock/transfers"}
+            className={cn(buttonVariants({ variant: "outline" }), "shrink-0")}
+          >
+            К журналу
+          </Link>
+        }
+      />
 
       <form onSubmit={(e) => void onSubmit(e)} className="space-y-4">
         <div className="grid items-start gap-4 lg:grid-cols-[1fr_minmax(260px,300px)] xl:grid-cols-[1fr_320px]">

@@ -2,14 +2,12 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type {
   ExpeditorReturnsFilters,
   OrderQtyFilters,
-  ShelfReturnsFilters,
   Visits2Filters,
   VisitTotalsFilters
 } from "../../contracts/reports.schemas";
 import {
   expeditorReturnsQuerySchema,
   orderQtyQuerySchema,
-  shelfReturnsQuerySchema,
   visits2QuerySchema,
   visitTotalsQuerySchema
 } from "../../contracts/reports.schemas";
@@ -23,11 +21,6 @@ import {
   getExpeditorReturnsFilterOptions,
   getExpeditorReturnsOrders
 } from "./expeditor-returns-report.service";
-import {
-  exportShelfReturnsXlsx,
-  getShelfReturnsFilterOptions,
-  getShelfReturnsReport
-} from "./shelf-returns-report.service";
 import {
   exportOrderQtyXlsx,
   getOrderQtyFilterOptions,
@@ -69,8 +62,21 @@ import { registerUniversalVisitsReportRoutes } from "./reports.route.universal-v
 import { registerUniversalSalesReportRoutes } from "./reports.route.universal-sales";
 import { registerDiscountDetailReportRoutes } from "./reports.route.discount-detail";
 import { registerUniversalDiscountsReportRoutes } from "./reports.route.universal-discounts";
+import { registerShelfReturnsReportRoutes } from "./reports.route.shelf-returns";
+import { registerStockBalancesPivotReportRoutes } from "./reports.route.stock-balances";
+import { registerStockReceiptsPivotReportRoutes } from "./reports.route.stock-receipts";
+import { registerCashTransactionsPivotReportRoutes } from "./reports.route.cash-transactions";
+import { registerExpensesPivotReportRoutes } from "./reports.route.expenses-pivot";
+import { registerPlanAgentsPivotReportRoutes } from "./reports.route.plan-agents";
+import { registerEquipmentPivotReportRoutes } from "./reports.route.equipment-pivot";
+import { registerInventoryDashboardReportRoutes } from "./reports.route.inventory-dashboard";
+import { registerLotBalancesPivotReportRoutes } from "./reports.route.lot-balances";
+import { registerUserAccessPivotReportRoutes } from "./reports.route.user-access";
 import { registerProductSalesReportRoutes } from "./reports.route.product-sales";
 import { registerSalesCompareReportRoutes } from "./reports.route.sales-compare";
+import { registerTareReportRoutes } from "./reports.route.tare";
+import { registerFeedbackReportRoutes } from "./reports.route.feedback";
+import { registerNrReportRoutes } from "./reports.route.nr";
 import { createReportRouteGuards, parseReportQueryOr400, reportQueryRaw } from "./reports.route.shared";
 
 export async function registerReportsSpecializedRoutes(app: FastifyInstance, guards: ReturnType<typeof createReportRouteGuards> = createReportRouteGuards()) {
@@ -99,8 +105,21 @@ export async function registerReportsSpecializedRoutes(app: FastifyInstance, gua
   registerUniversalSalesReportRoutes(app, guards);
   registerDiscountDetailReportRoutes(app, guards);
   registerUniversalDiscountsReportRoutes(app, guards);
+  registerShelfReturnsReportRoutes(app, guards);
+  registerStockBalancesPivotReportRoutes(app, guards);
+  registerStockReceiptsPivotReportRoutes(app, guards);
+  registerCashTransactionsPivotReportRoutes(app, guards);
+  registerExpensesPivotReportRoutes(app, guards);
+  registerPlanAgentsPivotReportRoutes(app, guards);
+  registerEquipmentPivotReportRoutes(app, guards);
+  registerInventoryDashboardReportRoutes(app, guards);
+  registerLotBalancesPivotReportRoutes(app, guards);
+  registerUserAccessPivotReportRoutes(app);
   registerProductSalesReportRoutes(app, guards);
   registerSalesCompareReportRoutes(app, guards);
+  registerTareReportRoutes(app, guards);
+  registerFeedbackReportRoutes(app, guards);
+  registerNrReportRoutes(app, guards);
 
   app.get("/api/:slug/reports/expeditor-returns/filter-options", { preHandler: reportViewPreHandler }, async (request, reply) => {
     if (!ensureTenantContext(request, reply)) return;
@@ -173,49 +192,6 @@ export async function registerReportsSpecializedRoutes(app: FastifyInstance, gua
     );
     if (!q) return;
     const data = await getExpeditorReturnsByClients(request.tenant!.id, q, {
-      userId: actorUserIdOrNull(request),
-      role: u.role
-    });
-    return reply.send({ data });
-  });
-
-  app.get("/api/:slug/reports/shelf-returns/filter-options", { preHandler: reportViewPreHandler }, async (request, reply) => {
-    if (!ensureTenantContext(request, reply)) return;
-    const u = getAccessUser(request);
-    const data = await getShelfReturnsFilterOptions(request.tenant!.id, {
-      userId: actorUserIdOrNull(request),
-      role: u.role
-    });
-    return reply.send({ data });
-  });
-
-  app.get("/api/:slug/reports/shelf-returns/export", { preHandler: reportExportPreHandler }, async (request, reply) => {
-    if (!ensureTenantContext(request, reply)) return;
-    const q = request.query as Record<string, string | undefined>;
-    const u = getAccessUser(request);
-    const { buffer, total, truncated } = await exportShelfReturnsXlsx(request.tenant!.id, q, {
-      userId: actorUserIdOrNull(request),
-      role: u.role
-    });
-    return reply
-      .header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-      .header("Content-Disposition", 'attachment; filename="vozvrat-s-polki.xlsx"')
-      .header("X-Export-Truncated", truncated ? "1" : "0")
-      .header("X-Export-Total", String(total))
-      .send(buffer);
-  });
-
-  app.get("/api/:slug/reports/shelf-returns", { preHandler: reportViewPreHandler }, async (request, reply) => {
-    if (!ensureTenantContext(request, reply)) return;
-    const q = parseReportQueryOr400<ShelfReturnsFilters>(
-      reply,
-      request,
-      shelfReturnsQuerySchema,
-      reportQueryRaw(request)
-    );
-    if (!q) return;
-    const u = getAccessUser(request);
-    const data = await getShelfReturnsReport(request.tenant!.id, q, {
       userId: actorUserIdOrNull(request),
       role: u.role
     });

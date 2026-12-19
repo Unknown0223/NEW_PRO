@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
 import { appendTenantAuditEvent, AuditEntityType } from "../../lib/tenant-audit";
 import type { ExpenseSummaryByAgent, ExpenseSummaryByType } from "./expenses.types";
+import { compareMoneyDesc, countsInCompanyExpenseSummary } from "./expenses.summary.pure";
 import { assertTenantAccess } from "./expenses.shared";
 
 export async function getExpenseSummary(
@@ -35,6 +36,7 @@ export async function getExpenseSummary(
   // Group by type
   const typeMap = new Map<string, { count: number; total: Prisma.Decimal }>();
   for (const e of allExpenses) {
+    if (!countsInCompanyExpenseSummary(e)) continue;
     const entry = typeMap.get(e.expense_type);
     if (!entry) {
       typeMap.set(e.expense_type, { count: 1, total: e.amount });
@@ -50,11 +52,12 @@ export async function getExpenseSummary(
       count: v.count,
       total: v.total.toString()
     }))
-    .sort((a, b) => b.total.localeCompare(a.total));
+    .sort((a, b) => compareMoneyDesc(a.total, b.total));
 
   // Group by agent
   const agentMap = new Map<number | null, { count: number; total: Prisma.Decimal }>();
   for (const e of allExpenses) {
+    if (!countsInCompanyExpenseSummary(e)) continue;
     const entry = agentMap.get(e.agent_id);
     if (!entry) {
       agentMap.set(e.agent_id, { count: 1, total: e.amount });
@@ -67,7 +70,7 @@ export async function getExpenseSummary(
   const agents =
     agentIds.length > 0
       ? await prisma.user.findMany({
-          where: { id: { in: agentIds } },
+          where: { id: { in: agentIds }, tenant_id: tenantId },
           select: { id: true, name: true }
         })
       : [];
@@ -80,7 +83,7 @@ export async function getExpenseSummary(
       count: v.count,
       total: v.total.toString()
     }))
-    .sort((a, b) => b.total.localeCompare(a.total));
+    .sort((a, b) => compareMoneyDesc(a.total, b.total));
 
   return { byType, byAgent };
 }

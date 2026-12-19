@@ -1,20 +1,13 @@
 "use client";
 
-import type { OrderDetailRow, OrderItemRow } from "@/components/orders/order-detail-view";
+import type { OrderDetailRow } from "@/components/orders/order-detail-view";
 import { availableOrderQty } from "@/components/orders/order-create/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { formatDiscountPctLabel, orderDiscountPctFromSums } from "@/lib/format-discount-pct";
 import { formatNumberGrouped } from "@/lib/format-numbers";
 import { cn } from "@/lib/utils";
-import { Package } from "lucide-react";
+import { OrderDetailAssortmentPanel } from "./order-detail-assortment-panel";
 import { OrderDetailCard } from "./info-row";
-
-function parseDec(s: string | null | undefined): number {
-  if (s == null || s === "") return 0;
-  const n = Number.parseFloat(String(s).replace(",", "."));
-  return Number.isFinite(n) ? n : 0;
-}
 
 type Line = { key: string; productId: string; qty: string };
 
@@ -41,7 +34,7 @@ export function OrderProductsTable({
   onRemoveLine,
   onSave,
   onCancel,
-  itemAggregates
+  itemAggregates: _itemAggregates
 }: {
   data: OrderDetailRow;
   canEditOrderLines: boolean;
@@ -67,9 +60,6 @@ export function OrderProductsTable({
     weightedDiscountPct: string | null;
   };
 }) {
-  const totalQty = data.items.reduce((acc, i) => acc + parseDec(i.qty), 0);
-  const grandTotal = data.items.reduce((acc, i) => acc + parseDec(i.total), 0);
-
   function maxQtyForProduct(productId: number): number {
     if (!Number.isFinite(productId) || productId < 1) return 0;
     const free = availableOrderQty(stockByProduct.get(productId));
@@ -100,7 +90,7 @@ export function OrderProductsTable({
         </p>
       ) : !canEditOrderLines && !editingLines ? (
         <p className="mb-4 text-xs text-muted-foreground">
-          Редактирование доступно для статуса «Новый» при праве orders.zakaz.update — через форму
+          Редактирование доступно для статуса «Новый» при праве «Изменение состава» — через форму
           «Создать заказ». Клиент и агент не меняются.
         </p>
       ) : null}
@@ -210,7 +200,7 @@ export function OrderProductsTable({
             <Button
               type="button"
               size="sm"
-              className="h-9 bg-teal-600 text-xs hover:bg-teal-700"
+              className="h-9 bg-[var(--salec-color-action-primary)] text-xs hover:bg-[var(--salec-color-action-primary-hover)]"
               disabled={patchPending || loadingProducts || loadingStock}
               onClick={onSave}
             >
@@ -230,134 +220,7 @@ export function OrderProductsTable({
         </div>
       ) : null}
 
-      {data.items.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-border py-10 text-center text-sm text-muted-foreground">
-          Товары отсутствуют
-        </p>
-      ) : (
-        <div className="overflow-hidden rounded-lg border border-border">
-          <div className="flex items-center gap-2 border-b border-border/60 bg-muted/30 px-6 py-3">
-            <div className="flex size-5 items-center justify-center rounded-full bg-amber-400">
-              <Package className="size-3 text-white" aria-hidden />
-            </div>
-            <span className="text-sm font-semibold text-foreground">Состав заказа</span>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px]">
-              <thead>
-                <tr className="bg-muted/40">
-                  <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                    Ассортимент
-                  </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                    Цена
-                  </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                    Блок
-                  </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                    Количество
-                  </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                    Объем
-                  </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                    Скидка
-                  </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                    Общая сумма
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/60">
-                {data.items.map((i) => (
-                  <ProductRow
-                    key={i.id}
-                    item={i}
-                    blockName={data.warehouse_block_name}
-                    orderPct={orderDiscountPctFromSums(data.total_sum, data.discount_sum)}
-                  />
-                ))}
-              </tbody>
-              <tfoot>
-                <tr className="bg-muted/40">
-                  <td className="px-6 py-4 text-sm font-semibold text-foreground">Итого</td>
-                  <td className="px-6 py-4" />
-                  <td className="px-6 py-4" />
-                  <td className="px-6 py-4 text-right text-sm font-semibold tabular-nums">
-                    {formatNumberGrouped(String(totalQty), { maxFractionDigits: 3 })}
-                  </td>
-                  <td className="px-6 py-4 text-right text-sm font-medium tabular-nums">
-                    {itemAggregates.vol > 0
-                      ? formatNumberGrouped(String(itemAggregates.vol), { maxFractionDigits: 4 })
-                      : "—"}
-                  </td>
-                  <td className="px-6 py-4 text-right text-sm font-medium tabular-nums">
-                    {formatDiscountPctLabel(
-                      itemAggregates.weightedDiscountPct ??
-                        orderDiscountPctFromSums(data.total_sum, data.discount_sum),
-                      { empty: "—" }
-                    ) ?? "—"}
-                  </td>
-                  <td className="px-6 py-4 text-right text-sm font-semibold tabular-nums">
-                    {formatNumberGrouped(String(grandTotal), { maxFractionDigits: 2 })} So&apos;m
-                  </td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-        </div>
-      )}
+      {!editingLines ? <OrderDetailAssortmentPanel data={data} /> : null}
     </OrderDetailCard>
-  );
-}
-
-function ProductRow({
-  item,
-  blockName,
-  orderPct
-}: {
-  item: OrderItemRow;
-  blockName: string | null | undefined;
-  orderPct: number | null;
-}) {
-  const linePct = parseDec(item.discount_pct);
-  const discLabel = item.is_bonus
-    ? "—"
-    : formatDiscountPctLabel(linePct > 0 ? linePct : orderPct, { empty: "0%" });
-  return (
-    <tr
-      className={cn(
-        "transition-colors hover:bg-muted/30",
-        item.is_bonus && "bg-emerald-500/[0.06]"
-      )}
-    >
-      <td className="px-6 py-4">
-        <span className="text-sm font-medium text-foreground">
-          {item.name}
-          <span className="mt-0.5 block font-mono text-[10px] font-normal text-muted-foreground">
-            {item.sku}
-          </span>
-        </span>
-      </td>
-      <td className="px-6 py-4 text-right text-sm tabular-nums">
-        {formatNumberGrouped(item.price, { maxFractionDigits: 2 })}
-      </td>
-      <td className="px-6 py-4 text-right text-sm text-muted-foreground">
-        {blockName?.trim() || "—"}
-      </td>
-      <td className="px-6 py-4 text-right text-sm tabular-nums">
-        {formatNumberGrouped(item.qty, { maxFractionDigits: 3 })}
-      </td>
-      <td className="px-6 py-4 text-right text-sm tabular-nums text-muted-foreground">
-        {item.line_volume_m3 != null && item.line_volume_m3 !== ""
-          ? formatNumberGrouped(item.line_volume_m3, { maxFractionDigits: 4 })
-          : "—"}
-      </td>
-      <td className="px-6 py-4 text-right text-sm tabular-nums">{discLabel}</td>
-      <td className="px-6 py-4 text-right text-sm font-medium tabular-nums">
-        {formatNumberGrouped(item.total, { maxFractionDigits: 2 })}
-      </td>
-    </tr>
   );
 }

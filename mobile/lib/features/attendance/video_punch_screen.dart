@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/navigation/pop_or_go_home.dart';
 import '../../core/theme/app_colors.dart';
 import 'video_punch_flow.dart';
 
@@ -239,6 +240,7 @@ class _VideoPunchScreenState extends State<VideoPunchScreen> {
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
+        leading: appBarBackLeading(context),
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
         title: Text(widget.title),

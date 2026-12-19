@@ -390,12 +390,10 @@ export async function listOrdersPaged(
   const pushDateRangeClause = (range: Prisma.DateTimeFilter) => {
     if (statusLogDate) {
       andClauses.push({
-        status_logs: {
-          some: {
-            to_status: statusLogDate,
-            created_at: range
-          }
-        }
+        OR: [
+          { status_logs: { some: { to_status: statusLogDate, created_at: range } } },
+          { AND: [{ created_at: range }, { status_logs: { none: { to_status: statusLogDate } } }] }
+        ]
       });
     } else {
       // «Дата заказа» / «Дата создания» — Order.created_at (UI: created_at / list_created_at)
@@ -406,14 +404,13 @@ export async function listOrdersPaged(
   if (parsedPeriods.length > 0) {
     if (statusLogDate) {
       andClauses.push({
-        OR: parsedPeriods.map((p) => ({
-          status_logs: {
-            some: {
-              to_status: statusLogDate,
-              created_at: { gte: p.from, lte: p.to }
-            }
-          }
-        }))
+        OR: parsedPeriods.flatMap((p) => {
+          const range = { gte: p.from, lte: p.to };
+          return [
+            { status_logs: { some: { to_status: statusLogDate, created_at: range } } },
+            { AND: [{ created_at: range }, { status_logs: { none: { to_status: statusLogDate } } }] }
+          ];
+        })
       });
     } else {
       andClauses.push({
@@ -476,7 +473,13 @@ export async function listOrdersPaged(
           }
         },
         warehouse: { select: { name: true } },
-        warehouse_block: { select: { id: true, name: true } },
+        warehouse_block: {
+          select: {
+            id: true,
+            name: true,
+            gruzchik_user: { select: { id: true, name: true } }
+          }
+        },
         agent: {
           select: {
             login: true,
@@ -636,6 +639,12 @@ export async function listOrdersPaged(
       warehouse_name: o.warehouse?.name ?? null,
       warehouse_block_id: (o as { warehouse_block_id?: number | null }).warehouse_block_id ?? null,
       warehouse_block_name: (o as { warehouse_block?: { name: string } | null }).warehouse_block?.name ?? null,
+      gruzchik_display:
+        (
+          o as {
+            warehouse_block?: { gruzchik_user?: { name: string | null } | null } | null;
+          }
+        ).warehouse_block?.gruzchik_user?.name?.trim() || null,
       agent_id: o.agent_id,
       agent_name: o.agent?.name ?? null,
       agent_code: o.agent?.code ?? null,

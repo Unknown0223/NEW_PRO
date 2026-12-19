@@ -1,13 +1,19 @@
 "use client";
 
-import { Check, CheckCircle2, Copy, Database, RefreshCw, ThumbsDown, ThumbsUp } from "lucide-react";
-import { AiSpark, SalecAiIcon } from "@/components/assistant/brand";
 import {
-  ActionCard,
-  DeniedBanner,
-  ExportButton,
-  TableView
-} from "@/components/assistant/message-parts";
+  Check,
+  CheckCircle2,
+  Copy,
+  RefreshCw,
+  ThumbsDown,
+  ThumbsUp,
+  Volume2,
+  VolumeX
+} from "lucide-react";
+import { AiSpark, SalecAiIcon } from "@/components/assistant/brand";
+import { ActionCard, DeniedBanner } from "@/components/assistant/action-card";
+import { ExportButton } from "@/components/assistant/export-button";
+import { TableView } from "@/components/assistant/table-view";
 import type { AiAction, AiTableResult, ChatMessage } from "@/components/assistant/types";
 import { cn } from "@/lib/utils";
 
@@ -46,7 +52,11 @@ export function AssistantMessage({
   onLike,
   onConfirm,
   onCancel,
-  onTableCopy
+  onTableCopy,
+  canSpeak,
+  speaking,
+  onSpeak,
+  onStopSpeak
 }: {
   message: ChatMessage;
   resolved?: "done" | "cancelled";
@@ -59,6 +69,10 @@ export function AssistantMessage({
   onConfirm: (action: AiAction) => void;
   onCancel: () => void;
   onTableCopy: (t: AiTableResult) => void;
+  canSpeak?: boolean;
+  speaking?: boolean;
+  onSpeak?: () => void;
+  onStopSpeak?: () => void;
 }) {
   const answer = message.answer;
 
@@ -79,13 +93,7 @@ export function AssistantMessage({
   const textBlocks = (answer.summary.length ? answer.summary : answer.lines).filter(Boolean);
   const lead = textBlocks[0] || message.text;
   const paragraphs = textBlocks.slice(1);
-  const sources = answer.meta?.tools?.length
-    ? answer.meta.tools
-    : answer.intent
-      ? [answer.intent]
-      : [];
-  const confirmAction =
-    answer.actions?.length && !answer.denied?.length ? answer.actions[0] : null;
+  const confirmAction = answer.actions?.length && !answer.denied?.length ? answer.actions[0] : null;
 
   return (
     <div className="ai-fade-up flex gap-3">
@@ -101,11 +109,6 @@ export function AssistantMessage({
           <span className="rounded-full bg-[var(--ai-teal-soft)] px-2 py-0.5 text-[9px] font-semibold text-[var(--ai-teal)]">
             tahlil tugallandi
           </span>
-          {answer.intent ? (
-            <code className="rounded-md bg-[var(--ai-surface-2)] px-1.5 py-0.5 text-[9px] text-[var(--ai-faint)]">
-              {answer.intent}
-            </code>
-          ) : null}
           <span className="ml-auto text-[10px] text-[var(--ai-faint)]">{message.time}</span>
         </div>
 
@@ -132,13 +135,15 @@ export function AssistantMessage({
             </p>
           ))}
 
-          {answer.groups?.map((group, gi) => (
-            <TableView
-              key={`g-${gi}-${group.title}-${group.columns.join("-")}`}
-              table={group}
-              onCopy={onTableCopy}
-            />
-          ))}
+          {confirmAction
+            ? null
+            : answer.groups?.map((group, gi) => (
+                <TableView
+                  key={`g-${gi}-${group.title}-${group.columns.join("-")}`}
+                  table={group}
+                  onCopy={onTableCopy}
+                />
+              ))}
           {answer.export ? <ExportButton data={answer.export} /> : null}
           {confirmAction ? (
             <ActionCard
@@ -150,27 +155,14 @@ export function AssistantMessage({
             />
           ) : null}
 
-          {sources.length ? (
-            <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-[var(--ai-line)] pt-3">
-              <Database size={12} className="mr-0.5 text-[var(--ai-faint)]" />
-              {sources.map((src) => (
-                <code
-                  key={src}
-                  className="rounded-md bg-[var(--ai-surface-2)] px-1.5 py-1 text-[9px] text-[var(--ai-faint)]"
-                >
-                  {src}
-                </code>
-              ))}
-            </div>
-          ) : null}
-
           <div className="mt-3 flex flex-wrap items-center gap-1">
             <button
               type="button"
               onClick={onCopy}
               className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[10.5px] font-medium text-[var(--ai-muted)] transition hover:bg-[var(--ai-surface-2)] hover:text-[var(--ai-teal)]"
             >
-              {copied ? <Check size={13} /> : <Copy size={13} />} {copied ? "Nusxalandi" : "Nusxalash"}
+              {copied ? <Check size={13} /> : <Copy size={13} />}{" "}
+              {copied ? "Nusxalandi" : "Nusxalash"}
             </button>
             <button
               type="button"
@@ -179,6 +171,16 @@ export function AssistantMessage({
             >
               <RefreshCw size={13} /> Qayta so‘rash
             </button>
+            {canSpeak ? (
+              <button
+                type="button"
+                onClick={() => (speaking ? onStopSpeak?.() : onSpeak?.())}
+                className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[10.5px] font-medium text-[var(--ai-muted)] transition hover:bg-[var(--ai-surface-2)] hover:text-[var(--ai-teal)]"
+              >
+                {speaking ? <VolumeX size={13} /> : <Volume2 size={13} />}
+                {speaking ? "To‘xtatish" : "Ovozda o‘qish"}
+              </button>
+            ) : null}
             <span className="mx-1 h-3 w-px bg-[var(--ai-line)]" />
             <button
               type="button"

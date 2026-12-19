@@ -48,6 +48,22 @@ export const AI_CONFIG = {
   get askRateMax(): number {
     return num(process.env.AI_ASK_RATE_MAX, 30);
   },
+  /** Tasdiqlash/min (route darajasida). */
+  get confirmRateMax(): number {
+    return num(process.env.AI_CONFIRM_RATE_MAX, 10);
+  },
+  /** Lokal intent model. `AI_MODEL_ENABLED=0` → faqat qoidalar. */
+  get modelEnabled(): boolean {
+    return flag(process.env.AI_MODEL_ENABLED, true);
+  },
+  /** Ixtiyoriy FAQ RAG. `AI_RAG_ENABLED=0` → eski yordam javobi. */
+  get ragEnabled(): boolean {
+    return flag(process.env.AI_RAG_ENABLED, true);
+  },
+  /** pgvector FAQ. Kengaytma yo‘q yoki `AI_RAG_PGVECTOR=0` → lokal qidiruv. */
+  get ragPgvector(): boolean {
+    return flag(process.env.AI_RAG_PGVECTOR, true);
+  },
   /** Yozish tool’lariga ruxsat etilgan rollar. */
   get writeRoles(): ReadonlySet<string> {
     return new Set<string>([...ADMIN_AND_OPERATOR_LIKE_ROLES]);

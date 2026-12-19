@@ -13,7 +13,7 @@ function norm(s: string | null | undefined): string {
   return (s ?? "").trim().toLowerCase();
 }
 
-function clientTerritoryBlob(c: {
+export function clientTerritoryBlob(c: {
   region: string | null;
   city: string | null;
   district: string | null;
@@ -110,10 +110,35 @@ export function expeditorEligibleForAutoAssign(args: {
   return args.hasActiveSlot;
 }
 
+/**
+ * Klient «Команда» dagi dostavchik: avval zakaz agentiga mos qator,
+ * yo‘q bo‘lsa — slot bo‘yicha birinchi to‘ldirilgan qator.
+ */
+export function pickClientLinkedExpeditorUserId(
+  rows: Array<{
+    slot: number;
+    agent_id: number | null;
+    expeditor_user_id: number | null;
+  }>,
+  orderAgentId: number | null
+): number | null {
+  const withEx = rows
+    .filter((r) => r.expeditor_user_id != null && r.expeditor_user_id > 0)
+    .slice()
+    .sort((a, b) => a.slot - b.slot);
+  if (withEx.length === 0) return null;
+  if (orderAgentId != null) {
+    const match = withEx.find((r) => r.agent_id === orderAgentId);
+    if (match?.expeditor_user_id != null) return match.expeditor_user_id;
+  }
+  return withEx[0]!.expeditor_user_id!;
+}
+
 export async function resolveAutoExpeditorUserId(
   tx: Prisma.TransactionClient,
   tenantId: number,
   params: {
+    clientId: number;
     client: {
       category: string | null;
       sales_channel: string | null;
@@ -132,6 +157,25 @@ export async function resolveAutoExpeditorUserId(
     at: Date;
   }
 ): Promise<number | null> {
+  const assignments = await tx.clientAgentAssignment.findMany({
+    where: { tenant_id: tenantId, client_id: params.clientId },
+    select: { slot: true, agent_id: true, expeditor_user_id: true },
+    orderBy: { slot: "asc" }
+  });
+  const fromClient = pickClientLinkedExpeditorUserId(assignments, params.orderAgentId);
+  if (fromClient != null) {
+    const ex = await tx.user.findFirst({
+      where: {
+        id: fromClient,
+        tenant_id: tenantId,
+        role: "expeditor",
+        is_active: true
+      },
+      select: { id: true }
+    });
+    if (ex) return ex.id;
+  }
+
   const usesExpeditorWorkSlots =
     (await tx.workSlot.count({
       where: {

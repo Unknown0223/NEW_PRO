@@ -81,7 +81,7 @@ describe("resolveOrderCreatedByDisplay", () => {
         firstLogAtMs: Date.parse("2026-09-28T18:30:20.000Z"),
         orderCreatedAtMs: created
       })
-    ).toBe("Tojiboyev Nodirbek");
+    ).toBe("Tojiboyev Nodirbek (agent41)");
   });
 
   it("keeps SalesDoctor source_created_by", () => {
@@ -108,7 +108,22 @@ describe("resolveOrderCreatedByDisplay", () => {
         firstLogAtMs: created + 30_000,
         orderCreatedAtMs: created
       })
-    ).toBe("Operator");
+    ).toBe("Operator (op1)");
+  });
+
+  it("web order: never falls back to agent when someone else created", () => {
+    expect(
+      resolveOrderCreatedByDisplay({
+        sourceCreatedBy: null,
+        creationChannel: "web",
+        agentName: "Tojiboyev Nodirbek",
+        agentLogin: "agent41",
+        firstLogName: null,
+        firstLogLogin: null,
+        firstLogAtMs: null,
+        orderCreatedAtMs: created
+      })
+    ).toBeNull();
   });
 });
 

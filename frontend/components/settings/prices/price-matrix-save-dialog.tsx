@@ -77,7 +77,7 @@ export function PriceMatrixSaveDialog({
           <Button
             type="button"
             disabled={saving || changeCount === 0}
-            className="bg-emerald-600 text-white hover:bg-emerald-500"
+            className="bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-status-success)]"
             onClick={onConfirm}
           >
             {saving ? "Сохранение…" : "Сохранить изменения"}

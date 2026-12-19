@@ -25,6 +25,7 @@ import {
   territoryLabel
 } from "./client-balance-ledger.helpers";
 import { attachRemainingDebtLines, buildLedgerAgentCards } from "./client-balance-ledger.agents";
+import { buildLedgerDirectionCards } from "./client-balance-ledger.directions";
 
 import { fetchClientBalanceLedgerTable } from "./client-balance-ledger.get-table";
 import {
@@ -59,12 +60,15 @@ export async function getClientBalanceLedger(
 
   const { sprLabels, paymentMethodEntries } = await loadTenantLedgerPaymentContext(tenantId);
 
-  const [balanceByClient, agentCardsResult] = await Promise.all([
-    loadClientBalanceView(tenantId, [clientId], "ledger_merged"),
-    buildLedgerAgentCards(tenantId, clientId, sprLabels, paymentMethodEntries)
+  const [balanceByClient, agentCardsResult, directionCardsResult] = await Promise.all([
+    // account_balance = SalesDoc kartasidagi «Общий» (card_net), na delivery-merge.
+    loadClientBalanceView(tenantId, [clientId], "card_net"),
+    buildLedgerAgentCards(tenantId, clientId, sprLabels, paymentMethodEntries),
+    buildLedgerDirectionCards(tenantId, clientId)
   ]);
   const account_balance = (balanceByClient.get(clientId) ?? new Prisma.Decimal(0)).toString();
   const { agent_cards } = agentCardsResult;
+  const { direction_cards } = directionCardsResult;
   /** Debitor qarz qatorlari — faqat yetkazilgan savdo zakazlari (`delivered`). */
   const receivableStatuses = [...ORDER_STATUSES_OUTSTANDING_RECEIVABLE];
   const page = Math.max(1, q.page);
@@ -124,6 +128,8 @@ export async function getClientBalanceLedger(
     searchPat != null
       ? Prisma.sql`AND (
           CAST(p.id AS TEXT) ILIKE ${searchPat}
+          OR COALESCE(p.number, '') ILIKE ${searchPat}
+          OR COALESCE(ord.number, '') ILIKE ${searchPat}
           OR COALESCE(p.note, '') ILIKE ${searchPat}
           OR COALESCE(p.payment_type, '') ILIKE ${searchPat}
         )`
@@ -376,6 +382,7 @@ export async function getClientBalanceLedger(
     ledger_net_balance,
     summary_payment_by_type,
     agent_cards: agent_cards_with_ledger_totals,
+    direction_cards,
     rows,
     total,
     page,

@@ -35,7 +35,7 @@ export function SummaryCards({ c }: { c: ProposalController }) {
         </p>
         <div className="mt-2 h-1 overflow-hidden rounded-full bg-[#edf2ee]">
           <div
-            className="h-full rounded-full bg-brand-500 transition-all"
+            className="h-full rounded-full bg-brand-500 transition-colors"
             style={{ width: `${pct}%` }}
           />
         </div>

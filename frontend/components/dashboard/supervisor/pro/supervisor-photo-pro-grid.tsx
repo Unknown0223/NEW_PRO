@@ -5,6 +5,7 @@ import {
   supervisorPhotoProFallback,
   type SupervisorPhotoProItem
 } from "@/components/dashboard/supervisor/pro/supervisor-photo-pro-lightbox";
+import { AuthPhotoImg } from "@/components/media/auth-photo-img";
 import { ArrowLeft, Camera } from "lucide-react";
 
 export function SupervisorPhotoProGrid({
@@ -53,15 +54,13 @@ export function SupervisorPhotoProGrid({
               aria-label={`Открыть фото ${photo.id}`}
             >
               <span className="photo-thumb">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <AuthPhotoImg
+                  key={photo.id}
                   src={photo.imageUrl}
                   alt={photo.caption}
-                  loading="lazy"
-                  draggable={false}
-                  onError={(e) => {
-                    e.currentTarget.src = supervisorPhotoProFallback;
-                  }}
+                  thumb
+                  className="h-full w-full"
+                  fallbackSrc={supervisorPhotoProFallback}
                 />
                 <span className="photo-thumb-shade" aria-hidden />
                 <span className="photo-badge">{photo.category}</span>

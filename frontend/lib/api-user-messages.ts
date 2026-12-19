@@ -20,6 +20,7 @@ const SHORT_BY_CODE: Record<string, string> = {
   ApprovalRejected: "Согласование отклонено.",
   OrderNotEditable: "Заказ уже нельзя редактировать.",
   DocumentEditPeriodLocked: "Период закрыт — правки запрещены.",
+  BadPassword: "Пароль: минимум 8 символов, буквы и цифры.",
   TooManyRequests: "Слишком много запросов. Подождите."
 };
 

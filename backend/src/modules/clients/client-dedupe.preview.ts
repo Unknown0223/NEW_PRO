@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
+import { tradeDirectionDisplayFromRef } from "../sales-directions/trade-direction-display.pure";
 import type { ClientDedupePreviewDto } from "./client-dedupe.types";
 import { formatBalanceUZS, formatContactPersonsSummary, formatMoneyUZS } from "./client-dedupe.helpers";
 
@@ -46,7 +47,11 @@ function toPreviewDto(
     contact_persons: Prisma.JsonValue;
     agent_assignments: Array<{
       slot: number;
-      agent: { name: string } | null;
+      agent: {
+        name: string;
+        trade_direction: string | null;
+        trade_direction_row: { name: string; code: string | null } | null;
+      } | null;
       expeditor_user: { name: string } | null;
       expeditor_phone: string | null;
     }>;
@@ -104,7 +109,10 @@ function toPreviewDto(
       .sort((x, y) => x.slot - y.slot)
       .slice(0, 5)
       .map((a) => {
-        const team = `Команда ${a.slot}`;
+        const dir =
+          tradeDirectionDisplayFromRef(a.agent?.trade_direction_row, a.agent?.trade_direction ?? null) ??
+          "";
+        const team = dir ? `Направление: ${dir}` : `Направление ${a.slot}`;
         const agent = a.agent?.name?.trim() || "—";
         const exp = a.expeditor_user?.name?.trim() || a.expeditor_phone?.trim() || "—";
         return `${team}|${agent}|${exp}`;
@@ -168,7 +176,13 @@ export async function loadClientPreviewsMap(
           select: {
             slot: true,
             expeditor_phone: true,
-            agent: { select: { name: true } },
+            agent: {
+              select: {
+                name: true,
+                trade_direction: true,
+                trade_direction_row: { select: { name: true, code: true } }
+              }
+            },
             expeditor_user: { select: { name: true } }
           }
         }

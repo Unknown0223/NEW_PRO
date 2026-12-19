@@ -41,7 +41,7 @@ export function IndeterminateCheckbox({
       onChange={onChange}
       title={title}
       aria-label={ariaLabel}
-      className={cn("mt-0.5 h-4 w-4 shrink-0 accent-teal-700", className)}
+      className={cn("mt-0.5 h-4 w-4 shrink-0 accent-[var(--salec-color-action-primary)]", className)}
     />
   );
 }

@@ -33,7 +33,7 @@ export default async function SettingsCatalogItemPage({ params }: Props) {
           {item.status === "planned" ? (
             <span className="rounded-md bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">Запланировано</span>
           ) : (
-            <span className="rounded-md bg-emerald-600 px-2 py-1 text-xs font-medium text-white">Доступно</span>
+            <span className="rounded-md bg-[var(--salec-color-action-primary)] px-2 py-1 text-xs font-medium text-white">Доступно</span>
           )}
           {isMappedToExisting ? (
             <span className="rounded-md border px-2 py-1 text-xs font-medium text-muted-foreground">

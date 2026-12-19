@@ -1,5 +1,6 @@
 "use client";
 
+import { DealersDailyTable } from "@/components/dashboard/dealers-daily/dealers-daily-table";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { PageShell } from "@/components/dashboard/page-shell";
 import { SupervisorProFiltersBar } from "@/components/dashboard/supervisor/pro/supervisor-pro-filters";
@@ -299,6 +300,11 @@ export function DashboardHome({
               />
             }
           />
+          <div className="supervisor-pro">
+            <div className="supervisor-pro-main" style={{ paddingTop: 0 }}>
+              <DealersDailyTable tenantSlug={tenantSlug} date={applied.date} />
+            </div>
+          </div>
         </>
       )}
     </PageShell>

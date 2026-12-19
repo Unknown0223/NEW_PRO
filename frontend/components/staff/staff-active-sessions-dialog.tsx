@@ -190,7 +190,7 @@ export function StaffActiveSessionsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className={cn(
-          "max-h-[90vh] max-w-2xl overflow-hidden border border-teal-800/20 shadow-lg sm:max-w-2xl",
+          "max-h-[90vh] max-w-2xl overflow-hidden border border-[color-mix(in_srgb,var(--salec-color-action-primary)_20%,transparent)] shadow-lg sm:max-w-2xl",
           contentClassName
         )}
       >
@@ -207,7 +207,7 @@ export function StaffActiveSessionsDialog({
               </p>
             ) : null}
             {saveOk ? (
-              <p className="text-sm text-emerald-700" role="status">
+              <p className="text-sm text-[var(--salec-color-status-success)]" role="status">
                 {saveOk}
               </p>
             ) : null}
@@ -244,7 +244,7 @@ export function StaffActiveSessionsDialog({
                 <Button
                   type="button"
                   size="sm"
-                  className="bg-teal-600 text-white hover:bg-teal-700"
+                  className="bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)]"
                   disabled={saveMax.isPending}
                   onClick={() => saveMax.mutate()}
                 >
@@ -254,7 +254,7 @@ export function StaffActiveSessionsDialog({
               <label className="flex cursor-pointer items-center gap-2 text-sm">
                 <input
                   type="checkbox"
-                  className="accent-teal-600"
+                  className="accent-[var(--salec-color-action-primary)]"
                   checked={unlimited}
                   onChange={(e) => {
                     setMaxDraft(e.target.checked ? UNLIMITED_MAX_SESSIONS : 1);
@@ -266,7 +266,7 @@ export function StaffActiveSessionsDialog({
                 <label className="flex cursor-pointer items-start gap-2 text-sm">
                   <input
                     type="checkbox"
-                    className="mt-0.5 accent-teal-600"
+                    className="mt-0.5 accent-[var(--salec-color-action-primary)]"
                     checked={applyToDepartment}
                     onChange={(e) => setApplyToDepartment(e.target.checked)}
                   />

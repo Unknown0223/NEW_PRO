@@ -71,6 +71,9 @@ export type DetailResponse = {
     status: "active" | "inactive";
     branch: string | null;
     supervisor_user_id: number | null;
+    failed_login_count?: number;
+    locked_until?: string | null;
+    login_locked?: boolean;
   };
   matrix: MatrixRow[];
   /** Operatsiya kalitlari — foydalanuvchi boshqalarga berishi mumkin (mustaqil ro‘yxat). */

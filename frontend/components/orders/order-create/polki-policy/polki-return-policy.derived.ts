@@ -8,6 +8,9 @@ import { maxReturnQty, parsePolkiQty, polkiSplitTotal } from "./polki-return-pol
 export type PolkiGridDerivedInput = {
   isPolkiSheet: boolean;
   polkiUsesAutoBonus: boolean;
+  polkiSnapshotBonus?: boolean;
+  polkiPaidQty?: Record<string, string>;
+  polkiBonusQty?: Record<string, string>;
   polkiRowsAll: PolkiPairRowModel[];
   polkiTotalQty: Record<string, string>;
   polkiBonusToBalance: Record<string, boolean>;
@@ -34,6 +37,9 @@ export function computePolkiGridDerived(input: PolkiGridDerivedInput): PolkiGrid
   const {
     isPolkiSheet,
     polkiUsesAutoBonus,
+    polkiSnapshotBonus,
+    polkiPaidQty,
+    polkiBonusQty,
     polkiRowsAll,
     polkiTotalQty,
     polkiBonusToBalance,
@@ -67,15 +73,41 @@ export function computePolkiGridDerived(input: PolkiGridDerivedInput): PolkiGrid
   let polkiEstimatedSum = 0;
   let polkiVolumeM3 = 0;
 
-  if (polkiUsesAutoBonus && autoBonusTotals) {
-    polkiTotalReturnQtySum = autoBonusTotals.paid_qty + autoBonusTotals.bonus_qty;
+  const previewQty =
+    polkiUsesAutoBonus && autoBonusTotals
+      ? (autoBonusTotals.paid_qty ?? 0) + (autoBonusTotals.bonus_qty ?? 0)
+      : 0;
+  /** Bo‘sh preview totals (0+0) kiritilgan шт ni «суммарно 0» qilib yubormasin. */
+  const usePreviewTotals = previewQty > 0;
+  if (usePreviewTotals) {
+    polkiTotalReturnQtySum = previewQty;
   }
-  if (polkiUsesAutoBonus && autoBonusRefundAmount) {
-    polkiEstimatedSum = Number.parseFloat(autoBonusRefundAmount) || 0;
+  const previewRefund =
+    polkiUsesAutoBonus && autoBonusRefundAmount != null && String(autoBonusRefundAmount).trim() !== ""
+      ? Number.parseFloat(String(autoBonusRefundAmount))
+      : NaN;
+  if (Number.isFinite(previewRefund) && previewRefund > 0) {
+    polkiEstimatedSum = previewRefund;
   }
 
   for (const r of polkiRowsAll) {
     const pk = r.pair_key;
+    if (polkiSnapshotBonus) {
+      const paid = parsePolkiQty(polkiPaidQty?.[pk] ?? "");
+      const bonus = parsePolkiQty(polkiBonusQty?.[pk] ?? "");
+      const total = paid + bonus;
+      if (total > maxReturnQty(r) + 1e-9) hasPolkiQtyOverMax = true;
+      if (paid > r.max_paid + 1e-9 || bonus > r.max_bonus + 1e-9) hasPolkiQtyOverMax = true;
+      if (total > 0) {
+        polkiEnteredTotalQtySum += total;
+        polkiTotalReturnQtySum += total;
+        polkiSelectedLinesCount++;
+        polkiEstimatedSum += paid * r.unit_price_paid;
+        const vol = r.volume_m3 != null ? Number.parseFloat(String(r.volume_m3)) : NaN;
+        if (Number.isFinite(vol)) polkiVolumeM3 += total * vol;
+      }
+      continue;
+    }
     const tr = polkiTotalQty[pk] ?? "";
     const total = parsePolkiQty(tr);
     if (tr.trim() && Number.isFinite(total) && total > 0 && total > maxReturnQty(r) + 1e-9) {
@@ -99,11 +131,11 @@ export function computePolkiGridDerived(input: PolkiGridDerivedInput): PolkiGrid
         goodsRaw != null
           ? Math.min(Math.max(0, Math.floor(goodsRaw)), autoB - cashUnits)
           : Math.max(0, autoB - cashUnits);
-      if (autoBonusRefundAmount) {
+      if (Number.isFinite(previewRefund) && previewRefund > 0) {
         const unit = r.unit_price_bonus > 0 ? r.unit_price_bonus : r.unit_price_paid;
         if (cashUnits > 0) polkiEstimatedSum += cashUnits * unit;
       }
-      if (!autoBonusTotals) polkiTotalReturnQtySum += effPaid + (defer ? 0 : effBonus);
+      if (!usePreviewTotals) polkiTotalReturnQtySum += effPaid + (defer ? 0 : effBonus);
     } else {
       const bq = physBonus;
       const maxCash =

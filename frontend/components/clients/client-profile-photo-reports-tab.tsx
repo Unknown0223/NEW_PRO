@@ -196,7 +196,7 @@ export function ClientProfilePhotoReportsTab({ tenantSlug, clientId }: { tenantS
             </div>
             <button
               type="button"
-              className={cn(buttonVariants({ size: "sm" }), "gap-1.5 bg-teal-600 text-white hover:bg-teal-700")}
+              className={cn(buttonVariants({ size: "sm" }), "gap-1.5 bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)]")}
               disabled={!imageUrl.trim() || addM.isPending}
               onClick={() => void addM.mutateAsync()}
             >

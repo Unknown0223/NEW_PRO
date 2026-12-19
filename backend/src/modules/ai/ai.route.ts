@@ -21,14 +21,16 @@ import { claimOnce } from "./ai.store";
 import { buildCsv, buildXlsx, exportFilename } from "./ai.export";
 import { auditAi } from "./ai.audit";
 import { answerFromRun } from "./ai.answer";
-import { getTool, listCapabilities, AI_EXAMPLES } from "./ai.registry";
+import { getTool, listCapabilities, listExamples } from "./ai.registry";
 import { hasAssistantChat } from "./ai.assistant-access.pure";
-import { loadPermissionState } from "./ai.guard";
+import { gateTool, loadPermissionState } from "./ai.guard";
 import { registerAiProviderRoutes } from "./ai.providers.route";
+import { AI_DISABLED_MESSAGE, assistantKillSwitchOn } from "./ai.security.pure";
 import type { AiActor, AiTableResult } from "./ai.types";
 
 const AskBody = z.object({
   question: z.string().trim().min(1).max(1000).optional(),
+  locale: z.enum(["uz", "ru"]).optional(),
   exportFormat: z.enum(["xlsx", "csv"]).optional()
 });
 
@@ -52,19 +54,29 @@ function bad(reply: FastifyReply, request: FastifyRequest, status: number, code:
   return sendApiError(reply, request, status, code, message);
 }
 
+function refuseIfDisabled(reply: FastifyReply, request: FastifyRequest): boolean {
+  if (!assistantKillSwitchOn()) return false;
+  bad(reply, request, 503, "AiAssistantDisabled", AI_DISABLED_MESSAGE);
+  return true;
+}
+
 export async function registerAiRoutes(app: FastifyInstance): Promise<void> {
   await registerAiProviderRoutes(app);
 
   app.post(
     "/api/:slug/ai/ask",
-    { preHandler: [jwtAccessVerify] },
+    {
+      preHandler: [jwtAccessVerify],
+      config: { rateLimit: { max: AI_CONFIG.askRateMax, timeWindow: 60_000 } }
+    },
     async (request, reply) => {
       if (!ensureTenantContext(request, reply)) return;
+      if (refuseIfDisabled(reply, request)) return;
       const actor = actorOf(request);
       if (!actor) return bad(reply, request, 401, "InvalidAccessUser");
       const permState = await loadPermissionState(actor);
       if (!hasAssistantChat(permState)) {
-        return bad(reply, request, 403, "ForbiddenPermission", "Помощник ruxsati yo‘q");
+        return bad(reply, request, 403, "ForbiddenPermission", "Yordamchi ruxsati yo‘q");
       }
       const parsed = AskBody.safeParse(request.body);
       if (!parsed.success) {
@@ -76,6 +88,7 @@ export async function registerAiRoutes(app: FastifyInstance): Promise<void> {
         reply,
         actor,
         question: parsed.data.question ?? "",
+        locale: parsed.data.locale,
         exportFormat: parsed.data.exportFormat,
         bad: (status, code, message) => bad(reply, request, status, code, message)
       });
@@ -84,14 +97,22 @@ export async function registerAiRoutes(app: FastifyInstance): Promise<void> {
 
   app.post(
     "/api/:slug/ai/confirm",
-    { preHandler: [jwtAccessVerify] },
+    {
+      preHandler: [jwtAccessVerify],
+      config: { rateLimit: { max: AI_CONFIG.confirmRateMax, timeWindow: 60_000 } }
+    },
     async (request, reply) => {
       if (!ensureTenantContext(request, reply)) return;
+      if (refuseIfDisabled(reply, request)) return;
       const actor = actorOf(request);
       if (!actor) return bad(reply, request, 401, "InvalidAccessUser");
+      const permState = await loadPermissionState(actor);
+      if (!hasAssistantChat(permState)) {
+        return bad(reply, request, 403, "ForbiddenPermission", "Yordamchi ruxsati yo‘q");
+      }
       const parsed = ConfirmBody.safeParse(request.body);
       if (!parsed.success) return bad(reply, request, 400, "ValidationError", "Token kerak");
-      const { answer, denied } = await handleConfirm(app, actor, parsed.data);
+      const { answer } = await handleConfirm(app, actor, parsed.data);
       return reply.send(answer);
     }
   );
@@ -101,12 +122,13 @@ export async function registerAiRoutes(app: FastifyInstance): Promise<void> {
     { preHandler: [jwtAccessVerify] },
     async (request, reply) => {
       if (!ensureTenantContext(request, reply)) return;
+      if (refuseIfDisabled(reply, request)) return;
       const actor = actorOf(request);
       if (!actor) return bad(reply, request, 401, "InvalidAccessUser");
       const state = await loadPermissionState(actor);
       const chat = hasAssistantChat(state);
       return reply.send({
-        capabilities: chat ? listCapabilities(state) : [],
+        capabilities: chat ? listCapabilities(state, actor) : [],
         writeEnabled: AI_CONFIG.writeEnabled,
         features: {
           chat,
@@ -121,8 +143,14 @@ export async function registerAiRoutes(app: FastifyInstance): Promise<void> {
   app.get(
     "/api/:slug/ai/examples",
     { preHandler: [jwtAccessVerify] },
-    async (_request, reply) => {
-      return reply.send({ examples: AI_EXAMPLES });
+    async (request, reply) => {
+      if (!ensureTenantContext(request, reply)) return;
+      if (refuseIfDisabled(reply, request)) return;
+      const actor = actorOf(request);
+      if (!actor) return bad(reply, request, 401, "InvalidAccessUser");
+      const state = await loadPermissionState(actor);
+      const chat = hasAssistantChat(state);
+      return reply.send({ examples: chat ? listExamples(state, actor) : [] });
     }
   );
 
@@ -131,6 +159,7 @@ export async function registerAiRoutes(app: FastifyInstance): Promise<void> {
     { preHandler: [jwtAccessVerify] },
     async (request, reply) => {
       if (!ensureTenantContext(request, reply)) return;
+      if (refuseIfDisabled(reply, request)) return;
       const actor = actorOf(request);
       if (!actor) return bad(reply, request, 401, "InvalidAccessUser");
       const token = (request.params as { token: string }).token;
@@ -145,12 +174,14 @@ export async function registerAiRoutes(app: FastifyInstance): Promise<void> {
       const ok = await claimOnce(payload.jti, Math.max(1, Math.floor((payload.exp - Date.now()) / 1000)));
       if (!ok) return bad(reply, request, 400, "ValidationError", "Token allaqachon ishlatilgan");
 
-      const runs: Array<{ tool: string; payload: unknown }> = [];
+      const permState = await loadPermissionState(actor);
+      const runs: Array<{ tool: string; payload: unknown; params: Record<string, unknown> }> = [];
       for (const call of payload.calls ?? []) {
         const tool = getTool(call.tool);
         if (!tool) continue;
+        if (!gateTool(tool, permState).allowed) continue;
         const run = await runTool(app, actor, tool, call.params);
-        if (run.status === "ok") runs.push({ tool: tool.id, payload: run.payload });
+        if (run.status === "ok") runs.push({ tool: tool.id, payload: run.payload, params: call.params });
       }
       const groups: AiTableResult[] = runs.flatMap((r) => {
         const g = answerFromRun({
@@ -158,7 +189,7 @@ export async function registerAiRoutes(app: FastifyInstance): Promise<void> {
           toolId: r.tool,
           run: { tool: r.tool, status: "ok", statusCode: 200, payload: r.payload, message: undefined, durationMs: 0 },
           intent: "export",
-          slots: {},
+          slots: r.params,
           maxRows: AI_CONFIG.maxExportRows
         }).groups?.[0];
         if (!g) return [];

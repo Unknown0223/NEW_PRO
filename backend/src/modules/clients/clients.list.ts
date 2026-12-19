@@ -304,7 +304,7 @@ export async function listClientsForTenantPaged(
   const balanceByClient =
     pageIds.length === 0
       ? new Map<number, Prisma.Decimal>()
-      : await loadClientBalanceView(tenantId, pageIds, "ledger_merged");
+      : await loadClientBalanceView(tenantId, pageIds, "card_net");
 
   return {
     data: clients.map((c) => {

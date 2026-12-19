@@ -332,7 +332,7 @@ export function ScheduleHistoryDialog({
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
                   {a.oldValue && <span className="rounded bg-muted px-1.5 py-0.5 font-mono">{a.oldValue}</span>}
                   {a.oldValue && a.newValue && <span className="text-muted-foreground">→</span>}
-                  {a.newValue && <span className="rounded bg-emerald-100 px-1.5 py-0.5 font-mono text-emerald-700">{a.newValue}</span>}
+                  {a.newValue && <span className="rounded bg-[var(--salec-color-soft-success)] px-1.5 py-0.5 font-mono text-[var(--salec-color-status-success)]">{a.newValue}</span>}
                 </div>
                 {a.comment && <div className="mt-1 text-[11px] italic text-muted-foreground">«{a.comment}»</div>}
               </div>

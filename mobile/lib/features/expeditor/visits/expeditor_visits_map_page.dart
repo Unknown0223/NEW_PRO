@@ -4,12 +4,12 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/gps/gps_tracker.dart';
 import '../../../core/map/agent_yandex_map.dart';
+import '../../../core/map/route_map_progress.dart';
 import '../../../core/map/route_map_stop.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_typography.dart';
 import '../../../core/ui/agent_ui.dart';
-import '../../../core/ui/agent_ui_extended.dart';
 import '../../../core/utils/client_navigation.dart';
+import 'expeditor_visits_map_widgets.dart';
 
 /// Ekspeditor — vizit/marshrut nuqtalarini ilova ichida Yandex xaritada ko'rsatish.
 class ExpeditorVisitsMapPage extends ConsumerStatefulWidget {
@@ -33,14 +33,14 @@ class _ExpeditorVisitsMapPageState
 
   RouteMapStop? _start;
   bool _locating = true;
-
-  late final List<RouteMapStop> _stops = _buildStops();
+  late final List<RouteMapStop> _rawStops;
+  late List<RouteMapStop> _stops;
   late final Map<int, Map<String, dynamic>> _rowByClient = {
     for (final r in widget.rows)
       if ((r['client_id'] as num?) != null) (r['client_id'] as num).toInt(): r,
   };
 
-  List<RouteMapStop> _buildStops() {
+  List<RouteMapStop> _buildRawStops() {
     final stops = <RouteMapStop>[];
     for (var i = 0; i < widget.rows.length; i++) {
       final r = widget.rows[i];
@@ -50,15 +50,22 @@ class _ExpeditorVisitsMapPageState
         latitude: (r['latitude'] as num?)?.toDouble() ?? 0,
         longitude: (r['longitude'] as num?)?.toDouble() ?? 0,
         orderIndex: (r['seq'] as num?)?.toInt() ?? i + 1,
+        visited: routeMapStatusVisited(r['status']?.toString()),
       );
       if (stop.hasCoords) stops.add(stop);
     }
     return stops;
   }
 
+  void _reorderStops() {
+    _stops = buildOrderedRouteMapStops(_rawStops, routeStart: _start);
+  }
+
   @override
   void initState() {
     super.initState();
+    _rawStops = _buildRawStops();
+    _reorderStops();
     WidgetsBinding.instance.addPostFrameCallback((_) => _resolveStart());
   }
 
@@ -74,6 +81,7 @@ class _ExpeditorVisitsMapPageState
             latitude: pos.latitude,
             longitude: pos.longitude,
           );
+          _reorderStops();
         });
       }
     } catch (_) {
@@ -82,12 +90,8 @@ class _ExpeditorVisitsMapPageState
     }
   }
 
-  int get _visitedCount {
-    const done = {'delivered', 'returned', 'completed', 'done'};
-    return widget.rows
-        .where((r) => done.contains(r['status']?.toString()))
-        .length;
-  }
+  int get _visitedCount =>
+      widget.rows.where((r) => routeMapStatusVisited(r['status']?.toString())).length;
 
   void _onStopTap(RouteMapStop stop) {
     final id = stop.clientId;
@@ -98,7 +102,7 @@ class _ExpeditorVisitsMapPageState
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
       ),
-      builder: (ctx) => _StopDetailSheet(
+      builder: (ctx) => ExpeditorMapStopSheet(
         stop: stop,
         row: row,
         onDetails: id == null
@@ -152,7 +156,7 @@ class _ExpeditorVisitsMapPageState
                       Positioned(
                         right: 12,
                         top: 12,
-                        child: _MapFab(
+                        child: ExpeditorMapFab(
                           icon: Icons.my_location,
                           onTap: () => _mapKey.currentState?.goToUserLocation(),
                         ),
@@ -161,239 +165,18 @@ class _ExpeditorVisitsMapPageState
                         const Positioned(
                           left: 12,
                           top: 12,
-                          child: _LocatingChip(),
+                          child: ExpeditorMapLocatingChip(),
                         ),
                     ],
                   ),
                 ),
-                _RouteStatsBar(
+                ExpeditorMapStatsBar(
                   visited: _visitedCount,
                   total: widget.rows.length,
                   shown: _stops.length,
                 ),
               ],
             ),
-    );
-  }
-}
-
-class _RouteStatsBar extends StatelessWidget {
-  final int visited;
-  final int total;
-  final int shown;
-
-  const _RouteStatsBar({
-    required this.visited,
-    required this.total,
-    required this.shown,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      color: AppColors.surface,
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 14),
-      child: Row(
-        children: [
-          Expanded(
-            child: _statBox('Посещено', '$visited/$total'),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: _statBox('Показано на карте', '$shown/$total'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _statBox(String label, String value) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: AppColors.background,
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label,
-                style: AppTypography.caption
-                    .copyWith(color: AppColors.textMuted),),
-            const SizedBox(height: 4),
-            Text(value,
-                style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.expeditorAccent,),),
-          ],
-        ),
-      );
-}
-
-class _LocatingChip extends StatelessWidget {
-  const _LocatingChip();
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(20),
-      elevation: 2,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(
-              width: 14,
-              height: 14,
-              child: CircularProgressIndicator(
-                  strokeWidth: 2, color: AppColors.expeditorAccent,),
-            ),
-            const SizedBox(width: 8),
-            Text('Геолокация…',
-                style: AppTypography.caption
-                    .copyWith(color: AppColors.textSecondary),),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _StopDetailSheet extends StatelessWidget {
-  final RouteMapStop stop;
-  final Map<String, dynamic>? row;
-  final VoidCallback? onDetails;
-  final Future<void> Function() onRoute;
-
-  const _StopDetailSheet({
-    required this.stop,
-    required this.row,
-    required this.onDetails,
-    required this.onRoute,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final reason = row?['visit_reason']?.toString();
-    final taskLabel = row?['task_label']?.toString();
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SizedBox(height: 2),
-            const AgentSheetHandle(),
-            const SizedBox(height: 10),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceVariant,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(Icons.storefront_outlined,
-                      color: AppColors.textSecondary, size: 22,),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(stop.name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                              fontSize: 15, fontWeight: FontWeight.w800,),),
-                      const SizedBox(height: 2),
-                      Text('Причина визита:${reason != null && reason.isNotEmpty ? ' $reason' : ''}',
-                          style: AppTypography.caption
-                              .copyWith(color: AppColors.textMuted),),
-                      if (taskLabel != null && taskLabel.isNotEmpty) ...[
-                        const SizedBox(height: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 4,),
-                          decoration: BoxDecoration(
-                            color: AppColors.expeditorAccent
-                                .withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(taskLabel,
-                              style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.expeditorAccent,),),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.expeditorAccent,
-                      side: const BorderSide(color: AppColors.expeditorAccent),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                    onPressed: () => onRoute(),
-                    icon: const Icon(Icons.directions, size: 18),
-                    label: const Text('Маршрут'),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.expeditorAccent,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                    onPressed: onDetails,
-                    child: const Text('Подробно',
-                        style: TextStyle(fontWeight: FontWeight.w700),),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _MapFab extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback? onTap;
-
-  const _MapFab({required this.icon, this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(10),
-      elevation: 2,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        child: SizedBox(
-          width: 44,
-          height: 44,
-          child: Icon(icon, color: AppColors.expeditorAccent),
-        ),
-      ),
     );
   }
 }

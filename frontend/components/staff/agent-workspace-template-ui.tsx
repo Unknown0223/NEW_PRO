@@ -19,7 +19,7 @@ export function formatAgentCreatedDate(d?: string | null) {
 }
 
 export const agentModalInputClass =
-  "h-[42px] w-full rounded-lg border border-border bg-card px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20";
+  "h-[42px] w-full rounded-lg border border-border bg-card px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[var(--salec-color-action-primary)] focus:ring-2 focus:ring-[color-mix(in_srgb,var(--salec-color-soft-success)_20%,transparent)]";
 
 export function AgentFilterSelect({
   label,
@@ -35,16 +35,24 @@ export function AgentFilterSelect({
   emptyLabel?: string;
 }) {
   return (
-    <div className="relative">
+    <div className="relative min-w-[9.5rem] w-full">
       <select
         value={value}
+        aria-label={label}
         onChange={(e) => onChange(e.target.value)}
-        className="appearance-none rounded-lg border border-border bg-card px-4 py-2 pr-9 text-sm text-slate-800 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
-      >
-        {emptyLabel ? <option value="">{emptyLabel}</option> : null}
+        className={cn(
+          "h-[38px] w-full appearance-none rounded-lg border border-border bg-card px-4 py-2 pr-9 text-sm text-slate-800",
+          "transition-[border-color,box-shadow] duration-150",
+          "focus-visible:border-[var(--salec-color-action-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--salec-color-soft-success)_20%,transparent)]",
+          "touch-manipulation [-webkit-tap-highlight-color:transparent]"
+        )}
+      >        {emptyLabel ? <option value="">{emptyLabel}</option> : null}
         {children}
       </select>
-      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+      <ChevronDown
+        className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+        aria-hidden="true"
+      />
       <span className="pointer-events-none absolute left-3 -top-2 bg-card px-1 text-[10px] uppercase tracking-wider text-slate-500">
         {label}
       </span>
@@ -67,12 +75,12 @@ export function AgentTabButton({
       onClick={onClick}
       className={cn(
         "relative px-4 py-2.5 text-sm font-medium transition",
-        active ? "text-teal-700" : "text-slate-500 hover:text-slate-800"
+        active ? "text-[var(--salec-color-status-success)]" : "text-slate-500 hover:text-slate-800"
       )}
     >
       {children}
       {active ? (
-        <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-teal-600" />
+        <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-[var(--salec-color-action-primary)]" />
       ) : null}
     </button>
   );
@@ -93,9 +101,13 @@ export function AgentIconButton({
     <button
       type="button"
       title={title}
+      aria-label={title}
       onClick={onClick}
       className={cn(
-        "grid h-8 w-8 place-items-center rounded-md text-slate-500 transition hover:bg-muted hover:text-slate-900",
+        "grid h-8 w-8 place-items-center rounded-md text-slate-500",
+        "transition-colors duration-150 hover:bg-muted hover:text-slate-900",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--salec-color-soft-success)_30%,transparent)]",
+        "touch-manipulation [-webkit-tap-highlight-color:transparent]",
         className
       )}
     >
@@ -116,7 +128,7 @@ export function AgentFormSection({
   return (
     <section className="rounded-xl border border-border bg-muted/40 p-4">
       <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-700">
-        <span className="grid h-6 w-6 place-items-center rounded-md bg-card text-teal-600 ring-1 ring-slate-200">
+        <span className="grid h-6 w-6 place-items-center rounded-md bg-card text-[var(--salec-color-action-primary)] ring-1 ring-slate-200">
           {icon}
         </span>
         {title}
@@ -180,7 +192,7 @@ export function AgentCatalogBadge({
       className={cn(
         "inline-block whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[11px]",
         accent
-          ? "border-teal-200 bg-teal-50 text-teal-700"
+          ? "border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] bg-[var(--salec-color-soft-success)] text-[var(--salec-color-status-success)]"
           : "border-slate-200 bg-slate-50 text-slate-600"
       )}
     >
@@ -190,19 +202,19 @@ export function AgentCatalogBadge({
 }
 
 export const agentTemplateFilterSelectClass =
-  "h-10 w-full rounded-lg border border-slate-200/90 bg-white px-3 text-sm text-slate-700 shadow-sm outline-none transition hover:border-slate-300/90 focus:border-teal-400 focus:ring-2 focus:ring-teal-500/15";
+  "h-10 w-full rounded-lg border border-slate-200/90 bg-white px-3 text-sm text-slate-700 shadow-sm outline-none transition hover:border-slate-300/90 focus:border-[var(--salec-color-action-primary)] focus:ring-2 focus:ring-[color-mix(in_srgb,var(--salec-color-soft-success)_15%,transparent)]";
 
 export const agentToolbarBtnClass =
-  "inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-slate-200/90 bg-white px-3 text-sm text-slate-600 shadow-sm transition hover:border-slate-300/90 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/15";
+  "inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-slate-200/90 bg-white px-3 text-sm text-slate-600 shadow-sm transition hover:border-slate-300/90 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--salec-color-soft-success)_15%,transparent)]";
 
 export const agentToolbarIconBtnClass =
-  "inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200/90 bg-white text-slate-500 shadow-sm transition hover:border-slate-300/90 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/15";
+  "inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200/90 bg-white text-slate-500 shadow-sm transition hover:border-slate-300/90 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--salec-color-soft-success)_15%,transparent)]";
 
 /** Oxirgi sinxronizatsiya: yashil / sariq / qizil nuqta (shablon). */
 export function agentSyncStatusColor(lastSync: string | null | undefined): string {
   if (!lastSync) return "bg-slate-300";
   const hours = (Date.now() - new Date(lastSync).getTime()) / 3_600_000;
-  if (hours <= 1) return "bg-emerald-500";
+  if (hours <= 1) return "bg-[var(--salec-color-status-success)]";
   if (hours <= 24) return "bg-amber-400";
   return "bg-red-500";
 }
@@ -216,7 +228,7 @@ export function AgentAppAccessDot({ enabled }: { enabled: boolean }) {
       <span
         className={cn(
           "h-3 w-3 rounded-full ring-2",
-          enabled ? "bg-emerald-500 ring-emerald-100" : "bg-red-500 ring-red-100"
+          enabled ? "bg-[var(--salec-color-status-success)] ring-[color-mix(in_srgb,var(--salec-color-status-success)_25%,white)]" : "bg-red-500 ring-red-100"
         )}
       />
     </span>
@@ -230,17 +242,17 @@ export function AgentPriceTypeBadges({ items }: { items: string[] }) {
       {items.slice(0, 2).map((p) => (
         <span
           key={p}
-          className="inline-block whitespace-nowrap rounded-md border border-teal-200 bg-teal-50 px-1.5 py-0.5 text-[11px] text-teal-700"
+          className="inline-block whitespace-nowrap rounded-md border border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] bg-[var(--salec-color-soft-success)] px-1.5 py-0.5 text-[11px] text-[var(--salec-color-status-success)]"
         >
           {p}
         </span>
       ))}
       {items.length > 2 ? (
         <span className="group relative">
-          <span className="cursor-pointer whitespace-nowrap rounded-md border border-teal-100 bg-teal-50/60 px-1.5 py-0.5 text-[11px] text-teal-600 hover:bg-teal-100">
+          <span className="cursor-pointer whitespace-nowrap rounded-md border border-[color-mix(in_srgb,var(--salec-color-status-success)_25%,white)] bg-[var(--salec-color-soft-success)]/60 px-1.5 py-0.5 text-[11px] text-[var(--salec-color-action-primary)] hover:bg-[var(--salec-color-soft-success)]">
             ещё {items.length - 2}
           </span>
-          <span className="invisible absolute left-1/2 top-full z-30 mt-1.5 w-52 -translate-x-1/2 rounded-xl border border-slate-200 bg-white opacity-0 shadow-xl shadow-slate-900/10 transition-all duration-150 group-hover:visible group-hover:opacity-100">
+          <span className="invisible absolute left-1/2 top-full z-30 mt-1.5 w-52 -translate-x-1/2 rounded-xl border border-slate-200 bg-white opacity-0 shadow-xl shadow-slate-900/10 transition-colors duration-150 group-hover:visible group-hover:opacity-100">
             <span className="block border-b border-slate-100 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
               Тип цены · {items.length}
             </span>
@@ -264,13 +276,13 @@ export const agentModalBtnCancel =
   "rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
 
 export const agentModalBtnPrimary =
-  "rounded-lg bg-teal-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm shadow-teal-600/20 transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-50";
+  "rounded-lg bg-[var(--salec-color-action-primary)] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--salec-color-action-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50";
 
 export const agentModalBtnDanger =
   "rounded-lg bg-red-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50";
 
 export const agentModalBtnSaveGradient =
-  "rounded-lg bg-gradient-to-r from-teal-600 to-teal-500 px-6 py-2.5 text-sm font-semibold text-white shadow-md shadow-teal-600/25 transition hover:from-teal-700 hover:to-teal-600 disabled:cursor-not-allowed disabled:opacity-50";
+  "rounded-lg bg-gradient-to-r from-[var(--salec-color-action-primary)] to-[var(--salec-color-action-primary)] px-6 py-2.5 text-sm font-semibold text-white shadow-md transition hover:from-[var(--salec-color-action-primary-hover)] hover:to-[var(--salec-color-action-primary)] disabled:cursor-not-allowed disabled:opacity-50";
 
 export function AgentTemplateModalHeader({
   title,
@@ -439,14 +451,14 @@ export function AgentRestrictionsPanelShell({
         <div className="flex items-center gap-2">
           <span className="text-base">{icon}</span>
           <h4 className="text-sm font-semibold text-slate-800">{title}</h4>
-          <span className="rounded-full bg-teal-100 px-2 py-0.5 text-[11px] font-bold text-teal-700">
+          <span className="rounded-full bg-[var(--salec-color-soft-success)] px-2 py-0.5 text-[11px] font-bold text-[var(--salec-color-status-success)]">
             {countLabel}
           </span>
         </div>
         <button
           type="button"
           onClick={onToggleAll}
-          className="text-[11px] font-medium text-teal-600 hover:text-teal-800 hover:underline"
+          className="text-[11px] font-medium text-[var(--salec-color-action-primary)] hover:text-[var(--salec-color-soft-on-success)] hover:underline"
         >
           {allSelected ? "Снять все" : "Выбрать все"}
         </button>
@@ -460,7 +472,7 @@ export function AgentRestrictionsPanelShell({
             placeholder={searchPlaceholder}
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="w-full rounded-lg border border-slate-200 bg-slate-50/50 py-1.5 pl-8 pr-2.5 text-sm outline-none transition focus:border-teal-400 focus:bg-white focus:ring-2 focus:ring-teal-500/15"
+            className="w-full rounded-lg border border-slate-200 bg-slate-50/50 py-1.5 pl-8 pr-2.5 text-sm outline-none transition focus:border-[var(--salec-color-action-primary)] focus:bg-white focus:ring-2 focus:ring-[color-mix(in_srgb,var(--salec-color-soft-success)_15%,transparent)]"
           />
         </div>
       </div>

@@ -97,6 +97,23 @@ export function parseEntitledProductIds(ent: unknown): { ids: number[]; restrict
   return { ids: parsed.productIds, restricted: parsed.restricted };
 }
 
+/**
+ * Agent mahsulot kesimi yakuni.
+ * Qoida yo‘q va faol SKU ro‘yxati bo‘sh bo‘lsa — `product_restricted: false`
+ * (to‘liq katalog). Aks holda bo‘sh `product_ids` + restricted katalogni
+ * butunlay yashirardi (Vakant / eski noaktiv sold SKU holati).
+ */
+export function finalizeAgentProductScope(input: {
+  rulesRestricted: boolean;
+  productIds: number[];
+}): { product_ids: number[]; product_restricted: boolean } {
+  const product_ids = input.productIds.filter((id) => Number.isInteger(id) && id > 0);
+  if (!input.rulesRestricted && product_ids.length === 0) {
+    return { product_ids: [], product_restricted: false };
+  }
+  return { product_ids, product_restricted: true };
+}
+
 export function normalizeSelectedId(raw: number | null | undefined): number | null {
   if (raw == null || !Number.isFinite(raw) || raw < 1) return null;
   return Math.floor(raw);

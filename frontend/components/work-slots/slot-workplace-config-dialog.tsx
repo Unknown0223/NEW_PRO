@@ -631,7 +631,7 @@ export function SlotWorkplaceConfigDialog({
                   <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
                     <input
                       type="checkbox"
-                      className="accent-teal-600"
+                      className="accent-[var(--salec-color-action-primary)]"
                       checked={form.maxSessions === "0"}
                       onChange={(e) =>
                         setForm((p) => ({
@@ -648,7 +648,7 @@ export function SlotWorkplaceConfigDialog({
                   <label className="flex h-10 items-center gap-2 rounded-md border border-input bg-background px-3 text-sm">
                     <input
                       type="checkbox"
-                      className="accent-teal-600"
+                      className="accent-[var(--salec-color-action-primary)]"
                       checked={form.appAccess}
                       onChange={(e) => setForm((p) => ({ ...p, appAccess: e.target.checked }))}
                     />
@@ -688,7 +688,7 @@ export function SlotWorkplaceConfigDialog({
                   >
                     <input
                       type="checkbox"
-                      className="accent-teal-600"
+                      className="accent-[var(--salec-color-action-primary)]"
                       checked={form.priceTypes.includes(o.id)}
                       onChange={() => togglePriceType(o.id)}
                     />
@@ -737,7 +737,7 @@ export function SlotWorkplaceConfigDialog({
       >
         <DialogHeader className="border-b border-border/70 bg-muted/10 px-6 py-3.5 pr-12 sm:px-8">
           <DialogTitle className="flex items-center gap-2.5 font-sans text-[15px] font-normal leading-snug tracking-tight text-foreground/85 sm:text-base">
-            <span className="grid h-8 w-8 place-items-center rounded-full border border-teal-200 bg-teal-50 text-teal-700">
+            <span className="grid h-8 w-8 place-items-center rounded-full border border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] bg-[var(--salec-color-soft-success)] text-[var(--salec-color-status-success)]">
               {TAB_ICONS[sectionMeta.icon]}
             </span>
             {title}
@@ -749,7 +749,7 @@ export function SlotWorkplaceConfigDialog({
             <p className="mt-1 text-xs text-muted-foreground">
               Значения применятся ко всем выбранным местам.
               {dirty ? (
-                <span className="mt-1 block font-medium text-teal-700">Есть изменения</span>
+                <span className="mt-1 block font-medium text-[var(--salec-color-status-success)]">Есть изменения</span>
               ) : null}
             </p>
           ) : null}
@@ -784,7 +784,7 @@ export function SlotWorkplaceConfigDialog({
           </Button>
           <Button
             type="button"
-            className="shrink-0 bg-teal-600 text-white hover:bg-teal-700"
+            className="shrink-0 bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)]"
             disabled={
               saving || loading || (bulkMode ? slotIds.length === 0 || !dirty : !slotId)
             }

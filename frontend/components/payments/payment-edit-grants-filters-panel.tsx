@@ -78,7 +78,7 @@ export function PaymentEditGrantsFiltersPanel({
               ref={dateAnchorRef}
               type="button"
               onClick={() => setDateOpen(true)}
-              className="mx-1 whitespace-nowrap font-medium text-gray-700 hover:text-emerald-700"
+              className="mx-1 whitespace-nowrap font-medium text-gray-700 hover:text-[var(--salec-color-status-success)]"
             >
               {dateLabel}
             </button>
@@ -140,7 +140,7 @@ export function PaymentEditGrantsFiltersPanel({
         <button
           type="button"
           onClick={onApply}
-          className="h-[42px] min-w-[120px] rounded-lg bg-emerald-500 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-600"
+          className="h-[42px] min-w-[120px] rounded-lg bg-[var(--salec-color-status-success)] px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[var(--salec-color-action-primary)]"
         >
           Применить
         </button>

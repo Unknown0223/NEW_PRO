@@ -45,6 +45,8 @@ function order(
     clientBalanceNum: new Prisma.Decimal(0),
     clientAddress: "Ташкент",
     clientLandmark: null,
+    clientLat: null,
+    clientLng: null,
     orderComment: null,
     discountSum: 0,
     currencyLabel: "So'm (UZS)",

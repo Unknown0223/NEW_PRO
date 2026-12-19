@@ -8,6 +8,7 @@ import { markDailyLoginVerified } from "../mobile/mobile-face.service";
 import { readUiPrefs } from "../mobile/mobile-face.shared";
 import { loadOrBuildReferenceDescriptor } from "../mobile/mobile-face.reference";
 import { toFio } from "../staff/staff.shared.helpers";
+import { nextPunchDirection } from "./tabel-engine.pure";
 import {
   assertPunchSourceAllowed,
   assertVideoPunch,
@@ -176,7 +177,7 @@ export async function submitAttendancePunch(tenantId: number, userId: number, in
   const frontVideoSaved = frontVideoBuf && frontVideoBuf.length > 0 ? await savePunchVideo(tenantId, userId, "front", frontVideoBuf) : null;
   const backVideoSaved = backVideoBuf && backVideoBuf.length > 0 ? await savePunchVideo(tenantId, userId, "back", backVideoBuf) : null;
 
-  const direction = input.direction ?? (existingValidPunches === 0 ? "IN" : "OUT");
+  const direction = input.direction ?? nextPunchDirection(existingValidPunches);
   const isValid = antiFraud.ok;
   const reviewStatus = !isValid || geo.outsideGeofence ? "pending" : "auto";
 

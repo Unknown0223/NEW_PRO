@@ -3,6 +3,7 @@
  */
 import { describe, expect, it } from "vitest";
 import {
+  appendParams,
   applyOptionsDefaults,
   buildEmptyDraft,
   mapMultiOptions,
@@ -124,6 +125,43 @@ describe("applyOptionsDefaults", () => {
   });
 });
 
+describe("appendParams multi filters", () => {
+  it("joins array filter values with commas (not repeated keys)", () => {
+    const p = new URLSearchParams();
+    appendParams(p, { statuses: ["new", "delivered"], from: "2026-11-01" });
+    expect(p.get("statuses")).toBe("new,delivered");
+    expect(p.toString()).not.toMatch(/statuses=.*&statuses=/);
+  });
+
+  it("skips null/undefined/empty/all so optional selects do not send warehouse_id=undefined", () => {
+    const p = new URLSearchParams();
+    appendParams(p, {
+      purpose: "sales",
+      warehouse_id: "",
+      category_id: undefined as unknown as string,
+      qty_mode: "all",
+      q: "молоко"
+    });
+    expect(p.get("purpose")).toBe("sales");
+    expect(p.get("q")).toBe("молоко");
+    expect(p.has("warehouse_id")).toBe(false);
+    expect(p.has("category_id")).toBe(false);
+    expect(p.has("qty_mode")).toBe(false);
+  });
+});
+
+describe("buildEmptyDraft select defaults", () => {
+  it("uses empty string when select has no defaultValue", () => {
+    const fields: FlatReportFilterField[] = [
+      { kind: "select", paramKey: "warehouse_id", optionsFrom: "warehouses", placeholder: "Склад" },
+      { kind: "select", paramKey: "purpose", optionsFrom: "purposes", defaultValue: "sales" }
+    ];
+    const draft = buildEmptyDraft(fields, "2026-11-01", "2026-11-20", 50);
+    expect(draft.warehouse_id).toBe("");
+    expect(draft.purpose).toBe("sales");
+  });
+});
+
 describe("mapMultiOptions", () => {
   it("maps value/label pairs (balance_filters)", () => {
     const items = mapMultiOptions([
@@ -134,5 +172,54 @@ describe("mapMultiOptions", () => {
       { id: "debt", title: "Долг", searchText: "Долг" },
       { id: "all", title: "Все", searchText: "Все" }
     ]);
+  });
+
+  it("shows name only — code stays in searchText", () => {
+    const items = mapMultiOptions([{ id: 42, name: "Andijon", code: "AND-01" }]);
+    expect(items[0]).toEqual({
+      id: "42",
+      title: "Andijon",
+      searchText: "Andijon AND-01"
+    });
+    expect(items[0].title).not.toContain("AND-01");
+  });
+});
+
+describe("territory cascade helpers", () => {
+  it("filters oblast/city by selected zone/region", async () => {
+    const { applyTerritoryCascadeToMultiItems, pruneTerritoryCascadeDraft } = await import(
+      "@/components/reports/flat-report/flat-report-helpers"
+    );
+    const base = {
+      territory_1_list: [
+        { id: "Z1", title: "Z1" },
+        { id: "Z2", title: "Z2" }
+      ],
+      territory_2_list: [
+        { id: "R1", title: "R1" },
+        { id: "R2", title: "R2" }
+      ],
+      territory_3_list: [
+        { id: "C1", title: "C1" },
+        { id: "C2", title: "C2" }
+      ]
+    };
+    const opts = {
+      regions_by_zone: { Z1: ["R1"] },
+      cities_by_zone_region: { "Z1|||R1": ["C1"] }
+    };
+    const cascaded = applyTerritoryCascadeToMultiItems(
+      { territory_1_list: ["Z1"], territory_2_list: ["R1", "R2"], territory_3_list: ["C1", "C2"] },
+      opts,
+      base
+    );
+    expect(cascaded.territory_2_list?.map((x) => x.id)).toEqual(["R1"]);
+    expect(cascaded.territory_3_list?.map((x) => x.id)).toEqual(["C1"]);
+    const pruned = pruneTerritoryCascadeDraft(
+      { territory_1_list: ["Z1"], territory_2_list: ["R1", "R2"], territory_3_list: ["C1", "C2"] },
+      cascaded
+    );
+    expect(pruned.territory_2_list).toEqual(["R1"]);
+    expect(pruned.territory_3_list).toEqual(["C1"]);
   });
 });

@@ -12,10 +12,25 @@ import {
   Wallet
 } from "lucide-react";
 import { CAPABILITIES, SECTION_ACCESS } from "@/components/assistant/prompts";
+import { filterAssistantPrompts, type CapabilityFlag } from "@/components/assistant/prompt-access";
 import { PROMPT_ICONS } from "@/components/assistant/message-parts";
 import { cn } from "@/lib/utils";
 
-export function AssistantRightRail({ onAsk }: { onAsk: (text: string) => void }) {
+export function AssistantRightRail({
+  onAsk,
+  caps
+}: {
+  onAsk: (text: string) => void;
+  caps: CapabilityFlag[] | null;
+}) {
+  const sections = filterAssistantPrompts(
+    SECTION_ACCESS.map((s) => ({ ...s, text: s.question })),
+    caps
+  );
+  const cards = filterAssistantPrompts(
+    CAPABILITIES.map((c) => ({ ...c, text: c.question })),
+    caps
+  );
   return (
     <aside className="hidden min-w-0 flex-col gap-4 2xl:flex">
       <div className="ai-panel p-4">
@@ -25,11 +40,11 @@ export function AssistantRightRail({ onAsk }: { onAsk: (text: string) => void })
             <h3 className="text-[12px] font-bold text-[var(--ai-text)]">Bo‘limlar qamrovi</h3>
           </div>
           <span className="rounded-full bg-[var(--ai-teal-soft)] px-2 py-0.5 text-[9px] font-bold text-[var(--ai-teal)]">
-            {SECTION_ACCESS.length} ta
+            {sections.length} ta
           </span>
         </div>
         <div className="flex flex-wrap gap-1.5">
-          {SECTION_ACCESS.map((section) => {
+          {sections.map((section) => {
             const Icon = PROMPT_ICONS[section.icon] ?? Sparkles;
             return (
               <button
@@ -52,10 +67,10 @@ export function AssistantRightRail({ onAsk }: { onAsk: (text: string) => void })
             <Boxes size={14} className="text-[var(--ai-teal)]" />
             <h3 className="text-[12px] font-bold text-[var(--ai-text)]">Nima qila oladi</h3>
           </div>
-          <span className="text-[9px] text-[var(--ai-faint)]">9 bo‘lim</span>
+          <span className="text-[9px] text-[var(--ai-faint)]">{cards.length} bo‘lim</span>
         </div>
         <div className="space-y-1.5">
-          {CAPABILITIES.map((c) => {
+          {cards.map((c) => {
             const Icon =
               c.icon === "trend"
                 ? TrendingUp
@@ -125,7 +140,17 @@ export function AssistantRightRail({ onAsk }: { onAsk: (text: string) => void })
   );
 }
 
-export function AssistantMobileSections({ onAsk }: { onAsk: (text: string) => void }) {
+export function AssistantMobileSections({
+  onAsk,
+  caps
+}: {
+  onAsk: (text: string) => void;
+  caps: CapabilityFlag[] | null;
+}) {
+  const sections = filterAssistantPrompts(
+    SECTION_ACCESS.map((s) => ({ ...s, text: s.question })),
+    caps
+  );
   return (
     <section className="ai-panel p-4 2xl:hidden">
       <div className="mb-3 flex items-center justify-between">
@@ -134,11 +159,11 @@ export function AssistantMobileSections({ onAsk }: { onAsk: (text: string) => vo
           <h3 className="text-[12px] font-bold text-[var(--ai-text)]">Bo‘limlar qamrovi</h3>
         </div>
         <span className="rounded-full bg-[var(--ai-teal-soft)] px-2 py-0.5 text-[9px] font-bold text-[var(--ai-teal)]">
-          {SECTION_ACCESS.length} ta
+          {sections.length} ta
         </span>
       </div>
       <div className="ai-no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
-        {SECTION_ACCESS.map((section) => {
+        {sections.map((section) => {
           const Icon = PROMPT_ICONS[section.icon] ?? Sparkles;
           return (
             <button

@@ -24,7 +24,7 @@ export function AutomationPageHeader({
               onClick={() => onTabChange("restrictions")}
               className={`rounded-md px-3 py-1.5 text-sm transition-colors ${
                 activeTab === "restrictions"
-                  ? "bg-teal-600 text-white"
+                  ? "bg-[var(--salec-color-action-primary)] text-white"
                   : "text-gray-600 hover:text-gray-800"
               }`}
             >
@@ -35,7 +35,7 @@ export function AutomationPageHeader({
               onClick={() => onTabChange("auto-confirm")}
               className={`rounded-md px-3 py-1.5 text-sm transition-colors ${
                 activeTab === "auto-confirm"
-                  ? "bg-teal-600 text-white"
+                  ? "bg-[var(--salec-color-action-primary)] text-white"
                   : "text-gray-600 hover:text-gray-800"
               }`}
             >
@@ -46,7 +46,7 @@ export function AutomationPageHeader({
             <button
               type="button"
               onClick={onCreateClick}
-              className="flex items-center gap-1.5 rounded-lg bg-teal-600 px-4 py-1.5 text-sm text-white transition-colors hover:bg-teal-700"
+              className="flex items-center gap-1.5 rounded-lg bg-[var(--salec-color-action-primary)] px-4 py-1.5 text-sm text-white transition-colors hover:bg-[var(--salec-color-action-primary-hover)]"
             >
               <Plus size={16} />
               Создать

@@ -89,7 +89,7 @@ export function AccessUsersSidebar({
               }}
               className={cn(
                 "rounded-md px-2 py-1.5 text-xs font-medium transition-colors",
-                ws.status === s ? "bg-teal-700 text-white shadow-sm" : "text-muted-foreground hover:text-foreground"
+                ws.status === s ? "bg-[var(--salec-color-action-primary-hover)] text-white shadow-sm" : "text-muted-foreground hover:text-foreground"
               )}
             >
               {s === "active" ? "Активные" : "Неактивные"}
@@ -145,7 +145,7 @@ export function AccessUsersSidebar({
             <span className="flex items-center gap-2">
               <button
                 type="button"
-                className="font-medium text-teal-700 hover:underline dark:text-teal-300"
+                className="font-medium text-[var(--salec-color-status-success)] hover:underline dark:text-[var(--salec-color-action-primary)]"
                 onClick={() => setSel(allVisibleSelected ? new Set() : new Set(rows.map((r) => r.id)))}
               >
                 {allVisibleSelected ? "Снять все" : "Выбрать все"}
@@ -157,7 +157,7 @@ export function AccessUsersSidebar({
           ) : (
             <button
               type="button"
-              className="inline-flex items-center gap-1 font-medium text-teal-700 hover:underline dark:text-teal-300"
+              className="inline-flex items-center gap-1 font-medium text-[var(--salec-color-status-success)] hover:underline dark:text-[var(--salec-color-action-primary)]"
               onClick={() => setSelectMode(true)}
               title="Выбрать несколько пользователей для массовой выдачи или запрета операций"
             >
@@ -199,9 +199,9 @@ export function AccessUsersSidebar({
                     className={cn(
                       "group w-full rounded-lg border px-3 py-2 text-left transition-colors",
                       active
-                        ? "border-teal-600/60 bg-teal-50 dark:border-teal-500/50 dark:bg-teal-950/40"
+                        ? "border-[color-mix(in_srgb,var(--salec-color-action-primary)_60%,transparent)] bg-[var(--salec-color-soft-success)] dark:border-[color-mix(in_srgb,var(--salec-color-soft-success)_50%,transparent)] dark:bg-[var(--salec-color-soft-success)]/40"
                         : checked
-                          ? "border-teal-500/50 bg-teal-50/60 dark:bg-teal-950/25"
+                          ? "border-[color-mix(in_srgb,var(--salec-color-soft-success)_50%,transparent)] bg-[var(--salec-color-soft-success)]/60 dark:bg-[var(--salec-color-soft-success)]/25"
                           : "border-border/70 hover:border-border hover:bg-muted/40"
                     )}
                   >
@@ -212,12 +212,12 @@ export function AccessUsersSidebar({
                           readOnly
                           tabIndex={-1}
                           checked={checked}
-                          className="mt-0.5 h-4 w-4 shrink-0 accent-teal-700"
+                          className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--salec-color-action-primary)]"
                           aria-hidden
                         />
                       ) : null}
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-[13px] font-semibold text-teal-700 dark:text-teal-300">{r.login}</div>
+                        <div className="truncate text-[13px] font-semibold text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]">{r.login}</div>
                         <div className="truncate text-xs text-muted-foreground">
                           {r.full_name || "—"}
                         </div>
@@ -251,11 +251,11 @@ export function AccessUsersSidebar({
       </div>
 
       {selectMode && sel.size > 0 ? (
-        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border/60 bg-teal-50 px-3 py-2 text-xs dark:bg-teal-950/40">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border/60 bg-[var(--salec-color-soft-success)] px-3 py-2 text-xs dark:bg-[var(--salec-color-soft-success)]/40">
           <span>
             Выбрано: <b className="tabular-nums">{sel.size}</b>
           </span>
-          <Button type="button" size="sm" className="h-7 bg-teal-700 text-xs text-white hover:bg-teal-800" onClick={() => setBulkOpen(true)}>
+          <Button type="button" size="sm" className="h-7 bg-[var(--salec-color-action-primary)] text-xs text-white hover:bg-[var(--salec-color-action-primary-hover)]" onClick={() => setBulkOpen(true)}>
             Операции…
           </Button>
         </div>

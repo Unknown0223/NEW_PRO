@@ -3,6 +3,7 @@ import {
   expeditorEligibleForAutoAssign,
   expeditorRulesMatch,
   hasExpeditorAssignmentConstraints,
+  pickClientLinkedExpeditorUserId,
   pickExpeditorAssignmentRules
 } from "../src/modules/orders/expeditor-auto-assign";
 
@@ -54,5 +55,37 @@ describe("expeditor auto-assign helpers", () => {
     expect(
       expeditorRulesMatch({ warehouse_ids: [99] }, emptyCtx)
     ).toBe(false);
+  });
+});
+
+describe("pickClientLinkedExpeditorUserId", () => {
+  it("prefers team row matching order agent", () => {
+    expect(
+      pickClientLinkedExpeditorUserId(
+        [
+          { slot: 1, agent_id: 10, expeditor_user_id: 100 },
+          { slot: 2, agent_id: 5, expeditor_user_id: 200 }
+        ],
+        5
+      )
+    ).toBe(200);
+  });
+
+  it("falls back to first slot with dostavchik when agent mismatch", () => {
+    expect(
+      pickClientLinkedExpeditorUserId(
+        [
+          { slot: 2, agent_id: 10, expeditor_user_id: 100 },
+          { slot: 1, agent_id: 11, expeditor_user_id: 200 }
+        ],
+        5
+      )
+    ).toBe(200);
+  });
+
+  it("returns null when client teams have no dostavchik", () => {
+    expect(
+      pickClientLinkedExpeditorUserId([{ slot: 1, agent_id: 5, expeditor_user_id: null }], 5)
+    ).toBeNull();
   });
 });

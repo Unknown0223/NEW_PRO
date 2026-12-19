@@ -3,6 +3,7 @@
 import { Fragment, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Plus, RefreshCw, X } from "lucide-react";
+import { PageHeader } from "@/components/dashboard/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
@@ -116,14 +117,18 @@ export function TabelRequestsWorkspace({ mode }: { mode: "absence" | "overtime" 
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border bg-card p-4 shadow-sm">
-        <h1 className="text-lg font-bold">
-          {mode === "overtime" ? "Сверхурочные и работа в выходной" : "Заявки на отпуск, больничный и командировку"}
-        </h1>
-        <p className="text-xs text-muted-foreground">
-          При утверждении заявки система автоматически проставляет соответствующий статус в Табеле и учитывает его в расчёте Зарплаты.
-        </p>
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-6">
+      <div className="space-y-3 rounded-xl border bg-card p-4 shadow-sm">
+        <PageHeader
+          headingId="tabel-absence-requests-title"
+          className="border-0 pb-0"
+          title={
+            mode === "overtime"
+              ? "Сверхурочные и работа в выходной"
+              : "Заявки на отпуск, больничный и командировку"
+          }
+          description="При утверждении заявки система автоматически проставляет соответствующий статус в Табеле и учитывает его в расчёте Зарплаты."
+        />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-6">
           <div className="sm:col-span-2">
             <label className="mb-1 block text-xs font-medium">Сотрудник</label>
             <select className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={userId} onChange={(e) => setUserId(e.target.value)}>
@@ -236,7 +241,7 @@ export function TabelRequestsWorkspace({ mode }: { mode: "absence" | "overtime" 
                     <span
                       className={`rounded px-2 py-0.5 text-[11px] font-semibold ${
                         r.status === "approved"
-                          ? "bg-emerald-100 text-emerald-800"
+                          ? "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-soft-on-success)]"
                           : r.status === "rejected"
                             ? "bg-rose-100 text-rose-800"
                             : "bg-amber-100 text-amber-800"
@@ -248,7 +253,7 @@ export function TabelRequestsWorkspace({ mode }: { mode: "absence" | "overtime" 
                   <td className="px-3 py-2.5 text-right">
                     {canApprove && r.status === "pending" ? (
                     <div className="inline-flex gap-1">
-                      <Button size="sm" variant="outline" className="h-7 px-2 text-emerald-700" onClick={() => void decideMut.mutateAsync({ id: r.id, action: "approve" })}>
+                      <Button size="sm" variant="outline" className="h-7 px-2 text-[var(--salec-color-status-success)]" onClick={() => void decideMut.mutateAsync({ id: r.id, action: "approve" })}>
                         <Check className="mr-1 size-3" /> Утвердить
                       </Button>
                       <Button size="sm" variant="outline" className="h-7 px-2 text-rose-700" onClick={() => void decideMut.mutateAsync({ id: r.id, action: "reject" })}>
@@ -388,12 +393,14 @@ export function TabelClearanceWorkspace() {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border bg-card p-4 shadow-sm">
-        <h1 className="text-lg font-bold">Обходные листы (Увольнение и проверка долгов)</h1>
-        <p className="text-xs text-muted-foreground">
-          Автоматическая сверка остатков склада, неподтверждённых оплат кассы, открытых заказов/консигнации, планшета и рабочего места (слота) перед увольнением.
-        </p>
-        <div className="mt-4 flex flex-wrap items-end gap-3">
+      <div className="space-y-3 rounded-xl border bg-card p-4 shadow-sm">
+        <PageHeader
+          headingId="tabel-clearance-title"
+          className="border-0 pb-0"
+          title="Обходные листы (Увольнение и проверка долгов)"
+          description="Автоматическая сверка остатков склада, неподтверждённых оплат кассы, открытых заказов/консигнации, планшета и рабочего места (слота) перед увольнением."
+        />
+        <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-[260px] flex-1">
             <label className="mb-1 block text-xs font-medium">Сотрудник</label>
             <select className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={userId} onChange={(e) => setUserId(e.target.value)}>
@@ -474,7 +481,7 @@ export function TabelClearanceWorkspace() {
                         onChange={(e) => void patchMut.mutateAsync({ id: s.id, patch: { [field]: e.target.checked } })}
                       />
                       <span>
-                        <span className={val ? "font-medium text-emerald-700" : "text-amber-700"}>
+                        <span className={val ? "font-medium text-[var(--salec-color-status-success)]" : "text-amber-700"}>
                           {val ? "Сдано" : "Не сдано"}
                         </span>
                         {detailOf(code) ? <span className="mt-0.5 block text-[11px] text-muted-foreground">{detailOf(code)}</span> : null}
@@ -483,7 +490,7 @@ export function TabelClearanceWorkspace() {
                   </td>
                 ))}
                 <td className="px-3 py-2.5">
-                  <span className={`rounded px-2 py-0.5 text-[11px] font-semibold ${s.status === "approved" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>
+                  <span className={`rounded px-2 py-0.5 text-[11px] font-semibold ${s.status === "approved" ? "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-soft-on-success)]" : "bg-amber-100 text-amber-800"}`}>
                     {s.status === "approved" ? "Подписан" : "В процессе"}
                   </span>
                 </td>
@@ -494,7 +501,7 @@ export function TabelClearanceWorkspace() {
                     <div className="grid gap-2 sm:grid-cols-2">
                       {notes.map((note) => (
                         <div key={note.title} className="rounded-md border bg-card px-3 py-2">
-                          <div className={note.ok ? "font-semibold text-emerald-700" : "font-semibold text-amber-800"}>{note.title}</div>
+                          <div className={note.ok ? "font-semibold text-[var(--salec-color-status-success)]" : "font-semibold text-amber-800"}>{note.title}</div>
                           <div className="mt-0.5 text-[12px] leading-snug text-muted-foreground">{note.text}</div>
                         </div>
                       ))}

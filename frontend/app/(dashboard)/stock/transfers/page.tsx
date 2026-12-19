@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatAppDate, formatAppDateTimeFull } from "@/lib/app-timezone";
+import { PageHeader } from "@/components/dashboard/page-header";
+import { StatusBadge } from "@/components/design-system";
 import { TableColumnSettingsDialog } from "@/components/data-table/table-column-settings-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -311,7 +313,9 @@ export default function TransfersPage() {
     let cancelled = false;
     void (async () => {
       try {
-        const res = await apiFetch<{ data?: WarehouseOption[] }>(`/api/${tenant}/warehouses`);
+        const res = await apiFetch<{ data?: WarehouseOption[] }>(
+          `/api/${tenant}/warehouses?purpose=transfer`
+        );
         if (!cancelled) setWarehouses(res.data ?? []);
       } catch {
         if (!cancelled) setWarehouses([]);
@@ -494,33 +498,41 @@ export default function TransfersPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-2xl font-bold">
-            {branchScope ? "Перемещение между филиалами" : "Перемещение товара"}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {branchScope
-              ? "Новый не двигает остаток. На баланс склада филиала товар попадает только после «Подтвердить»."
-              : "Журнал перемещений между складами."}
-          </p>
-          {branchScope ? (
-            <div className="mt-3 flex flex-wrap gap-2 text-xs">
-              <span className="rounded-full bg-yellow-100 px-2.5 py-1 font-medium text-yellow-900">1. Новый</span>
-              <span className="rounded-full bg-amber-100 px-2.5 py-1 font-medium text-amber-950">2. Ожидание подтверждения</span>
-              <span className="rounded-full bg-green-100 px-2.5 py-1 font-medium text-green-900">3. Подтверждено — остаток на складе</span>
+      <PageHeader
+        headingId="stock-transfers-title"
+        className="border-0 pb-0"
+        title={branchScope ? "Перемещение между филиалами" : "Перемещение товара"}
+        description={
+          branchScope
+            ? "Новый не двигает остаток. На баланс склада филиала товар попадает только после «Подтвердить»."
+            : "Журнал перемещений между складами."
+        }
+        meta={
+          branchScope ? (
+            <div className="flex flex-wrap gap-2">
+              <StatusBadge tone="warning" className="rounded-full px-2.5 py-1 text-xs">
+                1. Новый
+              </StatusBadge>
+              <StatusBadge tone="warning" className="rounded-full px-2.5 py-1 text-xs">
+                2. Ожидание подтверждения
+              </StatusBadge>
+              <StatusBadge tone="success" className="rounded-full px-2.5 py-1 text-xs">
+                3. Подтверждено — остаток на складе
+              </StatusBadge>
             </div>
-          ) : null}
-        </div>
-        {canCreate ? (
-        <Link
-          href={branchScope ? "/stock/transfers/amaliyot?scope=branch" : "/stock/transfers/amaliyot"}
-          className={cn(buttonVariants({ variant: "default" }))}
-        >
-          Оформить
-        </Link>
-        ) : null}
-      </div>
+          ) : null
+        }
+        actions={
+          canCreate ? (
+            <Link
+              href={branchScope ? "/stock/transfers/amaliyot?scope=branch" : "/stock/transfers/amaliyot"}
+              className={cn(buttonVariants({ variant: "default" }))}
+            >
+              Оформить
+            </Link>
+          ) : null
+        }
+      />
 
       <Card>
         <CardHeader className="pb-3">
@@ -607,7 +619,7 @@ export default function TransfersPage() {
               <Button
                 type="button"
                 size="sm"
-                className="min-w-[110px] bg-teal-600 text-white hover:bg-teal-700"
+                className="min-w-[110px] bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)]"
                 onClick={() => {
                   setStatusFilter(draftStatusFilter);
                   setSourceWarehouseId(draftSourceWarehouseId);

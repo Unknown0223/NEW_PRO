@@ -11,7 +11,7 @@ import { KpiRuleEditor, scaleText } from "./scheme-kpi-editor";
 const KIND_TONE: Record<SchemeRuleDraft["kind"], string> = {
   base: "bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300",
   fixed: "bg-slate-100 text-slate-700 dark:bg-slate-500/15 dark:text-slate-300",
-  kpi: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300",
+  kpi: "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-soft-on-success)] dark:bg-[var(--salec-color-status-success)]/15 dark:text-[var(--salec-color-action-primary)]",
   rate: "bg-violet-100 text-violet-800 dark:bg-violet-500/15 dark:text-violet-300",
   formula: "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300",
   manual: "bg-zinc-100 text-zinc-700 dark:bg-zinc-500/15 dark:text-zinc-300"

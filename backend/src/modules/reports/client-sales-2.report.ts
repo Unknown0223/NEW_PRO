@@ -14,6 +14,8 @@ import { mergeTerritoryFilterOptions } from "./territory-nodes";
 import type { ClientSales2Filters, ReportActor } from "./client-sales-2.types";
 import { buildClientScopeSql, buildOrderWhereSql, productFilterSql } from "./client-sales-2.where";
 import { enrichScopedReportActor } from "../access/access-agent-scope";
+import { clientIdentityOrderColumnsSql, mapClientSalesListIdentity } from "./client-sales-list-identity";
+import { lastOrdersCteSql, mapClientSalesListEnrichment, visitDaysAggCteSql } from "./client-sales-list-columns";
 
 export async function getClientSales2Report(tenantId: number, f: ClientSales2Filters, actor?: ReportActor) {
   const scopedActor = actor ? await enrichScopedReportActor(tenantId, actor) : undefined;
@@ -44,6 +46,12 @@ export async function getClientSales2Report(tenantId: number, f: ClientSales2Fil
       agent_code: string | null;
       territory: string | null;
       phone: string | null;
+      address: string | null;
+      firm_name: string | null;
+      is_active: boolean | null;
+      supervisor_name: string | null;
+      visit_weekdays: unknown;
+      last_order_at: Date | null;
     }>
   >`
     WITH status_logs AS (
@@ -63,6 +71,8 @@ export async function getClientSales2Report(tenantId: number, f: ClientSales2Fil
         c.created_at AS client_created_at,
         c.category AS client_category,
         c.phone AS client_phone,
+        ${clientIdentityOrderColumnsSql()},
+        c.is_active AS client_is_active,
         c.zone,
         c.region,
         c.city,
@@ -93,21 +103,30 @@ export async function getClientSales2Report(tenantId: number, f: ClientSales2Fil
         MAX(fo.client_created_at) AS created_at,
         MAX(fo.client_category) AS category,
         MAX(fo.client_phone) AS phone,
+        MAX(fo.client_address) AS address,
+        MAX(fo.client_firm_name) AS firm_name,
+        BOOL_OR(fo.client_is_active) AS is_active,
         COALESCE(SUM(fo.amount), 0)::numeric(15,2) AS amount,
         COALESCE(SUM(fo.qty), 0)::numeric(15,3) AS qty,
         COALESCE(SUM(fo.volume), 0)::numeric(15,3) AS volume,
         MAX(u.name) AS agent_name,
         MAX(u.code) AS agent_code,
+        MAX(sv.name) AS supervisor_name,
         CONCAT_WS(' / ', NULLIF(MAX(fo.zone), ''), NULLIF(MAX(fo.region), ''), NULLIF(MAX(fo.city), '')) AS territory
       FROM filtered_orders fo
       LEFT JOIN users u ON u.id = fo.agent_id
+      LEFT JOIN users sv ON sv.id = u.supervisor_user_id AND sv.tenant_id = ${tenantId}
       GROUP BY fo.client_id
       HAVING (${sumFrom}::numeric IS NULL OR COALESCE(SUM(fo.amount), 0) >= ${sumFrom}::numeric)
          AND (${sumTo}::numeric IS NULL OR COALESCE(SUM(fo.amount), 0) <= ${sumTo}::numeric)
-    )
-    SELECT *
-    FROM client_agg
-    ORDER BY amount DESC, client_id DESC
+    ),
+    ${visitDaysAggCteSql(tenantId)},
+    ${lastOrdersCteSql(tenantId)}
+    SELECT ca.*, da.visit_weekdays, lo.last_order_at
+    FROM client_agg ca
+    LEFT JOIN days_agg da ON da.client_id = ca.client_id
+    LEFT JOIN last_orders lo ON lo.client_id = ca.client_id
+    ORDER BY ca.amount DESC, ca.client_id DESC
     LIMIT ${f.limit} OFFSET ${offset}
   `;
 
@@ -301,7 +320,9 @@ export async function getClientSales2Report(tenantId: number, f: ClientSales2Fil
       agent_name: r.agent_name ?? "—",
       agent_code: r.agent_code ?? "",
       territory: r.territory ?? "—",
-      phone: r.phone ?? ""
+      phone: r.phone ?? "",
+      ...mapClientSalesListIdentity(r),
+      ...mapClientSalesListEnrichment(r)
     })),
     category_summary: categorySummary,
     agents_summary: agentRows.map((r) => {

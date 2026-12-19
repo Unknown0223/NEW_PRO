@@ -1,4 +1,4 @@
-import 'dart:math';
+﻿import 'dart:math';
 
 export '../../core/security/location_guard.dart' show LocationIntegrityGuard, LocationGuardException;
 
@@ -61,6 +61,8 @@ class MobileAttendanceState {
   final List<Map<String, dynamic>> locations;
   final Map<String, dynamic>? todayRecord;
   final List<Map<String, dynamic>> todayPunches;
+  /// Server: keyingi otmetka yo‘nalishi (`IN` | `OUT`). Null bo‘lsa punchlardan hisoblanadi.
+  final String? nextDirection;
 
   const MobileAttendanceState({
     required this.serverTime,
@@ -85,20 +87,19 @@ class MobileAttendanceState {
     required this.locations,
     required this.todayRecord,
     required this.todayPunches,
+    this.nextDirection,
   });
 
   bool get mobileAny => photoEnabled || videoEnabled || kioskAllowed;
   bool get terminalOnly => !mobileAny && terminalAllowed;
   bool get punchDisabled => !mobileAny && !terminalAllowed;
 
-  /// Mobil tablar — faqat yoqilgan usullar.
-  /// [gateMode]: birinchi kirish — bitta asosiy punch + Заявки yo‘q.
-  List<AttendanceMethodTab> visibleTabs({bool gateMode = false}) {
+  /// Mobil punch usuli — faqat yoqilgan bitta usul (Заявки/tab chrome yo‘q).
+  List<AttendanceMethodTab> visibleTabs() {
     return attendanceVisibleTabs(
       photoEnabled: photoEnabled,
       videoEnabled: videoEnabled,
       kioskAllowed: kioskAllowed,
-      gateMode: gateMode,
     );
   }
 
@@ -182,26 +183,24 @@ class MobileAttendanceState {
           ? Map<String, dynamic>.from(json['today_record'] as Map)
           : null,
       todayPunches: punches,
+      nextDirection: () {
+        final raw = json['next_direction']?.toString().toUpperCase();
+        if (raw == 'IN' || raw == 'OUT') return raw;
+        return null;
+      }(),
     );
   }
 }
 
 /// Sof: bir vaqtda faqat bitta asosiy punch usuli (photo > video > kiosk).
+/// Hub/gate — mark-only: Заявки va «Фото +» tab juftligi yo‘q.
 List<AttendanceMethodTab> attendanceVisibleTabs({
   required bool photoEnabled,
   required bool videoEnabled,
   required bool kioskAllowed,
-  bool gateMode = false,
 }) {
-  AttendanceMethodTab? punch;
-  if (photoEnabled) {
-    punch = AttendanceMethodTab.photo;
-  } else if (videoEnabled) {
-    punch = AttendanceMethodTab.video;
-  } else if (kioskAllowed) {
-    punch = AttendanceMethodTab.kiosk;
-  }
-  if (gateMode) return punch == null ? const [] : [punch];
-  if (punch == null) return const [AttendanceMethodTab.requests];
-  return [punch, AttendanceMethodTab.requests];
+  if (photoEnabled) return const [AttendanceMethodTab.photo];
+  if (videoEnabled) return const [AttendanceMethodTab.video];
+  if (kioskAllowed) return const [AttendanceMethodTab.kiosk];
+  return const [];
 }

@@ -22,9 +22,10 @@ export const NAV_PERM = {
   clientsRetailStock: ["clients.ostatki_tt.view"],
   visitPlanner: ["clients.vizity.view"],
 
-  invoicesAssembly: ["invoices.sborochnye.view", "invoices.sborochnye_nakladnye.view"],
-  invoicesShipment: ["invoices.otgruzochnye.view", "invoices.otgruzochnye_nakladnye.view"],
-  invoicesReturns: ["invoices.vozvratnye.view", "invoices.vozvratnye_nakladnye.view"],
+  /** Structured `view` + haqiqiy legacy «Список» kaliti (eski Access «Дополнительно»). */
+  invoicesAssembly: ["invoices.sborochnye.view", "invoices.sborochnye_nakladnye.sborochnyy_nakladnoy_spisok"],
+  invoicesShipment: ["invoices.otgruzochnye.view", "invoices.otgruzochnye_nakladnye.otgruzochnyy_nakladnoy_spisok"],
+  invoicesReturns: ["invoices.vozvratnye.view", "invoices.vozvratnye_nakladnye.vozvrat_nakladnoy_spisok"],
 
   stockWarehouses: ["warehouse.sklady.view"],
   stockBlocks: ["warehouse.bloki.view"],
@@ -103,6 +104,9 @@ export const NAV_PERM = {
   reportDiscountDetail: ["reports.detalnyy_skidki.view"],
   reportVisits2: ["reports.vizity.view"],
   reportVisitTotals: ["reports.itogi_vizitov.view"],
+  reportTare: ["reports.po_taram.view"],
+  reportFeedback: ["reports.obratnoy_svyazi.view"],
+  reportNr: ["reports.nr.view"],
   /** Istalgan hisobot — «Настройки отчетов» (shaxsiy menyu) uchun. */
   reports: [
     "reports.zakazy_agentov.view",
@@ -140,6 +144,9 @@ export const NAV_PERM = {
     "reports.detalnyy_skidki.view",
     "reports.vizity.view",
     "reports.itogi_vizitov.view",
+    "reports.po_taram.view",
+    "reports.obratnoy_svyazi.view",
+    "reports.nr.view",
     "reports.dnevnye_kpi_plany.view",
     "reports.konstruktor.view"
   ],

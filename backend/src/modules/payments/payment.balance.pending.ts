@@ -65,11 +65,15 @@ export async function confirmPendingPayment(
       }
     });
 
+    const expeditorGeneral =
+      p.expeditor_user_id != null &&
+      p.expeditor_user_id > 0 &&
+      (p.order_id == null || p.order_id < 1);
     await allocatePaymentInTransaction(tx, tenantId, paymentId, uid, {
       mode: "none",
       agent_id: null,
       order_ids: [],
-      priority: "legacy_first"
+      ...(expeditorGeneral ? {} : { priority: "legacy_first" as const })
     });
   });
 

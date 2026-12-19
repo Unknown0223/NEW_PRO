@@ -170,12 +170,12 @@ export const CLIENT_HISTORY_FILTER_META: Record<
   ALL: { label: "Все", color: "text-slate-700", bg: "bg-slate-50", ring: "ring-slate-200", icon: "list" },
   CREATE: {
     label: "Создание",
-    color: "text-emerald-700",
-    bg: "bg-emerald-50",
-    ring: "ring-emerald-200",
+    color: "text-[var(--salec-color-status-success)]",
+    bg: "bg-[var(--salec-color-soft-success)]",
+    ring: "ring-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)]",
     icon: "plus"
   },
-  TEAM: { label: "Команда", color: "text-sky-700", bg: "bg-sky-50", ring: "ring-sky-200", icon: "users" },
+  TEAM: { label: "Направление", color: "text-sky-700", bg: "bg-sky-50", ring: "ring-sky-200", icon: "users" },
   AGENT: { label: "Агент", color: "text-violet-700", bg: "bg-violet-50", ring: "ring-violet-200", icon: "user" },
   EXPEDITOR: {
     label: "Экспедитор",
@@ -186,9 +186,9 @@ export const CLIENT_HISTORY_FILTER_META: Record<
   },
   TERRITORY: {
     label: "Территория",
-    color: "text-teal-700",
-    bg: "bg-teal-50",
-    ring: "ring-teal-200",
+    color: "text-[var(--salec-color-status-success)]",
+    bg: "bg-[var(--salec-color-soft-success)]",
+    ring: "ring-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)]",
     icon: "map"
   },
   STATUS: { label: "Статус", color: "text-rose-700", bg: "bg-rose-50", ring: "ring-rose-200", icon: "toggle" },
@@ -198,7 +198,7 @@ export const CLIENT_HISTORY_FILTER_META: Record<
 export const CLIENT_HISTORY_FILTERS: { value: ClientHistoryFilter; label: string }[] = [
   { value: "ALL", label: "Все" },
   { value: "CREATE", label: "Создание" },
-  { value: "TEAM", label: "Команда" },
+  { value: "TEAM", label: "Направление" },
   { value: "AGENT", label: "Агент" },
   { value: "EXPEDITOR", label: "Экспедитор" }
 ];
@@ -488,7 +488,7 @@ function diffAssignments(before: ReplayState, after: ReplayState): ClientFieldCh
     if (bAgent !== aAgent) {
       changes.push({
         field: `team${slot}.agent`,
-        fieldLabel: `Команда ${slot} · Агент`,
+        fieldLabel: `Направление ${slot} · Агент`,
         oldValue: bAgent,
         newValue: aAgent
       });
@@ -498,7 +498,7 @@ function diffAssignments(before: ReplayState, after: ReplayState): ClientFieldCh
     if (bDays !== aDays) {
       changes.push({
         field: `team${slot}.days`,
-        fieldLabel: `Команда ${slot} · Дни`,
+        fieldLabel: `Направление ${slot} · Дни`,
         oldValue: bDays,
         newValue: aDays
       });
@@ -508,7 +508,7 @@ function diffAssignments(before: ReplayState, after: ReplayState): ClientFieldCh
     if (bExp !== aExp) {
       changes.push({
         field: `team${slot}.expeditor`,
-        fieldLabel: `Команда ${slot} · Экспедитор`,
+        fieldLabel: `Направление ${slot} · Доставщик`,
         oldValue: bExp,
         newValue: aExp
       });
@@ -539,7 +539,7 @@ function actionTitle(action: string, filter: ClientHistoryFilter, changes: Clien
   if (action === "client.balance_movement") return "Движение по балансу";
   if (action === "client.payment") return "Оплата";
   if (action === "client.sales_return") return "Возврат";
-  if (filter === "TEAM") return "Команда обновлена";
+  if (filter === "TEAM") return "Направление обновлено";
   if (filter === "AGENT") return "Агент обновлён";
   if (filter === "EXPEDITOR") return "Экспедитор обновлён";
   if (filter === "TERRITORY") return "Территория изменена";

@@ -188,7 +188,7 @@ export function TabelSettingsWorkspace({ section }: { section: TabelSettingsSect
             key={t.slug}
             href={t.href}
             className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-              t.slug === section ? "bg-teal-700 text-white" : "text-muted-foreground hover:bg-muted"
+              t.slug === section ? "bg-[var(--salec-color-action-primary-hover)] text-white" : "text-muted-foreground hover:bg-muted"
             }`}
           >
             {t.label}
@@ -197,7 +197,7 @@ export function TabelSettingsWorkspace({ section }: { section: TabelSettingsSect
       </div>
 
       {savedNotice ? (
-        <div className="flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900">
+        <div className="flex items-center gap-2 rounded-lg border border-[color-mix(in_srgb,var(--salec-color-status-success)_40%,transparent)] bg-[var(--salec-color-soft-success)] px-3 py-2 text-xs font-semibold text-[var(--salec-color-soft-on-success)]">
           <CheckCircle2 className="size-4" />
           {savedNotice}
         </div>

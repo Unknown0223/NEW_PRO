@@ -314,6 +314,27 @@ export function useAccessUserDetailPanel({
     }
   });
 
+  const unlockLoginMut = useMutation({
+    mutationFn: async () => {
+      await api.post(`/api/${tenantSlug}/access/users/${userId}/unlock-login`);
+    },
+    onSuccess: () => {
+      qc.setQueryData<DetailResponse>(["access-user-detail", tenantSlug, userId], (old) => {
+        if (!old) return old;
+        return {
+          ...old,
+          user: {
+            ...old.user,
+            failed_login_count: 0,
+            locked_until: null,
+            login_locked: false
+          }
+        };
+      });
+      void qc.invalidateQueries({ queryKey: ["access-user-detail", tenantSlug, userId] });
+    }
+  });
+
   const grantDelegationSet = useMemo(() => {
     const keys = detailQ.data?.grant_delegation_operation_keys;
     return keys ? new Set(keys) : null;
@@ -1088,6 +1109,7 @@ export function useAccessUserDetailPanel({
     user,
     openModal,
     patchMut,
+    unlockLoginMut,
     detailQ,
     catalogQ,
     territoriesQ,

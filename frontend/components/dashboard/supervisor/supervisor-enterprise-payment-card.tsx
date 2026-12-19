@@ -13,14 +13,14 @@ export type SupervisorPaymentSlot = {
 
 const PAYMENT_TONES = [
   {
-    border: "border-teal-300 dark:border-teal-500/50",
-    bg: "bg-teal-50/80 dark:bg-teal-950/20",
-    text: "text-teal-700 dark:text-teal-300"
+    border: "border-[color-mix(in_srgb,var(--salec-color-status-success)_45%,white)] dark:border-[color-mix(in_srgb,var(--salec-color-soft-success)_50%,transparent)]",
+    bg: "bg-[var(--salec-color-soft-success)]/80 dark:bg-[var(--salec-color-soft-success)]/20",
+    text: "text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]"
   },
   {
-    border: "border-emerald-300 dark:border-emerald-500/50",
-    bg: "bg-emerald-50/80 dark:bg-emerald-950/20",
-    text: "text-emerald-700 dark:text-emerald-300"
+    border: "border-[color-mix(in_srgb,var(--salec-color-status-success)_40%,white)] dark:border-[color-mix(in_srgb,var(--salec-color-status-success)_50%,transparent)]",
+    bg: "bg-[var(--salec-color-soft-success)]/80 dark:bg-[var(--salec-color-soft-success)]/20",
+    text: "text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]"
   },
   {
     border: "border-amber-200 dark:border-amber-500/40",
@@ -45,9 +45,9 @@ const PAYMENT_TONES = [
 ] as const;
 
 const TOTAL_TONE = {
-  border: "border-emerald-400 dark:border-emerald-500/60",
-  bg: "bg-emerald-50/90 dark:bg-emerald-950/25",
-  text: "text-emerald-700 dark:text-emerald-300"
+  border: "border-[var(--salec-color-status-success)] dark:border-[color-mix(in_srgb,var(--salec-color-status-success)_60%,transparent)]",
+  bg: "bg-[var(--salec-color-soft-success)]/90 dark:bg-[var(--salec-color-soft-success)]/25",
+  text: "text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]"
 };
 
 /** «Визиты и отчёты» kartochalari bilan bir xil ixcham uslub */
@@ -100,8 +100,8 @@ export function SupervisorEnterprisePaymentCard({
 
   const muted = slot.empty;
   const gradient = slot.isTotal
-    ? "from-teal-500 to-emerald-600"
-    : ["from-teal-500 to-emerald-600", "from-emerald-400 to-green-500", "from-amber-400 to-orange-500"][
+    ? "from-[var(--salec-color-action-primary)] to-[var(--salec-color-action-primary)]"
+    : ["from-[var(--salec-color-action-primary)] to-[var(--salec-color-action-primary)]", "from-[var(--salec-color-status-success)] to-green-500", "from-amber-400 to-orange-500"][
         colorIndex % 3
       ];
 

@@ -88,21 +88,21 @@ export function num(v: string | number): number {
 
 export function executionClass(pctVal: number | null | undefined): string {
   if (pctVal == null || !Number.isFinite(pctVal)) return "text-muted-foreground";
-  if (pctVal >= 100) return "text-emerald-600 dark:text-emerald-400";
+  if (pctVal >= 100) return "text-[var(--salec-color-action-primary)] dark:text-[var(--salec-color-action-primary)]";
   if (pctVal >= 80) return "text-slate-600 dark:text-slate-300";
   if (pctVal >= 50) return "text-amber-600 dark:text-amber-400";
   return "text-red-600 dark:text-red-400";
 }
 
 export function coverageClass(pctVal: number): string {
-  if (pctVal >= 70) return "text-emerald-600 dark:text-emerald-400";
+  if (pctVal >= 70) return "text-[var(--salec-color-action-primary)] dark:text-[var(--salec-color-action-primary)]";
   if (pctVal >= 40) return "text-amber-600 dark:text-amber-400";
   return "text-red-600 dark:text-red-400";
 }
 
 export function growthClass(p: number | null | undefined): string {
   if (p == null || !Number.isFinite(p)) return "text-muted-foreground";
-  if (p >= 15) return "text-emerald-600 dark:text-emerald-400";
+  if (p >= 15) return "text-[var(--salec-color-action-primary)] dark:text-[var(--salec-color-action-primary)]";
   if (p >= 0) return "text-slate-600 dark:text-slate-300";
   return "text-red-600 dark:text-red-400";
 }

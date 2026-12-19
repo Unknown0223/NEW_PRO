@@ -696,7 +696,7 @@ export function AccessHistoryWorkspace({ tenantSlug }: { tenantSlug: string }) {
                   className="px-3 py-14 text-center text-xs text-muted-foreground"
                 >
                   <div className="mx-auto flex max-w-sm flex-col items-center gap-2">
-                    <Inbox className="h-10 w-10 text-teal-600/50 dark:text-teal-400/40" aria-hidden />
+                    <Inbox className="h-10 w-10 text-[color-mix(in_srgb,var(--salec-color-action-primary)_50%,transparent)]" aria-hidden />
                     <p className="font-medium text-foreground/80">
                       {debouncedSearch
                         ? "Ничего не найдено по поиску и фильтрам"

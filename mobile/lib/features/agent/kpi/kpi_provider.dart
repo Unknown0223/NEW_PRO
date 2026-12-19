@@ -10,7 +10,7 @@ final kpiMonthProvider = StateProvider<String>((ref) {
 });
 
 final agentKpiProvider = FutureProvider<AgentKpiResult>((ref) async {
-  final slug = ref.watch(sessionProvider).tenantSlug ?? '';
+  final slug = watchSessionTenantSlug(ref);
   final month = ref.watch(kpiMonthProvider);
   if (slug.isEmpty) return AgentKpiResult.empty();
   return ref.read(mobileApiProvider).getAgentKpi(slug, month: month);

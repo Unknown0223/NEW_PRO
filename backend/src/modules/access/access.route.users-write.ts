@@ -42,10 +42,15 @@ export async function registerAccessUsersWriteRoutes(app: FastifyInstance) {
         role: true,
         is_active: true,
         branch: true,
-        supervisor_user_id: true
+        supervisor_user_id: true,
+        failed_login_count: true,
+        locked_until: true
       }
     });
     if (!user) return sendApiError(reply, request, 404, "UserNotFound");
+    const nowMs = Date.now();
+    const lockedUntilMs = user.locked_until ? user.locked_until.getTime() : null;
+    const loginLocked = lockedUntilMs != null && lockedUntilMs > nowMs;
     await repairNestedGrantDelegationKeys(tenantId, user.id);
     const actor = { userId: actorUserIdOrNull(request), role: getAccessUser(request)?.role };
     const actorIsAdmin = isAdminActor(actor);
@@ -86,7 +91,10 @@ export async function registerAccessUsersWriteRoutes(app: FastifyInstance) {
           role: user.role,
           status: user.is_active ? "active" : "inactive",
           branch: user.branch,
-          supervisor_user_id: user.supervisor_user_id
+          supervisor_user_id: user.supervisor_user_id,
+          failed_login_count: user.failed_login_count ?? 0,
+          locked_until: user.locked_until ? user.locked_until.toISOString() : null,
+          login_locked: loginLocked
         },
         matrix,
         grant_delegation_operation_keys: grantDelegationOperationKeys,
@@ -108,6 +116,60 @@ export async function registerAccessUsersWriteRoutes(app: FastifyInstance) {
           trade_directions: td_links.map((d) => d.trade_direction_id)
         })
       }
+    });
+  });
+
+  /** Admin / access manager: login qulfini ochish (failed_login_count + locked_until). */
+  app.post("/api/:slug/access/users/:id/unlock-login", { preHandler: [...adminOrAccessManager] }, async (request, reply) => {
+    const ok = ensureTenantContext(request, reply);
+    if (!ok) return;
+    const tenantId = request.tenant!.id;
+    const id = Number((request.params as { id: string }).id);
+    if (!Number.isInteger(id) || id < 1) {
+      return sendApiError(reply, request, 400, "InvalidId", "Некорректный ID пользователя");
+    }
+    if (!(await actorCanSeeAccessUser(request, tenantId, id))) {
+      return sendApiError(reply, request, 404, "UserNotFound");
+    }
+    const existing = await prisma.user.findFirst({
+      where: { id, tenant_id: tenantId },
+      select: { id: true, role: true, failed_login_count: true, locked_until: true }
+    });
+    if (!existing) return sendApiError(reply, request, 404, "UserNotFound");
+    if (isTenantAdminRole(existing.role) && !isAdminActor({ userId: actorUserIdOrNull(request), role: getAccessUser(request)?.role })) {
+      return sendApiError(reply, request, 403, "FORBIDDEN", "Нельзя снять блокировку у администратора");
+    }
+    const { clearFailedLogin } = await import("../auth/login-credentials");
+    await clearFailedLogin(existing.id);
+    const actorId = actorUserIdOrNull(request);
+    await prisma.accessLog.create({
+      data: {
+        tenant_id: tenantId,
+        actor_user_id: actorId,
+        target_user_id: id,
+        action_type: "user.login_unlock",
+        entity_type: "user",
+        entity_id: String(id),
+        old_value: {
+          failed_login_count: existing.failed_login_count,
+          locked_until: existing.locked_until?.toISOString() ?? null
+        },
+        new_value: { failed_login_count: 0, locked_until: null },
+        ip_address: request.ip ?? null,
+        device: String(request.headers["user-agent"] ?? "").slice(0, 255) || null
+      }
+    });
+    await appendTenantAuditEvent({
+      tenantId,
+      actorUserId: actorId,
+      entityType: "user",
+      entityId: id,
+      action: "user.login_unlock",
+      payload: { unlocked: true }
+    });
+    return reply.send({
+      ok: true,
+      data: { id, failed_login_count: 0, locked_until: null, login_locked: false }
     });
   });
 

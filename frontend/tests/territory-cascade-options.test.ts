@@ -39,14 +39,7 @@ describe("buildZoneRegionCityCascadeOptions", () => {
           { value: "Buxoro", label: "Buxoro" }
         ]
       },
-      {
-        zones: ["FV"],
-        regions: ["ANDIJON VILOYATI", "BUXORO VILOYATI"],
-        cities: ["Asaka", "Buxoro"],
-        districts: [],
-        neighborhoods: [],
-        branches: []
-      },
+      undefined,
       tree,
       { zone: "FV", region: "", city: "" }
     );
@@ -58,7 +51,29 @@ describe("buildZoneRegionCityCascadeOptions", () => {
     expect(regionValues).not.toContain("SAMARQAND VILOYATI");
   });
 
-  it("with zone+region selected, cities stay under that path", () => {
+  it("with live has-data, tree oblasts without clients are dropped", () => {
+    const opts = buildZoneRegionCityCascadeOptions(
+      undefined,
+      {
+        zones: ["FV"],
+        regions: ["ANDIJON VILOYATI"],
+        cities: ["Asaka"],
+        districts: [],
+        neighborhoods: [],
+        branches: []
+      },
+      tree,
+      { zone: "", region: "", city: "" }
+    );
+    const regionValues = opts.regions.map((o) => o.value);
+    expect(regionValues).toContain("ANDIJON VILOYATI");
+    expect(regionValues).not.toContain("NAMANGAN VILOYATI");
+    expect(regionValues).not.toContain("BUXORO VILOYATI");
+    expect(regionValues).not.toContain("SAMARQAND VILOYATI");
+    expect(opts.cities.map((o) => o.value)).toEqual(["Asaka"]);
+  });
+
+  it("with zone+region selected and live, cities stay under path ∩ has-data", () => {
     const opts = buildZoneRegionCityCascadeOptions(
       {
         cities: ["Asaka", "Buxoro", "Samarqand", "Namangan"],
@@ -67,14 +82,14 @@ describe("buildZoneRegionCityCascadeOptions", () => {
           { value: "Buxoro", label: "Buxoro" }
         ]
       },
-      { cities: ["Asaka", "Buxoro"], regions: [], districts: [], zones: [], neighborhoods: [], branches: [] },
+      { cities: ["Asaka"], regions: ["ANDIJON VILOYATI"], districts: [], zones: ["FV"], neighborhoods: [], branches: [] },
       tree,
       { zone: "FV", region: "ANDIJON VILOYATI", city: "" }
     );
 
     const cityValues = opts.cities.map((o) => o.value);
     expect(cityValues).toContain("Asaka");
-    expect(cityValues).toContain("Andijon");
+    expect(cityValues).not.toContain("Andijon");
     expect(cityValues).not.toContain("Buxoro");
     expect(cityValues).not.toContain("Namangan");
   });

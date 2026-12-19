@@ -161,7 +161,7 @@ export function MultiSelectFilter({
             return (
               <label
                 key={key}
-                className="flex cursor-pointer items-center gap-2 px-2 py-1.5 text-xs hover:bg-[#f0f0f0]"
+                className="flex cursor-pointer items-center gap-2 px-2 py-1.5 text-xs hover:bg-[var(--salec-color-surface-muted)]"
                 style={{
                   color: C.text,
                   background: checked ? C.selected : undefined,

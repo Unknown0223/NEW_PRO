@@ -161,7 +161,7 @@ export function TabelMarksTable({
                     </div>
                   ) : null}
                   {row.is_valid ? (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--salec-color-status-success)]">
                       <CheckCircle2 className="size-3" /> Проверено ({row.review_status})
                     </span>
                   ) : (
@@ -176,7 +176,7 @@ export function TabelMarksTable({
                     {row.has_photo_front ? (
                       <button
                         type="button"
-                        className="inline-flex items-center gap-1 rounded bg-teal-50 px-1.5 py-0.5 text-[10px] font-semibold text-teal-800 hover:bg-teal-100"
+                        className="inline-flex items-center gap-1 rounded bg-[var(--salec-color-soft-success)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--salec-color-soft-on-success)] hover:bg-[var(--salec-color-soft-success)]"
                         onClick={() => onOpenMedia(row, "photo_front")}
                       >
                         <Camera className="size-3" /> Фронт
@@ -185,7 +185,7 @@ export function TabelMarksTable({
                     {row.has_photo_back ? (
                       <button
                         type="button"
-                        className="inline-flex items-center gap-1 rounded bg-teal-50 px-1.5 py-0.5 text-[10px] font-semibold text-teal-800 hover:bg-teal-100"
+                        className="inline-flex items-center gap-1 rounded bg-[var(--salec-color-soft-success)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--salec-color-soft-on-success)] hover:bg-[var(--salec-color-soft-success)]"
                         onClick={() => onOpenMedia(row, "photo_back")}
                       >
                         <Camera className="size-3" /> Задняя

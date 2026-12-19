@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
 import { enrichScopedReportActor, buildScopedAgentExistsSql } from "../access/access-agent-scope";
 import type { ReportActor } from "./client-sales-4-report.service";
+import { shipmentDateExpr } from "../orders/order-milestone-date";
 import type { CumulativeBonusFilters, CumulativeBonusRow } from "./cumulative-bonus.types";
 
 function parseDate(v?: string): Date | null {
@@ -46,7 +47,7 @@ function buildWhere(tenantId: number, f: CumulativeBonusFilters, actor?: ReportA
   ];
   const from = parseDate(f.from);
   const to = parseDateEnd(f.to);
-  const dateExpr = f.date_type === "shipped_date" ? Prisma.sql`sl.shipped_at` : Prisma.sql`o.created_at`;
+  const dateExpr = f.date_type === "shipped_date" ? shipmentDateExpr() : Prisma.sql`o.created_at`;
   if (from) parts.push(Prisma.sql`${dateExpr} >= ${from}`);
   if (to) parts.push(Prisma.sql`${dateExpr} <= ${to}`);
   if (f.statuses.length) parts.push(Prisma.sql`o.status IN (${sqlInStrings(f.statuses)})`);

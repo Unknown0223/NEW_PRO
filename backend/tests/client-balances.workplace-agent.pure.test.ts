@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+import {
+  agentForBalanceRow,
+  clientIdsMatchingWorkplace,
+  resolveWorkplaceAgentId
+} from "../src/modules/client-balances/client-balances.workplace-agent.pure";
+
+describe("resolveWorkplaceAgentId", () => {
+  it("slotdagi joriy xodim kartadan ustun", () => {
+    expect(resolveWorkplaceAgentId({ cardAgentId: 57, slotAgentId: 56, slotUserId: 56 })).toBe(56);
+  });
+
+  it("slot xodimi yo‘q bo‘lsa slot agenti, karta emas", () => {
+    expect(resolveWorkplaceAgentId({ cardAgentId: 57, slotAgentId: 56, slotUserId: null })).toBe(
+      56
+    );
+  });
+
+  it("slot yo‘q bo‘lsa karta agenti", () => {
+    expect(resolveWorkplaceAgentId({ cardAgentId: 57, slotAgentId: null, slotUserId: null })).toBe(
+      57
+    );
+  });
+});
+
+describe("clientIdsMatchingWorkplace", () => {
+  const setoraCardBomuratovSlot = {
+    clientId: 69882,
+    cardAgentId: 57,
+    slotAgentId: 56,
+    slotUserId: null as number | null
+  };
+
+  it("filtr ish o‘rnidagi agentni oladi, kartadagi boshqa agentni emas", () => {
+    expect(clientIdsMatchingWorkplace([setoraCardBomuratovSlot], [56])).toEqual([69882]);
+    expect(clientIdsMatchingWorkplace([setoraCardBomuratovSlot], [57])).toEqual([]);
+  });
+
+  it("tanlangan agentda ish o‘rni yo‘q mijoz chiqmaydi", () => {
+    expect(
+      clientIdsMatchingWorkplace(
+        [{ clientId: 1, cardAgentId: 57, slotAgentId: 57, slotUserId: null }],
+        [56]
+      )
+    ).toEqual([]);
+  });
+});
+
+describe("agentForBalanceRow", () => {
+  const setora = { id: 57, name: "Setora Shamilova" };
+  const bomuratov = { id: 56, name: "Bomuratov Ulug'bek" };
+
+  it("qator ish o‘rnidagi agentni ko‘rsatadi, kartadagini emas", () => {
+    expect(agentForBalanceRow(setora, 56, new Map([[56, bomuratov]]))).toEqual(bomuratov);
+  });
+
+  it("ish o‘rni karta bilan bir xil bo‘lsa karta agenti qoladi", () => {
+    expect(agentForBalanceRow(setora, 57, new Map())).toEqual(setora);
+  });
+});
