@@ -9,11 +9,12 @@ export type CondField =
   | "kpi_pct"
   | "acb_pct"
   | "return_pct"
-  | "team_kpi_pct";
+  | "team_kpi_pct"
+  | "payment_pct";
 export type CondOp = "in" | "not_in" | ">=" | ">" | "<=" | "<" | "=";
 export type Cond = { field: CondField; op: CondOp; value: number | Array<string | number> };
 export type Case = { when: Cond[]; amount: number };
-export type Metric = "cost" | "count" | "volume" | "acb" | "order_count";
+export type Metric = "cost" | "count" | "volume" | "acb" | "order_count" | "payment";
 export type RateMetric =
   | "exp_orders"
   | "exp_sum"
@@ -24,7 +25,8 @@ export type RateMetric =
   | "sales_volume"
   | "acb"
   | "orders"
-  | "worked_days";
+  | "worked_days"
+  | "payment_sum";
 
 export type KpiPart = {
   label?: string;
@@ -138,12 +140,20 @@ export const COND_META: Record<CondField, { label: string; text: boolean; unit?:
   kpi_pct: { label: "Выполнение плана", text: false, unit: "%" },
   acb_pct: { label: "Выполнение АКБ", text: false, unit: "%" },
   return_pct: { label: "Возвраты", text: false, unit: "%" },
-  team_kpi_pct: { label: "План команды", text: false, unit: "%" }
+  team_kpi_pct: { label: "План команды", text: false, unit: "%" },
+  payment_pct: { label: "Выполнение плана оплаты", text: false, unit: "%" }
 };
 
 export const OP_LABEL: Record<CondOp, string> = { in: "из списка", not_in: "кроме", ">=": "≥", ">": ">", "<=": "≤", "<": "<", "=": "=" };
 
-export const METRIC_LABEL: Record<Metric, string> = { cost: "Сумма", count: "Количество", volume: "Объём", acb: "АКБ", order_count: "Заказы" };
+export const METRIC_LABEL: Record<Metric, string> = {
+  cost: "Сумма",
+  count: "Количество",
+  volume: "Объём",
+  acb: "АКБ",
+  order_count: "Заказы",
+  payment: "Оплата"
+};
 
 export const RATE_METRIC_LABEL: Record<RateMetric, string> = {
   exp_orders: "Доставлено заказов",
@@ -155,7 +165,8 @@ export const RATE_METRIC_LABEL: Record<RateMetric, string> = {
   sales_volume: "Объём продаж",
   acb: "АКБ",
   orders: "Заказов",
-  worked_days: "Отработанных дней"
+  worked_days: "Отработанных дней",
+  payment_sum: "Сумма оплат"
 };
 
 export const SCHEME_ROLES = ["agent", "expeditor", "supervisor", "operator", "manager", "sales_director", "regional_manager", "cashier", "warehouse", "accountant"];

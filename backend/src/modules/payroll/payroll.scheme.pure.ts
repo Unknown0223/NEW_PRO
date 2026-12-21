@@ -22,7 +22,8 @@ export const METRIC_RU: Record<Metric, string> = {
   count: "Количество",
   volume: "Объём",
   acb: "АКБ",
-  order_count: "Заказы"
+  order_count: "Заказы",
+  payment: "Оплата"
 };
 
 export type SchemeEnv = {
@@ -56,6 +57,8 @@ export function condValue(field: CondField, env: SchemeEnv): number | string | n
       return pctOf(i.returned_sum, i.fact_total.cost + i.returned_sum);
     case "team_kpi_pct":
       return pctOf(i.team_total?.cost ?? 0, i.team_plan_total?.cost ?? 0);
+    case "payment_pct":
+      return pctOf(i.payment_fact ?? 0, i.payment_plan ?? 0);
   }
 }
 
@@ -122,7 +125,7 @@ function metricsFor(src: "own" | "team", env: SchemeEnv) {
     : { planTotal: i.plan_total, factTotal: i.fact_total, planBy: i.plan_by_group, factBy: i.fact_by_group };
 }
 
-const mv = (m: KpiMetrics | null | undefined, metric: Metric) => (m ? Number(m[metric]) || 0 : 0);
+const mv = (m: KpiMetrics | null | undefined, metric: Metric) => (m && metric !== "payment" ? Number(m[metric]) || 0 : 0);
 
 /** KPI fondi: bo'laklar (vazn) × guruhlar (ulush) × shkala; keyin darvozalar. */
 export function evaluateKpi(rule: { code: string; params: KpiParams } & Pick<SchemeRule, "name">, env: SchemeEnv) {
@@ -135,10 +138,11 @@ export function evaluateKpi(rule: { code: string; params: KpiParams } & Pick<Sch
   for (const part of p.parts) {
     const partFund = (fund * part.weight) / 100;
     const m = metricsFor(part.source, env);
-    const src = part.source === "team" ? "Команда · " : "";
-    if (part.mode === "total") {
-      const plan = mv(m.planTotal, part.metric);
-      const fact = mv(m.factTotal, part.metric);
+    const isPayment = part.metric === "payment";
+    const src = part.source === "team" && !isPayment ? "Команда · " : "";
+    if (part.mode === "total" || isPayment) {
+      const plan = isPayment ? env.inputs.payment_plan ?? 0 : mv(m.planTotal, part.metric);
+      const fact = isPayment ? env.inputs.payment_fact ?? 0 : mv(m.factTotal, part.metric);
       if (plan <= 0) warnings.push(`${rule.code}:no_plan`);
       const pct = pctOf(fact, plan);
       const pay = scalePay(p.scale, pct);
@@ -203,6 +207,7 @@ export function rateMetricValue(metric: RateMetric, i: PayrollCalcInputs): numbe
     case "acb": return i.fact_total.acb;
     case "orders": return i.fact_total.order_count;
     case "worked_days": return i.worked_days;
+    case "payment_sum": return i.payment_fact ?? 0;
   }
 }
 
@@ -216,7 +221,8 @@ export const RATE_METRIC_RU: Record<RateMetric, string> = {
   sales_volume: "объём продаж",
   acb: "АКБ",
   orders: "заказов",
-  worked_days: "отработанных дней"
+  worked_days: "отработанных дней",
+  payment_sum: "сумма оплат"
 };
 
 export type RuleOutcome = { amount: number; explain: Explain; warnings: string[] };

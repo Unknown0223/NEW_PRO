@@ -28,6 +28,10 @@ export type PayrollCalcInputs = {
   team_plan_total?: KpiMetrics | null;
   team_plan_by_group?: Map<number, KpiMetrics> | null;
   advances_paid: number;
+  /** Oplata rejasi (agent, oy). */
+  payment_plan?: number;
+  /** Agentga yig'ilgan tasdiqlangan to'lovlar (oy, `paid_at`). */
+  payment_fact?: number;
   /** Базовые оклады: xodimning надбавка qismlari (item_id → summa). */
   item_parts?: Map<number, number>;
   /** KPI guruhiga yozilgan oylik setka (kpi_group_id → summa). */
@@ -91,6 +95,7 @@ export function staticVariableGroups(): Array<{ group: string; items: string[] }
         "KPI - Выполнение (%)"
       ]
     },
+    { group: "Оплата", items: ["Оплата (План)", "Оплата (Факт)", "Оплата - Выполнение (%)"] },
     {
       group: "Экспедитор",
       items: ["Экспедитор - Доставлено заказов", "Экспедитор - Сумма доставки", "Экспедитор - Объем доставки", "Экспедитор - Клиенты"]
@@ -115,6 +120,19 @@ export function knownVariableSet(itemNames: string[]): Set<string> {
     s.add(normalizeVarName(partVarName(n)));
   });
   return s;
+}
+
+/** Deterministik JSON (Map → sorted entries) — `inputs_hash` uchun. */
+export function stableInputsJson(inputs: PayrollCalcInputs): string {
+  const norm = (v: unknown): unknown => {
+    if (v instanceof Map) return [...v.entries()].sort((a, b) => Number(a[0]) - Number(b[0])).map(([k, x]) => [k, norm(x)]);
+    if (Array.isArray(v)) return v.map(norm);
+    if (v && typeof v === "object") {
+      return Object.fromEntries(Object.keys(v).sort().map((k) => [k, norm((v as Record<string, unknown>)[k])]));
+    }
+    return v;
+  };
+  return JSON.stringify(norm(inputs));
 }
 
 const pct = (fact: number, plan: number) => (plan > 0 ? (fact / plan) * 100 : 0);
@@ -176,6 +194,9 @@ export function buildFormulaVars(
   set("KPI - Возврат (Сумма)", inp.returned_sum);
   set("KPI - Заказ (Сумма)", inp.fact_total.cost + inp.returned_sum);
   set("KPI - Выполнение (%)", pct(fact.cost, plan.cost));
+  set("Оплата (План)", inp.payment_plan ?? 0);
+  set("Оплата (Факт)", inp.payment_fact ?? 0);
+  set("Оплата - Выполнение (%)", pct(inp.payment_fact ?? 0, inp.payment_plan ?? 0));
 
   set("Экспедитор - Доставлено заказов", inp.expeditor.delivered_count);
   set("Экспедитор - Сумма доставки", inp.expeditor.delivered_sum);

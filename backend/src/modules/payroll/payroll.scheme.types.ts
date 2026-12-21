@@ -13,11 +13,13 @@ export const COND_FIELDS = [
   "kpi_pct",
   "acb_pct",
   "return_pct",
-  "team_kpi_pct"
+  "team_kpi_pct",
+  "payment_pct"
 ] as const;
 export type CondField = (typeof COND_FIELDS)[number];
 
-export const METRICS = ["cost", "count", "volume", "acb", "order_count"] as const;
+/** `payment` — oplata rejasi/fakti: faqat o'zi va umumiy reja (guruhlarsiz). */
+export const METRICS = ["cost", "count", "volume", "acb", "order_count", "payment"] as const;
 export type Metric = (typeof METRICS)[number];
 
 export const RATE_METRICS = [
@@ -30,7 +32,8 @@ export const RATE_METRICS = [
   "sales_volume",
   "acb",
   "orders",
-  "worked_days"
+  "worked_days",
+  "payment_sum"
 ] as const;
 export type RateMetric = (typeof RATE_METRICS)[number];
 

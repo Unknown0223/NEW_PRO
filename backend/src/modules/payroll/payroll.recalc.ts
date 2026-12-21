@@ -14,7 +14,8 @@ import {
 } from "./payroll.calc-context";
 import { dropUnconfiguredDrafts, usersWithPaySetup } from "./payroll.calc-gate";
 import { enabledCached, nextYm, prevYm } from "./payroll.dirty";
-import { loadPayrollInputs, stableInputsJson, type AttendancePrep, type LoadedPayrollInputs, type PayrollUserSnapshot } from "./payroll.inputs";
+import { loadPayrollInputs, type AttendancePrep, type LoadedPayrollInputs, type PayrollUserSnapshot } from "./payroll.inputs";
+import { stableInputsJson } from "./payroll.formula-vars";
 import type { PayrollMonthBundle } from "./payroll.month-shared";
 import { notifyPermissionHolders } from "./payroll.notify";
 export type RecalcOpts = {

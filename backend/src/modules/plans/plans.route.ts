@@ -42,6 +42,7 @@ import { getDailyKpiDayMatrix } from "./plans.daily-kpi.day-matrix";
 import { getDailyKpiAgentDetail } from "./plans.daily-kpi.detail";
 import { resolveDailyKpiAllowedAgentIds } from "./plans.daily-kpi.scope";
 import { registerProposalRoutes } from "./proposals/proposals.routes";
+import { registerPaymentPlanRoutes } from "./plans.payment.route";
 
 
 function dailyKpiAllowedAgentIds(request: Parameters<typeof getAccessUser>[0]) {
@@ -372,5 +373,6 @@ export async function registerPlansRoutes(app: FastifyInstance) {
 
   // Taklifiy reja API (context / calculate / draft / apply / export)
   await registerProposalRoutes(app);
+  await registerPaymentPlanRoutes(app);
 }
 

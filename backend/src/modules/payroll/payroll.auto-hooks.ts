@@ -3,6 +3,8 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
 import { subscribeOrderEvents } from "../../lib/order-event-bus";
 import { currentPayrollMonth, enabledCached, markPayrollDirty, prevYm, ymOfInstant, type DirtyTarget } from "./payroll.dirty";
+import { paymentAgentIds } from "./payroll-payment";
+import { paymentIdsFromRequest } from "./payroll-payment.pure";
 
 const ORDER_DEBOUNCE_MS = 3000;
 const pendingOrders = new Map<string, ReturnType<typeof setTimeout>>();
@@ -122,6 +124,13 @@ async function recalcTimesheet(tenantId: number, cells: TimesheetCell[]): Promis
   }
 }
 
+/** To'lov o'zgarsa — shu to'lov agentlarining oyligi (oplata KPI) eskiradi. */
+async function onPaymentsChanged(tenantId: number, paymentIds: number[]): Promise<void> {
+  if (!(await enabledCached(tenantId))) return;
+  const userIds = await paymentAgentIds(tenantId, paymentIds);
+  if (userIds.length) await markPayrollDirty(tenantId, { userIds }, "payments");
+}
+
 /** Muvaffaqiyatli o'zgartiruvchi so'rovlardan keyin oylikni «eskirgan» deb belgilash (fire-and-forget). */
 export function registerPayrollMutationHook(app: FastifyInstance): void {
   app.addHook("onResponse", async (request, reply) => {
@@ -133,6 +142,13 @@ export function registerPayrollMutationHook(app: FastifyInstance): void {
     const cells = timesheetCells(path, request);
     if (cells?.length) {
       void recalcTimesheet(tenantId, cells);
+      return;
+    }
+    const paymentIds = paymentIdsFromRequest(path, request.body);
+    if (paymentIds.length) {
+      void onPaymentsChanged(tenantId, paymentIds).catch((e) =>
+        console.error("[payroll] payments hook failed", { err: e instanceof Error ? e.message : e })
+      );
       return;
     }
     for (const rule of RULES) {

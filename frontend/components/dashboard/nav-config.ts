@@ -717,6 +717,11 @@ export const dashboardPlansNav: { sectionTitle: string; items: NavItem[] } = {
       showIfAnyPermission: ["plans.ustanovka_planov.view"]
     },
     {
+      href: "/plans/payment",
+      label: "План оплаты",
+      showIfAnyPermission: ["plans.ustanovka_planov.view"]
+    },
+    {
       href: "/plans/taklifiy-reja",
       label: "Предлагаемый план",
       showIfAnyPermission: ["plans.taklifiy_reja.view"]
