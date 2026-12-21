@@ -2,12 +2,21 @@
 import { READ_TOOLS_FINANCE } from "./ai.tools.read";
 import { READ_TOOLS_OPS } from "./ai.tools.read.ops";
 import { READ_TOOLS_EXTRA } from "./ai.tools.read.extra";
+import { READ_TOOLS_ACCESS } from "./ai.tools.read.access";
 import { WRITE_TOOLS } from "./ai.tools.write";
+import { WRITE_TOOLS_ACCESS } from "./ai.tools.write.access";
 import { gateTool } from "./ai.guard";
 import type { PermissionState } from "./ai.guard";
 import type { AiToolSpec } from "./ai.tool";
 
-const ALL: AiToolSpec[] = [...READ_TOOLS_FINANCE, ...READ_TOOLS_OPS, ...READ_TOOLS_EXTRA, ...WRITE_TOOLS];
+const ALL: AiToolSpec[] = [
+  ...READ_TOOLS_FINANCE,
+  ...READ_TOOLS_OPS,
+  ...READ_TOOLS_EXTRA,
+  ...READ_TOOLS_ACCESS,
+  ...WRITE_TOOLS,
+  ...WRITE_TOOLS_ACCESS
+];
 
 const BY_ID = new Map<string, AiToolSpec>(ALL.map((tool) => [tool.id, tool]));
 
@@ -66,5 +75,11 @@ export const AI_EXAMPLES: ReadonlyArray<{ question: string; hint: string }> = [
   { question: "Ombor aylanishi", hint: "Ombor aylanishi" },
   { question: "Salec, bugun savdo qancha?", hint: "Ovozli buyruq — uyg‘otish so‘zi bilan" },
   { question: "Qarzdorlar diagrammasi bilan", hint: "Diagramma va faktlar avtomatik qo‘shiladi" },
-  { question: "Vazifa ber: omborni tekshir, kimga aziz", hint: "Vazifa yaratish (tasdiqlash bilan)" }
+  { question: "Vazifa ber: omborni tekshir, kimga aziz", hint: "Vazifa yaratish (tasdiqlash bilan)" },
+  { question: "Bugungi vazifalar", hint: "Topshiriqlar ro‘yxati" },
+  { question: "Vazifa 12 ni bekor qil", hint: "Topshiriqni bekor qilish (tasdiqlash bilan)" },
+  { question: "Dostup ro‘yxati", hint: "Kim qanday ruxsatga ega" },
+  { question: "Azizga ombor ruxsatini ber", hint: "Dostup o‘zgarishi (tasdiqlash bilan)" },
+  { question: "Bonus qoidalari", hint: "Bonus qoidalari ro‘yxati" },
+  { question: "Bonus 5 qoidasini o‘chir", hint: "Bonus qoidasi (arxivlash, tasdiqlash bilan)" }
 ];

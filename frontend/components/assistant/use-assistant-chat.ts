@@ -151,12 +151,20 @@ export function useAssistantChat(slug: string | null) {
     [slug, busy, hasPendingConfirm, activeConversation?.id, router]
   );
 
-  async function confirmAction(messageId: number, action: AiAction) {
-    if (!slug || busy || !activeConversation) return;
+  /** Tasdiqlashni bajaradi va natija javobini qaytaradi (ovoz uchun). */
+  async function confirmAction(
+    messageId: number,
+    action: AiAction,
+    lang?: "uz" | "ru" | "en"
+  ): Promise<AiAnswer | null> {
+    if (!slug || busy || !activeConversation) return null;
     setBusy(true);
     setError("");
     try {
-      const res = await api.post<AiAnswer>(`/api/${slug}/ai/confirm`, { token: action.token });
+      const res = await api.post<AiAnswer>(`/api/${slug}/ai/confirm`, {
+        token: action.token,
+        lang
+      });
       const data = res.data;
       const body = [data.title, ...data.summary, ...data.lines].filter(Boolean).join("\n");
       setResolved((prev) => ({ ...prev, [messageId]: "done" }));
@@ -181,11 +189,19 @@ export function useAssistantChat(slug: string | null) {
         )
       );
       setToast("Amal bajarildi · audit jurnaliga yozildi");
+      return data;
     } catch {
       setError("Tasdiqlash bajarilmadi. Qaytadan urinib ko‘ring.");
+      return null;
     } finally {
       setBusy(false);
     }
+  }
+
+  /** Ochiq tasdiqlash kartasini yopadi — hech narsa bajarilmaydi. */
+  function cancelPendingAction(messageId: number) {
+    setResolved((prev) => ({ ...prev, [messageId]: "cancelled" }));
+    setToast("Amal bekor qilindi — hech narsa saqlanmadi");
   }
 
   function newChat() {
@@ -291,6 +307,7 @@ export function useAssistantChat(slug: string | null) {
     hasPendingConfirm,
     ask,
     confirmAction,
+    cancelPendingAction,
     newChat,
     deleteConversation,
     clearConversations,

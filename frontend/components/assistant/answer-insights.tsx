@@ -16,7 +16,13 @@ import {
   ShieldCheck,
   Sparkles
 } from "lucide-react";
-import type { AiClarify, AiFollowUp, AiInsight, AiInsightTone } from "@/components/assistant/types";
+import type {
+  AiAnswerLink,
+  AiClarify,
+  AiFollowUp,
+  AiInsight,
+  AiInsightTone
+} from "@/components/assistant/types";
 import { cn } from "@/lib/utils";
 
 const TONE_STYLE: Record<AiInsightTone, string> = {
@@ -71,6 +77,26 @@ function followUpIcon(kind: AiFollowUp["kind"]) {
   if (kind === "action") return ShieldCheck;
   if (kind === "clarify") return CircleHelp;
   return ArrowUpRight;
+}
+
+/** Javobdan sahifaga o‘tish havolalari (masalan «Vazifalar», «Dostup»). */
+export function AnswerLinks({ links }: { links?: AiAnswerLink[] }) {
+  if (!links?.length) return null;
+  return (
+    <div className="mt-3 flex flex-wrap gap-1.5">
+      {links.map((link) => (
+        <a
+          key={link.href}
+          href={link.href}
+          title={link.hint}
+          className="inline-flex items-center gap-1 rounded-full border border-[var(--ai-line)] bg-[var(--ai-surface)] px-2.5 py-1 text-[10px] font-semibold text-[var(--ai-muted)] transition hover:border-[#35c8ae] hover:text-[var(--ai-teal)]"
+        >
+          <ArrowUpRight size={11} />
+          {link.label}
+        </a>
+      ))}
+    </div>
+  );
 }
 
 export function FollowUpList({

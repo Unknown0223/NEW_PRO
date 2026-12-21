@@ -8,6 +8,14 @@
 import { buildCharts } from "./ai.charts";
 import { buildClarify, buildFollowUps } from "./ai.followups";
 import { buildInsights } from "./ai.insights";
+import {
+  confirmPrompt,
+  deniedSpeech,
+  detectTextLanguage,
+  langFromLocale,
+  type AiLang
+} from "./ai.language";
+import { linksForTools, mergeLinks } from "./ai.links";
 import type { AiAnswer, AiFollowUp, AiVoiceMeta } from "./ai.types";
 
 const SPEECH_LIMIT = 700;
@@ -32,7 +40,7 @@ function limitSpeech(text: string, max = SPEECH_LIMIT): string {
  * Javobdan qisqa, tabiiy ovozli matn yasaydi.
  * Faqat muhim narsa: sarlavha, 2 ta asosiy satr, 2 ta fakt, keyingi qadam.
  */
-export function buildSpeech(answer: AiAnswer): string {
+export function buildSpeech(answer: AiAnswer, lang: AiLang = "uz"): string {
   const parts: string[] = [];
   const title = cleanForSpeech(answer.title ?? "").replace(/\.$/, "");
   if (title) parts.push(title.endsWith(".") ? title : `${title}.`);
@@ -54,11 +62,12 @@ export function buildSpeech(answer: AiAnswer): string {
   }
 
   if (answer.denied?.length) {
-    parts.push("Ba’zi amallar uchun ruxsat yetarli emas.");
+    parts.push(deniedSpeech(lang));
   }
 
   if (answer.actions?.length) {
-    parts.push("Amalni bajarish uchun tasdiqlang: ekrandagi tasdiqlash tugmasini bosing.");
+    /* Ovozli tasdiqlash: «tasdiqlayman» so‘zi ham aytiladi. */
+    parts.push(confirmPrompt(lang, answer.actions[0]?.title));
   }
 
   if (answer.clarify?.options?.length) {
@@ -101,6 +110,11 @@ export function enrichAnswer(input: {
   voice?: AiVoiceMeta;
 }): AiAnswer {
   const answer: AiAnswer = { ...input.answer };
+  const lang: AiLang = input.voice?.langCode
+    ? input.voice.langCode
+    : input.voice?.lang
+      ? langFromLocale(input.voice.lang)
+      : detectTextLanguage(input.question ?? "");
   const groups = answer.groups ?? [];
   const hasRows = groups.some((group) => (group.rows?.length ?? 0) > 0);
 
@@ -135,6 +149,8 @@ export function enrichAnswer(input: {
   if (answer.clarify) answer.followUps = [];
 
   if (input.voice) answer.voice = input.voice;
-  answer.speech = buildSpeech(answer);
+  answer.lang = lang;
+  answer.links = mergeLinks(answer.links, linksForTools(answer.meta?.tools));
+  answer.speech = buildSpeech(answer, lang);
   return answer;
 }

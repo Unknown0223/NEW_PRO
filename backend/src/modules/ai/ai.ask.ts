@@ -13,6 +13,7 @@ import { getTool, listCapabilities } from "./ai.registry";
 import { gateWrite, loadPermissionState, type PermissionState } from "./ai.guard";
 import { ALL_INTENT_NAMES } from "./ai.intent";
 import { proposePlanFromLlm } from "./ai.llm";
+import { candidateRows, resolveWriteParams } from "./ai.write.resolve";
 import type { AiActor, AiAnswer, AiDenied, AiTableResult, AiToolRun, AiVoiceMeta } from "./ai.types";
 
 export async function handleAiAsk(input: {
@@ -55,7 +56,7 @@ export async function handleAiAsk(input: {
   const denied: AiDenied[] = [];
 
   if (built.write) {
-    return handleWriteAsk({ actor, send, bad, built, denied, startedAt, permState });
+    return handleWriteAsk({ app, actor, send, bad, built, denied, startedAt, permState, question: q });
   }
 
   const calls = built.plan.calls;
@@ -187,6 +188,7 @@ export async function handleAiAsk(input: {
 }
 
 async function handleWriteAsk(input: {
+  app: FastifyInstance;
   actor: AiActor;
   send: (answer: AiAnswer) => unknown;
   bad: (status: number, code: string, message?: string) => unknown;
@@ -194,8 +196,9 @@ async function handleWriteAsk(input: {
   denied: AiDenied[];
   startedAt: number;
   permState: PermissionState;
+  question: string;
 }): Promise<unknown> {
-  const { actor, send, bad, built, denied, startedAt, permState } = input;
+  const { app, actor, send, bad, built, denied, startedAt, permState, question } = input;
   const plan = built.plan;
   if (plan.missing.length) {
     const answer: AiAnswer = {
@@ -231,6 +234,67 @@ async function handleWriteAsk(input: {
   }
   const tool = getTool(call.tool);
   if (!tool || tool.kind !== "write") return bad(400, "BadRequest", "Yozish buyruqi topilmadi");
+
+  /**
+   * Obyektni aniqlash: «vazifa ber ... kimga aziz» kabi so‘rovlarda ID raqami
+   * noma’lum. O‘qish tool’i orqali topiladi; bitta mos kelsa — parametrga
+   * qo‘shiladi, bir nechta bo‘lsa — variantlar ko‘rsatiladi.
+   */
+  if (actor.userId == null) return bad(401, "InvalidAccessUser");
+  const resolved = await resolveWriteParams({
+    app,
+    actor,
+    toolId: tool.id,
+    params: call.params,
+    resolve: plan.resolve,
+    staffKind: built.slots.staffKind
+  });
+  if (resolved.status === "none" || resolved.status === "many") {
+    const many = resolved.status === "many";
+    const rows = resolved.status === "many" ? candidateRows(resolved.candidates) : [];
+    const options =
+      resolved.status === "many"
+        ? resolved.candidates.map((item, index) => ({
+            id: `pick-${index}`,
+            label: item.name,
+            question: `${question} — ${item.name}`,
+            kind: "clarify" as const,
+            icon: "users"
+          }))
+        : undefined;
+    const answer: AiAnswer = {
+      title: many ? "Bir nechta mos variant" : "Topilmadi",
+      intent: built.intent,
+      summary: many
+        ? [`«${resolved.query}» bo‘yicha ${rows.length} ta variant topildi — birini tanlang.`]
+        : [`«${resolved.query}» bo‘yicha hech narsa topilmadi.`],
+      lines: [],
+      groups: many
+        ? [
+            {
+              title: "Mos variantlar",
+              summary: `${rows.length} ta`,
+              columns: ["Nomi", "Qo‘shimcha", "ID"],
+              rows
+            }
+          ]
+        : [],
+      actions: [],
+      denied,
+      clarify: options ? { question: "Qaysi birini tanlaysiz?", options } : undefined,
+      meta: {
+        tools: [tool.id],
+        durationMs: Date.now() - startedAt,
+        period: planPeriod(plan),
+        truncated: false
+      }
+    };
+    void auditAi({ actor, action: "ask", intent: built.intent, status: "clarify", denied });
+    return send(answer);
+  }
+  if (resolved.status === "ok") {
+    call.params = resolved.params;
+  }
   const allowed = gateWrite(tool, actor, permState);
   if (!allowed.allowed) {
     denied.push({ tool: tool.id, reason: allowed.reason ?? "Ruxsat yo‘q" });

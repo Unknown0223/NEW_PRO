@@ -1,7 +1,7 @@
 # SALEC AI Assistant — to‘liq arxitektura va ishlash logikasi
 
 > **Hujjat holati:** ✅ LOGIKA TAYYOR + KOD YOZILDI (`backend/src/modules/ai/`)
-> **Oxirgi yangilanish:** 2026-12-21 (ovoz + diagramma + aniqlashtirish)
+> **Oxirgi yangilanish:** 2026-12-21 (ovoz + diagramma + dostup/bonus + tasdiqlash)
 > **Bog‘liq hujjatlar:** `docs/AI_ASSISTANT_VOICE.md` (ovozli rejim), `docs/AI_ASSISTANT_CAPABILITIES.md` (nima qila oladi), `docs/SALEC_LOCAL_AI_RUNBOOK.md` (reja), `backend/docs/rbac-route-pattern.md`
 
 ---
@@ -234,6 +234,20 @@ Ovoz **yangi ruxsat yo‘li emas**: ASR matni `normalizeVoiceCommand` → wake/c
 | `detectVoiceControl` | «to‘xta», «takrorla», «bekor qil», «yangi suhbat», «yordam» — lokal boshqaruv |
 | `voiceLanguage` | `uz-UZ` / `ru-RU` / `en-US` — matndagi belgilarga qarab |
 | `handleVoice` (route) | `{kind:"wake"\|"control"\|"empty"}` yoki to‘liq `AiAnswer` + `voice` meta |
+| `ai.language.ts` | til aniqlash (uz/ru/en), boshqaruv va tasdiqlash matnlari uch tilda |
+| `confirm` boshqaruvi | «Tasdiqlayman» → `ai/confirm` (token), natija ovoz bilan |
+
+### 4.11 WRITE RESOLVE + LINKS
+
+| Modul | Vazifa |
+|-------|--------|
+| `ai.write.resolve.ts` | «kimga aziz» / «Azizga ruxsat ber» → o‘qish tool’i orqali xodim/mahsulot/mijoz ID sini topadi. Bitta mos → parametr qo‘shiladi; bir nechta → variantlar + clarify |
+| `ai.links.ts` | Javob meta’sidagi tool’lardan sahifa havolalari: vazifalar → `/reports/tasks`, dostup → `/access`, bonus → `/settings/bonus-rules` |
+
+Yangi yozish tool’lari (2026-12): `write.update_access`, `write.bonus_rule_active`,
+`write.delete_bonus_rule` (soft-delete), `write.cancel_task`. O‘qish:
+`access.users`, `bonus.rules`. Jami: **33 read + 14 write**, o‘chirish faqat
+bitta soft-delete tool orqali.
 
 Frontend (`frontend/components/assistant/voice/`) Web Speech API ustida ishlaydi: `voice-runtime` (ASR/TTS aniqlash, `localStorage` sozlamalar), `voice-speech` (bo‘laklab o‘qish, bekor qilish), `voice-command-pipeline` (wake → buyruq oynasi 10 s, echo himoyasi), `use-voice-assistant` (React state). Batafsil: `docs/AI_ASSISTANT_VOICE.md`.
 
@@ -265,6 +279,8 @@ Frontend (`frontend/components/assistant/voice/`) Web Speech API ustida ishlaydi
 | `products.list` | `GET /products?search&page&limit` | `settings.tovar.view` |
 | `stock.balances` | `GET /stock/balances?page&limit` | `warehouse.ostatki.view` |
 | `staff.list` | `GET /agents` \| `/operators` \| `/supervisors` \| `/expeditors` \| `/collectors` \| `/auditors` \| `/skladchik` | `staff.<tur>.view` |
+| `access.users` | `GET /access/users?search&limit` | `access.manage` (endpoint darajasida) |
+| `bonus.rules` | `GET /bonus-rules?search&limit` | — (JWT) |
 | `tasks.list` | `GET /tasks` | task view kaliti |
 | `payroll.list` | `GET /payroll/records` | payroll view kaliti |
 | `orders.detail` | `GET /orders/:id` | `orders.zakaz.view` |
@@ -291,6 +307,10 @@ Frontend (`frontend/components/assistant/voice/`) Web Speech API ustida ishlaydi
 | `write.create_task` | `POST /tasks` | task create kaliti | admin/operator-like |
 | `write.update_product` | `PATCH /products/:id` | `settings.tovar.update` | admin/operator-like |
 | `write.order_status` | `PATCH /orders/:id` | `orders.zakaz.update` | admin/operator-like |
+| `write.update_access` | `PATCH /access/users/:id` | `access.manage` | admin / access manager |
+| `write.bonus_rule_active` | `PATCH /bonus-rules/:id/active` | bonus qoidasi huquqi | admin/operator-like |
+| `write.delete_bonus_rule` | `DELETE /bonus-rules/:id` (soft) | bonus qoidasi huquqi | admin/operator-like |
+| `write.cancel_task` | `POST /tasks/:id/cancel` | `staff.zadachi_spisok.delete` | admin/operator-like |
 
 > Har bir write tool uchun **majburiy maydonlar** preview bosqichida tekshiriladi; yetishmasa foydalanuvchidan aniqlashtirish so‘raladi (masalan: «qaysi SKU? qaysi narx turi?»).
 
@@ -322,6 +342,15 @@ Frontend (`frontend/components/assistant/voice/`) Web Speech API ustida ishlaydi
 **8)** «Narxni 150000 qil» (SKU aytilmagan)
 → `write.set_price`, `missing: ["mahsulot (sku yoki nom)", "yangi narx"]` → `clarify` (3 variant) — yozish **boshlanmaydi**.
 
+**9)** «Vazifa ber: omborni tekshir, kimga aziz»
+→ `write.create_task` → resolve xodim (aziz → ID) → preview kartasi → ovoz: «Tasdiqlash uchun “tasdiqlayman” deng» → token → tasdiqlangach `POST /tasks` → javob + `/reports/tasks` havolasi.
+
+**10)** «Azizga ombor ruxsatini ber»
+→ `write.update_access` (resolve xodim) → preview: foydalanuvchi + beriladigan ruxsatlar → tasdiqlash → `PATCH /access/users/:id` (audit).
+
+**11)** «Bonus 5 qoidasini o‘chir»
+→ `write.delete_bonus_rule` → preview «arxivga o‘tkaziladi, tarix saqlanadi» → tasdiqlash → `DELETE /bonus-rules/5` (soft-delete).
+
 ---
 
 ## 7. API kontrakti
@@ -329,7 +358,7 @@ Frontend (`frontend/components/assistant/voice/`) Web Speech API ustida ishlaydi
 | Method | Path | Tavsif |
 |--------|------|--------|
 | `POST` | `/api/:slug/ai/ask` | savol → javob (+ preview/eksport havolasi) |
-| `POST` | `/api/:slug/ai/confirm` | `{ token }` → yozish amalini bajarish |
+| `POST` | `/api/:slug/ai/confirm` | `{ token, lang? }` → yozish amalini bajarish (natija boyitilgan) |
 | `GET` | `/api/:slug/ai/exports/:token` | xlsx/csv yuklab olish (token ichida plan) |
 | `GET` | `/api/:slug/ai/capabilities` | foydalanuvchi uchun ruxsat etilgan tool’lar |
 | `GET` | `/api/:slug/ai/examples` | UI uchun tayyor savol namunalari |
@@ -399,6 +428,9 @@ Unit testlar: `backend/tests/ai-*.pure.test.ts` (intent, dates, plan, guard, tok
 - [x] HTTP qatlam + capabilities/examples
 - [x] Unit testlar
 - [x] Enrich qatlami (`charts`, `insights`, `followUps`, `clarify`, `speech`)
+- [x] Dostup / bonus / vazifa holati tool’lari (preview → confirm)
+- [x] Ism → ID aniqlash (write resolve) va sahifa havolalari
+- [x] Uch tilda til aniqlash + ovozli tasdiqlash
 - [x] Ovoz (wake word + boshqaruv + TTS) — `docs/AI_ASSISTANT_VOICE.md`
 - [ ] Mobil ilova (`mobile/`) uchun chat ekrani (keyingi bosqich) — hozircha web
 - [ ] Server-side ASR (Whisper) — brauzer Web Speech API ishlamaydigan muhitlar uchun

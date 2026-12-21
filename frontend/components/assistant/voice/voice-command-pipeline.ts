@@ -25,6 +25,12 @@ export type VoiceCommandPipelineDeps = {
   isEnabled: () => boolean;
   isWakeEnabled: () => boolean;
   getMode: () => VoiceMode;
+  /** Tasdiqlash kutilayotgan amal bormi (preview kartasi ochiq). */
+  hasPendingAction?: () => boolean;
+  /** «Tasdiqlayman» — amalni bajarish. */
+  onConfirm?: () => void;
+  /** «Bekor qil» — preview kartasini yopish (hech narsa saqlanmaydi). */
+  onCancelAction?: () => void;
   getWakeWords: () => readonly string[];
   setMode: (mode: VoiceMode) => void;
   setHeard: (text: string) => void;
@@ -65,9 +71,18 @@ export function createVoiceCommandPipeline(deps: VoiceCommandPipelineDeps): Voic
     }, PENDING_COMMAND_MS);
   };
 
+  const hasPending = () => Boolean(deps.hasPendingAction?.());
+
   const handleControl = (control: LocalVoiceControl) => {
+    if (control === "confirm") {
+      if (hasPending()) deps.onConfirm?.();
+      else deps.setError("Tasdiqlash uchun ochiq amal yo‘q.");
+      return;
+    }
     if (control === "stop" || control === "cancel") {
       deps.stopSpeaking();
+      /* Ochiq tasdiqlash bo‘lsa — «bekor qil» amalni ham bekor qiladi. */
+      if (control === "cancel" && hasPending()) deps.onCancelAction?.();
       deps.setMode(deps.isWakeEnabled() ? "wake" : "command");
       return;
     }

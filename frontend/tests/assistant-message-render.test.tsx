@@ -75,6 +75,11 @@ const answer: AiAnswer = {
     ]
   },
   speech: "Savdo yakuni. 4 500 000 so‘m savdo.",
+  lang: "uz",
+  links: [
+    { label: "Vazifalar sahifasida ochish", href: "/reports/tasks", hint: "Yaratilgan topshiriq" },
+    { label: "Dostup bo‘limini ochish", href: "/access" }
+  ],
   voice: { transcript: "salec bugun savdo", normalized: "salec bugun savdo", wakeWord: "salec" },
   meta: { tools: ["sales.summary"], durationMs: 120, truncated: false }
 };
@@ -130,6 +135,13 @@ describe("AssistantMessage", () => {
     expect(screen.getByText("Keyingi qadam")).toBeTruthy();
     expect(screen.getByText("Agentlar kesimida")).toBeTruthy();
     expect(screen.getByText("Excelga chiqarish")).toBeTruthy();
+  });
+
+  it("sahifa havolalarini ko‘rsatadi", () => {
+    renderMessage();
+    const link = screen.getByText("Vazifalar sahifasida ochish").closest("a");
+    expect(link?.getAttribute("href")).toBe("/reports/tasks");
+    expect(screen.getByText("Dostup bo‘limini ochish")).toBeTruthy();
   });
 
   it("ovoz bilan o‘qish tugmasi mavjud", () => {

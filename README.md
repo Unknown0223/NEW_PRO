@@ -90,6 +90,7 @@ flutter test
 - [Uptime monitoring](docs/UPTIME_MONITORING.md)
 - [Cost management](docs/COST_MANAGEMENT.md)
 - [AI yordamchi: ovoz, diagramma va faktlar](docs/AI_ASSISTANT_VOICE.md)
+- [AI yordamchi: takomillashtirish takliflari](docs/AI_ASSISTANT_PROPOSALS.md)
 - [API Changelog](docs/API_CHANGELOG.md)
 - [ADR](docs/adr/ADR-001-fastify.md)
 

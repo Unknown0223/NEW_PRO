@@ -200,7 +200,8 @@ export const BY_INTENT: Record<string, FollowUpDef[]> = {
   ],
   "tasks.list": [
     { label: "Bugungi vazifalar", question: "Bugungi vazifalar", kind: "drilldown", icon: "box" },
-    { label: "Xodimlar", question: "Agentlar ro‘yxati", kind: "drilldown", icon: "users" }
+    { label: "Xodimlar", question: "Agentlar ro‘yxati", kind: "drilldown", icon: "users" },
+    { label: "Vazifa yaratish", question: "Vazifa ber: omborni tekshir, kimga aziz", kind: "action", icon: "box" }
   ],
   "payroll.list": [
     { label: "Avanslar", question: "Avanslar shu oy", kind: "drilldown", icon: "wallet" },
@@ -253,6 +254,31 @@ export const BY_INTENT: Record<string, FollowUpDef[]> = {
   "reports.visits": [
     { label: "Agentlar", question: "Agentlar ro‘yxati", kind: "drilldown", icon: "users" },
     { label: "Mijozlar", question: "Mijozlar ro‘yxati", kind: "drilldown", icon: "users" }
+  ],
+  "access.users": [
+    { label: "Bloklanganlar", question: "Dostup ro‘yxati", kind: "drilldown", icon: "shield" },
+    { label: "Agentlar", question: "Agentlar ro‘yxati", kind: "drilldown", icon: "users" },
+    { label: "Ruxsat berish", question: "Azizga ombor ruxsatini ber", kind: "action", icon: "shield" }
+  ],
+  "write.update_access": [
+    { label: "Dostup ro‘yxati", question: "Dostup ro‘yxati", kind: "drilldown", icon: "shield" },
+    { label: "Xodimlar", question: "Agentlar ro‘yxati", kind: "drilldown", icon: "users" }
+  ],
+  "bonus.rules": [
+    { label: "Faol qoidalar", question: "Bonus qoidalari", kind: "drilldown", icon: "sparkles" },
+    { label: "Bonus sozlamalari", question: "Bonus qoidalari", kind: "drilldown", icon: "file" }
+  ],
+  "write.bonus_rule_active": [
+    { label: "Bonus qoidalari", question: "Bonus qoidalari", kind: "drilldown", icon: "sparkles" }
+  ],
+  "write.delete_bonus_rule": [
+    { label: "Bonus qoidalari", question: "Bonus qoidalari", kind: "drilldown", icon: "sparkles" }
+  ],
+  "write.create_task": [
+    { label: "Vazifalar ro‘yxati", question: "Vazifalar ro‘yxati", kind: "drilldown", icon: "box" }
+  ],
+  "write.cancel_task": [
+    { label: "Vazifalar ro‘yxati", question: "Vazifalar ro‘yxati", kind: "drilldown", icon: "box" }
   ],
   "help.capabilities": GENERAL,
   "export.table": GENERAL

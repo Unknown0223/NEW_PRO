@@ -71,6 +71,14 @@ export type AiVoiceMeta = {
   normalized: string;
   wakeWord?: string;
   lang?: string;
+  langCode?: "uz" | "ru" | "en";
+};
+
+/** Javobdan sahifaga havola (masalan «Vazifalar», «Dostup»). */
+export type AiAnswerLink = {
+  label: string;
+  href: string;
+  hint?: string;
 };
 
 export type AiAnswer = {
@@ -88,6 +96,10 @@ export type AiAnswer = {
   clarify?: AiClarify;
   speech?: string;
   voice?: AiVoiceMeta;
+  /** Javob tili — TTS shu tilda o‘qiydi. */
+  lang?: "uz" | "ru" | "en";
+  /** Javobga bog‘langan sahifa havolalari. */
+  links?: AiAnswerLink[];
   meta?: {
     tools: string[];
     durationMs: number;

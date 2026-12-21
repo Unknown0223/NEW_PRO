@@ -133,12 +133,26 @@ export type AiClarify = {
   missing?: string[];
 };
 
+/** Til kodi — javob va TTS shu tilda beriladi. */
+export type AiLangCode = "uz" | "ru" | "en";
+
 /** Ovozli so‘rov meta-ma’lumoti (audit va UI uchun). */
 export type AiVoiceMeta = {
   transcript: string;
   normalized: string;
   wakeWord?: string;
+  /** Brauzer locale, masalan `uz-UZ`. */
   lang?: string;
+  /** Qisqa til kodi (`uz` / `ru` / `en`). */
+  langCode?: AiLangCode;
+};
+
+/** Javob ostidagi sahifa havolasi (masalan `/tasks`). */
+export type AiAnswerLink = {
+  label: string;
+  href: string;
+  /** Nima uchun bu havola (UI hint). */
+  hint?: string;
 };
 
 export type AiAnswer = {
@@ -163,6 +177,10 @@ export type AiAnswer = {
   speech?: string;
   /** Ovozli so‘rov bo‘lsa — meta. */
   voice?: AiVoiceMeta;
+  /** Javob tili (ovozli javob va tasdiqlash matnlari uchun). */
+  lang?: AiLangCode;
+  /** Javobga bog‘langan sahifa havolalari (masalan, «Vazifalar»). */
+  links?: AiAnswerLink[];
   meta: {
     tools: string[];
     durationMs: number;

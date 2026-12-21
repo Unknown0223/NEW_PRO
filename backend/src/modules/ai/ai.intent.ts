@@ -7,8 +7,9 @@
 import { parsePeriod, tashkentToday } from "./ai.dates";
 import { escapeRegExp, extractQuoted, has, normalizeText, parseAmount, truncate } from "./ai.text";
 import type { AiIntentName, AiKind, AiSlots } from "./ai.types";
+import { WRITE_INTENTS } from "./ai.intent.write";
 
-type IntentSpec = { name: AiIntentName; kind: AiKind; keywords: string[] };
+export type IntentSpec = { name: AiIntentName; kind: AiKind; keywords: string[] };
 
 const READ_INTENTS: IntentSpec[] = [
   {
@@ -41,6 +42,15 @@ const READ_INTENTS: IntentSpec[] = [
   { name: "tabel.list", kind: "read", keywords: ["tabel", "табель", "ish kunlari", "ish kun"] },
   { name: "kpi.plan", kind: "read", keywords: ["kpi", "plan-rasto", "plan vs", "кпи", "planni bajarish"] },
   { name: "price.matrix", kind: "read", keywords: ["narx matritsa", "narxlar ro'yxati", "цена матрица", "price matrix"] },
+  {
+    name: "access.users",
+    kind: "read",
+    keywords: [
+      "dostup ro'yxati", "dostup", "ruxsatlar ro'yxati", "kim qanday ruxsat", "foydalanuvchilar ruxsati",
+      "rol bo'yicha", "доступ список", "у кого какие права", "права пользователей", "access users"
+    ]
+  },
+  { name: "bonus.rules", kind: "read", keywords: ["bonus qoidalari", "bonuslar", "bonus ro'yxati", "бонус правила", "bonus rules"] },
   { name: "inventory.turnover", kind: "read", keywords: ["ombor aylanishi", "sotuv aylanishi", "склад оборот", "turnover"] },
   { name: "price.as-of", kind: "read", keywords: ["narx bo'yicha sana", "narx as_of", "narx sana bo'yicha", "цена на дату", "price as of"] },
   { name: "finance.receivables", kind: "read", keywords: ["qarz", "qarzdor", "долг", "должник", "дебитор", "задолженность", "receivable", "nasiya"] },
@@ -100,87 +110,6 @@ const READ_INTENTS: IntentSpec[] = [
   }
 ];
 
-const WRITE_INTENTS: IntentSpec[] = [
-  {
-    name: "write.set_price",
-    kind: "write",
-    keywords: [
-      "narxini", "narxni", "narx o'zgartir", "narxni o'zgartir", "narx belgila", "yangi narx",
-      "цену", "цену измени", "изменить цену", "установить цену", "прайс"
-    ]
-  },
-  {
-    name: "write.create_employee",
-    kind: "write",
-    keywords: [
-      "xodim qo'sh", "xodim qo'shish", "agent qo'sh", "agent qo'shish", "yangi agent", "yangi xodim",
-      "operators qo'sh", "operator qo'sh", "ekspeditor qo'sh", "supervisor qo'sh",
-      "добав сотрудник", "добавить агента", "новый агент", "создать сотрудника", "добавить сотрудника"
-    ]
-  },
-  {
-    name: "write.update_employee",
-    kind: "write",
-    keywords: [
-      "xodimni o'zgartir", "agentni o'zgartir", "xodimni tahrirla", "agentni tahrirla",
-      "agentni blokla", "xodimni blokla", "faolsizlantir", "faollashtir", "aktivlashtir",
-      "изменить сотрудника", "заблокировать агента", "деактивировать"
-    ]
-  },
-  {
-    name: "write.create_client",
-    kind: "write",
-    keywords: [
-      "mijoz qo'sh", "mijoz qo'shish", "yangi mijoz", "klient qo'sh", "mijoz yarat",
-      "добавить клиента", "новый клиент", "создать клиента"
-    ]
-  },
-  {
-    name: "write.update_client",
-    kind: "write",
-    keywords: ["mijozni o'zgartir", "mijozni tahrirla", "klientni o'zgartir", "изменить клиента", "клиента измени"]
-  },
-  {
-    name: "write.create_product",
-    kind: "write",
-    keywords: [
-      "mahsulot qo'sh", "mahsulot qo'shish", "yangi mahsulot", "tovar qo'sh",
-      "добавить товар", "новый товар", "создать товар"
-    ]
-  },
-  {
-    name: "write.update_settings",
-    kind: "write",
-    keywords: [
-      "sozlamani o'zgartir", "sozlamalarni o'zgartir", "kompaniya nomini", "sozlamani yangila",
-      "изменить настройки", "настройки компании", "обновить настройки"
-    ]
-  },
-  {
-    name: "write.create_task",
-    kind: "write",
-    keywords: [
-      "vazifa ber", "vazifa qo'sh", "topshiriq ber", "topshiriq qo'sh", "vazifa yarat",
-      "поставить задачу", "создать задачу", "добавить задачу"
-    ]
-  },
-  {
-    name: "write.update_product",
-    kind: "write",
-    keywords: [
-      "mahsulotni o'zgartir", "mahsulotni tahrirla", "tovarni o'zgartir", "mahsulot yangila",
-      "изменить товар", "обновить товар", "tovarni yangila"
-    ]
-  },
-  {
-    name: "write.order_status",
-    kind: "write",
-    keywords: [
-      "buyurtma holatini", "buyurtmani o'zgartir", "zakaz status", "заказ статус", "изменить статус заказа",
-      "buyurtma tasdiq", "buyurtma bekor", "order status", "order confirm"
-    ]
-  }
-];
 
 const ALL_INTENTS: IntentSpec[] = [...WRITE_INTENTS, ...READ_INTENTS];
 

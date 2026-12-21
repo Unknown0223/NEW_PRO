@@ -12,9 +12,12 @@ import { PromptCard, TypingIndicator } from "@/components/assistant/message-part
 import { QUICK_PROMPTS } from "@/components/assistant/prompts";
 import { AssistantMobileSections, AssistantRightRail } from "@/components/assistant/right-rail";
 import { useAssistantChat } from "@/components/assistant/use-assistant-chat";
-import type { ChatMessage } from "@/components/assistant/types";
+import type { AiAction, ChatMessage } from "@/components/assistant/types";
 import { VoiceBar } from "@/components/assistant/voice/voice-bar";
-import { useVoiceAssistant } from "@/components/assistant/voice/use-voice-assistant";
+import {
+  useVoiceAssistant,
+  type VoiceAssistantApi
+} from "@/components/assistant/voice/use-voice-assistant";
 import { PageShell } from "@/components/dashboard/page-shell";
 import { useAuthStore, useEffectiveRole } from "@/lib/auth-store";
 import { usePermissions } from "@/lib/use-permissions";
@@ -46,13 +49,50 @@ export function AssistantWorkspace() {
     return message.text || null;
   }
 
+  /** Ochiq tasdiqlash kartasi (ovozli «tasdiqlayman» shu uchun ishlaydi). */
+  const pendingAction = (() => {
+    for (let index = chat.messages.length - 1; index >= 0; index -= 1) {
+      const message = chat.messages[index];
+      const action: AiAction | undefined = message?.answer?.actions?.[0];
+      if (!action) continue;
+      if (chat.resolved[message!.id]) continue;
+      return { messageId: message!.id, action };
+    }
+    return null;
+  })();
+
+  const voiceLocale = (lang?: string) =>
+    lang === "ru" ? "ru-RU" : lang === "en" ? "en-US" : "uz-UZ";
+
+  /* Ovozli tasdiqlash natijasini o‘qish uchun hook’ga ref orqali murojaat. */
+  const voiceRef = useRef<VoiceAssistantApi | null>(null);
+
   const voice = useVoiceAssistant({
     busy: chat.busy,
     enabled: canChat,
     onCommand: (text) => void chat.ask(text),
     onNewChat: chat.newChat,
-    getLastAnswer: () => speechOf(chat.messages[chat.messages.length - 1])
+    getLastAnswer: () => speechOf(chat.messages[chat.messages.length - 1]),
+    hasPendingConfirm: Boolean(pendingAction),
+    /* Ovozli tasdiqlash: natija ham ovoz bilan aytiladi. */
+    onConfirmVoice: () => {
+      if (!pendingAction) return;
+      const lang = chat.messages.find((m) => m.id === pendingAction.messageId)?.answer?.lang ?? "uz";
+      /* `lang` beriladi → natija ovozli meta bilan qaytadi va avtomatik
+         o‘qiladi (ikki marta gapirmaslik uchun bu yerda qo‘shimcha speak yo‘q). */
+      void chat.confirmAction(pendingAction.messageId, pendingAction.action, lang).then((result) => {
+        if (!result) voiceRef.current?.speak("Tasdiqlash bajarilmadi. Qaytadan urinib ko‘ring.");
+      });
+    },
+    onCancelVoice: () => {
+      if (pendingAction) chat.cancelPendingAction(pendingAction.messageId);
+      voiceRef.current?.speak("Amal bekor qilindi. Hech narsa saqlanmadi.");
+    }
   });
+
+  useEffect(() => {
+    voiceRef.current = voice;
+  }, [voice]);
 
   /* Yangi javob kelganda — avtomatik ovoz bilan o‘qish.
      Faqat so‘rov tugagach (busy: true → false), suhbat almashtirilganda emas. */
@@ -62,13 +102,14 @@ export function AssistantWorkspace() {
     const wasBusy = wasBusyRef.current;
     wasBusyRef.current = chat.busy;
     if (!wasBusy || chat.busy) return;
-    if (!voice.autoSpeak) return;
     const last = chat.messages[chat.messages.length - 1];
     if (!last || last.role !== "assistant" || !last.answer) return;
+    /* Ovozli so‘rov → ovozli javob; yozma so‘rov → faqat `autoSpeak` yoqilganda. */
+    if (!voice.autoSpeak && !last.answer.voice) return;
     if (spokenIdRef.current === last.id) return;
     spokenIdRef.current = last.id;
     const text = speechOf(last);
-    if (text) voice.speak(text);
+    if (text) voice.speak(text, voiceLocale(last.answer.lang));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chat.busy, chat.messages, voice.autoSpeak, voice.speak]);
 
@@ -242,16 +283,13 @@ export function AssistantWorkspace() {
                   onAsk={(question) => void chat.ask(question)}
                   onSpeak={() => {
                     const text = speechOf(m);
-                    if (text) voice.speak(text);
+                    if (text) voice.speak(text, voiceLocale(m.answer?.lang));
                   }}
                   onStopSpeak={voice.stopSpeaking}
                   speaking={voice.speaking}
                   ttsAvailable={voice.ttsSupported}
-                  onConfirm={(action) => void chat.confirmAction(m.id, action)}
-                  onCancel={() => {
-                    chat.setResolved((prev) => ({ ...prev, [m.id]: "cancelled" }));
-                    chat.setToast("Amal bekor qilindi — hech narsa o‘zgarmadi");
-                  }}
+                  onConfirm={(action) => void chat.confirmAction(m.id, action, m.answer?.lang)}
+                  onCancel={() => chat.cancelPendingAction(m.id)}
                 />
               )
             )}
@@ -273,7 +311,7 @@ export function AssistantWorkspace() {
             </p>
           ) : null}
 
-          <VoiceBar voice={voice} disabled={!canChat} />
+          <VoiceBar voice={voice} disabled={!canChat} confirmPending={Boolean(pendingAction)} />
 
           <AssistantComposer
             input={chat.input}

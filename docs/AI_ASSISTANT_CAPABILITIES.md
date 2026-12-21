@@ -137,8 +137,8 @@ Har bir yangi tool uchun quyidagi barcha qadamlarni bajaring:
 | Tur | Soni |
 |-----|------|
 | O'qish (read) | 31 ta |
-| Yozish (write) | 10 ta |
-| Jami | 41 ta |
+| Yozish (write) | 14 ta |
+| Jami | 47 ta |
 
 ---
 
@@ -164,6 +164,27 @@ saqlangan.
 **Testlar:**
 
 ```bash
-cd backend && npx vitest run tests/ai-voice.pure.test.ts tests/ai-answer-enrich.pure.test.ts
-cd frontend && npx vitest run tests/assistant-voice-utils.test.ts
+cd backend && npx vitest run tests/ai-voice.pure.test.ts tests/ai-answer-enrich.pure.test.ts tests/ai-assistant-extras.pure.test.ts
+cd frontend && npx vitest run tests/assistant-voice-utils.test.ts tests/assistant-message-render.test.tsx
 ```
+
+---
+
+## 🆕 Dostup, bonus, vazifa holati va ovozli tasdiqlash (2026-12)
+
+| Imkoniyat | Qanday ishlaydi | Tool / fayl |
+| --------- | --------------- | ----------- |
+| Dostup ro‘yxati | Kim qanday rol va ruxsatga ega | `access.users` |
+| Dostupni o‘zgartirish | Rol, ruxsat, bloklash — preview → tasdiqlash | `write.update_access` |
+| Bonus qoidalari | Ro‘yxat (nomi, turi, holati) | `bonus.rules` |
+| Bonusni yoqish/to‘xtatish | Holat o‘zgarishi, tasdiqlash bilan | `write.bonus_rule_active` |
+| Bonusni o‘chirish | Soft-delete (arxiv), tarix saqlanadi | `write.delete_bonus_rule` |
+| Vazifani bekor qilish | «Vazifa 12 ni bekor qil» → bekor qilinadi | `write.cancel_task` |
+| Ovozli tasdiqlash | «Tasdiqlayman» / «Bekor qil» — uch tilda | `ai.language.ts`, `voice-command-pipeline.ts` |
+| Ism → ID aniqlash | «kimga aziz» → xodim ID avtomatik topiladi | `ai.write.resolve.ts` |
+| Sahifa havolalari | Javob ostida «Vazifalar», «Dostup», «Bonus» | `ai.links.ts` |
+| Ko‘p tillilik | Til aniqlash (uz/ru/en) + shu tilda tasdiqlash matni | `ai.language.ts` |
+
+**Muhim qoida:** har qanday yaratish / tahrirlash / o‘chirish **avval preview**
+ko‘rsatadi va **faqat tasdiqlangandan keyin** bajariladi. O‘chirish faqat
+soft-delete (`is_active=false`) — tizim hech narsani butunlay o‘chirmaydi.

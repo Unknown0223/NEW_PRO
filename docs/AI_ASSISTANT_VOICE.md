@@ -70,14 +70,40 @@ Standart so‘zlar: `salec`, `salek`, `sales`, `salec ai`, `sales arena`,
 | ----------- | ------ |
 | «To‘xta», «Bas», «Стоп» | Ovozli o‘qish to‘xtaydi |
 | «Takrorla», «Qaytar», «Повтори» | Oxirgi javob qayta o‘qiladi |
-| «Bekor qil», «Отмена» | Ovozli o‘qish to‘xtaydi, rejim tozalanadi |
+| «Bekor qil», «Отмена», «No» | Ovozli o‘qish to‘xtaydi; ochiq tasdiqlash bo‘lsa — amal ham bekor qilinadi |
 | «Yangi suhbat», «Новый чат» | Yangi suhbat ochiladi |
 | «Yordam», «Помощь» | Yordamchi imkoniyatlari ro‘yxati |
+| «Tasdiqlayman», «Ha», «Подтверждаю», «Yes» | Ochiq amalni bajaradi (token bilan) va natijani ovoz bilan aytadi |
 
-Bu buyruqlar **serverga yuborilmaydi** — brauzerda darhol bajariladi (tez va
-xavfsiz). Boshqa har qanday gap serverga matn sifatida ketadi.
+Bu buyruqlarning aksari **serverga yuborilmaydi** — brauzerda darhol bajariladi
+(tez va xavfsiz). Faqat tasdiqlash ochiq amal tokenini serverga yuboradi.
+Boshqa har qanday gap serverga matn sifatida ketadi.
 
-### 3.4. Til va ovoz
+### 3.4. Til, aniqlash va ovoz
+
+**Til aniqlash.** Brauzer ASR tili berilmasa yoki matn yozib kiritilsa, tizim
+matn tilini o‘zi aniqlaydi (`ai.language.ts`, `voice-utils.ts`):
+
+| Matn | Aniqlanadi |
+| ---- | ---------- |
+| «Bugun savdo qancha?» | `uz` |
+| «Бугун савдо қанча?» (o‘zbek kirillchasi) | `uz` (ў/қ/ғ/ҳ bo‘yicha) |
+| «Сколько продаж сегодня?» | `ru` |
+| «show today sales report» | `en` |
+
+Nima tarjima qilinadi: **boshqaruv javoblari, tasdiqlash so‘rovi, natija
+xabari, ovozli matn**. Jadval sarlavhalari va maydon nomlari hozircha
+o‘zbekcha — bu cheklov `docs/AI_ASSISTANT_PROPOSALS.md` (3.1) da.
+
+**Javob modalligi (muhim qoida):**
+
+| So‘rov | Javob |
+| ------ | ----- |
+| Yozib yuborilgan | Faqat matn (ovoz faqat «O‘qish» yoqilgan bo‘lsa) |
+| Ovoz bilan aytilgan | Matn **va** ovoz (avtomatik o‘qiladi) |
+| Ovozli tasdiqlash | Natija matni + ovozli tasdiq («Bajarildi: …») |
+
+
 
 - Til tanlagichi: **O‘zbekcha / Русский / English** (`uz-UZ`, `ru-RU`, `en-US`).
 - TTS brauzerdagi mavjud ovozlardan tilga mosini tanlaydi
@@ -87,7 +113,30 @@ xavfsiz). Boshqa har qanday gap serverga matn sifatida ketadi.
 - Sozlamalar (`Nom bilan`, `O‘qish`, til, nom) `localStorage` da saqlanadi:
   keyingi kirishda tiklanadi.
 
-### 3.5. Maxfiylik
+### 3.5. Tasdiqlash — ovoz bilan ham, tugma bilan ham
+
+Har qanday o‘zgartirish (yaratish, tahrirlash, bloklash, o‘chirish) ikki
+bosqichda bajariladi:
+
+```
+1) «Vazifa ber: omborni tekshir, kimga aziz»
+   → preview kartasi: nima o‘zgaradi, 5 daqiqalik token
+   → ovoz: «Diqqat: bu o‘zgartirish hali saqlanmadi. Tasdiqlash uchun
+     “tasdiqlayman” deng yoki ekrandagi tugmani bosing.»
+
+2) «Tasdiqlayman» (yoki tugma)
+   → token bir martalik, HMAC, 300 s
+   → natija: jadval + faktlar + «Bajarildi: …» ovoz bilan
+```
+
+- **Bekor qilish:** «Bekor qil» / «Yo‘q» / «Cancel» → token ishlatilmaydi,
+  hech narsa saqlanmaydi.
+- **Ovoz barida holat:** «Tasdiqlash kutilmoqda — “tasdiqlayman” yoki “bekor
+  qil” deng».
+- **Xavfsizlik:** token foydalanuvchi `sub` + tenant + payload hash’iga
+  bog‘langan; boshqa odam ocholmaydi, ikkinchi marta ishlatilmaydi.
+
+### 3.6. Maxfiylik
 
 - **Audio SalesArena serveriga yuborilmaydi.** Brauzer nutqni matnga aylantiradi
   va faqat matn yuboriladi.
@@ -98,7 +147,7 @@ xavfsiz). Boshqa har qanday gap serverga matn sifatida ketadi.
 
 ---
 
-### 3.6. Frontend modul xaritasi
+### 3.7. Frontend modul xaritasi
 
 | Fayl | Vazifa |
 | ---- | ------ |
@@ -178,9 +227,25 @@ Ovozli yozish amallari ham xavfsiz: avval **preview**, keyin tasdiqlash.
 | «Mijoz kredit limitini 5 million qil» | `write.update_client` | `clients.klient.update` |
 | «Vazifa ber: omborni tekshir, kimga aziz» | `write.create_task` | `staff.zadachi_spisok.create` |
 | «Buyurtma 100 holatini tasdiqlandi qil» | `write.order_status` | `orders.zakaz.update` |
+| «Vazifa 12 ni bekor qil» | `write.cancel_task` | `staff.zadachi_spisok.delete` |
+| «Azizga ombor ruxsatini ber» | `write.update_access` | `access.manage` |
+| «Azizni blokla» (dostupda) | `write.update_access` | `access.manage` |
+| «Bonus 5 qoidasini o‘chir» | `write.delete_bonus_rule` | bonus qoidasi huquqi |
+| «Bonus qoidasini to‘xtat» | `write.bonus_rule_active` | bonus qoidasi huquqi |
+| «Dostup ro‘yxati» (o‘qish) | `access.users` | admin / `access.manage` |
+| «Bonus qoidalari» (o‘qish) | `bonus.rules` | — |
 
 > Sonlarni so‘z bilan aytsangiz ham bo‘ladi: «yuz ellik ming» → `150000`,
 > «bir million ikki yuz ming» → `1200000`, «1,5 million» → `1500000`.
+
+**Ism → ID avtomatik.** «kimga aziz», «Azizga ruxsat ber» kabi buyruqlarda
+xodim ID’si noma’lum bo‘ladi. Yordamchi o‘qish tool’i orqali qidiradi:
+bitta mos kelsa — davom etadi, bir nechta bo‘lsa — variantlar jadvali va
+aniqlashtirish ko‘rsatiladi (`ai.write.resolve.ts`).
+
+**Javob ostidagi havolalar.** Amal bajarilgach javob «Vazifalar sahifasida
+ochish», «Dostup bo‘limini ochish», «Bonus qoidalarini ochish» kabi havolalar
+bilan qaytadi (`ai.links.ts`) — natijani darhol joyida ko‘rish mumkin.
 
 ---
 
@@ -297,11 +362,34 @@ Javob turlari:
   "wakeWords": ["salec", "sales arena", "..."],
   "languages": ["uz-UZ", "ru-RU", "en-US"],
   "maxTranscript": 1200,
-  "controls": ["stop", "repeat", "cancel", "new", "help"]
+  "controls": ["stop", "repeat", "cancel", "new", "help", "confirm"]
 }
 ```
 
-### 8.3. `POST /api/:slug/ai/ask` (o‘zgarmagan)
+### 8.3. `POST /api/:slug/ai/voice` javobi
+
+`kind` maydoni bilan ajraladi:
+
+| `kind` | Ma’nosi |
+| ------ | ------- |
+| `wake` | Faqat nom aytildi — «Eshitaman, buyruq bering» |
+| `empty` | Buyruq eshitilmadi |
+| `control` | Boshqaruv buyrug‘i (`stop`, `repeat`, `cancel`, `new`, `help`, `confirm`) |
+| *(yo‘q)* | To‘liq `AiAnswer` (+ `voice.langCode`, `speech`) |
+
+### 8.4. `POST /api/:slug/ai/confirm`
+
+```json
+{ "token": "<HMAC token>", "lang": "uz" }
+```
+
+- `lang` ixtiyoriy — natija ovozli matni shu tilda bo‘ladi.
+- Javob ham boyitilgan `AiAnswer`: `speech`, `insights`, `followUps`, `links`
+  («Vazifalar sahifasida ochish» va h.k.).
+- Xatolar: `409` (token ishlatilgan), `410` (muddati o‘tgan), `403` (boshqa
+  foydalanuvchi / ruxsat yo‘q).
+
+### 8.5. `POST /api/:slug/ai/ask` (o‘zgarmagan)
 
 Javob endi qo‘shimcha maydonlar bilan boyitiladi:
 
@@ -377,19 +465,22 @@ belgilari yo‘q) va 700 belgidan oshmaydi.
 ## 12. Testlar
 
 ```bash
-# backend (pure logic) — 59 test
+# backend (pure logic) — 85 test
 cd backend
-npx vitest run tests/ai-voice.pure.test.ts tests/ai-answer-enrich.pure.test.ts
+npx vitest run tests/ai-voice.pure.test.ts tests/ai-answer-enrich.pure.test.ts \
+  tests/ai-assistant-extras.pure.test.ts
 
-# frontend (ovoz yordamchilari + javob render) — 25 test
+# frontend (ovoz yordamchilari + javob render) — 35 test
 cd frontend
 npx vitest run tests/assistant-voice-utils.test.ts tests/assistant-message-render.test.tsx
 ```
 
 Qamrov: ASR normalizatsiyasi (kirill → lotin, sonlar, to‘ldiruvchilar),
 uyg‘otish so‘zi, boshqaruv buyruqlari, diagramma tanlash, faktlar, follow-up,
-clarify, `speech`. Render testi `AssistantMessage` ni jsdom’da chizib, diagramma,
-KPI, clarify va keyingi savollar DOM’da borligini tekshiradi.
+clarify, `speech`; **til aniqlash**, **tasdiqlash/bekor qilish iboralari**,
+dostup/bonus/vazifa planlari, javob havolalari. Render testi `AssistantMessage`
+ni jsdom’da chizib, diagramma, KPI, clarify, keyingi savollar va sahifa
+havolalari DOM’da borligini tekshiradi.
 
 ---
 

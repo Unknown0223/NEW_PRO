@@ -29,7 +29,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/). API versiyasi backend d
 ### Added
 - `POST /api/:slug/ai/voice` — ovozli buyruq: uyg‘otish so‘zi («Salec») va boshqaruv buyruqlarini ajratib, oddiy `ai/ask` oqimiga uzatadi (`kind: wake | control | empty | AiAnswer`)
 - `GET /api/:slug/ai/voice` — ovozli rejim konfiguratsiyasi (wake words, tillar, matn limiti)
-- `POST /api/:slug/ai/ask` javobiga ixtiyoriy maydonlar: `charts`, `insights`, `followUps`, `clarify`, `speech`, `voice` (orqaga moslik saqlangan)
+- `POST /api/:slug/ai/ask` javobiga ixtiyoriy maydonlar: `charts`, `insights`, `followUps`, `clarify`, `speech`, `voice`, `lang`, `links` (orqaga moslik saqlangan)
+- `POST /api/:slug/ai/confirm` — ixtiyoriy `lang` (`uz|ru|en`); javob boyitilgan `AiAnswer` (speech, insights, links)
+- Yangi tool’lar: `access.users`, `bonus.rules` (o‘qish); `write.update_access`, `write.bonus_rule_active`, `write.delete_bonus_rule`, `write.cancel_task` (yozish, preview → confirm)
+- Ovozli boshqaruvga `confirm` qo‘shildi (`GET /ai/voice` → `controls`)
 - `GET /api/:slug/ai/capabilities` javobiga `voice` bloki (wake words, tillar)
 - `GET /api/:slug/metrics/business` — tenant KPI (orders today, active users) — JWT talab qilinadi
 - `GET /metrics/business` — aggregate KPI — `x-internal-token` (prod)

@@ -40,6 +40,12 @@ export type UseVoiceAssistantOptions = {
   getLastAnswer?: () => string | null;
   /** Yordamchi band — yangi buyruq qabul qilinmaydi. */
   busy?: boolean;
+  /** Ochiq tasdiqlash kartasi bormi («tasdiqlayman» ishlashi uchun). */
+  hasPendingConfirm?: boolean;
+  /** Ovozli «tasdiqlayman». */
+  onConfirmVoice?: () => void;
+  /** Ovozli «bekor qil» (ochiq kartani yopadi). */
+  onCancelVoice?: () => void;
   /** Ruxsat bo‘lmasa ovozli rejim ishlamaydi. */
   enabled?: boolean;
 };
@@ -62,7 +68,7 @@ export type VoiceAssistantApi = {
   startListening: () => void;
   stopListening: () => void;
   toggleListening: () => void;
-  speak: (text: string) => void;
+  speak: (text: string, lang?: VoiceLang) => void;
   speakLast: () => void;
   stopSpeaking: () => void;
   setWakeEnabled: (value: boolean) => void;
@@ -73,7 +79,16 @@ export type VoiceAssistantApi = {
 
 /** Ovozli rejim hook’i. */
 export function useVoiceAssistant(options: UseVoiceAssistantOptions): VoiceAssistantApi {
-  const { onCommand, onNewChat, getLastAnswer, busy = false, enabled = true } = options;
+  const {
+    onCommand,
+    onNewChat,
+    getLastAnswer,
+    busy = false,
+    enabled = true,
+    hasPendingConfirm = false,
+    onConfirmVoice,
+    onCancelVoice
+  } = options;
 
   const [supported, setSupported] = useState(false);
   const [ttsSupported, setTtsSupported] = useState(false);
@@ -98,6 +113,9 @@ export function useVoiceAssistant(options: UseVoiceAssistantOptions): VoiceAssis
   const onCommandRef = useRef(onCommand);
   const onNewChatRef = useRef(onNewChat);
   const getLastAnswerRef = useRef(getLastAnswer);
+  const pendingActionRef = useRef(hasPendingConfirm);
+  const confirmVoiceRef = useRef(onConfirmVoice);
+  const cancelVoiceRef = useRef(onCancelVoice);
 
   const wakeWords = useMemo(() => {
     const custom = settings.wakeWord.trim().toLowerCase();
@@ -120,6 +138,15 @@ export function useVoiceAssistant(options: UseVoiceAssistantOptions): VoiceAssis
   useEffect(() => {
     getLastAnswerRef.current = getLastAnswer;
   }, [getLastAnswer]);
+  useEffect(() => {
+    pendingActionRef.current = hasPendingConfirm;
+  }, [hasPendingConfirm]);
+  useEffect(() => {
+    confirmVoiceRef.current = onConfirmVoice;
+  }, [onConfirmVoice]);
+  useEffect(() => {
+    cancelVoiceRef.current = onCancelVoice;
+  }, [onCancelVoice]);
   useEffect(() => {
     busyRef.current = busy;
   }, [busy]);
@@ -169,10 +196,11 @@ export function useVoiceAssistant(options: UseVoiceAssistantOptions): VoiceAssis
     setSpeaking(false);
   }, []);
 
-  const speak = useCallback((text: string) => {
+  const speak = useCallback((text: string, lang?: VoiceLang) => {
     const started = speakText({
       text: text ?? "",
-      lang: langRef.current,
+      /* Javob tili berilgan bo‘lsa — o‘sha tilda o‘qiladi (ru/en javoblar). */
+      lang: lang ?? langRef.current,
       onEnd: () => setSpeaking(false)
     });
     setSpeaking(started);
@@ -198,6 +226,9 @@ export function useVoiceAssistant(options: UseVoiceAssistantOptions): VoiceAssis
         isWakeEnabled: () => wakeEnabledRef.current,
         getMode: () => modeRef.current,
         getWakeWords: () => wakeWordsRef.current,
+        hasPendingAction: () => pendingActionRef.current,
+        onConfirm: () => confirmVoiceRef.current?.(),
+        onCancelAction: () => cancelVoiceRef.current?.(),
         setMode,
         setHeard,
         setError

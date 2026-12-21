@@ -25,15 +25,29 @@ import { getTool, listCapabilities, AI_EXAMPLES } from "./ai.registry";
 import { hasAssistantChat } from "./ai.assistant-access.pure";
 import { loadPermissionState } from "./ai.guard";
 import { registerAiProviderRoutes } from "./ai.providers.route";
-import { normalizeVoiceCommand, voiceLanguage, type VoiceControl } from "./ai.voice";
-import type { AiActor, AiTableResult } from "./ai.types";
+import { normalizeVoiceCommand } from "./ai.voice";
+import {
+  CONTROL_SPEECH,
+  canceledSpeech,
+  detectTextLanguage,
+  emptySpeech,
+  langFromLocale,
+  voiceLocale,
+  wakeSpeech
+} from "./ai.language";
+import { enrichAnswer } from "./ai.enrich";
+import type { AiActor, AiAnswer, AiTableResult } from "./ai.types";
 
 const AskBody = z.object({
   question: z.string().trim().min(1).max(1000).optional(),
   exportFormat: z.enum(["xlsx", "csv"]).optional()
 });
 
-const ConfirmBody = z.object({ token: z.string().min(1) });
+const ConfirmBody = z.object({
+  token: z.string().min(1),
+  /** Natija ovozli matni qaysi tilda bo‘lishi (ovozli tasdiqlash uchun). */
+  lang: z.enum(["uz", "ru", "en"]).optional()
+});
 
 /**
  * Ovozli buyruq: brauzer ASR bergan matn. Uyg‘otish so‘zi va boshqaruv
@@ -45,13 +59,8 @@ const VoiceBody = z.object({
   exportFormat: z.enum(["xlsx", "csv"]).optional()
 });
 
-const CONTROL_SPEECH: Record<VoiceControl, string> = {
-  stop: "Ovoz to‘xtatildi.",
-  repeat: "Javobni takrorlayman.",
-  cancel: "Amal bekor qilindi.",
-  new: "Yangi suhbat boshlandi.",
-  help: "Savdo, qarz, kassa, ombor va xodimlar bo‘yicha savol bering."
-};
+/** Boshqaruv kalitlari (capabilities uchun). */
+const CONTROL_KEYS = Object.keys(CONTROL_SPEECH);
 
 function actorOf(request: FastifyRequest): AiActor | null {
   const user = getAccessUser(request);
@@ -109,7 +118,7 @@ export async function registerAiRoutes(app: FastifyInstance): Promise<void> {
         wakeWords: AI_CONFIG.voiceWakeWords,
         languages: ["uz-UZ", "ru-RU", "en-US"],
         maxTranscript: AI_CONFIG.voiceMaxTranscript,
-        controls: Object.keys(CONTROL_SPEECH)
+        controls: CONTROL_KEYS
       });
     }
   );
@@ -133,12 +142,17 @@ export async function registerAiRoutes(app: FastifyInstance): Promise<void> {
         wakeWords: AI_CONFIG.voiceWakeWords
       });
       const normalized = recognized.normalized.slice(0, AI_CONFIG.voiceMaxTranscript);
-      const lang = voiceLanguage(parsed.data.lang);
+      /* Til: brauzer aytgan bo‘lsa — o‘shanisi, aks holda matndan aniqlanadi. */
+      const langCode = parsed.data.lang
+        ? langFromLocale(parsed.data.lang)
+        : detectTextLanguage(recognized.transcript);
+      const lang = voiceLocale(langCode);
       const meta = {
         transcript: recognized.transcript.slice(0, 1600),
         normalized,
         wakeWord: recognized.wakeWord,
-        lang
+        lang,
+        langCode
       };
 
       if (recognized.wakeOnly) {
@@ -146,7 +160,7 @@ export async function registerAiRoutes(app: FastifyInstance): Promise<void> {
           kind: "wake",
           ...meta,
           title: "Tinglayapman",
-          speech: "Eshitaman, buyruq bering."
+          speech: wakeSpeech(langCode)
         });
       }
       if (recognized.empty) {
@@ -154,16 +168,20 @@ export async function registerAiRoutes(app: FastifyInstance): Promise<void> {
           kind: "empty",
           ...meta,
           title: "Buyruq eshitilmadi",
-          speech: "Buyruq eshitilmadi. Iltimos, qaytadan ayting."
+          speech: emptySpeech(langCode)
         });
       }
       if (recognized.control) {
+        const controlSpeech =
+          recognized.control === "cancel"
+            ? canceledSpeech(langCode)
+            : CONTROL_SPEECH[recognized.control][langCode];
         return reply.send({
           kind: "control",
           control: recognized.control,
           ...meta,
           title: "Boshqaruv buyrug‘i",
-          speech: CONTROL_SPEECH[recognized.control]
+          speech: controlSpeech
         });
       }
       return handleAiAsk({
@@ -189,7 +207,23 @@ export async function registerAiRoutes(app: FastifyInstance): Promise<void> {
       const parsed = ConfirmBody.safeParse(request.body);
       if (!parsed.success) return bad(reply, request, 400, "ValidationError", "Token kerak");
       const { answer, denied } = await handleConfirm(app, actor, parsed.data);
-      return reply.send(answer);
+      /* Tasdiqlash natijasi ham to‘liq shaklda qaytadi: faktlar, keyingi
+         qadamlar va ovozli matn (ovozli tasdiqlashda o‘qiladi). */
+      const langCode = parsed.data.lang;
+      return reply.send(
+        enrichAnswer({
+          answer: answer as AiAnswer,
+          question: "",
+          voice: langCode
+            ? {
+                transcript: "",
+                normalized: "",
+                lang: voiceLocale(langCode),
+                langCode
+              }
+            : undefined
+        })
+      );
     }
   );
 

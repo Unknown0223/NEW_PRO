@@ -3,7 +3,10 @@ import {
   VOICE_WAKE_WORDS,
   chunkSpeech,
   detectLocalControl,
+  detectTextLang,
   extractVoiceCommand,
+  isCancelUtterance,
+  isConfirmUtterance,
   normalizeVoiceText,
   pickVoice
 } from "../components/assistant/voice/voice-utils";
@@ -117,5 +120,49 @@ describe("pickVoice", () => {
   });
   it("bo‘sh ro‘yxat", () => {
     expect(pickVoice([], "uz-UZ")).toBeUndefined();
+  });
+});
+
+describe("ovozli tasdiqlash", () => {
+  it("tasdiqlash iboralari uch tilda", () => {
+    for (const phrase of ["tasdiqlayman", "Ha", "mayli", "подтверждаю", "ок", "yes", "confirm"]) {
+      expect(isConfirmUtterance(phrase), phrase).toBe(true);
+      expect(detectLocalControl(phrase), phrase).toBe("confirm");
+    }
+  });
+
+  it("oddiy savol tasdiqlash emas", () => {
+    expect(isConfirmUtterance("bugun savdo qancha")).toBe(false);
+    expect(detectLocalControl("bugun savdo qancha")).toBeUndefined();
+  });
+
+  it("bekor qilish iboralari", () => {
+    for (const phrase of ["yo‘q", "bekor qil", "kerak emas", "нет", "no", "cancel"]) {
+      expect(isCancelUtterance(phrase), phrase).toBe(true);
+      expect(detectLocalControl(phrase), phrase).toBe("cancel");
+    }
+  });
+
+  it("«to‘xta» stop bo‘lib qoladi (cancel emas)", () => {
+    expect(detectLocalControl("to‘xta")).toBe("stop");
+    expect(detectLocalControl("stop")).toBe("stop");
+  });
+});
+
+describe("detectTextLang", () => {
+  it("o‘zbekcha", () => {
+    expect(detectTextLang("Bugun savdo qancha?")).toBe("uz-UZ");
+  });
+  it("ruscha", () => {
+    expect(detectTextLang("Сколько продаж сегодня?")).toBe("ru-RU");
+  });
+  it("inglizcha", () => {
+    expect(detectTextLang("show today sales report")).toBe("en-US");
+  });
+  it("o‘zbekcha kirillcha", () => {
+    expect(detectTextLang("Бугун савдо қанча?")).toBe("uz-UZ");
+  });
+  it("bo‘sh matn", () => {
+    expect(detectTextLang("")).toBe("uz-UZ");
   });
 });

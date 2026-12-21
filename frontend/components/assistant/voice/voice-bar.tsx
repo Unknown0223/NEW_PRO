@@ -44,14 +44,27 @@ function Toggle({
   );
 }
 
-export function VoiceBar({ voice, disabled }: { voice: VoiceAssistantApi; disabled?: boolean }) {
+export function VoiceBar({
+  voice,
+  disabled,
+  confirmPending
+}: {
+  voice: VoiceAssistantApi;
+  disabled?: boolean;
+  /** Ochiq tasdiqlash kartasi — «tasdiqlayman» ishlaydi. */
+  confirmPending?: boolean;
+}) {
   const statusText = voice.listening
     ? voice.mode === "command"
-      ? "Buyruq kutilmoqda…"
+      ? confirmPending
+        ? "Tasdiqlash kutilmoqda — «tasdiqlayman» yoki «bekor qil» deng"
+        : "Buyruq kutilmoqda…"
       : `Tinglayapman — «${voice.wakeWord}» deb chaqiring`
     : voice.speaking
       ? "Javob o‘qilmoqda…"
-      : "Ovozli rejim o‘chirilgan";
+      : confirmPending
+        ? "Amal tasdiqlanmagan — mikrofonni yoqing va «tasdiqlayman» deng"
+        : "Ovozli rejim o‘chirilgan";
 
   const canListen = voice.supported && !disabled;
 

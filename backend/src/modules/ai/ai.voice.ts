@@ -5,6 +5,7 @@
  * ajratadi, qisqa boshqaruv buyruqlarini taniydi va `ai/ask` oqimiga tayyor
  * buyruq qaytaradi.
  */
+import { isCancelPhrase, isConfirmPhrase } from "./ai.language";
 import { normalizeText } from "./ai.text";
 import {
   bareToken,
@@ -15,7 +16,7 @@ import {
 
 export { cyrillicToLatin, normalizeVoiceTranscript, wordsToNumbers } from "./ai.voice.text";
 
-export type VoiceControl = "stop" | "repeat" | "cancel" | "new" | "help";
+export type VoiceControl = "stop" | "repeat" | "cancel" | "new" | "help" | "confirm";
 
 export type WakeResult = {
   /** Uyg‘otish so‘zi topildimi? */
@@ -141,7 +142,12 @@ export function detectWakeWord(
   return { found: false, command: normalized.trim(), wakeOnly: false };
 }
 
-/** Ovozli boshqaruv buyrug‘i (faqat qisqa va aniq iboralar). */
+/**
+ * Ovozli boshqaruv buyrug‘i (faqat qisqa va aniq iboralar).
+ *
+ * Tartib muhim: «to‘xta» → stop, «ha/tasdiqlayman» → confirm; qolgan
+ * iboralar (yo‘q/bekor qil) → cancel. Uch tilda ham ishlaydi.
+ */
 export function detectVoiceControl(command: string): VoiceControl | undefined {
   const text = normalizeText(command)
     .replace(/[.,!?;:()[\]{}]/g, "")
@@ -149,12 +155,13 @@ export function detectVoiceControl(command: string): VoiceControl | undefined {
   if (!text) return undefined;
   if (/^(to'xta|to'xtang|toxta|toxtang|bas|stop|стоп|jim bo'l|ovozni o'chir)$/.test(text))
     return "stop";
-  if (/^(takrorla|takrorlang|qaytar|qaytaring|qayta ayt|repeat|повтори|повторите)$/.test(text)) {
+  if (/^(takrorla|takrorlang|qaytar|qaytaring|qayta ayt|repeat|повтори|повторите|repeat please)$/.test(text)) {
     return "repeat";
   }
-  if (/^(bekor qil|bekor qiling|отмена|отмени|cancel)$/.test(text)) return "cancel";
   if (/^(yangi suhbat|new chat|новый чат)$/.test(text)) return "new";
   if (/^(yordam|help|помощь)$/.test(text)) return "help";
+  if (isConfirmPhrase(text)) return "confirm";
+  if (isCancelPhrase(text)) return "cancel";
   return undefined;
 }
 

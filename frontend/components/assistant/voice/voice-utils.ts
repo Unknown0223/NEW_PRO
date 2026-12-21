@@ -7,7 +7,7 @@
 
 export type VoiceLang = "uz-UZ" | "ru-RU" | "en-US";
 
-export type LocalVoiceControl = "stop" | "repeat" | "cancel" | "new" | "help";
+export type LocalVoiceControl = "stop" | "repeat" | "cancel" | "new" | "help" | "confirm";
 
 /**
  * Uyg‘otish so‘zlari. ASR brend nomini buzishi mumkin, shuning uchun eng ko‘p
@@ -119,7 +119,34 @@ function stripAddress(text: string): string {
     .trim();
 }
 
-/** Qisqa ovozli boshqaruv buyrug‘i (TTS/takrorlash uchun darhol ishlaydi). */
+/** Tasdiqlash iboralari (o‘zbek / rus / ingliz). */
+const CONFIRM_RE =
+  /^(ha|xa|ok|okay|mayli|xo'p|xop|tasdiq|tasdiqla|tasdiqlang|tasdiqlayman|tasdiqlamoqchiman|bajar|bajaring|да|ок|окей|подтверди|подтвердите|подтверждаю|подтвердить|выполни|согласен|yes|yeah|yep|confirm|confirmed|approve|approved)$/;
+
+/** Bekor qilish iboralari (qo‘shimcha variantlar). */
+const CANCEL_RE =
+  /^(bekor qil|bekor qiling|bekor qilinsin|yo'q|yoq|kerak emas|отмена|отмени|отмените|нет|не надо|cancel|no|nope|never mind|abort)$/;
+
+/** Matn tasdiqlash iborasimi? */
+export function isConfirmUtterance(text: string): boolean {
+  const value = normalizeVoiceText(text)
+    .replace(/[.,!?;:()«»"“”]/g, "")
+    .trim();
+  return Boolean(value) && CONFIRM_RE.test(value);
+}
+
+/** Matn bekor qilish iborasimi? */
+export function isCancelUtterance(text: string): boolean {
+  const value = normalizeVoiceText(text)
+    .replace(/[.,!?;:()«»"“”]/g, "")
+    .trim();
+  return Boolean(value) && CANCEL_RE.test(value);
+}
+
+/**
+ * Qisqa ovozli boshqaruv buyrug‘i (TTS/takrorlash/tasdiqlash uchun darhol
+ * ishlaydi). Tasdiqlash va bekor qilish iboralari uch tilda tushuniladi.
+ */
 export function detectLocalControl(text: string): LocalVoiceControl | undefined {
   const value = normalizeVoiceText(text)
     .replace(/[.,!?;:()«»"“”]/g, "")
@@ -130,10 +157,54 @@ export function detectLocalControl(text: string): LocalVoiceControl | undefined 
   if (/^(takrorla|takrorlang|qaytar|qaytaring|qayta ayt|repeat|повтори|повторите)$/.test(value)) {
     return "repeat";
   }
-  if (/^(bekor qil|bekor qiling|отмена|отмени|cancel)$/.test(value)) return "cancel";
   if (/^(yangi suhbat|new chat|новый чат)$/.test(value)) return "new";
   if (/^(yordam|help|помощь)$/.test(value)) return "help";
+  if (isConfirmUtterance(value)) return "confirm";
+  if (isCancelUtterance(value)) return "cancel";
   return undefined;
+}
+
+/**
+ * Matn tilini taxminiy aniqlaydi (backend `ai.language.ts` bilan bir xil
+ * mantiq, soddalashtirilgan). Ovozli panel tilni avtomatik tanlashi mumkin.
+ */
+export function detectTextLang(text: string): VoiceLang {
+  const raw = String(text ?? "").toLowerCase();
+  if (!raw.trim()) return "uz-UZ";
+  const cyr = (raw.match(/[а-яёўқғҳ]/gu) ?? []).length;
+  const lat = (raw.match(/[a-z]/gu) ?? []).length;
+  if (cyr > 0 && cyr >= lat) {
+    /* O‘zbek kirillchasiga xos harflar → o‘zbekcha. */
+    if (/[ўқғҳ]/u.test(raw)) return "uz-UZ";
+    if (/[ыъэёюящц]/u.test(raw)) return "ru-RU";
+    return "uz-UZ";
+  }
+  const en = [
+    "the",
+    "show",
+    "list",
+    "today",
+    "sales",
+    "report",
+    "tasks",
+    "access",
+    "confirm",
+    "user"
+  ].filter((word) => raw.includes(word)).length;
+  const uz = [
+    "bugun",
+    "savdo",
+    "qancha",
+    "qarz",
+    "ombor",
+    "mijoz",
+    "xodim",
+    "vazifa",
+    "bonus",
+    "dostup"
+  ].filter((word) => raw.includes(word)).length;
+  if (en > uz) return "en-US";
+  return "uz-UZ";
 }
 
 /**

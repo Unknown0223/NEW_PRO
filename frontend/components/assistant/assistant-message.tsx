@@ -15,6 +15,7 @@ import {
 import { AiSpark, SalecAiIcon } from "@/components/assistant/brand";
 import { ClarifyCard, FollowUpList, InsightGrid } from "@/components/assistant/answer-insights";
 import { AnswerChart } from "@/components/assistant/charts/answer-chart";
+import { AnswerLinks } from "@/components/assistant/answer-insights";
 import {
   ActionCard,
   DeniedBanner,
@@ -185,6 +186,8 @@ export function AssistantMessage({
               onCancel={onCancel}
             />
           ) : null}
+
+          <AnswerLinks links={answer.links} />
 
           <ClarifyCard clarify={answer.clarify} onAsk={onAsk} disabled={busy} />
           <FollowUpList items={answer.followUps} onAsk={onAsk} disabled={busy} />
