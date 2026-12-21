@@ -16,6 +16,7 @@ import {
 } from "./payment-allocations.service";
 import { buildDiscountSettlementNote } from "./payment.discount-note";
 import { notifyClientPayment, soon } from "../tg-app/tg-notify";
+import { markPaymentAgentsDirty } from "../payroll/payroll-payment";
 
 import type { CreatePaymentInput, PaymentListRow } from "./payment.query";
 import {
@@ -305,6 +306,7 @@ export async function createPayment(
   }
 
   void invalidateDashboard(tenantId);
+  if (!isDiscountSettlement) void markPaymentAgentsDirty(tenantId, [row.id]);
   if (!isDiscountSettlement) soon(() => notifyClientPayment(tenantId, input.client_id, input.amount, row.id));
 
   return mapPaymentToListRow(row, tenantId);

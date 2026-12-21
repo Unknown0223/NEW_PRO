@@ -3,7 +3,7 @@ import { prisma } from "../../config/database";
 import { withTransaction } from "../../lib/db-context";
 import { tenantMonthRangeUtc } from "../../lib/workday-calendar";
 import { loadTenantTimezone } from "../tenant-settings/tenant-timezone";
-import { loadPaymentMonthCache } from "../payroll/payroll-payment";
+import { loadMonthPaymentFacts, loadMonthPaymentPlans } from "../payroll/payroll-payment";
 import { paymentPct } from "../payroll/payroll-payment.pure";
 import type { PaymentPlanQuery, SavePaymentPlansBody } from "./plans.payment.schema";
 
@@ -29,7 +29,8 @@ export async function getPaymentPlans(tenantId: number, q: PaymentPlanQuery) {
     where: { tenant_id: tenantId, year: q.year, month: q.month },
     select: { user_id: true, comment: true }
   });
-  const savedIds = saved.map((s) => s.user_id);
+  const allFacts = await loadMonthPaymentFacts(tenantId, range, null);
+  const savedIds = [...new Set([...saved.map((s) => s.user_id), ...allFacts.keys()])];
   const agents = await prisma.user.findMany({
     where: {
       tenant_id: tenantId,
@@ -49,26 +50,25 @@ export async function getPaymentPlans(tenantId: number, q: PaymentPlanQuery) {
   const supIds = [
     ...new Set(agents.map((a) => a.supervisor_user_id).filter((x): x is number => x != null))
   ];
-  const [sups, cache] = await Promise.all([
+  const [sups, plans] = await Promise.all([
     supIds.length
       ? prisma.user.findMany({
           where: { tenant_id: tenantId, id: { in: supIds } },
           select: { id: true, name: true }
         })
       : Promise.resolve([] as Array<{ id: number; name: string }>),
-    loadPaymentMonthCache(
+    loadMonthPaymentPlans(
       tenantId,
       q.year,
       q.month,
-      range,
       agents.map((a) => a.id)
     )
   ]);
   const supName = new Map(sups.map((s) => [s.id, s.name]));
   const comments = new Map(saved.map((s) => [s.user_id, s.comment]));
   const rows: PaymentPlanRow[] = agents.map((a) => {
-    const plan = cache.plan.get(a.id) ?? 0;
-    const fact = cache.fact.get(a.id) ?? 0;
+    const plan = plans.get(a.id) ?? 0;
+    const fact = allFacts.get(a.id) ?? 0;
     return {
       user_id: a.id,
       name: a.name,

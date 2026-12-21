@@ -19,6 +19,7 @@ import {
 import { getPaymentDetail, type PaymentDetailPayload } from "./payment.query";
 import { voidPaymentEditGrantsInTx, restorePaymentEditGrantsInTx } from "./payment-edit-grants.service";
 import { notifyClientPayment, soon } from "../tg-app/tg-notify";
+import { markPaymentAgentsDirty } from "../payroll/payroll-payment";
 import {
   postConfirmedPaymentAmount,
   reversePayment
@@ -78,6 +79,7 @@ export async function confirmPendingPayment(
   });
 
   void invalidateDashboard(tenantId);
+  void markPaymentAgentsDirty(tenantId, [paymentId]);
 
   const pRow = await prisma.payment.findFirst({
     where: { id: paymentId, tenant_id: tenantId },
