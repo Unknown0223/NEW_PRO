@@ -16,7 +16,11 @@ export type ExpeditorDebtRuleClient = {
     neighborhood: string | null;
     address: string | null;
   };
-  agents: Array<{ id: number; tradeDirection: string | null }>;
+  agents: Array<{
+    id: number;
+    tradeDirection: string | null;
+    tradeDirectionAliases?: Array<string | null | undefined>;
+  }>;
   visitWeekdays: number[];
 };
 
@@ -70,9 +74,16 @@ export function clientMatchesExpeditorDebtRules(
     agentsToTry.length > 0 ?
       agentsToTry.map((a) => ({
         orderAgentId: a.id as number | null,
-        agentTradeDirection: a.tradeDirection
+        agentTradeDirection: a.tradeDirection,
+        agentTradeDirectionAliases: a.tradeDirectionAliases
       }))
-    : [{ orderAgentId: null as number | null, agentTradeDirection: null as string | null }];
+    : [
+        {
+          orderAgentId: null as number | null,
+          agentTradeDirection: null as string | null,
+          agentTradeDirectionAliases: undefined as Array<string | null | undefined> | undefined
+        }
+      ];
 
   for (const attempt of attempts) {
     if (
@@ -81,6 +92,7 @@ export function clientMatchesExpeditorDebtRules(
         orderAgentId: attempt.orderAgentId,
         warehouseId: client.warehouseId,
         agentTradeDirection: attempt.agentTradeDirection,
+        agentTradeDirectionAliases: attempt.agentTradeDirectionAliases,
         territoryBlob,
         weekday
       })

@@ -60,6 +60,11 @@ function mapCreateError(msg: string): string {
   switch (msg) {
     case "LOGIN_EXISTS":
       return "логин уже существует";
+    case "FACE_ENROLLMENT_REQUIRED":
+      return "без эталонного лица карточку нельзя сохранить";
+    case "FACE_NOT_DETECTED":
+    case "FACE_IMAGE_BLANK":
+      return "на фото лицо не найдено";
     case "BAD_LOGIN":
       return "некорректный логин";
     case "BAD_PASSWORD":

@@ -5,6 +5,7 @@ import '../errors/user_facing_error.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 import '../theme/generated/salec_tokens.dart';
+import 'agent_toast_layout.dart';
 import 'client_photo_thumb.dart';
 
 /// Agent 2.0 shablon UI — umumiy komponentlar.
@@ -1139,9 +1140,12 @@ void showAgentToast(
   final text = UserFacingError.stripTechnical(message);
   final messenger = ScaffoldMessenger.of(context);
   final mq = MediaQuery.of(context);
-  final top = mq.padding.top;
-  // Floating SnackBar default pastga yopishadi — margin bilan tepaga ko‘taramiz.
-  final bottomMargin = (mq.size.height - top - 112).clamp(80.0, mq.size.height);
+  final top = agentToastTopOffset(
+    statusBar: mq.padding.top,
+    toolbarHeight: kToolbarHeight,
+  );
+  // Floating SnackBar pastdan chiqadi — header ostiga qo‘yamiz.
+  final bottomMargin = (mq.size.height - top - 72).clamp(0.0, mq.size.height);
   messenger.hideCurrentSnackBar();
   messenger.showSnackBar(
     SnackBar(

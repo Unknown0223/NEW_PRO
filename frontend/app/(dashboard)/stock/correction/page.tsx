@@ -18,6 +18,7 @@ import { getUserFacingError, withApiSupportLine } from "@/lib/error-utils";
 import { downloadXlsxSheet } from "@/lib/download-xlsx";
 import { formatNumberGrouped } from "@/lib/format-numbers";
 import { STALE } from "@/lib/query-stale";
+import { loadCorrectionPriceTypeOptions } from "@/lib/stock-price-type-options";
 import { usePermissions } from "@/lib/use-permissions";
 import { CorrectionDocumentDialog } from "@/components/stock/correction-document-dialog";
 import { CorrectionErrorNotice, correctionApiMessage } from "@/components/stock/correction-error-notice";
@@ -287,12 +288,7 @@ export default function StockCorrectionPage() {
 
   const { data: priceTypes = [] } = useQuery({
     queryKey: ["correction-price-types", tenantSlug],
-    queryFn: async () => {
-      const { data } = await api.get<{ data: string[] }>(
-        `/api/${tenantSlug}/stock/correction-price-types`
-      );
-      return data.data;
-    },
+    queryFn: () => loadCorrectionPriceTypeOptions(tenantSlug!),
     enabled: Boolean(tenantSlug) && canView && canCreate && tab === "correction",
     staleTime: STALE.reference
   });
@@ -1146,8 +1142,8 @@ export default function StockCorrectionPage() {
                   >
                     <option value="">—</option>
                     {priceTypes.map((pt) => (
-                      <option key={pt} value={pt}>
-                        {pt}
+                      <option key={pt.id} value={pt.id}>
+                        {pt.label}
                       </option>
                     ))}
                   </select>

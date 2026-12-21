@@ -19,6 +19,7 @@ import {
   DialogHeader,
   DialogTitle
 } from "@/components/ui/dialog";
+import { staffPickerDisplayName } from "@/lib/person-display";
 import { cn } from "@/lib/utils";
 import {
   cloneRoleSets,
@@ -60,10 +61,7 @@ function IndeterminateCheckbox({
 }
 
 function formatPickLine(u: RolePickerUser): string {
-  const name = u.name.trim();
-  const login = u.login.trim();
-  if (name && login) return `${name} (${login})`;
-  return name || login || `#${u.id}`;
+  return staffPickerDisplayName(u);
 }
 
 /**

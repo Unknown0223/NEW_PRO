@@ -272,10 +272,12 @@ export async function registerFieldRoutes(app: FastifyInstance) {
       .parse(request.query);
     const viewer = getAccessUser(request);
     let agentId = q.agent_id;
-    if (viewer.role === "agent") {
+    if (viewer.role === "agent" || viewer.role === "expeditor") {
       const self = parseUserId(request);
       if (!self) return sendApiError(reply, request, 400, "BadUser");
       agentId = self;
+    } else if (!(await ensureAnyPermission(request, reply, ["gps.marshrut.view", "gps.marshrut.update"]))) {
+      return;
     }
     const actor = await enrichScopedReportActor(tenantId, {
       userId: actorUserIdOrNull(request),
@@ -311,10 +313,12 @@ export async function registerFieldRoutes(app: FastifyInstance) {
       .parse(request.query);
     const viewer = getAccessUser(request);
     let agentId = q.agent_id;
-    if (viewer.role === "agent") {
+    if (viewer.role === "agent" || viewer.role === "expeditor") {
       const self = parseUserId(request);
       if (!self || q.agent_id !== self) return sendApiError(reply, request, 403, "Forbidden");
       agentId = self;
+    } else if (!(await ensureAnyPermission(request, reply, ["gps.marshrut.view", "gps.marshrut.update"]))) {
+      return;
     }
     if (!(await assertAgentInScope(request, reply, agentId))) return;
     const row = await getAgentRouteDay(tenantId, agentId, q.route_date);

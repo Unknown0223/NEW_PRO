@@ -73,7 +73,7 @@ export async function getVisitTotalsReport(
 
       const ab = activityMap.get(r.agent_id);
       const label = agentLabel(r.agent_name, r.agent_code);
-      if (!matchesSearch(label, vf.search ?? "")) continue;
+      if (!matchesSearch(`${r.agent_name} ${r.agent_code ?? ""} ${label}`, vf.search ?? "")) continue;
 
       allRows.push({
         row_number: 0,

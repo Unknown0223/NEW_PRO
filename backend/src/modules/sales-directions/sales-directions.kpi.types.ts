@@ -10,6 +10,7 @@ export type KpiGroupListRow = {
   is_active: boolean;
   products: KpiProductPreview[];
   agents: KpiAgentPreview[];
+  branch_keys: string[];
   product_total: number;
   agent_total: number;
 };
@@ -23,4 +24,5 @@ export type KpiGroupDetailRow = {
   is_active: boolean;
   product_ids: number[];
   agent_user_ids: number[];
+  branch_keys: string[];
 };

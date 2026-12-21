@@ -22,6 +22,10 @@ import { messageFromStaffCreateError } from "@/lib/staff-api-errors";
 import { matchesSearchTokens } from "@/lib/search-text";
 import { KeyRound, Pencil, UserMinus } from "lucide-react";
 import { StaffFaceReferencePanel } from "@/components/staff/staff-face-reference-panel";
+import {
+  StaffCreateFaceField,
+  useStaffCreateFaceRequired
+} from "@/components/staff/staff-create-face-field";
 import { WorkplaceMovedNotice } from "@/components/staff/workplace-moved-notice";
 import { StaffPasswordChangeDialog } from "@/components/staff/staff-password-change-dialog";
 import { ExpeditorsFiltersRow } from "@/components/staff/expeditors-filters-row";
@@ -830,6 +834,8 @@ function AgentAddDialog({
   const [password, setPassword] = useState("");
   const [kpi_color, setKpi] = useState("#ef4444");
   const [showPw, setShowPw] = useState(false);
+  const [faceImage, setFaceImage] = useState<string | null>(null);
+  const faceRequired = useStaffCreateFaceRequired(tenantSlug);
 
   useEffect(() => {
     if (!open) return;
@@ -843,6 +849,7 @@ function AgentAddDialog({
     setLogin("");
     setPassword(randomPassword());
     setKpi("#ef4444");
+    setFaceImage(null);
   }, [open]);
 
   return (
@@ -890,6 +897,7 @@ function AgentAddDialog({
               👁
             </Button>
           </div>
+          <StaffCreateFaceField tenantSlug={tenantSlug} value={faceImage} onChange={setFaceImage} />
           <label className="flex items-center gap-2 text-sm">
             KPI цвет
             <input type="color" value={kpi_color} onChange={(e) => setKpi(e.target.value)} className="h-8 w-12" />
@@ -900,7 +908,8 @@ function AgentAddDialog({
             type="button"
             className="w-full"
             disabled={loading || !first_name.trim() || !login.trim() || password.length < 6}
-            onClick={() =>
+            onClick={() => {
+              if (faceRequired && !faceImage) return;
               onSubmit({
                 first_name: first_name.trim(),
                 last_name: last_name.trim() || null,
@@ -912,9 +921,10 @@ function AgentAddDialog({
                 login: login.trim().toLowerCase(),
                 password,
                 kpi_color: kpi_color || null,
+                ...(faceImage ? { face_image_base64: faceImage } : {}),
                 can_authorize: true
-              })
-            }
+              });
+            }}
           >
             Добавить
           </Button>

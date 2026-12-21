@@ -61,7 +61,7 @@ export function RowDrawer({
       open={Boolean(state)}
       onClose={onClose}
       title={e.name}
-      subtitle={`${e.code} · ${e.branch} · ${e.supervisor} · KPI: ${groupName}`}
+      subtitle={`${e.branch} · ${e.supervisor} · KPI: ${groupName}`}
       wide
     >
       <div className="mb-5 flex flex-wrap items-center gap-2">

@@ -17,6 +17,7 @@ import {
 } from "@/lib/dashboard-supervisor-query";
 import { useAuthStore, useAuthStoreHydrated, useEffectiveRole } from "@/lib/auth-store";
 import { staffDashboardMultiItem } from "@/lib/order-picker-labels";
+import { resolvePaymentMethodDisplayLabel } from "@/lib/payment-method-options";
 import { STALE } from "@/lib/query-stale";
 import { useDashboardMeta } from "@/lib/use-dashboard-meta";
 import { useQuery } from "@tanstack/react-query";
@@ -119,8 +120,8 @@ export function DashboardHome({
   const snapshotQ = useQuery({
     queryKey: ["dashboard-supervisor", "snapshot", tenantSlug, qs],
     enabled: Boolean(tenantSlug) && hydrated,
-    staleTime: STALE.report,
-    refetchOnWindowFocus: false,
+    staleTime: STALE.live,
+    refetchOnWindowFocus: true,
     refetchOnReconnect: false,
     retry: 1,
     queryFn: async () => {
@@ -154,7 +155,8 @@ export function DashboardHome({
     if (fromEntries.length) return fromEntries;
     return (profileRefs?.payment_types ?? []).map((x) => {
       const id = String(x).trim();
-      return { id, title: id, searchText: id };
+      const title = resolvePaymentMethodDisplayLabel(id, profileRefs?.payment_method_entries);
+      return { id, title, searchText: [title, id].filter(Boolean).join(" ") };
     });
   }, [reportFilters?.payment_methods, profileRefs]);
 

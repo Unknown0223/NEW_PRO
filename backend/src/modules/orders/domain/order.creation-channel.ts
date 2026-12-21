@@ -41,12 +41,9 @@ function trimLabel(value: string | null | undefined): string | null {
   return t ? t : null;
 }
 
-/** `Ism (login)` — login qavs ichida. */
-function formatNameLogin(name?: string | null, login?: string | null): string | null {
-  const n = trimLabel(name);
-  const l = trimLabel(login);
-  if (n && l) return `${n} (${l})`;
-  return n || l;
+/** Ko‘rinish: ism; ism bo‘lmasa login. */
+function formatPersonLabel(name?: string | null, login?: string | null): string | null {
+  return trimLabel(name) || trimLabel(login);
 }
 
 /**
@@ -67,7 +64,7 @@ export function resolveOrderCreatedByDisplay(opts: {
   const fromSource = trimLabel(opts.sourceCreatedBy);
   if (fromSource) return fromSource;
 
-  const agentLabel = formatNameLogin(opts.agentName, opts.agentLogin);
+  const agentLabel = formatPersonLabel(opts.agentName, opts.agentLogin);
   const channel = normalizeStoredCreationChannel(opts.creationChannel, "web");
   if (channel === "mobile" && agentLabel) return agentLabel;
 
@@ -82,7 +79,7 @@ export function resolveOrderCreatedByDisplay(opts: {
     logAt >= createdAt - windowMs &&
     logAt <= createdAt + windowMs;
   if (logIsContemporaneous) {
-    const fromLog = formatNameLogin(opts.firstLogName, opts.firstLogLogin);
+    const fromLog = formatPersonLabel(opts.firstLogName, opts.firstLogLogin);
     if (fromLog) return fromLog;
   }
 

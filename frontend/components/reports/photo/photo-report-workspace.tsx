@@ -77,7 +77,8 @@ export function PhotoReportWorkspace() {
   const reportQ = useQuery({
     queryKey: ["report-photo", tenantSlug, applied],
     enabled: Boolean(tenantSlug && hydrated),
-    staleTime: STALE.report,
+    staleTime: STALE.live,
+    refetchOnWindowFocus: true,
     queryFn: async () => {
       const p = new URLSearchParams();
       appendParams(p, applied);
@@ -91,7 +92,8 @@ export function PhotoReportWorkspace() {
   const agentPhotosQ = useQuery({
     queryKey: ["report-photo-agent", tenantSlug, gallery?.userId, applied],
     enabled: Boolean(tenantSlug && hydrated && gallery?.userId),
-    staleTime: STALE.report,
+    staleTime: STALE.live,
+    refetchOnWindowFocus: true,
     queryFn: async () => {
       const p = new URLSearchParams();
       appendParams(p, { ...applied, page: 1, limit: 100 });

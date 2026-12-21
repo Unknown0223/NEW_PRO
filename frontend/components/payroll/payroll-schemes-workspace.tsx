@@ -208,7 +208,7 @@ export function PayrollSchemesWorkspace() {
                     {s.locked_by ? <Lock className="size-3 text-muted-foreground" /> : null}
                     <span className="truncate">{s.name}</span>
                   </span>
-                  <span className="truncate text-[11px] text-muted-foreground">{s.roles.map(roleLabel).join(", ")}{s.branches.length ? ` · ${s.branches.join(", ")}` : ""}</span>
+                  <span className="truncate text-[11px] text-muted-foreground">{s.roles.map(roleLabel).join(", ")}{s.branches.length ? ` · ${s.branches.map((b) => options.branchLabels?.[b] ?? b).join(", ")}` : ""}</span>
                   <span className="text-[11px] text-muted-foreground">
                     с {ymText(s.valid_from)}
                     {s.valid_to ? ` по ${ymText(s.valid_to)}` : ""} · сотр.: {coverage.get(s.id) ?? 0}
@@ -273,7 +273,7 @@ export function PayrollSchemesWorkspace() {
                   <tr key={m.user_id} className={PAYROLL_TR}>
                     <td className={cn(TD, "font-medium")}>{m.name}</td>
                     <td className={TD}>{roleLabel(m.role)}</td>
-                    <td className={TD}>{m.branch ?? "—"}</td>
+                    <td className={TD}>{(m.branch && (options.branchLabels?.[m.branch] ?? m.branch)) || "—"}</td>
                     <td className={TD}>{m.position ?? "—"}</td>
                     <td className={TD}>
                       {m.scheme_id ? (

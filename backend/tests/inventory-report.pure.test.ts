@@ -16,11 +16,9 @@ function sqlText(sql: Prisma.Sql): string {
 }
 
 describe("inventoryDateExpr", () => {
-  it("shipped_date uses COALESCE shipped/delivered", () => {
+  it("shipped_date uses only the shipment journal", () => {
     const text = sqlText(inventoryDateExpr("shipped_date"));
-    expect(text).toMatch(/COALESCE/i);
-    expect(text).toMatch(/shipped_at/);
-    expect(text).toMatch(/delivered_at/);
+    expect(text).toBe("sl.shipped_at");
   });
 
   it("order_date uses o.created_at", () => {

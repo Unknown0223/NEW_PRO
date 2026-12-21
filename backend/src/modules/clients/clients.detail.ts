@@ -261,6 +261,7 @@ export type ClientBalanceMovementRow = {
   delta: string;
   note: string | null;
   user_login: string | null;
+  user_name: string | null;
   created_at: string;
 };
 
@@ -316,7 +317,7 @@ export async function listClientBalanceMovements(
       orderBy: { created_at: "desc" },
       skip: (page - 1) * limit,
       take: limit,
-      include: { user: { select: { login: true } } }
+      include: { user: { select: { login: true, name: true } } }
     }),
     accountBalancePromise
   ]);
@@ -327,6 +328,7 @@ export async function listClientBalanceMovements(
       delta: r.delta.toString(),
       note: r.note,
       user_login: r.user?.login ?? null,
+      user_name: r.user?.name?.trim() || null,
       created_at: r.created_at.toISOString()
     })),
     total,

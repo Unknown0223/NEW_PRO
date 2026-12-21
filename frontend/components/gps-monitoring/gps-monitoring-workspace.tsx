@@ -381,8 +381,8 @@ export function GpsMonitoringWorkspace() {
             <div className="truncate font-display text-[13.5px] font-semibold text-ink">
               {selected
                 ? isSupervisor
-                  ? `${selected.name} · ${subRoutes.length} агентов`
-                  : `${selected.code} · ${selected.name}`
+                  ? `${selected.name.trim() || selected.code} · ${subRoutes.length} агентов`
+                  : selected.name.trim() || selected.code
                 : "Выберите сотрудника из панели мониторинга"}
             </div>
           </div>

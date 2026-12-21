@@ -3,8 +3,9 @@ import { logger } from "../../config/logger";
 import { withLockedTenantSettings } from "../tenant-settings/tenant-settings.atomic";
 import { buildKassaPng, buildSalesPng } from "./daily-report.image";
 import { loadDailyReportFacts } from "./daily-report.query";
-import { buildZpDashboardBuffer } from "./daily-report.zp.excel";
-import { loadZpDashboardFillInput } from "./daily-report.zp.query";
+import { getResTelegramSettingsRaw } from "../payroll/res-report/res-report.settings";
+import { isValidYmd, resolveDefaultReportDate } from "../payroll/res-report/res-report.settings.pure";
+import { generateResReportForTenant } from "../payroll/res-report/res-report.xlsx";
 import {
   applyDailyReportPatch,
   buildKassaSheet,
@@ -77,21 +78,28 @@ async function sendDocument(token: string, chatId: string, filename: string, bod
   return json.ok === true;
 }
 
-export async function deliverZpDashboard(tenantId: number, now = new Date()) {
+export async function deliverZpDashboard(tenantId: number, reportDateYmd?: string) {
   const settings = await getDailyReportSettings(tenantId);
   if (!settings.botToken) throw new Error("NO_TOKEN");
   if (settings.chatIds.length === 0) throw new Error("NO_CHAT");
-  const fill = await loadZpDashboardFillInput(tenantId, now);
-  const body = await buildZpDashboardBuffer(fill);
-  const filename = `${fill.sheetName}.xlsx`;
-  const caption = `ZP hisoboti ${fill.sheetName}`;
+  const { stored, timezone } = await getResTelegramSettingsRaw(tenantId);
+  const dateYmd = isValidYmd(reportDateYmd)
+    ? reportDateYmd
+    : resolveDefaultReportDate(new Date(), timezone, stored.dateMode);
+  const { buffer, filename, data } = await generateResReportForTenant(tenantId, {
+    reportDateYmd: dateYmd,
+    includeHelperSheets: stored.includeHelperSheets,
+    includeVacantSlots: stored.includeVacantSlots,
+    sheetNameMode: stored.sheetNameMode
+  });
+  const caption = `ZP hisoboti ${data.mainSheetName}`;
   let sent = 0;
   for (const chatId of settings.chatIds) {
-    const ok = await sendDocument(settings.botToken, chatId, filename, body, caption);
+    const ok = await sendDocument(settings.botToken, chatId, filename, buffer, caption);
     if (ok) sent += 1;
   }
   if (sent !== settings.chatIds.length) throw new Error("TELEGRAM_FAILED");
-  return { sent, chats: settings.chatIds.length, sheet: fill.sheetName };
+  return { sent, chats: settings.chatIds.length, sheet: data.mainSheetName };
 }
 
 export async function deliverDailyReport(tenantId: number, kind: "kassa" | "sales", iso: string) {
@@ -130,7 +138,7 @@ export async function deliverDailyReport(tenantId: number, kind: "kassa" | "sale
   await markSent(tenantId, kind, iso);
   if (kind === "sales") {
     try {
-      await deliverZpDashboard(tenantId);
+      await deliverZpDashboard(tenantId, iso);
     } catch (err) {
       logger.warn({ err, tenantId }, "daily ZP excel send failed");
     }

@@ -81,7 +81,7 @@ export const TABEL_PERMISSION_SECTIONS: PermissionSectionDef[] = [
   {
     module: "tabel",
     section: "ustroystva",
-    labelRu: "Терминалы Face ID и киоск",
+    labelRu: "Бригадный киоск",
     actions: ["view", "create", "update", "assign"],
     groupRu: TABEL_GROUP_RU
   },

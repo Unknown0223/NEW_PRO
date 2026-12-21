@@ -56,6 +56,24 @@ describe("expeditor auto-assign helpers", () => {
       expeditorRulesMatch({ warehouse_ids: [99] }, emptyCtx)
     ).toBe(false);
   });
+
+  it("trade direction rule matches stored name or catalog code", () => {
+    expect(
+      expeditorRulesMatch(
+        { trade_directions: ["POMPI"] },
+        { ...emptyCtx, agentTradeDirection: "001", agentTradeDirectionAliases: ["POMPI", "001"] }
+      )
+    ).toBe(true);
+    expect(
+      expeditorRulesMatch(
+        { trade_directions: ["001"] },
+        { ...emptyCtx, agentTradeDirection: "POMPI", agentTradeDirectionAliases: ["POMPI", "001"] }
+      )
+    ).toBe(true);
+    expect(
+      expeditorRulesMatch({ trade_directions: ["POMPI"] }, { ...emptyCtx, agentTradeDirection: "001" })
+    ).toBe(false);
+  });
 });
 
 describe("pickClientLinkedExpeditorUserId", () => {

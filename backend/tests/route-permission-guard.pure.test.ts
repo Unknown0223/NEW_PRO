@@ -94,6 +94,10 @@ describe("route-permission-guard matchRule", () => {
     expect(matchRule("POST", "/api/:slug/cash-desks")?.anyOf).toEqual(["cash.kassa.create"]);
     expect(matchRule("PATCH", "/api/:slug/cash-desks/:id")?.anyOf).toEqual(["cash.kassa.update"]);
     expect(matchRule("POST", "/api/:slug/cash-desks/:id/shifts/open")?.anyOf).toEqual(["cash.kassa.status"]);
+    expect(matchRule("GET", "/api/:slug/cash-desks/:id/shifts/open")?.anyOf).toEqual([
+      "cash.kassa.view",
+      "cash.kassa.history"
+    ]);
     expect(matchRule("POST", "/api/:slug/cash-desks/:id/shifts/:shiftId/close")?.anyOf).toEqual(["cash.kassa.status"]);
   });
 
@@ -142,7 +146,24 @@ describe("route-permission-guard matchRule", () => {
     expect(anyOf).toContain("gps.van_selling.view");
     expect(anyOf).toContain("gps.trek.view");
     expect(matchRule("PUT", "/api/:slug/agent-route-days")).toBeNull();
+    expect(matchRule("GET", "/api/:slug/agent-locations")).toBeNull();
     expect(matchRule("GET", "/api/:slug/agent-route-days/suggest")?.anyOf).toEqual(["gps.marshrut.view", "gps.marshrut.update"]);
+    expect(matchRule("GET", "/api/:slug/agent-route-days")).toBeNull();
+    expect(matchRule("GET", "/api/:slug/agent-route-days/one")).toBeNull();
+  });
+
+  it("notification inbox stays JWT-only; create still needs zadachi.update", () => {
+    expect(matchRule("GET", "/api/:slug/notifications")).toBeNull();
+    expect(matchRule("PATCH", "/api/:slug/notifications/:id/read")).toBeNull();
+    expect(matchRule("POST", "/api/:slug/notifications/read-all")).toBeNull();
+    expect(matchRule("POST", "/api/:slug/notifications")?.anyOf).toEqual(["staff.zadachi.update"]);
+  });
+
+  it("visit planner pickers accept vizity view", () => {
+    expect(matchRule("GET", "/api/:slug/warehouses/table")?.anyOf).toContain("clients.vizity.view");
+    expect(matchRule("GET", "/api/:slug/geo-boundaries")?.anyOf).toEqual(
+      expect.arrayContaining(["settings.geo_granitsy.view", "clients.vizity.view", "clients.karta.view"])
+    );
   });
 
   it("tasks: list/create/update/cancel split, mobile skipped", () => {
@@ -236,6 +257,10 @@ describe("route-permission-guard matchRule", () => {
     );
     expect(dash?.anyOf).not.toContain("settings.tovar.view");
 
+    const expeditors = matchRule("GET", "/api/:slug/dashboard/expeditors");
+    expect(expeditors?.anyOf).toEqual(["dashboard.supervayzer.view", "dashboard.supervayzer"]);
+    expect(expeditors?.anyOf).not.toContain("dashboard.prodazhi.view");
+
     const catalog = matchRule("GET", "/api/:slug/products");
     expect(catalog?.anyOf).toContain("settings.tovar.view");
     expect(catalog?.anyOf).toContain("warehouse.postuplenie.view");
@@ -285,6 +310,202 @@ describe("route-permission-guard matchRule", () => {
     expect(reassign?.anyOf).toContain("cash.perechisleniya.update");
   });
 
+  it("GET narx matritsasi va price-overview settings.tsena.view talab qiladi", () => {
+    const matrix = matchRule("GET", "/api/:slug/products/prices/matrix");
+    expect(matrix?.anyOf).toEqual(["settings.tsena.view"]);
+    expect(matrix?.anyOf).not.toContain("warehouse.ostatki.view");
+    expect(matrix?.anyOf).not.toContain("settings.tovar.view");
+
+    const overview = matchRule("GET", "/api/:slug/finance/price-overview");
+    expect(overview?.anyOf).toEqual(["settings.tsena.view"]);
+  });
+
+  it("spravochnik picker GET ombor, slot, kassa va xodim kalitlarini saqlaydi", () => {
+    const cats = matchRule("GET", "/api/:slug/product-categories")?.anyOf ?? [];
+    expect(cats).toEqual(
+      expect.arrayContaining([
+        "warehouse.peremeshchenie.view",
+        "warehouse.korrektirovka.view",
+        "warehouse.rekomendovannyy_zapas.view",
+        "warehouse.ostatki_na_datu.view",
+        "warehouse.materialnyy_otchet.view",
+        "work_slots.raboche_mesto.view",
+        "clients.klient.view",
+        "settings.tsena.view",
+        "warehouse.peremeshchenie_filial.view",
+        "warehouse.transfer",
+        "settings.initial_setup.view"
+      ])
+    );
+
+    const priceTypes = matchRule("GET", "/api/:slug/price-types")?.anyOf ?? [];
+    expect(priceTypes).toEqual(
+      expect.arrayContaining([
+        "warehouse.ostatki_na_datu.view",
+        "work_slots.raboche_mesto.view",
+        "clients.ostatki_tt.view"
+      ])
+    );
+
+    const dirs = matchRule("GET", "/api/:slug/trade-directions")?.anyOf ?? [];
+    expect(dirs).toEqual(
+      expect.arrayContaining([
+        "staff.ekspeditor.view",
+        "staff.konsignatsiya.view",
+        "work_slots.raboche_mesto.view",
+        "staff.zarplaty.view",
+        "cash.nachalnye_balansy.view",
+        "cash.rashody_klienta.view",
+        "cash.zayavki_na_oplatu.view",
+        "cash.otchety.view",
+        "settings.initial_setup.view"
+      ])
+    );
+
+    const channels = matchRule("GET", "/api/:slug/sales-channels")?.anyOf ?? [];
+    expect(channels).toContain("settings.initial_setup.view");
+  });
+
+  it("hodim picker GET mijoz, buyurtma, kassa, slot va nakladnoy kalitlarini saqlaydi", () => {
+    const agents = matchRule("GET", "/api/:slug/agents")?.anyOf ?? [];
+    expect(agents).toEqual(
+      expect.arrayContaining([
+        "staff.agent.view",
+        "clients.klient.view",
+        "orders.zakaz.view",
+        "cash.oplaty_klientov.view",
+        "cash.balansy_klientov.view",
+        "work_slots.raboche_mesto.view",
+        "warehouse.peremeshchenie.view"
+      ])
+    );
+    expect(matchRule("GET", "/api/:slug/agents/meta/trade-directions")?.anyOf).toEqual(["staff.agent.view"]);
+
+    const expeditors = matchRule("GET", "/api/:slug/expeditors")?.anyOf ?? [];
+    expect(expeditors).toEqual(
+      expect.arrayContaining([
+        "staff.ekspeditor.view",
+        "clients.klient.view",
+        "orders.zakaz.view",
+        "invoices.sborochnye.view",
+        "invoices.otgruzochnye.view",
+        "invoices.vozvratnye.view",
+        "cash.oplaty_klientov.view"
+      ])
+    );
+
+    const supervisors = matchRule("GET", "/api/:slug/supervisors")?.anyOf ?? [];
+    expect(supervisors).toEqual(
+      expect.arrayContaining(["staff.supervayzer.view", "clients.klient.view", "cash.balansy_klientov.view"])
+    );
+
+    expect(matchRule("GET", "/api/:slug/agents/filter-options")?.anyOf).toEqual(
+      expect.arrayContaining(["orders.zakaz.view", "staff.agent.view"])
+    );
+    expect(matchRule("GET", "/api/:slug/agents/1")?.anyOf).toEqual(["staff.agent.view"]);
+    expect(matchRule("GET", "/api/:slug/agents/1/sessions")?.anyOf).toEqual(["staff.agent.view"]);
+    expect(matchRule("GET", "/api/:slug/expeditors/filter-options")?.anyOf).toEqual(
+      expect.arrayContaining(["orders.zakaz.view", "staff.ekspeditor.view"])
+    );
+    expect(matchRule("GET", "/api/:slug/expeditors/1")?.anyOf).toEqual(["staff.ekspeditor.view"]);
+    expect(matchRule("GET", "/api/:slug/supervisors/1")?.anyOf).toEqual(["staff.supervayzer.view"]);
+
+    expect(matchRule("GET", "/api/:slug/expeditors")?.anyOf).toContain("work_slots.raboche_mesto.view");
+    expect(matchRule("GET", "/api/:slug/supervisors")?.anyOf).toContain("work_slots.raboche_mesto.view");
+    expect(matchRule("GET", "/api/:slug/collectors")?.anyOf).toEqual(
+      expect.arrayContaining(["staff.inkassator.view", "work_slots.raboche_mesto.view"])
+    );
+    expect(matchRule("GET", "/api/:slug/collectors/1")?.anyOf).toEqual(["staff.inkassator.view"]);
+    expect(matchRule("GET", "/api/:slug/auditors")?.anyOf).toEqual(
+      expect.arrayContaining(["staff.auditor.view", "work_slots.raboche_mesto.view"])
+    );
+    expect(matchRule("GET", "/api/:slug/skladchik")?.anyOf).toEqual(
+      expect.arrayContaining(["staff.skladchik.view", "work_slots.raboche_mesto.view"])
+    );
+    expect(matchRule("GET", "/api/:slug/operators")?.anyOf).toEqual(
+      expect.arrayContaining(["staff.sotrudniki.view", "work_slots.raboche_mesto.view"])
+    );
+  });
+
+  it("xodim yuzini yozish staff update kalitini talab qiladi", () => {
+    expect(matchRule("PUT", "/api/:slug/staff/users/1/face-reference")?.anyOf).toEqual(
+      expect.arrayContaining(["staff.agent.update", "staff.skladchik.update", "staff.ekspeditor.update"])
+    );
+    expect(matchRule("DELETE", "/api/:slug/staff/users/1/face-reference")?.anyOf).toEqual(
+      expect.arrayContaining(["staff.agent.update", "staff.inkassator.update"])
+    );
+  });
+
+  it("staff bulk va session revoke update kalitini talab qiladi", () => {
+    expect(matchRule("POST", "/api/:slug/agents/bulk")?.anyOf).toEqual(["staff.agent.update"]);
+    expect(matchRule("POST", "/api/:slug/collectors/bulk")?.anyOf).toEqual(["staff.inkassator.update"]);
+    expect(matchRule("POST", "/api/:slug/agents/1/sessions/revoke")?.anyOf).toEqual(["staff.agent.update"]);
+  });
+
+  it("ekspeditor share-partners yozish va o‘chirish ekspeditor kalitini talab qiladi", () => {
+    expect(matchRule("POST", "/api/:slug/staff/expeditors/1/share-partners")?.anyOf).toEqual([
+      "staff.ekspeditor.update"
+    ]);
+    expect(matchRule("DELETE", "/api/:slug/staff/expeditors/1/share-partners/2")?.anyOf).toEqual([
+      "staff.ekspeditor.update"
+    ]);
+    expect(matchRule("GET", "/api/:slug/staff/expeditors/1/share-partners")?.anyOf).toContain(
+      "staff.ekspeditor.view"
+    );
+  });
+
+  it("xodim yuz rasmi slot va staff ko‘rish kalitlari bilan ochiladi", () => {
+    const face = matchRule("GET", "/api/:slug/staff/users/1/face-reference")?.anyOf ?? [];
+    expect(face).toEqual(
+      expect.arrayContaining([
+        "staff.agent.view",
+        "staff.skladchik.view",
+        "work_slots.raboche_mesto.view"
+      ])
+    );
+    const meta = matchRule("GET", "/api/:slug/staff/users/1/face-meta")?.anyOf ?? [];
+    expect(meta).toEqual(expect.arrayContaining(["staff.agent.view", "work_slots.raboche_mesto.view"]));
+  });
+
+  it("F6 cash: order payments, cash-desk picker, client expenses and payment requests", () => {
+    const orderPays = matchRule("GET", "/api/:slug/orders/:id/payments")?.anyOf ?? [];
+    expect(orderPays).toContain("cash.oplaty_klientov.view");
+    expect(orderPays).not.toEqual(["orders.zakaz.view", "invoices.sborochnye.view", "invoices.otgruzochnye.view"]);
+
+    const desks = matchRule("GET", "/api/:slug/cash-desks")?.anyOf ?? [];
+    expect(desks).toEqual(
+      expect.arrayContaining([
+        "cash.kassa.view",
+        "cash.oplaty_klientov.view",
+        "cash.oplaty_klientov.create",
+        "cash.rashody_klienta.view",
+        "cash.rashody_klienta.create",
+        "cash.rashody.view",
+        "cash.rashody.create",
+        "work_slots.raboche_mesto.view"
+      ])
+    );
+
+    const payments = matchRule("GET", "/api/:slug/payments")?.anyOf ?? [];
+    expect(payments).toEqual(
+      expect.arrayContaining([
+        "cash.oplaty_klientov.view",
+        "cash.rashody_klienta.view",
+        "cash.zayavki_na_oplatu.view"
+      ])
+    );
+
+    expect(matchRule("POST", "/api/:slug/payments")?.anyOf).toEqual(
+      expect.arrayContaining(["cash.oplaty_klientov.create", "cash.rashody_klienta.create"])
+    );
+    expect(matchRule("POST", "/api/:slug/payments/by-ids")?.anyOf).toEqual(
+      expect.arrayContaining(["cash.oplaty_klientov.view", "cash.zayavki_na_oplatu.view"])
+    );
+    expect(matchRule("GET", "/api/:slug/cash-desks/:id/shifts")?.anyOf).toEqual(
+      expect.arrayContaining(["cash.kassa.view", "cash.kassa.history"])
+    );
+  });
+
   it("payroll schemes: guard route ruxsatlari bilan bir xil", () => {
     expect(matchRule("GET", "/api/:slug/payroll/schemes")?.anyOf).toEqual(["staff.zarplaty.view"]);
     expect(matchRule("GET", "/api/:slug/payroll/schemes/matches")?.anyOf).toEqual(["staff.zarplaty.view"]);
@@ -296,5 +517,19 @@ describe("route-permission-guard matchRule", () => {
     expect(matchRule("DELETE", "/api/:slug/payroll/schemes/:id")?.anyOf).toEqual(["staff.zarplaty.delete"]);
     expect(matchRule("DELETE", "/api/:slug/payroll/scheme-overrides/:id")?.anyOf).toEqual(["staff.zarplaty.update"]);
     expect(matchRule("POST", "/api/:slug/payroll/scheme-overrides")?.anyOf).toEqual(["staff.zarplaty.update"]);
+  });
+
+  it("Face ID enroll is not captured by catalog /reference write", () => {
+    expect(matchRule("POST", "/auth/face-login/reference")).toBeNull();
+    expect(matchRule("POST", "/api/auth/face-login/reference")).toBeNull();
+  });
+
+  it("specific import and bulk routes stay ahead of generic view/create rules", () => {
+    expect(matchRule("GET", "/api/:slug/products/import-template")?.anyOf).toEqual(["settings.tovar.import"]);
+    expect(matchRule("GET", "/api/:slug/clients/import/template")?.anyOf).toEqual(["clients.klient.import"]);
+    expect(matchRule("GET", "/api/:slug/consignment/limits/proposal")?.anyOf).toEqual([
+      "staff.konsignatsiya_limity.update"
+    ]);
+    expect(matchRule("POST", "/api/:slug/operators/filter-visible")?.anyOf).toEqual(["staff.sotrudniki.update"]);
   });
 });

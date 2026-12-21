@@ -159,11 +159,13 @@ class _ReturnCard extends StatelessWidget {
                             style: const TextStyle(
                                 fontSize: 13, color: AppColors.textPrimary,),
                           ),
-                          Text(
-                            it['sku']?.toString() ?? '',
-                            style: const TextStyle(
-                                fontSize: 11, color: AppColors.textMuted,),
-                          ),
+                          if ((it['name']?.toString() ?? '').trim().isEmpty &&
+                              (it['sku']?.toString() ?? '').trim().isNotEmpty)
+                            Text(
+                              it['sku']?.toString() ?? '',
+                              style: const TextStyle(
+                                  fontSize: 11, color: AppColors.textMuted,),
+                            ),
                         ],
                       ),
                     ),

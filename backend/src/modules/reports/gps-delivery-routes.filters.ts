@@ -10,8 +10,8 @@ import {
 function agentLabel(name: string, code: string | null) {
   const cleaned =
     name.replace(/^\+?\d{9,15}[\s\u00a0\u202f]+/, "").replace(/\s+/g, " ").trim() || name;
-  const c = (code ?? "").trim();
-  return c ? `${cleaned} (${c})` : cleaned;
+  if (cleaned) return cleaned;
+  return (code ?? "").trim();
 }
 
 export async function getGpsDeliveryRoutesFilterOptions(tenantId: number, actor?: ReportActor) {

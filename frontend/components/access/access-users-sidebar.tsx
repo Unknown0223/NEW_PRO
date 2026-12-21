@@ -13,6 +13,7 @@ import { formatOpsCount } from "@/lib/access-history-summary";
 import { useAccessToast } from "@/components/access/permission-tree/access-save-bar";
 import { AccessUsersBulkOpsDialog } from "./access-users-bulk-ops-dialog";
 import { isExcludedFromAccessWebUsersList } from "@/lib/access-web-users";
+import { staffPickerDisplayName } from "@/lib/person-display";
 import type { AccessUserRow } from "./access-workspace.shared";
 import type { UseAccessWorkspaceReturn } from "./use-access-workspace";
 
@@ -217,9 +218,8 @@ export function AccessUsersSidebar({
                         />
                       ) : null}
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-[13px] font-semibold text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]">{r.login}</div>
-                        <div className="truncate text-xs text-muted-foreground">
-                          {r.full_name || "—"}
+                        <div className="truncate text-[13px] font-semibold text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]">
+                          {staffPickerDisplayName({ name: r.full_name, login: r.login, id: r.id })}
                         </div>
                       </div>
                     </div>

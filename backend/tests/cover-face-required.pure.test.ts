@@ -5,8 +5,8 @@ import {
 } from "../src/modules/mobile/mobile-face.shared";
 
 describe("softBypassFaceWhenPolicyDisabled", () => {
-  it("never soft-bypasses cover_accept", () => {
-    expect(softBypassFaceWhenPolicyDisabled("cover_accept", false)).toBe(false);
+  it("soft-bypasses cover_accept when Face ID policy is off", () => {
+    expect(softBypassFaceWhenPolicyDisabled("cover_accept", false)).toBe(true);
     expect(softBypassFaceWhenPolicyDisabled("cover_accept", true)).toBe(false);
   });
 

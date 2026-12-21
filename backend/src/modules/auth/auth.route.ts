@@ -23,6 +23,7 @@ import {
 } from "./auth-cookies";
 import { resolveRequestOrigin } from "../mobile/app-release.service";
 import { getActiveSlotForUser } from "../work-slots/work-slots.query";
+import { loginRateLimitKey } from "./login-rate-limit-key";
 
 const AUTH_PREFIXES = ["/auth", "/api/auth"] as const;
 
@@ -31,13 +32,13 @@ const loginRouteOpts = {
     rateLimit: {
       max: env.AUTH_LOGIN_RATE_MAX,
       timeWindow: env.AUTH_LOGIN_RATE_WINDOW_MS,
-      /** IP + tenant slug + login — bitta proxy ortida barcha agentlar bloklanmasin. */
-      keyGenerator: (request: { ip: string; body?: unknown }) => {
-        const body = (request.body ?? {}) as { slug?: unknown; login?: unknown };
-        const slug = typeof body.slug === "string" ? body.slug.trim().toLowerCase() : "";
-        const login = typeof body.login === "string" ? body.login.trim().toLowerCase() : "";
-        return `${request.ip}|${slug}|${login}`;
-      }
+      /** Body `onRequest` da hali yo‘q — aks holda kalit `IP||` bo‘lib, barcha loginlar bitta limitga tushadi. */
+      hook: "preHandler" as const,
+      keyGenerator: (request: { ip: string; body?: unknown }) =>
+        loginRateLimitKey(
+          request.ip,
+          (request.body ?? {}) as { slug?: unknown; login?: unknown }
+        )
     }
   }
 };

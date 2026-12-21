@@ -41,8 +41,9 @@ enum HeadDirection {
   }
 
   static HeadDirection? tryParse(String raw) {
+    final normalized = raw.trim().toLowerCase().replaceAll('-', '_');
     for (final d in values) {
-      if (d.apiName == raw) return d;
+      if (d.apiName == normalized) return d;
     }
     return null;
   }

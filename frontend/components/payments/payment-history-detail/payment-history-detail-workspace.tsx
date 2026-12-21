@@ -26,6 +26,7 @@ import { buttonVariants } from "@/components/ui/button-variants";
 import { api } from "@/lib/api";
 import {
   paymentMethodSelectOptions,
+  resolvePaymentMethodDisplayLabel,
   type ProfilePaymentMethodEntry
 } from "@/lib/payment-method-options";
 import { useAuthStore, useAuthStoreHydrated, useEffectiveRole } from "@/lib/auth-store";
@@ -121,7 +122,7 @@ export function PaymentHistoryDetailWorkspace() {
     return (code: string | null | undefined) => {
       const raw = (code ?? "").trim();
       if (!raw) return "—";
-      return map.get(raw) ?? raw;
+      return map.get(raw) ?? resolvePaymentMethodDisplayLabel(raw);
     };
   }, [profileQ.data]);
 

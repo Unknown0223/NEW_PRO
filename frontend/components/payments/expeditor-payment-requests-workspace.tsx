@@ -41,7 +41,12 @@ import { downloadXlsxSheet } from "@/lib/download-xlsx";
 import { staffPickerDisplayName, staffPickerSearchText } from "@/lib/person-display";
 import { splitMultiFilterValues } from "@/lib/client-filter-select-value";
 import { formatNumberGrouped } from "@/lib/format-numbers";
-import { paymentMethodSelectOptions, type ProfilePaymentMethodEntry } from "@/lib/payment-method-options";
+import {
+  paymentMethodSelectOptions,
+  resolvePaymentMethodDisplayLabel,
+  type ProfilePaymentMethodEntry
+} from "@/lib/payment-method-options";
+import { tradeDirectionVisibleName } from "@/lib/catalog-filter-options";
 import type { PaymentListApiResponse, PaymentListApiRow } from "@/lib/payment-list-types";
 import { STALE } from "@/lib/query-stale";
 import { useActiveTradeDirectionsCatalog } from "@/hooks/use-active-trade-directions-catalog";
@@ -768,17 +773,17 @@ export function ExpeditorPaymentRequestsWorkspace() {
         r.consignment ? "да" : "нет",
         r.order_number ?? "",
         r.amount,
-        paymentTypeLabelByValue.get(r.payment_type) ?? r.payment_type,
+        paymentTypeLabelByValue.get(r.payment_type) ?? resolvePaymentMethodDisplayLabel(r.payment_type),
         workflowStatusLabel(r.workflow_status),
         "—",
-        r.trade_direction ?? "",
+        tradeDirectionVisibleName(r.trade_direction, tradeDirectionsCatalog.rows) || "",
         r.note ?? "",
         r.confirmed_at ?? r.created_at ?? "",
         r.deleted_by_name ?? "—"
       ]),
       { colWidths: [10, 12, 16, 22, 22, 14, 10, 12, 12, 14, 18, 8, 16, 28, 18, 14] }
     );
-  }, [applied.dateFrom, applied.dateTo, paymentTypeLabelByValue, rows]);
+  }, [applied.dateFrom, applied.dateTo, paymentTypeLabelByValue, rows, tradeDirectionsCatalog.rows]);
 
   if (!hydrated) return <p className="text-sm text-muted-foreground">Загрузка сессии…</p>;
   if (!tenantSlug) {
@@ -882,7 +887,8 @@ export function ExpeditorPaymentRequestsWorkspace() {
       case "payment_type":
         return (
           <td key={colId} className="max-w-[100px] truncate border-b border-border px-2 py-2 text-xs text-slate-600">
-            {paymentTypeLabelByValue.get(r.payment_type) ?? r.payment_type}
+            {paymentTypeLabelByValue.get(r.payment_type) ??
+              resolvePaymentMethodDisplayLabel(r.payment_type)}
           </td>
         );
       case "workflow_status": {
@@ -933,7 +939,7 @@ export function ExpeditorPaymentRequestsWorkspace() {
       case "trade_direction":
         return (
           <td key={colId} className="max-w-[120px] truncate px-2 py-2 text-xs">
-            {r.trade_direction ?? "—"}
+            {tradeDirectionVisibleName(r.trade_direction, tradeDirectionsCatalog.rows) || "—"}
           </td>
         );
       case "note":

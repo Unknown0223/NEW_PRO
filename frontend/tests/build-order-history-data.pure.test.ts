@@ -46,11 +46,11 @@ describe("buildOrderVersions create vs edit", () => {
     expect(versions[0]?.updatedBy).toBe("");
   });
 
-  it("status o‘zgarish ustuni: faqat Кто изменил — Ism (login)", () => {
+  it("status o‘zgarish ustuni: faqat Кто изменил — ism, login emas", () => {
     const versions = buildOrderVersions(baseOrder());
     expect(versions.length).toBeGreaterThanOrEqual(2);
     expect(versions[1]?.createdBy).toBe("");
-    expect(versions[1]?.updatedBy).toBe("Editor One (editor1)");
+    expect(versions[1]?.updatedBy).toBe("Editor One");
   });
 
   it("audit meta: изменил — oxirgi o‘zgartiruvchi, yaratuvchi emas", () => {
@@ -58,6 +58,6 @@ describe("buildOrderVersions create vs edit", () => {
     const versions = buildOrderVersions(data);
     const meta = orderHistoryAuditMeta(versions, data);
     expect(meta.createdBy).toContain("Creator User");
-    expect(meta.updatedBy).toBe("Editor One (editor1)");
+    expect(meta.updatedBy).toBe("Editor One");
   });
 });

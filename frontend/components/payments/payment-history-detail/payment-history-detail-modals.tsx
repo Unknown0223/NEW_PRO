@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { TemplateModal } from "@/components/payments/client-payments/template-modal";
 import { formatPaymentMoney } from "@/components/payments/client-payments/template-ui";
 import type { PaymentDetailRow } from "@/lib/payment-detail-types";
+import { resolvePaymentMethodDisplayLabel } from "@/lib/payment-method-options";
 import { formatPaymentHistoryDateTime, workflowStatusLabel } from "./payment-history-detail-utils";
 import { useState } from "react";
 
@@ -104,7 +105,7 @@ function ReceiptPreview({ payment }: { payment: PaymentDetailRow }) {
     ["Клиент", payment.client_name],
     ["Агент", payment.agent_name ?? "—"],
     ["Сумма", formatPaymentMoney(payment.amount)],
-    ["Способ оплаты", payment.payment_type],
+    ["Способ оплаты", resolvePaymentMethodDisplayLabel(payment.payment_type)],
     ["Касса", payment.cash_desk_name ?? "—"],
     ["Дата оплаты", formatPaymentHistoryDateTime(payment.paid_at) || "—"],
     ["Статус", workflowStatusLabel(payment.workflow_status)],

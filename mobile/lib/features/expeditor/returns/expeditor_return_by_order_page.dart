@@ -535,8 +535,7 @@ class _ExpeditorReturnByOrderPageState
                         ...prodOpts.map((p) => DropdownMenuItem<int>(
                               value: p['id'] as int,
                               child: Text(
-                                  '${p['name']}'
-                                  '${(p['sku'] as String).isNotEmpty ? ' · ${p['sku']}' : ''}',
+                                  '${p['name']}',
                                   overflow: TextOverflow.ellipsis,),
                             ),),
                       ],
@@ -1170,7 +1169,8 @@ class _ExpeditorReturnByOrderPageState
                                   Text('${o['name'] ?? ''}',
                                       style: const TextStyle(
                                           fontWeight: FontWeight.w700,),),
-                                  if (sku.isNotEmpty) ...[
+                                  if ((o['name']?.toString() ?? '').trim().isEmpty &&
+                                      sku.isNotEmpty) ...[
                                     const SizedBox(height: 2),
                                     Text('Артикул: $sku',
                                         style: AppTypography.caption.copyWith(
@@ -1271,8 +1271,12 @@ class _ExpeditorReturnByOrderPageState
               style: const TextStyle(fontWeight: FontWeight.w700),),
           const SizedBox(height: 2),
           Text(
-            '${p['sku'] ?? ''}'
-            "${price > 0 ? ' · таннарх ${formatMoneySpaced(price)} So\'m' : ''}",
+            [
+              if ((p['name']?.toString() ?? '').trim().isEmpty &&
+                  (p['sku']?.toString() ?? '').trim().isNotEmpty)
+                '${p['sku']}',
+              if (price > 0) 'таннарх ${formatMoneySpaced(price)} So\'m',
+            ].join(' · '),
             style: AppTypography.caption.copyWith(color: AppColors.textMuted),
           ),
           if (maxPaid > 0)

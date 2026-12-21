@@ -3,6 +3,14 @@ import { sendApiError } from "../../lib/api-error";
 import { ensureTenantContext } from "../../lib/tenant-context";
 import type { AccessJwtUser } from "../auth/auth.prehandlers";
 import { subscribeOrderEvents, type OrderStreamPayload } from "../../lib/order-event-bus";
+import { getAccessUser } from "../auth/auth.prehandlers";
+import { resolveUserPermissionKeys } from "../access/rbac.service";
+
+const STREAM_ORDER_KEYS = [
+  "orders.zakaz.view",
+  "invoices.sborochnye.view",
+  "invoices.otgruzochnye.view"
+] as const;
 
 async function verifyAccessFromQueryOrHeader(
   request: FastifyRequest,
@@ -39,6 +47,17 @@ export async function registerOrderStreamRoutes(app: FastifyInstance) {
     async (request, reply) => {
       if (!(await verifyAccessFromQueryOrHeader(request, reply))) return;
       if (!ensureTenantContext(request, reply)) return;
+      const viewer = getAccessUser(request);
+      if (viewer.role !== "admin") {
+        const userId = Number.parseInt(String(viewer.sub ?? ""), 10);
+        const keys =
+          Number.isInteger(userId) && userId > 0
+            ? await resolveUserPermissionKeys(request.tenant!.id, userId, viewer.role)
+            : new Set<string>();
+        if (!STREAM_ORDER_KEYS.some((k) => keys.has(k))) {
+          return sendApiError(reply, request, 403, "ForbiddenPermission");
+        }
+      }
 
       reply.hijack();
       const allowOrigin = request.headers.origin ?? "*";

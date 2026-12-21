@@ -53,6 +53,8 @@ import type {
 import { ReportBuilderHttpError } from "./report-builder.validate";
 import type { ReportBuilderDatasetRequest } from "./report-builder.types";
 import { applyReportBuilderRowDisplayLabels } from "./report-builder.display-labels.pure";
+import { listSalesChannelRefs } from "../sales-directions/sales-directions.channels";
+import { listTradeDirections } from "../sales-directions/sales-directions.trade";
 
 export type ReportBuilderPreviewResponse = ReportBuilderPreviewResult & {
   matrix?: ReportBuilderMatrixView;
@@ -80,6 +82,8 @@ async function loadTenantFinanceLabelEntries(tenantId: number): Promise<{
   ptEntries: PriceTypeEntryDto[];
   requestTypes: PivotClientRefEntry[];
   refusalReasons: PivotClientRefEntry[];
+  salesChannels: Array<{ name: string; code: string | null }>;
+  tradeDirections: Array<{ name: string; code: string | null }>;
 }> {
   const tenantRow = await prisma.tenant.findUnique({
     where: { id: tenantId },
@@ -90,7 +94,18 @@ async function loadTenantFinanceLabelEntries(tenantId: number): Promise<{
   const ptEntries = priceTypeEntriesFromUnknown(refs.price_type_entries);
   const requestTypes = clientRefEntriesFromUnknown(refs.request_type_entries);
   const refusalReasons = clientRefEntriesFromUnknown(refs.refusal_reason_entries);
-  return { pmEntries, ptEntries, requestTypes, refusalReasons };
+  const [channelRows, directionRows] = await Promise.all([
+    listSalesChannelRefs(tenantId, { is_active: true }),
+    listTradeDirections(tenantId, { is_active: true })
+  ]);
+  return {
+    pmEntries,
+    ptEntries,
+    requestTypes,
+    refusalReasons,
+    salesChannels: channelRows.map((r) => ({ name: r.name, code: r.code })),
+    tradeDirections: directionRows.map((r) => ({ name: r.name, code: r.code }))
+  };
 }
 
 export async function getReportBuilderFilterOptions(
@@ -384,7 +399,12 @@ export async function reportBuilderDataset(
     raw.rows,
     finance.pmEntries,
     finance.ptEntries,
-    { requestTypes: finance.requestTypes, refusalReasons: finance.refusalReasons }
+    {
+      requestTypes: finance.requestTypes,
+      refusalReasons: finance.refusalReasons,
+      salesChannels: finance.salesChannels,
+      tradeDirections: finance.tradeDirections
+    }
   );
   return {
     ...raw,
@@ -406,7 +426,12 @@ export async function reportBuilderPreview(
     raw.rows,
     finance.pmEntries,
     finance.ptEntries,
-    { requestTypes: finance.requestTypes, refusalReasons: finance.refusalReasons }
+    {
+      requestTypes: finance.requestTypes,
+      refusalReasons: finance.refusalReasons,
+      salesChannels: finance.salesChannels,
+      tradeDirections: finance.tradeDirections
+    }
   );
   const labeled = { ...raw, rows: labeledRows };
   const matrix = buildMatrixView(config, labeled);
@@ -434,7 +459,12 @@ export async function reportBuilderExportXlsx(
     raw.rows,
     finance.pmEntries,
     finance.ptEntries,
-    { requestTypes: finance.requestTypes, refusalReasons: finance.refusalReasons }
+    {
+      requestTypes: finance.requestTypes,
+      refusalReasons: finance.refusalReasons,
+      salesChannels: finance.salesChannels,
+      tradeDirections: finance.tradeDirections
+    }
   );
   const rows = serializeRows(labeledRows);
   const sheet = XLSX.utils.json_to_sheet(rows.length ? rows : [{}]);

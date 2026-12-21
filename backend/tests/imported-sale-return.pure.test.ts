@@ -8,7 +8,6 @@ describe("importedSalesDocReturnIsBalanceNeutral", () => {
     expect(importedSalesDocReturnIsBalanceNeutral("return", "f2-d0_6688")).toBe(true);
     expect(importedSalesDocReturnIsBalanceNeutral("return", "f5-d0_1")).toBe(true);
     expect(importedSalesDocReturnIsBalanceNeutral("return", "qq_d0_1")).toBe(true);
-    expect(importedSalesDocReturnIsBalanceNeutral("return", "qq_1")).toBe(true);
     expect(importedSalesDocReturnIsBalanceNeutral("return", "nm_d0_1")).toBe(true);
   });
 

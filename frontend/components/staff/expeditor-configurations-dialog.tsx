@@ -474,7 +474,7 @@ export function ExpeditorConfigurationsDialog({
                   >
                     Рабочее место
                   </a>
-                  {expeditor.work_slot_code ? ` (${expeditor.work_slot_code})` : ""}.
+                  .
                 </div>
                 <div className="space-y-2">
                   <span className="text-[13px] font-medium text-foreground">

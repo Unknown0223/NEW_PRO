@@ -94,7 +94,9 @@ class AuthInterceptor extends Interceptor {
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
-    if (options.path.contains('/auth/login') || options.path.contains('/auth/refresh')) {
+    if (options.path.contains('/auth/login') ||
+        options.path.contains('/auth/refresh') ||
+        options.path.contains('/auth/face-login')) {
       handler.next(options);
       return;
     }
@@ -111,7 +113,9 @@ class AuthInterceptor extends Interceptor {
     final path = err.requestOptions.path;
     // Login / refresh 401 — sessiya emas (noto‘g‘ri parol yoki refresh token).
     // Aks holda notifySessionExpired «Sessiya tugadi» bilan to‘g‘ri xatoni yopib qo‘yadi.
-    if (path.contains('/auth/login') || path.contains('/auth/refresh')) {
+    if (path.contains('/auth/login') ||
+        path.contains('/auth/refresh') ||
+        path.contains('/auth/face-login')) {
       handler.next(err);
       return;
     }

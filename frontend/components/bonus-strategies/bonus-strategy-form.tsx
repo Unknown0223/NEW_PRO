@@ -6,6 +6,7 @@ import {
   formatBonusStrategyScopeSummary,
   type BonusStrategyScopeValue
 } from "@/components/bonus-strategies/bonus-strategy-scope-dialog";
+import { BonusStrategyScopeSummary } from "@/components/bonus-strategies/bonus-strategy-scope-summary";
 import {
   BonusRuleFloatingInput,
   BonusRuleSection,
@@ -377,28 +378,7 @@ export function BonusStrategyForm({ initial }: Props) {
             ) : null}
           </div>
 
-          {hasScopeLimits ? (
-            <ul className="mt-3 space-y-1.5 text-xs text-muted-foreground">
-              {scope.scope_branch_codes.length > 0 ? (
-                <li>
-                  <span className="font-medium text-foreground">Филиалы:</span>{" "}
-                  {scope.scope_branch_codes.join(", ")}
-                </li>
-              ) : null}
-              {scope.scope_agent_user_ids.length > 0 ? (
-                <li>
-                  <span className="font-medium text-foreground">Агенты:</span>{" "}
-                  {scope.scope_agent_user_ids.map((id) => `#${id}`).join(", ")}
-                </li>
-              ) : null}
-              {scope.scope_trade_direction_ids.length > 0 ? (
-                <li>
-                  <span className="font-medium text-foreground">Направления:</span>{" "}
-                  {scope.scope_trade_direction_ids.map((id) => `#${id}`).join(", ")}
-                </li>
-              ) : null}
-            </ul>
-          ) : null}
+          {hasScopeLimits ? <BonusStrategyScopeSummary tenantSlug={tenantSlug} scope={scope} /> : null}
         </BonusRuleSection>
 
         {error ? <p className="text-sm text-destructive">{error}</p> : null}

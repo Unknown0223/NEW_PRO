@@ -70,7 +70,7 @@ async function main() {
   }));
 
   const excelCodes = [...new Set(excel.map((r) => r.code).filter(Boolean))];
-  let clients = await prisma.client.findMany({
+  const clients = await prisma.client.findMany({
     where: {
       tenant_id: TENANT,
       client_code: { in: excelCodes },

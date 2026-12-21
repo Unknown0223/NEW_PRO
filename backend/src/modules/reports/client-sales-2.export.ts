@@ -33,7 +33,7 @@ export async function exportClientSales2Xlsx(
 
   const agentHeaders = ["Агент", "АКБ", "ОКБ", "% от АКБ", "Кол-во", "Объем", "Сумма"];
   const agentRows = report.agents_summary.map((r) => [
-    r.agent_code ? `${r.agent_name} (${r.agent_code})` : r.agent_name,
+    r.agent_name.trim() || r.agent_code,
     r.akb,
     r.okb,
     r.akb_percent,

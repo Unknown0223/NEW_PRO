@@ -23,6 +23,7 @@ import '../sync/sync_bottom_sheet.dart';
 import '../visits/visit_stats_helper.dart';
 import '../../../core/sync/sync_data_refresh.dart';
 import 'agent_dashboard_provider.dart';
+import 'home_orders_sum.dart';
 import 'home_visit_metrics_provider.dart';
 import 'last_created_order_banner.dart';
 import 'sync_count_provider.dart';
@@ -37,6 +38,11 @@ String planDashboardLine(AgentDashboardResult dash, String? planVersion) {
   if (v == null || v.isEmpty) return base;
   return '$base · v$v';
 }
+
+final localTodayOrdersSumProvider = FutureProvider<double>((ref) async {
+  final orders = await AppDatabase().getOrders();
+  return localOrdersSumToday(orders, workRegionNow());
+});
 
 final homeStatsProvider = FutureProvider<Map<String, int>>((ref) async {
   final db = AppDatabase();
@@ -90,7 +96,8 @@ class _AgentHomePageState extends ConsumerState<AgentHomePage> {
     _syncDeniedHide?.cancel();
     if (!mounted) return;
     setState(() => _showSyncDeniedBanner = true);
-    _syncDeniedHide = Timer(const Duration(seconds: 8), _dismissSyncDeniedBanner);
+    _syncDeniedHide =
+        Timer(const Duration(seconds: 8), _dismissSyncDeniedBanner);
   }
 
   Future<void> _refreshSyncConfigOnOpen() async {
@@ -119,7 +126,8 @@ class _AgentHomePageState extends ConsumerState<AgentHomePage> {
     });
   }
 
-  void _showSyncDeniedFeedback(SyncPolicyEvaluation policy, SyncConfig syncCfg) {
+  void _showSyncDeniedFeedback(
+      SyncPolicyEvaluation policy, SyncConfig syncCfg) {
     if (isOutsideSyncWindowDenial(syncCfg)) {
       _revealSyncDeniedBanner();
       return;
@@ -131,8 +139,9 @@ class _AgentHomePageState extends ConsumerState<AgentHomePage> {
   }
 
   Future<void> _tryRefreshAndOpenSync() async {
-    final policy =
-        await ref.read(authStateProvider.notifier).refreshConfigAndEvaluateSyncPolicy();
+    final policy = await ref
+        .read(authStateProvider.notifier)
+        .refreshConfigAndEvaluateSyncPolicy();
     if (!mounted) return;
     if (policy.allowed) {
       _dismissSyncDeniedBanner();
@@ -141,13 +150,15 @@ class _AgentHomePageState extends ConsumerState<AgentHomePage> {
       return;
     }
     if (!context.mounted) return;
-    final syncCfg = ref.read(sessionProvider).mobileConfig?.sync ?? const SyncConfig();
+    final syncCfg =
+        ref.read(sessionProvider).mobileConfig?.sync ?? const SyncConfig();
     _showSyncDeniedFeedback(policy, syncCfg);
   }
 
   Future<void> _fixStaleClientCatalog() async {
     if (ref.read(sessionProvider).user?.role != 'agent') return;
-    final syncCfg = ref.read(sessionProvider).mobileConfig?.sync ?? const SyncConfig();
+    final syncCfg =
+        ref.read(sessionProvider).mobileConfig?.sync ?? const SyncConfig();
     if (!evaluateSyncPolicy(syncCfg).allowed) return;
     final db = AppDatabase();
     if (!await db.needsFullClientCatalogResync()) return;
@@ -157,7 +168,8 @@ class _AgentHomePageState extends ConsumerState<AgentHomePage> {
     final lastRaw = await db.getSyncMeta(cooldownKey);
     final lastAt = DateTime.tryParse(lastRaw ?? '');
     if (lastAt != null &&
-        DateTime.now().toUtc().difference(lastAt.toUtc()) < const Duration(hours: 12)) {
+        DateTime.now().toUtc().difference(lastAt.toUtc()) <
+            const Duration(hours: 12)) {
       return;
     }
     await db.setSyncMeta(cooldownKey, DateTime.now().toUtc().toIso8601String());
@@ -221,7 +233,8 @@ class _AgentHomePageState extends ConsumerState<AgentHomePage> {
       body: RefreshIndicator(
         onRefresh: () async {
           await ref.read(authStateProvider.notifier).refreshMobileConfig();
-          final freshCfg = ref.read(sessionProvider).mobileConfig?.sync ?? const SyncConfig();
+          final freshCfg = ref.read(sessionProvider).mobileConfig?.sync ??
+              const SyncConfig();
           final policy = evaluateSyncPolicy(freshCfg);
           if (!policy.allowed) {
             if (!context.mounted) return;
@@ -229,7 +242,8 @@ class _AgentHomePageState extends ConsumerState<AgentHomePage> {
             return;
           }
           _dismissSyncDeniedBanner();
-          final forceCatalog = await AppDatabase().needsFullClientCatalogResync();
+          final forceCatalog =
+              await AppDatabase().needsFullClientCatalogResync();
           final r = await ref.read(authStateProvider.notifier).resync(
                 full: false,
                 forceClientCatalog: forceCatalog,
@@ -255,8 +269,12 @@ class _AgentHomePageState extends ConsumerState<AgentHomePage> {
                   child: Row(
                     children: [
                       Icon(
-                        createdBanner.queued ? Icons.schedule : Icons.check_circle,
-                        color: createdBanner.queued ? AppColors.warning : AppColors.success,
+                        createdBanner.queued
+                            ? Icons.schedule
+                            : Icons.check_circle,
+                        color: createdBanner.queued
+                            ? AppColors.warning
+                            : AppColors.success,
                         size: 22,
                       ),
                       const SizedBox(width: 10),
@@ -266,7 +284,10 @@ class _AgentHomePageState extends ConsumerState<AgentHomePage> {
                               ? null
                               : () {
                                   final id = createdBanner.orderId!;
-                                  ref.read(lastCreatedOrderBannerProvider.notifier).state = null;
+                                  ref
+                                      .read(lastCreatedOrderBannerProvider
+                                          .notifier)
+                                      .state = null;
                                   context.push('/orders/detail/$id');
                                 },
                           child: Column(
@@ -283,7 +304,8 @@ class _AgentHomePageState extends ConsumerState<AgentHomePage> {
                                 createdBanner.subtitle,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                                style: AppTypography.caption
+                                    .copyWith(color: AppColors.textMuted),
                               ),
                             ],
                           ),
@@ -292,9 +314,12 @@ class _AgentHomePageState extends ConsumerState<AgentHomePage> {
                       IconButton(
                         tooltip: S.cancel,
                         onPressed: () {
-                          ref.read(lastCreatedOrderBannerProvider.notifier).state = null;
+                          ref
+                              .read(lastCreatedOrderBannerProvider.notifier)
+                              .state = null;
                         },
-                        icon: const Icon(Icons.close, size: 20, color: AppColors.textMuted),
+                        icon: const Icon(Icons.close,
+                            size: 20, color: AppColors.textMuted),
                       ),
                     ],
                   ),
@@ -310,7 +335,8 @@ class _AgentHomePageState extends ConsumerState<AgentHomePage> {
                     borderRadius: BorderRadius.circular(10),
                     child: Row(
                       children: [
-                        const Icon(Icons.sync_problem, color: AppColors.warning),
+                        const Icon(Icons.sync_problem,
+                            color: AppColors.warning),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
@@ -319,7 +345,8 @@ class _AgentHomePageState extends ConsumerState<AgentHomePage> {
                           ),
                         ),
                         if (syncAllowed)
-                          const Icon(Icons.chevron_right, color: AppColors.textMuted, size: 20),
+                          const Icon(Icons.chevron_right,
+                              color: AppColors.textMuted, size: 20),
                       ],
                     ),
                   ),
@@ -339,7 +366,8 @@ class _AgentHomePageState extends ConsumerState<AgentHomePage> {
                   children: [
                     Row(
                       children: [
-                        const Icon(Icons.pie_chart_outline, size: 24, color: AppColors.textPrimary),
+                        const Icon(Icons.pie_chart_outline,
+                            size: 24, color: AppColors.textPrimary),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -368,7 +396,8 @@ class _AgentHomePageState extends ConsumerState<AgentHomePage> {
                           if (showPlan && dash != null) ...[
                             const SizedBox(height: 8),
                             Text(
-                              planDashboardLine(dash, session.mobileConfig?.outlet.planVersion),
+                              planDashboardLine(dash,
+                                  session.mobileConfig?.outlet.planVersion),
                               style: AppTypography.bodySmall.copyWith(
                                 fontSize: 14,
                                 color: AppColors.textMenu,
@@ -379,17 +408,27 @@ class _AgentHomePageState extends ConsumerState<AgentHomePage> {
                           const SizedBox(height: 4),
                           Builder(
                             builder: (context) {
-                              final visited = metrics?.onRoute ?? metrics?.visited ?? dash?.visitsToday ?? 0;
-                              final total = metrics?.total ?? dash?.clientsCount ?? 0;
-                              final left = metrics?.remainingOnRoute ?? (total - visited).clamp(0, 999999);
+                              final visited = metrics?.onRoute ??
+                                  metrics?.visited ??
+                                  dash?.visitsToday ??
+                                  0;
+                              final total =
+                                  metrics?.total ?? dash?.clientsCount ?? 0;
+                              final left = metrics?.remainingOnRoute ??
+                                  (total - visited).clamp(0, 999999);
                               final offRouteVisited = metrics?.offRoute ?? 0;
-                              final offRouteRemaining = metrics?.remainingOffRoute ?? 0;
-                              final dormantOnWeekday = metrics?.dormantOnWeekday ?? 0;
+                              final offRouteRemaining =
+                                  metrics?.remainingOffRoute ?? 0;
+                              final dormantOnWeekday =
+                                  metrics?.dormantOnWeekday ?? 0;
                               final todayWd = serverTodayWeekday();
-                              final showOffRoute = total > 0 && (offRouteVisited > 0 || offRouteRemaining > 0);
+                              final showOffRoute = total > 0 &&
+                                  (offRouteVisited > 0 ||
+                                      offRouteRemaining > 0);
                               return IntrinsicHeight(
                                 child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
                                   children: [
                                     Expanded(
                                       child: AgentVisitMetric(
@@ -399,7 +438,8 @@ class _AgentHomePageState extends ConsumerState<AgentHomePage> {
                                         showOnRouteSubRow: false,
                                         showOutsideSubRow: showOffRoute,
                                         outsideValue: '$offRouteVisited',
-                                        extraLabel: S.dormantNotVisitedToday(todayWd),
+                                        extraLabel:
+                                            S.dormantNotVisitedToday(todayWd),
                                         extraValue: '$dormantOnWeekday',
                                       ),
                                     ),
@@ -414,7 +454,8 @@ class _AgentHomePageState extends ConsumerState<AgentHomePage> {
                                         outsideLabel: S.remainingOffRoute,
                                         outsideValue: '$offRouteRemaining',
                                         extraLabel: S.dormantNotVisitedMonth,
-                                        extraValue: '${metrics?.dormantUnique ?? 0}',
+                                        extraValue:
+                                            '${metrics?.dormantUnique ?? 0}',
                                       ),
                                     ),
                                   ],
@@ -432,8 +473,10 @@ class _AgentHomePageState extends ConsumerState<AgentHomePage> {
                                 color: AppColors.warning,
                               ),
                             ),
-                          ] else if (metrics?.noVisitScheduleConfigured == true &&
-                              (statsAsync.valueOrNull?['clients'] ?? 0) > 0) ...[
+                          ] else if (metrics?.noVisitScheduleConfigured ==
+                                  true &&
+                              (statsAsync.valueOrNull?['clients'] ?? 0) >
+                                  0) ...[
                             const SizedBox(height: 8),
                             Text(
                               S.noVisitScheduleHint,
@@ -449,22 +492,23 @@ class _AgentHomePageState extends ConsumerState<AgentHomePage> {
                     ),
                     const SizedBox(height: 16),
                     statsAsync.when(
-                        data: (s) => Column(
-                          children: [
-                            _infoRow(
-                              S.unsyncedPhotos,
-                              '${ref.watch(pendingPhotoCountProvider).valueOrNull ?? s['pending_photos'] ?? 0}',
-                            ),
-                            _infoRow(S.lastSync, _formatSync(session.lastSyncAt)),
-                            _infoRow('Клиенты (лок.)', '${s['clients'] ?? 0}'),
-                          ],
-                        ),
-                        loading: () => const Padding(
-                          padding: EdgeInsets.all(8),
-                          child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-                        ),
-                        error: (_, __) => const SizedBox.shrink(),
+                      data: (s) => Column(
+                        children: [
+                          _infoRow(
+                            S.unsyncedPhotos,
+                            '${ref.watch(pendingPhotoCountProvider).valueOrNull ?? s['pending_photos'] ?? 0}',
+                          ),
+                          _infoRow(S.lastSync, _formatSync(session.lastSyncAt)),
+                          _infoRow('Клиенты (лок.)', '${s['clients'] ?? 0}'),
+                        ],
                       ),
+                      loading: () => const Padding(
+                        padding: EdgeInsets.all(8),
+                        child: Center(
+                            child: CircularProgressIndicator(strokeWidth: 2)),
+                      ),
+                      error: (_, __) => const SizedBox.shrink(),
+                    ),
                     const SizedBox(height: 12),
                     AgentPrimaryButton(
                       label: S.sync,
@@ -486,7 +530,17 @@ class _AgentHomePageState extends ConsumerState<AgentHomePage> {
                         borderRadius: BorderRadius.circular(16),
                         child: AgentMiniSummary(
                           title: S.ordersSumToday,
-                          value: _formatSum(dash?.ordersSumToday ?? 0),
+                          value: () {
+                            final sum = homeOrdersSumReady(
+                              dashboardSum: dashAsync.hasValue
+                                  ? dash!.ordersSumToday
+                                  : null,
+                              localTodaySum: ref
+                                  .watch(localTodayOrdersSumProvider)
+                                  .valueOrNull,
+                            );
+                            return sum == null ? '—' : homeOrdersSumLabel(sum);
+                          }(),
                         ),
                       ),
                     ),
@@ -494,7 +548,9 @@ class _AgentHomePageState extends ConsumerState<AgentHomePage> {
                     Expanded(
                       child: AgentMiniSummary(
                         title: S.productsVolumeToday,
-                        value: '${s['products'] ?? 0}',
+                        value: homeTodayProductVolumeLabel(
+                          ref.watch(homeTodayOrdersProvider).valueOrNull,
+                        ),
                       ),
                     ),
                   ],
@@ -509,12 +565,6 @@ class _AgentHomePageState extends ConsumerState<AgentHomePage> {
     );
   }
 
-  String _formatSum(double v) {
-    if (v >= 1e6) return '${(v / 1e6).toStringAsFixed(1)}M';
-    if (v >= 1e3) return '${(v / 1e3).toStringAsFixed(0)}K';
-    return v.toStringAsFixed(0);
-  }
-
   Widget _infoRow(String label, String value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
@@ -523,7 +573,10 @@ class _AgentHomePageState extends ConsumerState<AgentHomePage> {
           Expanded(
             child: Text(
               label,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.textMenu),
+              style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textMenu),
             ),
           ),
           const SizedBox(width: 8),
@@ -533,7 +586,10 @@ class _AgentHomePageState extends ConsumerState<AgentHomePage> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.end,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+              style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary),
             ),
           ),
         ],
@@ -541,4 +597,3 @@ class _AgentHomePageState extends ConsumerState<AgentHomePage> {
     );
   }
 }
-

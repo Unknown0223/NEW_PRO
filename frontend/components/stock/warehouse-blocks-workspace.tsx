@@ -21,6 +21,7 @@ import { TableColumnSettingsDialog } from "@/components/data-table/table-column-
 import { TableRowActionGroup } from "@/components/data-table/table-row-actions";
 import { useUserTablePrefs } from "@/hooks/use-user-table-prefs";
 import { usePermissions } from "@/lib/use-permissions";
+import { staffPickerDisplayName } from "@/lib/person-display";
 import { TableSearchField } from "@/components/ui/table-search-field";
 import { DEFAULT_TABLE_PAGE_SIZES } from "@/lib/table-page-sizes";
 import { getUserFacingError, withApiSupportLine } from "@/lib/error-utils";
@@ -239,8 +240,7 @@ function BlockFormDialog({
               <option value="">— не назначен —</option>
               {(formOptions?.expeditorCandidates ?? []).map((u) => (
                 <option key={u.id} value={String(u.id)}>
-                  {u.name}
-                  {u.login ? ` (${u.login})` : ""}
+                  {staffPickerDisplayName(u)}
                 </option>
               ))}
             </select>
@@ -259,8 +259,7 @@ function BlockFormDialog({
               <option value="">— не назначен —</option>
               {(formOptions?.gruzchikCandidates ?? []).map((u) => (
                 <option key={u.id} value={String(u.id)}>
-                  {u.name}
-                  {u.login ? ` (${u.login})` : ""}
+                  {staffPickerDisplayName(u)}
                 </option>
               ))}
             </select>

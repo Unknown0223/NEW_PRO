@@ -186,7 +186,14 @@ export const WAREHOUSE_DIRECTORY_VIEW_PERMISSIONS = [
   "warehouse.peremeshchenie.view",
   "warehouse.peremeshchenie_filial.view",
   "warehouse.bloki.view",
-  "warehouse.korrektirovka.view"
+  "warehouse.korrektirovka.view",
+  "invoices.sborochnye.view",
+  "invoices.otgruzochnye.view",
+  "invoices.vozvratnye.view",
+  "orders.zakaz.view",
+  "orders.sozdanie.create",
+  "clients.vizity.view",
+  "clients.karta.view"
 ] as const;
 
 export const STOCK_BALANCES_VIEW_PERMISSIONS = [

@@ -195,3 +195,16 @@ export type WorkSlotActivityReport = {
   rows: WorkSlotActivityRow[];
   total: number;
 };
+
+/** Slot tanlovi: nom bor bo‘lsa faqat nom; kod faqat zaxira. */
+export function workSlotPickerTitle(slot: {
+  label?: string | null;
+  active_user_name?: string | null;
+  slot_code: string;
+}): string {
+  return slot.label?.trim() || slot.active_user_name?.trim() || slot.slot_code;
+}
+
+export function workSlotPickerSubtitle(slot: { active_user_name?: string | null }): string {
+  return slot.active_user_name?.trim() || "вакантно";
+}

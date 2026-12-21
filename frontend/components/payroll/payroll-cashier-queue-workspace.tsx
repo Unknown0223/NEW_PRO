@@ -166,7 +166,7 @@ export function PayrollCashierQueueWorkspace() {
                         </td>
                         <td className={TD}>
                           <div className="font-medium text-foreground">{r.fio}</div>
-                          <div className="text-[11px] text-muted-foreground">{roleLabel(r.role)}{r.code ? ` · ${r.code}` : ""}</div>
+                          <div className="text-[11px] text-muted-foreground">{roleLabel(r.role)}</div>
                         </td>
                         <td className={cn(TD, "text-muted-foreground")}>
                           {r.branch ?? "—"}

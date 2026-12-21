@@ -272,7 +272,7 @@ class _ExpeditorReturnsPageState extends ConsumerState<ExpeditorReturnsPage> {
                         children: [
                           Expanded(
                             child: Text(
-                              '${it['sku'] ?? ''} ${it['product_name'] ?? ''}\nmax: ${maxQty.toStringAsFixed(0)}',
+                              '${it['product_name'] ?? it['sku'] ?? ''}\nmax: ${maxQty.toStringAsFixed(0)}',
                               style: AppTypography.bodySmall,
                             ),
                           ),

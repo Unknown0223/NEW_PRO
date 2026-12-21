@@ -5,6 +5,7 @@ import {
   initialRecognitionLang,
   LISTENING_LABEL,
   nextRecognitionLang,
+  recognitionErrorShouldRetry,
   pickTtsVoice,
   speakableAnswerText,
   speechRecognitionErrorUz,
@@ -64,6 +65,14 @@ describe("recognition locale fallback", () => {
     expect(nextRecognitionLang("uz-UZ")).toBe("ru-RU");
     expect(nextRecognitionLang("ru-RU")).toBe("");
     expect(nextRecognitionLang("")).toBeNull();
+  });
+
+  it("uz-UZ network xatosida keyingi tilga o‘tadi", () => {
+    expect(recognitionErrorShouldRetry("network", "uz-UZ")).toBe(true);
+    expect(recognitionErrorShouldRetry("language-not-supported", "uz-UZ")).toBe(true);
+    expect(recognitionErrorShouldRetry("network", "ru-RU")).toBe(true);
+    expect(recognitionErrorShouldRetry("network", "")).toBe(false);
+    expect(recognitionErrorShouldRetry("not-allowed", "uz-UZ")).toBe(false);
   });
 });
 

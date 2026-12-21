@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { useAuthStore, useAuthStoreHydrated, useEffectiveRole } from "@/lib/auth-store";
 import { api } from "@/lib/api";
 import { ENTITY_TYPE_LABEL, humanizeAction } from "@/lib/history-labels";
+import { staffPickerDisplayName } from "@/lib/person-display";
 import { STALE } from "@/lib/query-stale";
 import { usePermissions } from "@/lib/use-permissions";
 import { cn } from "@/lib/utils";
@@ -23,6 +24,7 @@ type AuditRow = {
   payload: unknown;
   actor_user_id: number | null;
   actor_login: string | null;
+  actor_name: string | null;
   created_at: string;
 };
 
@@ -268,7 +270,11 @@ export default function AuditJournalPage() {
                         </span>
                       ) : colId === "actor" ? (
                         <>
-                          {row.actor_login ?? "—"}
+                          {staffPickerDisplayName({
+                            name: row.actor_name,
+                            login: row.actor_login,
+                            id: row.actor_user_id ?? undefined
+                          })}
                           {row.actor_user_id != null ? (
                             <span className="ml-1 text-xs text-muted-foreground">#{row.actor_user_id}</span>
                           ) : null}

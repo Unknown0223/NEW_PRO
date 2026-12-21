@@ -4,7 +4,12 @@ import { EprPageLayout } from "@/components/payments/expeditor-payment-requests/
 import { api } from "@/lib/api";
 import { useAuthStore, useAuthStoreHydrated } from "@/lib/auth-store";
 import { formatNumberGrouped } from "@/lib/format-numbers";
-import { paymentMethodSelectOptions, type ProfilePaymentMethodEntry } from "@/lib/payment-method-options";
+import {
+  paymentMethodSelectOptions,
+  resolvePaymentMethodDisplayLabel,
+  type ProfilePaymentMethodEntry
+} from "@/lib/payment-method-options";
+import { tradeDirectionVisibleName } from "@/lib/catalog-filter-options";
 import type { PaymentListApiRow } from "@/lib/payment-list-types";
 import { STALE } from "@/lib/query-stale";
 import { useActiveTradeDirectionsCatalog } from "@/hooks/use-active-trade-directions-catalog";
@@ -184,7 +189,9 @@ export function EprConfirmReviewWorkspace() {
   const paymentBreakdown = useMemo(() => {
     const map = new Map<string, number>();
     for (const row of rows) {
-      const label = payMethods.find((m) => m.value === row.paymentType)?.label ?? row.paymentType;
+      const label =
+        payMethods.find((m) => m.value === row.paymentType)?.label ??
+        resolvePaymentMethodDisplayLabel(row.paymentType);
       const amt = Number.parseFloat(row.amount.replace(/\s/g, "")) || 0;
       map.set(label, (map.get(label) ?? 0) + amt);
     }
@@ -461,7 +468,10 @@ export function EprConfirmReviewWorkspace() {
                   </td>
                   <td className="px-3">
                     <select
-                      value={row.tradeDirection}
+                      value={
+                        tradeDirectionVisibleName(row.tradeDirection, tradeDirectionsCatalog.rows) ||
+                        row.tradeDirection
+                      }
                       onChange={(e) => updateRow(row.id, { tradeDirection: e.target.value })}
                       className="w-full rounded-lg border border-border bg-card px-3 py-2 text-slate-900 shadow-sm outline-none focus:border-[var(--salec-color-action-primary)]"
                     >

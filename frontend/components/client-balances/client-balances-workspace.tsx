@@ -1880,6 +1880,7 @@ export function ClientBalancesWorkspace() {
           clients={bulkPayClients}
           paymentColumnLabels={paymentColumnLabels}
           tradeDirections={catalogTradeDirectionLabels}
+          tradeDirectionRows={tradeDirectionsCatalog.rows}
           onSaved={() => setSelectedClients(new Map())}
         />
       ) : null}

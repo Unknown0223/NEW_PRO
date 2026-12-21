@@ -88,8 +88,8 @@ export function SupervisorPhotoProPage({
   const feedQ = useQuery({
     queryKey: ["dashboard-supervisor", "photo-feed", tenantSlug, date, queryDebounced],
     enabled: Boolean(tenantSlug) && hydrated,
-    staleTime: STALE.report,
-    refetchOnWindowFocus: false,
+    staleTime: STALE.live,
+    refetchOnWindowFocus: true,
     queryFn: async () => {
       const q = new URLSearchParams({ date, limit: "500" });
       if (queryDebounced) q.set("search", queryDebounced);

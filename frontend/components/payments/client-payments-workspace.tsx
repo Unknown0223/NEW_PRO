@@ -26,7 +26,12 @@ import { decodeAccessTokenUserId } from "@/lib/me-permissions";
 import { downloadXlsxSheet } from "@/lib/download-xlsx";
 import { getUserFacingError } from "@/lib/error-utils";
 import { staffPickerDisplayName, staffPickerSearchText } from "@/lib/person-display";
-import { paymentMethodSelectOptions, type ProfilePaymentMethodEntry } from "@/lib/payment-method-options";
+import {
+  paymentMethodSelectOptions,
+  resolvePaymentMethodDisplayLabel,
+  type ProfilePaymentMethodEntry
+} from "@/lib/payment-method-options";
+import { tradeDirectionVisibleName } from "@/lib/catalog-filter-options";
 import type { ClientBalanceTerritoryOptions } from "@/lib/client-balances-types";
 import type { PaymentListApiResponse, PaymentListApiRow } from "@/lib/payment-list-types";
 import type { TerritoryNode } from "@/lib/territory-tree";
@@ -170,7 +175,11 @@ function buildPaymentsQuery(
   return p.toString();
 }
 
-function downloadPaymentsExcel(rows: PaymentListApiRow[]) {
+function downloadPaymentsExcel(
+  rows: PaymentListApiRow[],
+  payMethodLabels: Record<string, string>,
+  tradeDirectionRows: { name: string; code?: string | null }[]
+) {
   const headers = [
     "ID оплаты",
     "Дата создания",
@@ -207,10 +216,10 @@ function downloadPaymentsExcel(rows: PaymentListApiRow[]) {
       r.client_code ?? "",
       r.client_balance,
       r.payment_kind,
-      r.payment_type,
+      payMethodLabels[r.payment_type] ?? resolvePaymentMethodDisplayLabel(r.payment_type),
       r.amount,
       r.agent_name ?? "",
-      r.trade_direction ?? "",
+      tradeDirectionVisibleName(r.trade_direction, tradeDirectionRows) || r.trade_direction || "",
       r.consignment ? "Да" : "Нет",
       r.agent_code ?? "",
       r.expeditor_name ?? "",
@@ -716,7 +725,11 @@ export function ClientPaymentsWorkspace({ variant = "payments" }: { variant?: Cl
           }}
           onRefresh={() => void listQ.refetch()}
           refreshing={listQ.isFetching}
-          onExportExcel={canExportPayments ? () => downloadPaymentsExcel(rows) : undefined}
+          onExportExcel={
+            canExportPayments
+              ? () => downloadPaymentsExcel(rows, payMethodLabels, tradeDirectionsCatalog.rows)
+              : undefined
+          }
           exportDisabled={!rows.length}
           onOpenFilterVisibility={() => setFilterVisDialogOpen(true)}
           showEditGrantsLink={!isExpenses}
@@ -769,7 +782,8 @@ export function ClientPaymentsWorkspace({ variant = "payments" }: { variant?: Cl
               </thead>
               <tbody className="divide-y divide-border bg-card">
                 {rows.map((p) => {
-                  const methodLabel = payMethodLabels[p.payment_type] ?? p.payment_type;
+                  const methodLabel =
+                    payMethodLabels[p.payment_type] ?? resolvePaymentMethodDisplayLabel(p.payment_type);
                   const balanceNum = parseAmount(p.client_balance);
                   const voided = Boolean(p.deleted_at);
                   const selectable = !voided;
@@ -839,7 +853,8 @@ export function ClientPaymentsWorkspace({ variant = "payments" }: { variant?: Cl
                       <Td>
                         {p.trade_direction ? (
                           <span className="rounded bg-muted px-1.5 py-0.5 text-xs font-medium">
-                            {p.trade_direction}
+                            {tradeDirectionVisibleName(p.trade_direction, tradeDirectionsCatalog.rows) ||
+                              p.trade_direction}
                           </span>
                         ) : (
                           "—"

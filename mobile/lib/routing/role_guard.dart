@@ -49,6 +49,7 @@ class _RoleRoutes {
     '/exp-manual-sync',
     '/my-returns',
     '/attendance',
+    '/tabel',
     '/exp-queue',
     '/exp-share',
   };
@@ -68,6 +69,7 @@ class _RoleRoutes {
     '/sv-notifications',
     '/agents',
     '/cover',
+    '/tabel',
     '/assistant',
   };
   static const cashier = {
@@ -111,6 +113,7 @@ class _RoleRoutes {
     if (role == 'expeditor' && location.startsWith('/exp-client-ledger/')) return null;
     if (role == 'expeditor' && location.startsWith('/exp-return-by-order/')) return null;
     if (role == 'expeditor' && location.startsWith('/my-returns')) return null;
+    if (role == 'expeditor' && location.startsWith('/exp-share')) return null;
     if ((role == 'cashier' || role == 'operator') &&
         location.startsWith('/bank-transfers/')) {
       return null;

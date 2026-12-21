@@ -1,4 +1,5 @@
 import { appTzLocaleOpts } from "@/lib/app-timezone";
+import { branchVisibleName } from "@/lib/branch-options";
 import {
   isOperatorLikeSlotType,
   type WorkSlotType
@@ -53,13 +54,22 @@ export function slotTypeLabel(t: string): string {
   return SLOT_TYPE_OPTIONS.find((o) => o.value === t)?.label ?? t;
 }
 
-export function formatSlotBranches(slot: {
-  branch_code?: string | null;
-  branch_codes?: string[] | null;
-}): string {
+export function formatSlotBranches(
+  slot: {
+    branch_code?: string | null;
+    branch_codes?: string[] | null;
+  },
+  lookup?: Map<string, string>
+): string {
   const codes = (slot.branch_codes ?? []).map((c) => c.trim()).filter(Boolean);
-  if (codes.length) return codes.join(", ");
-  return slot.branch_code?.trim() || "—";
+  const raw = codes.length ? codes : slot.branch_code?.trim() ? [slot.branch_code.trim()] : [];
+  if (!raw.length) return "—";
+  const labels = [
+    ...new Set(
+      raw.map((c) => (lookup ? branchVisibleName(c, lookup) : c) ?? c).filter(Boolean)
+    )
+  ];
+  return labels.length ? labels.join(", ") : "—";
 }
 
 export function staffApiPath(slotType: string): string {

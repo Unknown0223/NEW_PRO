@@ -1,12 +1,15 @@
 /**
  * «Табель и посещаемость» yon paneli va `/settings/tabel` API marshrutlari.
  */
-import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { FastifyInstance } from "fastify";
 import { sendApiError } from "../../lib/api-error";
 import { actorUserIdOrNull } from "../../lib/request-actor";
 import { storageReadBuffer } from "../../lib/storage.service";
 import { ensureTenantContext } from "../../lib/tenant-context";
-import { jwtAccessVerify } from "../auth/auth.prehandlers";
+import { getAccessUser, jwtAccessVerify } from "../auth/auth.prehandlers";
+import { timesheetActorLabel } from "../timesheet/timesheet.route.norm";
+import { tabelAbsenceScopeUserId } from "./tabel-absence-scope.pure";
+import { actorHasAnyTabelPermission } from "./tabel-actor-access";
 import {
   deleteTabelLocation,
   deleteTabelShift,
@@ -41,14 +44,6 @@ import { getVisitDashboard } from "./tabel-visit-dashboard.service";
 import { closeEndedShiftsAndMarkAbsent } from "./tabel-shift-close.service";
 import { registerTabelDeviceRoutes } from "./tabel.route.devices";
 
-function actorLabel(request: FastifyRequest): string {
-  const u = request.user as { role?: string; login?: string } | undefined;
-  const role = u?.role?.trim();
-  const login = u?.login?.trim();
-  if (role && login) return `${role} (${login})`;
-  return role || login || "система";
-}
-
 export async function registerTabelHubRoutes(app: FastifyInstance) {
   registerTabelDeviceRoutes(app);
   // ─────────── Настройки: Табель, Face ID и посещаемость ───────────
@@ -61,7 +56,7 @@ export async function registerTabelHubRoutes(app: FastifyInstance) {
   app.put("/api/:slug/settings/tabel", { preHandler: [jwtAccessVerify] }, async (request, reply) => {
     if (!ensureTenantContext(request, reply)) return;
     const body = (request.body && typeof request.body === "object" ? request.body : {}) as Record<string, unknown>;
-    const data = await patchTabelSettings(request.tenant!.id, body, actorLabel(request));
+    const data = await patchTabelSettings(request.tenant!.id, body, await timesheetActorLabel(request));
     return reply.send({ data });
   });
 
@@ -207,10 +202,19 @@ export async function registerTabelHubRoutes(app: FastifyInstance) {
   app.get("/api/:slug/tabel/absence-requests", { preHandler: [jwtAccessVerify] }, async (request, reply) => {
     if (!ensureTenantContext(request, reply)) return;
     const q = (request.query ?? {}) as Record<string, unknown>;
+    const actorId = Number(getAccessUser(request).sub);
+    const canSeeTeam = await actorHasAnyTabelPermission(request, [
+      "tabel.zayavki.approve",
+      "staff.tabel.update"
+    ]);
     const items = await listTabelAbsenceRequests(request.tenant!.id, {
       status: typeof q.status === "string" ? q.status : undefined,
       type: typeof q.type === "string" ? q.type : undefined,
-      user_id: q.user_id ? Number(q.user_id) : undefined,
+      user_id: tabelAbsenceScopeUserId({
+        actorId,
+        requestedUserId: q.user_id ? Number(q.user_id) : undefined,
+        canSeeTeam
+      }),
       only_overtime: q.only_overtime === "true" ? true : q.only_overtime === "false" ? false : undefined
     });
     return reply.send({ data: { items } });
@@ -226,7 +230,12 @@ export async function registerTabelHubRoutes(app: FastifyInstance) {
       hours?: number | null;
       reason?: string | null;
     };
-    const uid = Number(body.user_id ?? actorUserIdOrNull(request) ?? 0);
+    const actorId = Number(actorUserIdOrNull(request) ?? 0);
+    const canSeeTeam = await actorHasAnyTabelPermission(request, [
+      "tabel.zayavki.approve",
+      "staff.tabel.update"
+    ]);
+    const uid = canSeeTeam ? Number(body.user_id ?? actorId) : actorId;
     const type = (body.type ?? "").trim().toLowerCase();
     const absenceTypes = new Set(["vacation", "sick", "trip", "unpaid_leave"]);
     const overtimeTypes = new Set(["overtime", "weekend_work"]);
@@ -319,7 +328,17 @@ export async function registerTabelHubRoutes(app: FastifyInstance) {
     if (!ensureTenantContext(request, reply)) return;
     const { id } = request.params as { id: string };
     const body = (request.body ?? {}) as Parameters<typeof updateTabelClearanceSheet>[2];
-    const data = await updateTabelClearanceSheet(request.tenant!.id, Number(id), body, actorUserIdOrNull(request));
+    const canApprove = await actorHasAnyTabelPermission(request, [
+      "tabel.obhodnye.approve",
+      "staff.sotrudniki.update"
+    ]);
+    const data = await updateTabelClearanceSheet(
+      request.tenant!.id,
+      Number(id),
+      body,
+      actorUserIdOrNull(request),
+      canApprove
+    );
     return reply.send({ data });
   });
 

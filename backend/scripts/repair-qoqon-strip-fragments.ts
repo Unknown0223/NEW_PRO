@@ -1,5 +1,7 @@
 /**
- * Qoqon ID: `qq_d0_1` → `qq_1`, `qq_a0_1228` → `qq_1228` (fragment/`-` olib tashlash).
+ * ESKIRGAN: fragmentlarni olib tashlash noto‘g‘ri edi (faqat `f5-` kerak).
+ * Tiklash: `npx tsx scripts/repair-qoqon-restore-sd-fragments.ts [--apply]`
+ *
  * npx tsx scripts/repair-qoqon-strip-fragments.ts [--apply]
  */
 import { Prisma } from "@prisma/client";

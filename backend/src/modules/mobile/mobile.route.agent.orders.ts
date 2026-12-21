@@ -68,6 +68,9 @@ export async function registerMobileAgentOrderRoutes(app: FastifyInstance) {
     { preHandler: [...mobileOfflineOrderPreHandler] },
     async (request, reply) => {
       if (!ensureTenantContext(request, reply)) return;
+      if (getAccessUser(request).role !== "agent") {
+        return sendApiError(reply, request, 403, "ForbiddenRole");
+      }
       const parsed = mobileOrderStockQuerySchema.safeParse(request.query ?? {});
       if (!parsed.success) {
         return sendApiError(reply, request, 400, "ValidationError", undefined, zodValidationExtras(parsed.error));

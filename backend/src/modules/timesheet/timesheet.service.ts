@@ -31,6 +31,7 @@ import {
   expandBranchFilterKeys,
   uniqueBranchVisibleNames
 } from "../tenant-settings/branch-display.pure";
+import { tradeDirectionDisplayFromRef } from "../sales-directions/trade-direction-display.pure";
 import { parseYearMonth, tenantMonthRangeUtc } from "../../lib/workday-calendar";
 import {
   migrateTimesheetJsonOverridesToDayRecords,
@@ -389,7 +390,7 @@ export async function listTimesheetMatrix(
       dismissed_at: true,
       consignment: true,
       branch_links: { select: { branch_code: true }, take: 4 },
-      trade_direction_row: { select: { name: true } },
+      trade_direction_row: { select: { name: true, code: true } },
       trade_direction_links: {
         take: 3,
         select: { trade_direction: { select: { name: true } } }
@@ -606,8 +607,7 @@ export async function listTimesheetMatrix(
       branchLookup
     );
     const direction =
-      u.trade_direction?.trim() ||
-      u.trade_direction_row?.name?.trim() ||
+      tradeDirectionDisplayFromRef(u.trade_direction_row, u.trade_direction) ||
       u.trade_direction_links.find((l) => l.trade_direction?.name?.trim())?.trade_direction?.name?.trim() ||
       null;
     return {

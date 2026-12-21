@@ -36,6 +36,7 @@ export function expeditorRulesMatch(
     orderAgentId: number | null;
     warehouseId: number | null;
     agentTradeDirection: string | null;
+    agentTradeDirectionAliases?: Array<string | null | undefined>;
     territoryBlob: string;
     weekday: number;
   }
@@ -60,9 +61,11 @@ export function expeditorRulesMatch(
 
   const tds = rules.trade_directions;
   if (tds?.length) {
-    const td = norm(ctx.agentTradeDirection);
-    if (!td) return false;
-    if (!tds.some((x) => norm(x) === td)) return false;
+    const candidates = [ctx.agentTradeDirection, ...(ctx.agentTradeDirectionAliases ?? [])]
+      .map(norm)
+      .filter(Boolean);
+    if (!candidates.length) return false;
+    if (!tds.some((x) => candidates.includes(norm(x)))) return false;
   }
 
   const terrs = rules.territories;
@@ -201,6 +204,7 @@ export async function resolveAutoExpeditorUserId(
   });
 
   let agentTradeDirection: string | null = null;
+  let agentTradeDirectionAliases: string[] = [];
   if (params.orderAgentId != null) {
     const ag = await tx.user.findFirst({
       where: {
@@ -209,9 +213,15 @@ export async function resolveAutoExpeditorUserId(
         role: "agent",
         is_active: true
       },
-      select: { trade_direction: true }
+      select: {
+        trade_direction: true,
+        trade_direction_row: { select: { name: true, code: true } }
+      }
     });
     agentTradeDirection = ag?.trade_direction ?? null;
+    agentTradeDirectionAliases = [ag?.trade_direction_row?.name, ag?.trade_direction_row?.code].filter(
+      (x): x is string => Boolean(x?.trim())
+    );
   }
 
   const orderPriceTypes = params.orderPriceTypes.filter(
@@ -243,6 +253,7 @@ export async function resolveAutoExpeditorUserId(
         orderAgentId: params.orderAgentId,
         warehouseId: params.warehouseId,
         agentTradeDirection,
+        agentTradeDirectionAliases,
         territoryBlob,
         weekday
       })

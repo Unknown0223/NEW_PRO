@@ -1,4 +1,7 @@
 import { prisma } from "../../../config/database";
+import { resolveMobileConfigForUser } from "../../staff/agent-mobile-config.defaults";
+import { loadAgentMobileConfig } from "../mobile-agent-sync.config.service";
+import { resolvePolicyForUser } from "../mobile-face.service";
 import { canTrustCoverFaceOkMark } from "../mobile-face.shared";
 import {
   assertLinkedPair,
@@ -8,9 +11,23 @@ import { COVER_FACE_REQUIRED, CoverError } from "./cover-codes";
 import { coverPersonDisplayName } from "./cover-display.pure";
 import {
   assertFacesForAccept,
+  coverAcceptRequiresFaces,
   transitionCover,
   type CoverStatus
 } from "./cover-state.pure";
+
+async function coverFacePolicyEnabled(tenantId: number, userId: number): Promise<boolean> {
+  const u = await prisma.user.findFirst({
+    where: { id: userId, tenant_id: tenantId },
+    select: { role: true }
+  });
+  const stored = await loadAgentMobileConfig(tenantId, userId);
+  const mc = u
+    ? resolveMobileConfigForUser(u.role, stored ? { mobile_config: stored } : {})
+    : undefined;
+  const policy = await resolvePolicyForUser(tenantId, userId, mc ?? undefined);
+  return coverAcceptRequiresFaces(policy.enabled);
+}
 
 /** markFace(true) uchun recent approved cover_accept oynasi. */
 const COVER_FACE_VERIFY_WINDOW_MS = 30 * 60 * 1000;
@@ -165,7 +182,7 @@ export async function markCoverFace(input: {
     throw new CoverError("COVER_INVALID_TRANSITION");
   }
 
-  if (input.faceOk) {
+  if (input.faceOk && (await coverFacePolicyEnabled(input.tenantId, input.userId))) {
     const since = new Date(Date.now() - COVER_FACE_VERIFY_WINDOW_MS);
     const recent = await prisma.faceVerificationLog.findFirst({
       where: {
@@ -214,7 +231,9 @@ export async function acceptCover(input: {
     throw new CoverError("COVER_FORBIDDEN_ACTOR", "Qarshi tomon qabul qiladi");
   }
 
-  assertFacesForAccept(row.agent_face_ok, row.svr_face_ok);
+  if (await coverFacePolicyEnabled(input.tenantId, input.userId)) {
+    assertFacesForAccept(row.agent_face_ok, row.svr_face_ok);
+  }
   const next = transitionCover(
     row.status as CoverStatus,
     "ACCEPT",

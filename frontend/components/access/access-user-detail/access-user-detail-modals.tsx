@@ -885,11 +885,6 @@ export function AccessUserDetailModals({ vm }: { vm: AccessUserDetailVm }) {
                           />
                           <span className="min-w-0 text-sm leading-snug">
                             <span className="font-medium text-foreground">{item.label}</span>
-                            {item.key && item.key !== item.label ? (
-                              <span className="mt-0.5 block text-[11px] font-mono text-muted-foreground/90">
-                                {item.key}
-                              </span>
-                            ) : null}
                             {count ? (
                               <span className="mt-0.5 block text-[11px] text-muted-foreground">
                                 Пользователей с доступом к объекту:{" "}

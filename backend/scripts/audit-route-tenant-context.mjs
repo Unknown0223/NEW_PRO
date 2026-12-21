@@ -18,7 +18,12 @@ function skipPath(path) {
   if (SKIP_PATHS.has(path)) return true;
   if (path.startsWith("${base}/")) return true;
   if (path.startsWith("/api/telegram-bot/")) return true;
+  if (path.startsWith("/api/public/res-report/")) return true;
   if (path.startsWith("/api/tg-app/")) return true;
+  // W0-1: JWT yo'q — ensureTenantContext chaqirilmaydi, faqat request.tenant / tenantCode.
+  if (path === "/api/:slug/mobile/attendance/device-ingest") return true;
+  if (path === "/api/:slug/mobile/attendance/device-link-request") return true;
+  if (path === "/api/attendance/office-link/locations") return true;
   if (path.includes("/metrics/web-vitals")) return true;
   if (path.startsWith("/metrics/")) return true;
   if (path.includes("/health")) return true;
@@ -111,6 +116,10 @@ function auditFile(file) {
   totalRoutes += count;
 
   if (count === 0 && !isBarrel) {
+    if (!/export\s+(async\s+)?function\s+register\w*Routes/.test(s)) {
+      console.log(`SKIP ${file}: marshrut yo'q (yordamchi fayl)`);
+      return;
+    }
     exitCode = 1;
     console.error(`XATO: ${file} da marshrut topilmadi`);
     return;

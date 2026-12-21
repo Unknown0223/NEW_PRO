@@ -7,6 +7,7 @@ import {
   initialRecognitionLang,
   nextRecognitionLang,
   pickTtsVoice,
+  recognitionErrorShouldRetry,
   speechRecognitionErrorUz,
   speechRecognitionSupported,
   speechSynthesisSupported,
@@ -98,10 +99,8 @@ export function useAssistantVoice(input: string, setInput: (v: string) => void) 
         }
       };
       rec.onerror = (ev) => {
-        if (ev.error === "language-not-supported") {
-          const next = nextRecognitionLang(lang);
-          retryLangRef.current = next;
-          if (next === null) setVoiceError(speechRecognitionErrorUz(ev.error));
+        if (recognitionErrorShouldRetry(ev.error, lang)) {
+          retryLangRef.current = nextRecognitionLang(lang);
           return;
         }
         const text = speechRecognitionErrorUz(ev.error);

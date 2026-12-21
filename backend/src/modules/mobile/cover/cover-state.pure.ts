@@ -60,3 +60,8 @@ export function assertFacesForAccept(agentFaceOk: boolean, svrFaceOk: boolean): 
     throw new CoverError(COVER_FACE_REQUIRED);
   }
 }
+
+/** Cover yuzi faqat Face ID siyosati yoqilganda majburiy. */
+export function coverAcceptRequiresFaces(facePolicyEnabled: boolean): boolean {
+  return facePolicyEnabled === true;
+}

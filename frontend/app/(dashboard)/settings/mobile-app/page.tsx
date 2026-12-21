@@ -11,6 +11,7 @@ import { usePermissions } from "@/lib/use-permissions";
 import { api } from "@/lib/api";
 import { useAppConfirm } from "@/components/ui/app-confirm-dialog";
 import { getUserFacingError } from "@/lib/error-utils";
+import { staffPickerDisplayName } from "@/lib/person-display";
 import { STALE } from "@/lib/query-stale";
 import { cn } from "@/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -819,7 +820,7 @@ export default function MobileAppSettingsPage() {
                 <table className="w-full text-sm">
                   <thead className="sticky top-0 z-[1] bg-muted/80 backdrop-blur-sm">
                     <tr className="border-b text-left text-[11px] uppercase tracking-wide text-muted-foreground">
-                      <th className="px-4 py-2.5 font-medium">Имя / логин</th>
+                      <th className="px-4 py-2.5 font-medium">Имя</th>
                       <th className="px-4 py-2.5 font-medium">Роль</th>
                       <th className="px-4 py-2.5 font-medium">Версия APK</th>
                       <th className="px-4 py-2.5 font-medium">Статус</th>
@@ -837,8 +838,9 @@ export default function MobileAppSettingsPage() {
                           className="border-b border-border/60 last:border-0 hover:bg-muted/30"
                         >
                           <td className="px-4 py-2.5">
-                            <div className="font-medium text-foreground">{u.name}</div>
-                            <div className="text-xs text-muted-foreground">{u.login}</div>
+                            <div className="font-medium text-foreground">
+                              {staffPickerDisplayName({ name: u.name, login: u.login, id: u.id })}
+                            </div>
                           </td>
                           <td className="px-4 py-2.5">
                             <Badge variant="outline" className="font-normal capitalize">

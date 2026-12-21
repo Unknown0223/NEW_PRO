@@ -13,6 +13,12 @@ export function nextRecognitionLang(current: string): string | null {
   return RECOGNITION_LANGS[idx + 1];
 }
 
+/** Chrome `uz-UZ` ni ba’zan `network` deb qaytaradi, `language-not-supported` emas. */
+export function recognitionErrorShouldRetry(code: string | undefined, currentLang: string): boolean {
+  if (code !== "language-not-supported" && code !== "network") return false;
+  return nextRecognitionLang(currentLang) !== null;
+}
+
 function langKey(lang: string): string {
   return lang.trim().toLowerCase().replace(/_/g, "-");
 }

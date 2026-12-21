@@ -68,9 +68,8 @@ export function buildSupervisorPhotoReportTitle(input: {
   date: string;
 }): string {
   const dateLabel = formatModalDate(input.date);
-  const code = input.agentCode?.trim();
-  if (code) return `Фотоотчет: ${code} · [${input.agentName}] ${dateLabel}`;
-  return `Фотоотчет: [${input.agentName}] ${dateLabel}`;
+  const name = input.agentName.trim() || input.agentCode?.trim() || "";
+  return `Фотоотчет: [${name}] ${dateLabel}`;
 }
 
 function buildModalTitle(target: SupervisorPhotoReportModalTarget, date: string): string {
@@ -132,8 +131,8 @@ export function SupervisorPhotoReportModal({
       searchDebounced
     ],
     enabled: open && Boolean(tenantSlug) && target != null,
-    staleTime: STALE.report,
-    refetchOnWindowFocus: false,
+    staleTime: STALE.live,
+    refetchOnWindowFocus: true,
     queryFn: async () => {
       const q = new URLSearchParams(baseQs);
       q.set("agent_id", String(target!.agentId));

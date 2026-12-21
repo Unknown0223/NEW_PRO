@@ -238,7 +238,7 @@ export function WorkSlotDetail({ slotId }: { slotId: number }) {
             <span className="text-muted-foreground">Название:</span> {slot.label ?? "—"}
           </p>
           <p>
-            <span className="text-muted-foreground">Филиал:</span> {formatSlotBranches(slot)}
+            <span className="text-muted-foreground">Филиал:</span> {formatSlotBranches(slot, branchLookup)}
           </p>
           <p>
             <span className="text-muted-foreground">Направление:</span> {slot.direction_name ?? "—"}

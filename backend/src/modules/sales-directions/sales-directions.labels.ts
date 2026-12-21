@@ -1,6 +1,4 @@
-import type { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
-import { appendTenantAuditEvent } from "../../lib/tenant-audit";
 import { salesRefStoredValue, sortRu } from "./sales-directions.shared";
 import { tradeDirectionDisplayFromRef } from "./trade-direction-display.pure";
 
@@ -25,7 +23,7 @@ export async function listActiveSalesChannelLabels(tenantId: number): Promise<st
   });
   const set = new Set<string>();
   for (const r of rows) {
-    const v = salesRefStoredValue(r);
+    const v = tradeDirectionDisplayFromRef(r, salesRefStoredValue(r));
     if (v) set.add(v);
   }
   return [...set].sort(sortRu);

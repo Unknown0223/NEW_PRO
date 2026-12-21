@@ -3,42 +3,18 @@ import { prisma } from "../../config/database";
 import { loadTenantTimezone } from "../tenant-settings/tenant-timezone";
 import {
   endOfLocalDay,
-  fmtLastSeen,
-  mapDbRoleToType,
-  regionOfTerritory,
   roleFilterToDbRoles,
   startOfLocalDay,
   supervisorPickerLabel
 } from "./gps-monitoring.helpers";
+import { sortEmployeesActiveFirst } from "./gps-monitoring.ping-meta";
+import { type GpsEmployeeDto } from "./gps-monitoring.types";
+import { listTradeDirections } from "../sales-directions/sales-directions.trade";
 import {
-  clampBatteryPct,
-  normalizeGpsNetworkType,
-  sortEmployeesActiveFirst
-} from "./gps-monitoring.ping-meta";
-import { ONLINE_MAX_AGE_MS, type GpsEmployeeDto } from "./gps-monitoring.types";
-
-type UserRow = {
-  id: number;
-  login: string;
-  name: string;
-  code: string | null;
-  role: string;
-  territory: string | null;
-  branch: string | null;
-  trade_direction: string | null;
-  agent_type: string | null;
-  supervisor_user_id: number | null;
-  warehouse_id: number | null;
-};
-
-type PingRow = {
-  agent_id: number;
-  recorded_at: Date;
-  latitude: unknown;
-  longitude: unknown;
-  battery_pct: number | null;
-  network_type: string | null;
-};
+  toGpsEmployeeDto,
+  type GpsEmployeePingRow,
+  type GpsEmployeeUserRow
+} from "./gps-monitoring.employee-dto";
 
 async function vanSellingWarehouseIds(tenantId: number, warehouseIds: number[]): Promise<Set<number>> {
   if (warehouseIds.length === 0) return new Set();
@@ -141,7 +117,7 @@ async function loadLatestPingsForAgents(
   userIds: number[],
   dateIso?: string,
   timeZone?: string
-): Promise<Map<number, PingRow>> {
+): Promise<Map<number, GpsEmployeePingRow>> {
   if (userIds.length === 0) return new Map();
   const ids = Prisma.join(userIds);
   const dayOk = dateIso != null && /^\d{4}-\d{2}-\d{2}$/.test(dateIso.trim());
@@ -150,7 +126,7 @@ async function loadLatestPingsForAgents(
 
   const rows =
     from != null && to != null
-      ? await prisma.$queryRaw<PingRow[]>`
+      ? await prisma.$queryRaw<GpsEmployeePingRow[]>`
           SELECT DISTINCT ON (agent_id)
             agent_id, recorded_at, latitude, longitude, battery_pct, network_type
           FROM agent_location_pings
@@ -160,7 +136,7 @@ async function loadLatestPingsForAgents(
             AND recorded_at <= ${to}
           ORDER BY agent_id, recorded_at DESC
         `
-      : await prisma.$queryRaw<PingRow[]>`
+      : await prisma.$queryRaw<GpsEmployeePingRow[]>`
           SELECT DISTINCT ON (agent_id)
             agent_id, recorded_at, latitude, longitude, battery_pct, network_type
           FROM agent_location_pings
@@ -170,38 +146,6 @@ async function loadLatestPingsForAgents(
         `;
 
   return new Map(rows.map((p) => [p.agent_id, p]));
-}
-
-function toEmployeeDto(
-  u: UserRow,
-  opts: {
-    vanWh: Set<number>;
-    ping: PingRow | undefined;
-    activeOnDate: boolean;
-    now: number;
-  }
-): GpsEmployeeDto {
-  const lastAt = opts.ping?.recorded_at ?? null;
-  const online = lastAt != null && opts.now - lastAt.getTime() <= ONLINE_MAX_AGE_MS;
-  const type = mapDbRoleToType(u.role, {
-    vanSelling: u.warehouse_id != null && opts.vanWh.has(u.warehouse_id),
-    agentType: u.agent_type
-  });
-  return {
-    id: String(u.id),
-    code: (u.code?.trim() || u.login).toUpperCase(),
-    name: u.name,
-    territory: u.territory?.trim() || u.branch?.trim() || "—",
-    segment: u.trade_direction?.trim() || u.branch?.trim() || type.toUpperCase().slice(0, 3),
-    type,
-    supervisorId: u.supervisor_user_id != null ? String(u.supervisor_user_id) : null,
-    battery: clampBatteryPct(opts.ping?.battery_pct ?? null),
-    network: opts.ping ? normalizeGpsNetworkType(opts.ping.network_type) : null,
-    online,
-    lastSeen: fmtLastSeen(lastAt),
-    region: regionOfTerritory(u.territory ?? u.branch),
-    activeOnDate: opts.activeOnDate
-  };
 }
 
 export async function listGpsMonitoringEmployees(
@@ -229,7 +173,7 @@ export async function listGpsMonitoringEmployees(
       warehouse_id: true
     },
     orderBy: [{ name: "asc" }]
-  })) as UserRow[];
+  })) as GpsEmployeeUserRow[];
 
   const whIds = users.map((u) => u.warehouse_id).filter((x): x is number => x != null);
   const vanWh = await vanSellingWarehouseIds(tenantId, whIds);
@@ -251,19 +195,22 @@ export async function listGpsMonitoringEmployees(
 
   const userIds = filtered.map((u) => u.id);
   const timeZone = dateIso ? await loadTenantTimezone(tenantId) : undefined;
-  const [pingByAgent, activeIds] = await Promise.all([
+  const [pingByAgent, activeIds, directionRows] = await Promise.all([
     loadLatestPingsForAgents(tenantId, userIds, dateIso, timeZone),
-    dateIso ? loadActiveAgentIdsForDate(tenantId, userIds, dateIso, timeZone) : Promise.resolve(null)
+    dateIso ? loadActiveAgentIdsForDate(tenantId, userIds, dateIso, timeZone) : Promise.resolve(null),
+    listTradeDirections(tenantId, { is_active: true })
   ]);
+  const directions = directionRows.map((d) => ({ name: d.name, code: d.code }));
 
   const now = Date.now();
   const employees = sortEmployeesActiveFirst(
     filtered.map((u) =>
-      toEmployeeDto(u, {
+      toGpsEmployeeDto(u, {
         vanWh,
         ping: pingByAgent.get(u.id),
         activeOnDate: activeIds == null ? true : activeIds.has(u.id),
-        now
+        now,
+        directions
       })
     )
   );
@@ -362,22 +309,24 @@ export async function buildGpsEmployeeDto(
     activeOnDate = active.has(userId);
   }
 
-  const online =
-    lastPing != null && Date.now() - lastPing.recorded_at.getTime() <= ONLINE_MAX_AGE_MS;
+  const directionRows = await listTradeDirections(tenantId, { is_active: true });
+  const directions = directionRows.map((d) => ({ name: d.name, code: d.code }));
+  const vanWh = vanSelling && u.warehouse_id != null ? new Set([u.warehouse_id]) : new Set<number>();
 
-  return {
-    id: String(u.id),
-    code: (u.code?.trim() || u.login).toUpperCase(),
-    name: u.name,
-    territory: u.territory?.trim() || u.branch?.trim() || "—",
-    segment: u.trade_direction?.trim() || u.branch?.trim() || u.role.toUpperCase().slice(0, 3),
-    type: mapDbRoleToType(u.role, { vanSelling, agentType: u.agent_type }),
-    supervisorId: u.supervisor_user_id != null ? String(u.supervisor_user_id) : null,
-    battery: clampBatteryPct(lastPing?.battery_pct ?? null),
-    network: lastPing ? normalizeGpsNetworkType(lastPing.network_type) : null,
-    online,
-    lastSeen: fmtLastSeen(lastPing?.recorded_at),
-    region: regionOfTerritory(u.territory ?? u.branch),
-    activeOnDate
-  };
+  return toGpsEmployeeDto(u, {
+    vanWh,
+    ping: lastPing
+      ? {
+          agent_id: userId,
+          recorded_at: lastPing.recorded_at,
+          latitude: null,
+          longitude: null,
+          battery_pct: lastPing.battery_pct,
+          network_type: lastPing.network_type
+        }
+      : undefined,
+    activeOnDate,
+    now: Date.now(),
+    directions
+  });
 }

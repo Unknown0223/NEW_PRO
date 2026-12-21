@@ -47,6 +47,7 @@ import '../../core/update/app_update_prompt.dart';
 enum AuthStatus {
   /// Cold start — sessiya/PIN tekshirilmoqda (splash).
   initial,
+
   /// Akkaunt yo‘q yoki chiqilgan — login formasi.
   unauthenticated,
   loading,
@@ -57,6 +58,7 @@ enum AuthStatus {
   ready,
   locked,
   error,
+  faceLogin,
 }
 
 class BootstrapStep {
@@ -98,9 +100,11 @@ class AuthState {
   final String? error;
   final UserFacingError? errorInfo;
   final BootstrapStep bootstrapStep;
+
   /// Bootstrap sync bosqichida UI (0=Товары … 5=Библиотека).
   final int? syncPhaseIndex;
   final AppUpdateInfo? pendingAppUpdate;
+
   /// Sinхрон tugagach ko‘rsatiladigan yangilash dialogi.
   final bool appUpdateAfterSync;
 
@@ -132,21 +136,27 @@ class AuthState {
         error: clearError ? null : (error ?? this.error),
         errorInfo: clearError ? null : (errorInfo ?? this.errorInfo),
         bootstrapStep: bootstrapStep ?? this.bootstrapStep,
-        syncPhaseIndex: clearSyncPhase ? null : (syncPhaseIndex ?? this.syncPhaseIndex),
-        pendingAppUpdate:
-            clearPendingAppUpdate ? null : (pendingAppUpdate ?? this.pendingAppUpdate),
-        appUpdateAfterSync:
-            clearAppUpdateAfterSync ? false : (appUpdateAfterSync ?? this.appUpdateAfterSync),
+        syncPhaseIndex:
+            clearSyncPhase ? null : (syncPhaseIndex ?? this.syncPhaseIndex),
+        pendingAppUpdate: clearPendingAppUpdate
+            ? null
+            : (pendingAppUpdate ?? this.pendingAppUpdate),
+        appUpdateAfterSync: clearAppUpdateAfterSync
+            ? false
+            : (appUpdateAfterSync ?? this.appUpdateAfterSync),
       );
 
   double get bootstrapProgress {
-    if (status == AuthStatus.ready || status == AuthStatus.syncComplete) return 1.0;
+    if (status == AuthStatus.ready || status == AuthStatus.syncComplete)
+      return 1.0;
     final n = BootstrapStep.values.length;
     return (bootstrapStep.idx + 1) / n;
   }
 }
 
 class AuthNotifier extends StateNotifier<AuthState> {
+  FaceLoginChallenge? pendingFaceChallenge;
+  String? _pendingFaceSlug;
   final AuthApi _authApi;
   final MobileApi _mobileApi;
   final PermissionsApi _permsApi;
@@ -158,12 +168,13 @@ class AuthNotifier extends StateNotifier<AuthState> {
   String? _sessionPromptedUpdateVersion;
   int _pinFailCount = 0;
 
-  AuthNotifier(this._authApi, this._mobileApi, this._permsApi, this._session, this._ref)
-    : super(const AuthState()) {
+  AuthNotifier(
+      this._authApi, this._mobileApi, this._permsApi, this._session, this._ref)
+      : super(const AuthState()) {
     _ref.read(sessionExpiredBridgeProvider).register(sessionExpired);
     _ref.read(appAccessDeniedBridgeProvider).register(
-      ({bool forceLogout = false}) => appAccessRevoked(),
-    );
+          ({bool forceLogout = false}) => appAccessRevoked(),
+        );
     // Birinchi kadrdan oldin sessiya tekshiruvini boshlash — login miltillamasin.
     Future.microtask(checkSession);
   }
@@ -185,8 +196,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<bool> _canBiometricLock() async {
-    if (!await _ref.read(biometricPreferencesProvider).isEnabled()) return false;
-    return await _canAppLock() && await _ref.read(biometricServiceProvider).isAvailable();
+    if (!await _ref.read(biometricPreferencesProvider).isEnabled())
+      return false;
+    return await _canAppLock() &&
+        await _ref.read(biometricServiceProvider).isAvailable();
   }
 
   /// Fon idle (≥5 daqiqa) dan keyin qulflash — `MobileSessionGuard` chaqiradi.
@@ -235,7 +248,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
     await _finishLocalUnlock();
   }
 
-  Future<bool> _needsPinSetup() async => !(await _ref.read(appPinStoreProvider).isSet());
+  Future<bool> _needsPinSetup() async =>
+      !(await _ref.read(appPinStoreProvider).isSet());
 
   /// Biometrik tez kirish — faqat telefon secure storage da, serverga yuborilmaydi.
   Future<bool> enableBiometricLock() async {
@@ -259,7 +273,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
     await _ref.read(biometricPreferencesProvider).setOfferDeclined(true);
   }
 
-  Future<bool> isBiometricLockEnabled() => _ref.read(biometricPreferencesProvider).isEnabled();
+  Future<bool> isBiometricLockEnabled() =>
+      _ref.read(biometricPreferencesProvider).isEnabled();
 
   /// Biometrik qulfdan ochish. `false` = bekor qilindi yoki xato (PIN fallback).
   Future<bool> unlockWithBiometric() async {
@@ -321,6 +336,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
         return;
       }
       await resync();
+      invalidateSyncedData(_ref.invalidate);
     } catch (_) {}
   }
 
@@ -336,7 +352,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
       final me = await _tryFetchMe();
       if (me?.appAccess == false) {
         await _wipeLocalAuth();
-        state = const AuthState(status: AuthStatus.error, error: 'Ilova kirish o\'chirilgan');
+        state = const AuthState(
+            status: AuthStatus.error, error: 'Ilova kirish o\'chirilgan');
         return;
       }
       if (me != null) {
@@ -418,7 +435,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
       if (me.appAccess == false) {
         await _wipeLocalAuth();
-        state = const AuthState(status: AuthStatus.error, error: 'Ilova kirish o\'chirilgan');
+        state = const AuthState(
+            status: AuthStatus.error, error: 'Ilova kirish o\'chirilgan');
         return;
       }
 
@@ -459,7 +477,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
       }
     } on AppAccessDeniedException {
       await _wipeLocalAuth();
-      state = const AuthState(status: AuthStatus.error, error: 'Ilova kirish o\'chirilgan');
+      state = const AuthState(
+          status: AuthStatus.error, error: 'Ilova kirish o\'chirilgan');
     } on UserNotOnSlotException {
       await _wipeLocalAuth();
       state = const AuthState(
@@ -472,10 +491,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
         _ref.read(faceGateRequiredProvider.notifier).clearGate();
         state = const AuthState(status: AuthStatus.ready);
       } else {
-        state = const AuthState(status: AuthStatus.locked, error: 'Нет интернета');
+        state =
+            const AuthState(status: AuthStatus.locked, error: 'Нет интернета');
       }
     } catch (_) {
-      state = const AuthState(status: AuthStatus.locked, error: 'Qayta urinib ko\'ring');
+      state = const AuthState(
+          status: AuthStatus.locked, error: 'Qayta urinib ko\'ring');
     }
   }
 
@@ -514,9 +535,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
         if (await _session.restore()) {
           await _wipeLocalAuth();
         } else {
-          final storedEnv = await _ref.read(secureStorageProvider).read(key: 'api_env_key');
+          final storedEnv =
+              await _ref.read(secureStorageProvider).read(key: 'api_env_key');
           final currentEnv = resolveApiEnvKey();
-          if (storedEnv != null && storedEnv.isNotEmpty && storedEnv != currentEnv) {
+          if (storedEnv != null &&
+              storedEnv.isNotEmpty &&
+              storedEnv != currentEnv) {
             await _wipeLocalAuth();
           }
         }
@@ -534,7 +558,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
         await _wipeLocalAuth();
         state = const AuthState(
           status: AuthStatus.error,
-          error: 'TezYuk faqat ekspeditor uchun. Sales Arena ilovasidan kiring.',
+          error:
+              'TezYuk faqat ekspeditor uchun. Sales Arena ilovasidan kiring.',
         );
         return;
       }
@@ -558,7 +583,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
           final me = await _authApi.me();
           if (me.appAccess == false) {
             await _wipeLocalAuth();
-            state = const AuthState(status: AuthStatus.error, error: 'Ilova kirish o\'chirilgan');
+            state = const AuthState(
+                status: AuthStatus.error, error: 'Ilova kirish o\'chirilgan');
             return;
           }
         } on UnauthorizedException catch (e) {
@@ -590,12 +616,16 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
-  Future<void> login({required String slug, required String login, required String password}) async {
+  Future<void> login(
+      {required String slug,
+      required String login,
+      required String password}) async {
     state = const AuthState(status: AuthStatus.loading);
     try {
       final apkVersion = await MobileDeviceInfo.apkVersion;
       try {
-        final preUpdate = await _mobileApi.fetchAppRelease(slug.trim(), apkVersion);
+        final preUpdate =
+            await _mobileApi.fetchAppRelease(slug.trim(), apkVersion);
         final preBlocked = await _gateAppUpdate(preUpdate);
         if (preBlocked) {
           state = const AuthState(
@@ -620,24 +650,103 @@ class AuthNotifier extends StateNotifier<AuthState> {
         userAgent: device['user_agent'],
         apkVersion: device['apk_version'],
       );
+      if (r.faceChallenge != null) {
+        pendingFaceChallenge = r.faceChallenge;
+        _pendingFaceSlug = slug;
+        state = const AuthState(status: AuthStatus.faceLogin);
+        return;
+      }
+      await _finishPasswordLogin(r, slug);
+    } on NetworkException {
+      _setError(UserFacingError.serverUnreachable(
+          context: 'Не удалось войти в систему.'));
+    } on InvalidCredentialsException {
+      await _wipeLocalAuth();
+      _setError(UserFacingError.invalidCredentials);
+    } on SessionLimitException {
+      await _wipeLocalAuth();
+      _setError(UserFacingError.sessionLimitReached);
+    } on SessionRevokedException {
+      await _wipeLocalAuth();
+      _setError(UserFacingError.sessionExpiredOrRevoked);
+    } on UnauthorizedException {
+      await _wipeLocalAuth();
+      _setError(UserFacingError.sessionExpiredOrRevoked);
+    } on AppAccessDeniedException {
+      await _wipeLocalAuth();
+      _setError(
+        const UserFacingError(
+          title: 'Доступ к приложению отключён',
+          message: 'Администратор запретил вход с этого аккаунта.',
+          steps: ['Обратитесь к администратору для включения доступа'],
+        ),
+      );
+    } on UserNotOnSlotException {
+      await _wipeLocalAuth();
+      _setError(
+        const UserFacingError(
+          title: 'Нет рабочего места',
+          message: 'Вам не назначено рабочее место. Обратитесь к администратору.',
+          steps: ['Обратитесь к администратору'],
+        ),
+      );
+    } catch (e) {
+      await _wipeLocalAuth();
+      _setError(UserFacingError.from(e, context: 'Не удалось войти в систему.'));
+    }
+  }
+
+  Future<void> completeFaceLogin({
+    required String imageBase64,
+    required List<String> livenessSteps,
+  }) async {
+    final challenge = pendingFaceChallenge;
+    final slug = _pendingFaceSlug;
+    if (challenge == null || slug == null) return;
+    state = const AuthState(status: AuthStatus.loading);
+    try {
+      final r = await _authApi.verifyFaceLogin(
+        challengeToken: challenge.token,
+        imageBase64: imageBase64,
+        livenessSteps: livenessSteps,
+      );
+      pendingFaceChallenge = null;
+      _pendingFaceSlug = null;
+      await _finishPasswordLogin(r, slug);
+    } catch (e) {
+      state = const AuthState(status: AuthStatus.faceLogin);
+      rethrow;
+    }
+  }
+
+  void cancelFaceLogin() {
+    pendingFaceChallenge = null;
+    _pendingFaceSlug = null;
+    state = const AuthState(status: AuthStatus.unauthenticated);
+  }
+
+  Future<void> _finishPasswordLogin(AuthLoginResult r, String slug) async {
       await saveTokens(_ref, r.accessToken, r.refreshToken);
       await _session.setUser(r.user, slug: slug, tenantName: r.user.tenantName);
       if (!r.user.isMobileRole) {
         await _wipeLocalAuth();
-        state = const AuthState(status: AuthStatus.error, error: 'Mobil ilovaga ruxsat yo\'q');
+        state = const AuthState(
+            status: AuthStatus.error, error: 'Mobil ilovaga ruxsat yo\'q');
         return;
       }
       if (!productAllowsRole(currentAppProduct, r.user.role)) {
         await _wipeLocalAuth();
         state = const AuthState(
           status: AuthStatus.error,
-          error: 'TezYuk faqat ekspeditor uchun. Sales Arena ilovasidan kiring.',
+          error:
+              'TezYuk faqat ekspeditor uchun. Sales Arena ilovasidan kiring.',
         );
         return;
       }
       if (r.user.appAccess == false) {
         await _wipeLocalAuth();
-        state = const AuthState(status: AuthStatus.error, error: 'Ilova kirish o\'chirilgan');
+        state = const AuthState(
+            status: AuthStatus.error, error: 'Ilova kirish o\'chirilgan');
         return;
       }
       state = const AuthState(status: AuthStatus.authenticated);
@@ -657,42 +766,6 @@ class AuthNotifier extends StateNotifier<AuthState> {
       await Future<void>.delayed(authEntranceCoverHold);
       if (state.status != AuthStatus.authenticated) return;
       await _bootstrap();
-    } on NetworkException {
-      _setError(UserFacingError.serverUnreachable(context: 'Не удалось войти в систему.'));
-    } on InvalidCredentialsException {
-      await _wipeLocalAuth();
-      _setError(UserFacingError.invalidCredentials);
-    } on SessionLimitException {
-      await _wipeLocalAuth();
-      _setError(UserFacingError.sessionLimitReached);
-    } on SessionRevokedException {
-      await _wipeLocalAuth();
-      _setError(UserFacingError.sessionExpiredOrRevoked);
-    } on UnauthorizedException {
-      // Noma'lum 401 — login/parol deb ko'rsatmaslik (tarmoq/server xabari).
-      await _wipeLocalAuth();
-      _setError(UserFacingError.sessionExpiredOrRevoked);
-    } on AppAccessDeniedException {
-      await _wipeLocalAuth();
-      _setError(const UserFacingError(
-        title: 'Доступ к приложению отключён',
-        message: 'Администратор запретил вход с этого аккаунта.',
-        steps: ['Обратитесь к администратору для включения доступа'],
-      ),);
-    } on UserNotOnSlotException {
-      await _wipeLocalAuth();
-      _setError(const UserFacingError(
-        title: 'Нет рабочего места',
-        message:
-            'Аккаунт не назначен на рабочее место по вашей роли. Без назначения вход в систему запрещён.',
-        steps: [
-          'Попросите администратора: Пользователи → Рабочее место',
-          'После назначения войдите снова',
-        ],
-      ),);
-    } on ApiException catch (e) {
-      _setError(UserFacingError.fromApi(e));
-    }
   }
 
   /// Versiya dialogi — UI `AppUpdateListener` orqali.
@@ -703,8 +776,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     bool forcePrompt = false,
   }) async {
     if (info == null || !info.hasAction) return false;
-    final hasTarget =
-        (info.launchUrl != null && info.launchUrl!.isNotEmpty) ||
+    final hasTarget = (info.launchUrl != null && info.launchUrl!.isNotEmpty) ||
         AppUpdateInstaller.canInstallInApp(info) ||
         (info.effectiveApkUrl != null && info.effectiveApkUrl!.isNotEmpty);
     if (info.required && !hasTarget) {
@@ -744,7 +816,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
     await _flushPendingBeforeAppUpdate();
 
-    final inForeground = WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+    final inForeground =
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
     if (!inForeground) {
       unawaited(
         MobileLocalNotificationService.instance.notifyAppUpdateAvailable(
@@ -763,9 +836,11 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
 
     _appUpdateGate = Completer<bool>();
-    state = state.copyWith(pendingAppUpdate: info, appUpdateAfterSync: afterSync);
+    state =
+        state.copyWith(pendingAppUpdate: info, appUpdateAfterSync: afterSync);
     final proceed = await _appUpdateGate!.future;
-    state = state.copyWith(clearPendingAppUpdate: true, clearAppUpdateAfterSync: true);
+    state = state.copyWith(
+        clearPendingAppUpdate: true, clearAppUpdateAfterSync: true);
     _appUpdateGate = null;
     if (!info.required && proceed) {
       unawaited(_snoozeOptionalUpdate(info));
@@ -800,7 +875,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
     _sessionPromptedUpdateVersion = v;
     final until = DateTime.now().toUtc().add(kOptionalUpdateSnooze);
     try {
-      await AppDatabase().setSyncMeta('app_update_optional_snooze', encodeAppUpdateSnooze(v, until));
+      await AppDatabase().setSyncMeta(
+          'app_update_optional_snooze', encodeAppUpdateSnooze(v, until));
     } catch (_) {}
   }
 
@@ -850,7 +926,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   /// Qo‘lda yangilashni tekshirish (menyu / sinхрон tugagach).
   Future<void> checkForAppUpdate({bool afterSync = false}) async {
-    await _checkForAppUpdateInternal(afterSync: afterSync, notifyUpToDate: false);
+    await _checkForAppUpdateInternal(
+        afterSync: afterSync, notifyUpToDate: false);
   }
 
   /// Menyudan: loader + toast + bildirishnoma.
@@ -864,22 +941,27 @@ class AuthNotifier extends StateNotifier<AuthState> {
       final info = await _mobileApi.fetchAppRelease(slug, version);
       if (info == null || !info.hasAction) {
         unawaited(
-          MobileLocalNotificationService.instance.notifyAppUpdateUpToDate(version),
+          MobileLocalNotificationService.instance
+              .notifyAppUpdateUpToDate(version),
         );
         return AppUpdateUpToDate(version);
       }
-      unawaited(MobileLocalNotificationService.instance.ensureNotificationPermission());
+      unawaited(MobileLocalNotificationService.instance
+          .ensureNotificationPermission());
       await _gateAppUpdate(info, afterSync: false, forcePrompt: true);
       return const AppUpdateOffered();
     } on ApiException catch (e) {
-      final message = e.message.trim().isEmpty ? S.appUpdateCheckFailed : e.message;
+      final message =
+          e.message.trim().isEmpty ? S.appUpdateCheckFailed : e.message;
       unawaited(
-        MobileLocalNotificationService.instance.notifyAppUpdateCheckFailed(message),
+        MobileLocalNotificationService.instance
+            .notifyAppUpdateCheckFailed(message),
       );
       return AppUpdateCheckFailed(message);
     } catch (_) {
       unawaited(
-        MobileLocalNotificationService.instance.notifyAppUpdateCheckFailed(S.appUpdateCheckFailed),
+        MobileLocalNotificationService.instance
+            .notifyAppUpdateCheckFailed(S.appUpdateCheckFailed),
       );
       return const AppUpdateCheckFailed(S.appUpdateCheckFailed);
     }
@@ -897,7 +979,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
       if (info == null || !info.hasAction) {
         if (notifyUpToDate) {
           unawaited(
-            MobileLocalNotificationService.instance.notifyAppUpdateUpToDate(version),
+            MobileLocalNotificationService.instance
+                .notifyAppUpdateUpToDate(version),
           );
         }
         state = state.copyWith(
@@ -906,7 +989,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
         );
         return;
       }
-      unawaited(MobileLocalNotificationService.instance.ensureNotificationPermission());
+      unawaited(MobileLocalNotificationService.instance
+          .ensureNotificationPermission());
       await _gateAppUpdate(info, afterSync: afterSync);
     } catch (_) {}
   }
@@ -921,7 +1005,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
-  SyncConfig get _syncCfg => _session.state.mobileConfig?.sync ?? const SyncConfig();
+  SyncConfig get _syncCfg =>
+      _session.state.mobileConfig?.sync ?? const SyncConfig();
 
   bool get _dataSyncAllowed => evaluateSyncPolicy(_syncCfg).allowed;
 
@@ -945,7 +1030,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
     try {
       final syncEngine = _ref.read(syncEngineProvider);
       if (syncEngine != null) {
-        final payload = await syncEngine.pullSync(lastSyncAt: _session.state.lastSyncAt);
+        final payload =
+            await syncEngine.pullSync(lastSyncAt: _session.state.lastSyncAt);
         await _session.setLastSyncAt(payload.syncAt);
       } else {
         final syncResult = await _mobileApi.syncFull(
@@ -953,7 +1039,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
           lastSyncAt: _session.state.lastSyncAt,
           device: await MobileDeviceInfo.syncPayload(),
         );
-        await _persistSyncResult(syncResult, lastSyncAt: _session.state.lastSyncAt);
+        await _persistSyncResult(syncResult,
+            lastSyncAt: _session.state.lastSyncAt);
       }
     } catch (_) {
       // Offline / 401 — mavjud ro‘yxatni o‘chirmaymiz
@@ -961,20 +1048,24 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<void> _bootstrap() async {
-    state = const AuthState(status: AuthStatus.bootstrapping, bootstrapStep: BootstrapStep.auth);
+    state = const AuthState(
+        status: AuthStatus.bootstrapping, bootstrapStep: BootstrapStep.auth);
     try {
       await restoreTokens(_ref);
       final user = _session.state.user;
       if (user == null) throw const UnauthorizedException();
 
       final slug = _session.state.tenantSlug ?? '';
-      if (slug.isEmpty) throw const ApiException(message: 'Tenant slug topilmadi');
+      if (slug.isEmpty)
+        throw const ApiException(message: 'Tenant slug topilmadi');
 
       // Step 3: GET /auth/me
       state = state.copyWith(bootstrapStep: BootstrapStep.auth);
       final meUser = await _authApi.me();
       final prev = _session.state.user;
-      final mergedName = meUser.name.trim().isNotEmpty ? meUser.name : (prev?.name ?? meUser.name);
+      final mergedName = meUser.name.trim().isNotEmpty
+          ? meUser.name
+          : (prev?.name ?? meUser.name);
       await _session.setUser(
         AuthUser(
           id: meUser.id,
@@ -1008,10 +1099,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
       // Step 5–6: config + sync — kassa rollari uchun yengil bootstrap (agent-config kerak emas)
       final role = _session.state.user?.role ?? 'agent';
       if (BootstrapSyncPlan.isCashDeskRole(role)) {
-        state = state.copyWith(bootstrapStep: BootstrapStep.sync, syncPhaseIndex: 0);
+        state = state.copyWith(
+            bootstrapStep: BootstrapStep.sync, syncPhaseIndex: 0);
         _session.markBootstrapped();
         await AppDatabase().recordSyncToday();
-        state = state.copyWith(bootstrapStep: BootstrapStep.done, status: AuthStatus.syncComplete);
+        state = state.copyWith(
+            bootstrapStep: BootstrapStep.done, status: AuthStatus.syncComplete);
         return;
       }
 
@@ -1042,7 +1135,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
         utcOffsetHours: config.workUtcOffsetHours,
       );
       final u = _session.state.user;
-      if (u != null && (config.workSlotCode != null || config.workSlotId != null)) {
+      if (u != null &&
+          (config.workSlotCode != null || config.workSlotId != null)) {
         await _session.setUser(
           AuthUser(
             id: u.id,
@@ -1061,7 +1155,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
       }
 
       // Step 6: sync — rol bo‘yicha (agent: to‘liq katalog; ekspeditor/supervisor: yengil, sync policy dan mustaqil)
-      state = state.copyWith(bootstrapStep: BootstrapStep.sync, syncPhaseIndex: 0);
+      state =
+          state.copyWith(bootstrapStep: BootstrapStep.sync, syncPhaseIndex: 0);
       if (role == 'expeditor') {
         await _bootstrapExpeditorSync();
       } else if (role == 'supervisor') {
@@ -1075,7 +1170,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
       // FCM / GPS / offline flush — UI bloklamasdan fonda (ANR oldini olish)
       await AppDatabase().recordSyncToday();
       _session.markBootstrapped();
-      state = state.copyWith(bootstrapStep: BootstrapStep.done, status: AuthStatus.syncComplete);
+      state = state.copyWith(
+          bootstrapStep: BootstrapStep.done, status: AuthStatus.syncComplete);
       unawaited(_bootstrapPostSyncServices());
     } on UnauthorizedException catch (e) {
       if (await _lockForApp()) return;
@@ -1132,7 +1228,9 @@ class AuthNotifier extends StateNotifier<AuthState> {
         message: 'Синхронизация при входе: неожиданная ошибка',
         path: '/mobile/sync',
       );
-      _setError(UserFacingError.from(e, context: 'Не удалось синхронизировать данные (товары, клиенты, заказы).'));
+      _setError(UserFacingError.from(e,
+          context:
+              'Не удалось синхронизировать данные (товары, клиенты, заказы).'));
     }
   }
 
@@ -1159,10 +1257,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
         lastSyncAt: _session.state.lastSyncAt,
         device: await MobileDeviceInfo.syncPayload(),
       );
-      await _persistSyncResult(syncResult, lastSyncAt: _session.state.lastSyncAt);
+      await _persistSyncResult(syncResult,
+          lastSyncAt: _session.state.lastSyncAt);
       await _session.setLastSyncAt(syncResult.syncAt);
     }
     _session.markBootstrapped();
+    invalidateSyncedData(_ref.invalidate);
   }
 
   /// Login bootstrap tugagach — push, GPS, offline navbat (asosiy oqimdan tashqari).
@@ -1331,11 +1431,13 @@ class AuthNotifier extends StateNotifier<AuthState> {
         clients: syncResult.clients.map((c) => c.toMap()).toList(),
         products: syncResult.products.map((p) => p.toMap()).toList(),
         prices: syncResult.prices
-            .map((p) => {
-                  'product_id': p.productId,
-                  'price_type': p.priceType ?? 'default',
-                  'price': p.price,
-                },)
+            .map(
+              (p) => {
+                'product_id': p.productId,
+                'price_type': p.priceType ?? 'default',
+                'price': p.price,
+              },
+            )
             .toList(),
         orders: syncResult.orders.map((o) => o.toMap()).toList(),
       ),
@@ -1418,7 +1520,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
     await ensureAuthTokens(_ref);
     try {
       final meUser = await _authApi.me();
-      final mergedName = meUser.name.trim().isNotEmpty ? meUser.name : prev.name;
+      final mergedName =
+          meUser.name.trim().isNotEmpty ? meUser.name : prev.name;
       await _session.setUser(
         AuthUser(
           id: meUser.id,
@@ -1461,7 +1564,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
       if (refreshConfig) {
         try {
           final config = await _mobileApi.getAgentConfig(slug);
-          if (config.tenantName != null && config.tenantName!.trim().isNotEmpty) {
+          if (config.tenantName != null &&
+              config.tenantName!.trim().isNotEmpty) {
             await _session.setTenantName(config.tenantName!);
           }
           await _session.setMobileConfig(
@@ -1481,7 +1585,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
             utcOffsetHours: config.workUtcOffsetHours,
           );
           final u = _session.state.user;
-          if (u != null && (config.workSlotCode != null || config.workSlotId != null)) {
+          if (u != null &&
+              (config.workSlotCode != null || config.workSlotId != null)) {
             await _session.setUser(
               AuthUser(
                 id: u.id,
@@ -1536,7 +1641,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
       final lastAt = full ? null : _session.state.lastSyncAt;
       final forceCatalog = forceClientCatalog ||
-          (role == 'agent' && await AppDatabase().needsFullClientCatalogResync());
+          (role == 'agent' &&
+              await AppDatabase().needsFullClientCatalogResync());
       int clients = 0;
       int products = 0;
       int prices = 0;
@@ -1601,6 +1707,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
         products: products,
         clientRows: clientRows,
       );
+      invalidateSyncedData(_ref.invalidate);
       return AgentSyncResult(
         ok: true,
         error: null,
@@ -1621,7 +1728,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
         path: '/mobile/sync',
         severity: 'warning',
       );
-      final info = UserFacingError.from(e, context: 'Синхронизация прервана — данные не обновлены.');
+      final info = UserFacingError.from(e,
+          context: 'Синхронизация прервана — данные не обновлены.');
       return AgentSyncResult(ok: false, error: info.summary, errorInfo: info);
     } on ApiException catch (e) {
       ErrorReporter.instance?.reportCaught(
@@ -1642,7 +1750,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
         message: 'Синхронизация не завершена',
         path: '/mobile/sync',
       );
-      final info = UserFacingError.from(e, context: 'Синхронизация не завершена.');
+      final info =
+          UserFacingError.from(e, context: 'Синхронизация не завершена.');
       return AgentSyncResult(ok: false, error: info.summary, errorInfo: info);
     }
   }
@@ -1671,7 +1780,11 @@ class AuthNotifier extends StateNotifier<AuthState> {
         code: 'SyncVisitDaysEmpty',
         message:
             'Синхронизация: клиенты есть, но дни визита пустые — список на день пуст',
-        payload: {'clients': clients, 'with_visit_days': withDays, 'products': products},
+        payload: {
+          'clients': clients,
+          'with_visit_days': withDays,
+          'products': products
+        },
       );
     }
     if (products <= 0) {
@@ -1761,10 +1874,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   /// Web panel «Доступ к приложению» o‘chirilganda — login ekraniga.
   Future<void> appAccessRevoked() async {
-    state = const AuthState(status: AuthStatus.error, error: 'Ilova kirish o\'chirilgan');
+    state = const AuthState(
+        status: AuthStatus.error, error: 'Ilova kirish o\'chirilgan');
     _session.state = const SessionState();
     await _wipeLocalAuth();
-    state = const AuthState(status: AuthStatus.error, error: 'Ilova kirish o\'chirilgan');
+    state = const AuthState(
+        status: AuthStatus.error, error: 'Ilova kirish o\'chirilgan');
   }
 
   /// Ishchi o‘rnidan yechilganda — login ekraniga.
@@ -1812,8 +1927,13 @@ class AuthNotifier extends StateNotifier<AuthState> {
 }
 
 final authStateProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {
-  return AuthNotifier(ref.read(authApiProvider), ref.read(mobileApiProvider),
-    ref.read(permissionsApiProvider), ref.read(sessionProvider.notifier), ref,);
+  return AuthNotifier(
+    ref.read(authApiProvider),
+    ref.read(mobileApiProvider),
+    ref.read(permissionsApiProvider),
+    ref.read(sessionProvider.notifier),
+    ref,
+  );
 });
 
 final isLoggedInProvider = Provider<bool>((ref) {

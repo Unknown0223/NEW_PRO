@@ -81,7 +81,7 @@ describe("resolveOrderCreatedByDisplay", () => {
         firstLogAtMs: Date.parse("2026-09-28T18:30:20.000Z"),
         orderCreatedAtMs: created
       })
-    ).toBe("Tojiboyev Nodirbek (agent41)");
+    ).toBe("Tojiboyev Nodirbek");
   });
 
   it("keeps SalesDoctor source_created_by", () => {
@@ -108,7 +108,7 @@ describe("resolveOrderCreatedByDisplay", () => {
         firstLogAtMs: created + 30_000,
         orderCreatedAtMs: created
       })
-    ).toBe("Operator (op1)");
+    ).toBe("Operator");
   });
 
   it("web order: never falls back to agent when someone else created", () => {

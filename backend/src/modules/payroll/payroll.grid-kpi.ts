@@ -4,11 +4,12 @@ import { snaps, writeSnap } from "./payroll.grid-month";
 import { ymKey } from "./payroll.grid-month.pure";
 import { PayrollError } from "./payroll.route-helpers";
 import { markPayrollDirtyForTenant } from "./payroll.dirty";
+import { loadPayrollPersonLabels } from "./payroll.display";
 
 const EXCLUDED = ["admin"];
 
 export async function payrollKpiGrid(tenantId: number, year: number, month: number) {
-  const [groups, users] = await Promise.all([
+  const [groups, users, labels] = await Promise.all([
     prisma.kpiGroup.findMany({
       where: { tenant_id: tenantId, is_active: true },
       select: { id: true, name: true, sort_order: true },
@@ -16,10 +17,21 @@ export async function payrollKpiGrid(tenantId: number, year: number, month: numb
     }),
     prisma.user.findMany({
       where: { tenant_id: tenantId, role: { notIn: EXCLUDED }, is_active: true },
-      select: { id: true, first_name: true, last_name: true, name: true, code: true, role: true, branch: true, trade_direction: true },
+      select: {
+        id: true,
+        first_name: true,
+        last_name: true,
+        name: true,
+        code: true,
+        role: true,
+        branch: true,
+        trade_direction: true,
+        trade_direction_id: true
+      },
       orderBy: [{ role: "asc" }, { last_name: "asc" }, { first_name: "asc" }],
       take: 2000
-    })
+    }),
+    loadPayrollPersonLabels(tenantId)
   ]);
   const ids = users.map((u) => u.id);
   const links = ids.length
@@ -53,8 +65,8 @@ export async function payrollKpiGrid(tenantId: number, year: number, month: numb
         last_name: u.last_name || "",
         code: u.code,
         role: u.role,
-        branch: u.branch,
-        trade_direction: u.trade_direction,
+        branch: labels.branch(u.branch),
+        trade_direction: labels.direction(u.trade_direction_id, u.trade_direction),
         kpi_ids: linked.get(u.id) ?? [],
         amounts
       };

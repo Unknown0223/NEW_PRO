@@ -204,9 +204,6 @@ export function AssignUserDialog({ open, onOpenChange, tenant, slotId, onAssigne
                 <p className="truncate text-sm font-medium text-slate-800">
                   {selectedStaff?.fio ?? "Не выбран"}
                 </p>
-                {selectedStaff?.code ? (
-                  <p className="font-mono text-[11px] text-muted-foreground">{selectedStaff.code}</p>
-                ) : null}
               </div>
             </div>
 
@@ -261,11 +258,6 @@ export function AssignUserDialog({ open, onOpenChange, tenant, slotId, onAssigne
                             title="Будет активирован при назначении"
                           >
                             неактивен
-                          </span>
-                        ) : null}
-                        {u.code ? (
-                          <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
-                            {u.code}
                           </span>
                         ) : null}
                       </button>

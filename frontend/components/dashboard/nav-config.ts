@@ -319,7 +319,7 @@ export function dashboardUsersNavFlatItems(): NavItem[] {
   return dashboardUsersNav.groups.flatMap((g) => g.items).filter((i) => !i.disabled && i.href !== "#");
 }
 
-/** Табель и посещаемость — kunlik nazorat, smenalar, arizalar, analitika va Face ID terminallar. */
+/** Табель и посещаемость — kunlik nazorat, smenalar, arizalar, analitika va kiosk. */
 export const dashboardTabelNav: {
   sectionTitle: string;
   groups: { title: string; items: NavItem[] }[];
@@ -356,7 +356,7 @@ export const dashboardTabelNav: {
       items: [
         { href: "/tabel/analytics", label: "Статистика посещаемости", showIfAnyPermission: [...NAV_PERM.tabelAnalytics] },
         { href: "/tabel/visits", label: "Статистика посещений", showIfAnyPermission: [...NAV_PERM.tabelVisits] },
-        { href: "/tabel/devices", label: "Терминалы Face ID и киоск", showIfAnyPermission: [...NAV_PERM.tabelDevices] }
+        { href: "/tabel/devices", label: "Бригадный киоск", showIfAnyPermission: [...NAV_PERM.tabelDevices] }
       ]
     }
   ]
@@ -800,7 +800,7 @@ export const dashboardSidebarLayout: SidebarLayoutEntry[] = [
     kind: "link",
     item: { href: "/assistant", label: "AI Yordamchi", showIfAnyPermission: [...NAV_PERM.assistant] }
   },
-  { kind: "link", item: { href: "/activity", label: "Активность и история", showIfAnyPermission: [...NAV_PERM.activity] } },
+  { kind: "link", item: { href: "/activity", label: "Активность и история", roles: ["admin"] } },
   {
     kind: "link",
     item: {
@@ -930,7 +930,7 @@ const BREADCRUMB_ENTRIES: Array<{ path: string; section: string | null; label: s
   ]);
   push(dashboardPayrollNav.sectionTitle, dashboardPayrollNavFlatItems());
   push(null, [
-    { href: "/reports/gps/map", label: "GPS мониторинг" },
+    { href: "/reports/gps/map", label: "GPS мониторинг", showIfAnyPermission: [...NAV_PERM.gpsMonitoring] },
     { href: "/audit", label: "Аудит" },
     { href: "/suspicious-logins", label: "Подозрительные входы" },
     { href: "/assistant", label: "AI Yordamchi" },

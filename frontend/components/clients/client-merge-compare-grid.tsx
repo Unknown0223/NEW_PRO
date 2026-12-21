@@ -1,6 +1,8 @@
 "use client";
 
 import type { ClientMapPoint } from "@/components/clients/clients-leaflet-map";
+import type { ClientRefDisplayMaps } from "@/lib/client-ref-display-maps";
+import { mergePreviewFieldText } from "@/lib/merge-preview-display";
 import { cn } from "@/lib/utils";
 import {
   Ban,
@@ -96,8 +98,9 @@ export function MergeCompareGrid(props: {
   setMasterId: (id: number | null) => void;
   hiddenIds: Set<number>;
   onHideClient: (id: number) => void;
+  displayMaps?: ClientRefDisplayMaps;
 }) {
-  const { previews, masterId, setMasterId, hiddenIds, onHideClient } = props;
+  const { previews, masterId, setMasterId, hiddenIds, onHideClient, displayMaps } = props;
   const sections = useMemo(() => buildMergeSections(), []);
   const visible = useMemo(() => previews.filter((p) => !hiddenIds.has(p.id)), [previews, hiddenIds]);
 
@@ -192,7 +195,8 @@ export function MergeCompareGrid(props: {
     allPreviews: visible,
     masterId,
     toggleMaster,
-    onHideClient
+    onHideClient,
+    displayMaps
   };
 
   return (
@@ -282,8 +286,9 @@ function SectionBlock(props: {
   masterId: number | null;
   toggleMaster: (id: number) => void;
   onHideClient: (id: number) => void;
+  displayMaps?: ClientRefDisplayMaps;
 }) {
-  const { section, expanded, toggle, displayColumns, allPreviews, masterId } = props;
+  const { section, expanded, toggle, displayColumns, allPreviews, masterId, displayMaps } = props;
   const groupKey = sectionToGroupKey(section.id);
   const isExpandable = section.expandable && groupKey != null;
   const isOpen = !isExpandable || (groupKey ? expanded[groupKey] : true);
@@ -307,6 +312,7 @@ function SectionBlock(props: {
                 displayColumns={displayColumns}
                 allPreviews={allPreviews}
                 masterId={masterId}
+                displayMaps={displayMaps}
               />
             ))
           : null}
@@ -323,6 +329,7 @@ function SectionBlock(props: {
           displayColumns={displayColumns}
           allPreviews={allPreviews}
           masterId={masterId}
+          displayMaps={displayMaps}
         />
       ))}
     </>
@@ -369,8 +376,9 @@ function FieldRow(props: {
   displayColumns: (ClientDedupePreview | null)[];
   allPreviews: ClientDedupePreview[];
   masterId: number | null;
+  displayMaps?: ClientRefDisplayMaps;
 }) {
-  const { field, displayColumns, allPreviews, masterId } = props;
+  const { field, displayColumns, allPreviews, masterId, displayMaps } = props;
   return (
     <div className={cn("group flex items-stretch hover:bg-muted/50", ROW_MIN)}>
       <div
@@ -388,7 +396,7 @@ function FieldRow(props: {
         <div key={i} className={dataCellClass(i, c, masterId, "flex items-center py-1.5")}>
           {!c ? <div className={cn("w-full", ROW_MIN)} aria-hidden /> : (
             <div className="w-full">
-              <MergeCell field={field} preview={c} allPreviews={allPreviews} />
+              <MergeCell field={field} preview={c} allPreviews={allPreviews} displayMaps={displayMaps} />
             </div>
           )}
         </div>
@@ -401,10 +409,11 @@ function MergeCell(props: {
   field: MergeFieldDef;
   preview: ClientDedupePreview;
   allPreviews: ClientDedupePreview[];
+  displayMaps?: ClientRefDisplayMaps;
 }) {
-  const { field, preview, allPreviews } = props;
-  const text = field.get(preview);
-  const values = allPreviews.map((x) => field.get(x));
+  const { field, preview, allPreviews, displayMaps } = props;
+  const text = mergePreviewFieldText(field.key, field.get(preview), displayMaps, preview);
+  const values = allPreviews.map((x) => mergePreviewFieldText(field.key, field.get(x), displayMaps, x));
   const level = conflictLevelForRow(values, { pinfl: field.pinfl });
   const tone = cellTone(level);
 

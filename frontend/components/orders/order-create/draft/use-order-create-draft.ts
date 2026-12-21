@@ -35,6 +35,7 @@ import type { PolkiPriceTypeEntryRef } from "../view/polki-shelf-return/polki-pr
 import { salePriceTypeOptionsFromProfile } from "../view/polki-shelf-return/polki-price-type-options";
 import { useOldPrices } from "../hooks/use-old-prices";
 import { buildPriceTypeLabelMap } from "@/lib/price-type-label";
+import { resolvePaymentMethodDisplayLabel } from "@/lib/payment-method-options";
 import { defaultDatetimeLocalValue } from "@/lib/order-status-datetime";
 import { localValueToDatetimeInput } from "@/components/ui/datetime-popover";
 import type { OrderDetailRow } from "@/components/orders/order-detail-view";
@@ -326,7 +327,7 @@ export function useOrderCreateDraft({
           new Set(legacy.map((s) => String(s).trim()).filter(Boolean).map((s) => s.slice(0, 64)))
         );
         return injectStored(
-          uniq.map((s) => ({ id: s, name: s })),
+          uniq.map((s) => ({ id: s, name: resolvePaymentMethodDisplayLabel(s) })),
           []
         );
       }

@@ -33,6 +33,10 @@ const cashDeskView = requireAnyPermission([
   /** To‘lov / ish joyi pickerlari ham shu listni ishlatadi */
   "cash.oplaty_klientov.view",
   "cash.oplaty_klientov.create",
+  "cash.rashody_klienta.view",
+  "cash.rashody_klienta.create",
+  "cash.rashody.view",
+  "cash.rashody.create",
   "work_slots.raboche_mesto.view",
   "work_slots.raboche_mesto.create",
   "work_slots.raboche_mesto.update",

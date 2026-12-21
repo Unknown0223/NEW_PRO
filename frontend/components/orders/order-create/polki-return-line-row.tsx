@@ -96,9 +96,9 @@ export function PolkiReturnLineRow({
       ) : null}
       <td className="px-2 py-1.5 align-top">
         <div className="font-medium leading-snug text-foreground text-[13px]">{r.name}</div>
-        <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">
-          {[r.sku, r.unit].filter(Boolean).join(" · ")}
-        </div>
+        {r.unit ? (
+          <div className="mt-0.5 text-[11px] text-muted-foreground">{r.unit}</div>
+        ) : null}
       </td>
       {polkiSnapshotBonus && setPolkiPaidQty && setPolkiBonusQty ? (
         <PolkiSnapshotQtyCells

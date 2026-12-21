@@ -34,7 +34,7 @@ function dash(v: string | undefined): string {
 }
 
 export function cs2ClientExportRow(r: Cs2ClientExportRowInput): (string | number)[] {
-  const agent = r.agent_code ? `${r.agent_name} (${r.agent_code})` : r.agent_name;
+  const agent = r.agent_name.trim() || r.agent_code;
   return [
     r.client_id,
     r.client_name,

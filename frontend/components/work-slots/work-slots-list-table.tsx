@@ -45,6 +45,7 @@ export function renderWorkSlotDataCell(
     faceToggleBusy?: boolean;
     canToggleFace?: boolean;
     tenantSlug?: string;
+    branchLookup?: Map<string, string>;
   } = {}
 ) {
   const id = colId as WorkSlotsColumnId;
@@ -161,7 +162,7 @@ export function renderWorkSlotDataCell(
       );
     }
     case "branch":
-      return <span className="text-slate-700">{formatSlotBranches(slot)}</span>;
+      return <span className="text-slate-700">{formatSlotBranches(slot, opts.branchLookup)}</span>;
     case "role":
       return <span className="text-slate-600">{slotTypeLabel(slot.slot_type)}</span>;
     case "status":

@@ -23,6 +23,11 @@ import {
   normalizeStoredCreationChannel,
   resolveOrderCreatedByDisplay
 } from "./order.creation-channel";
+import {
+  loadSalesChannelNameRows,
+  orderSalesChannelLabel,
+  orderTradeDirectionLabel
+} from "./order.display-names";
 
 export function toDetailRow(o: OrderDetailLoaded, viewerRole?: string): OrderDetailRow {
   const agentDisplay = o.agent?.name?.trim() || o.agent?.login?.trim() || null;
@@ -30,10 +35,10 @@ export function toDetailRow(o: OrderDetailLoaded, viewerRole?: string): OrderDet
   const expeditorDisplay = exp
     ? exp.name?.trim() || exp.login?.trim() || null
     : null;
-  const agentTradeDir =
-    o.agent?.trade_direction_row?.name?.trim() ||
-    o.agent?.trade_direction?.trim() ||
-    null;
+  const agentTradeDir = orderTradeDirectionLabel(
+    o.agent?.trade_direction_row,
+    o.agent?.trade_direction
+  );
   const cl = o.client;
   const statusLogsChrono = [...o.status_logs].reverse();
   const firstLogWithUser = statusLogsChrono.find((l) => l.user?.login?.trim());
@@ -228,9 +233,10 @@ export async function enrichOrderDetailRow(
   viewerRole?: string
 ): Promise<OrderDetailRow> {
   const base = toDetailRow(o, viewerRole);
-  const [pmEntries, ptEntries] = await Promise.all([
+  const [pmEntries, ptEntries, salesChannelRows] = await Promise.all([
     loadPaymentMethodEntriesForResolve(tenantId),
-    loadPriceTypeEntriesForResolve(tenantId)
+    loadPriceTypeEntriesForResolve(tenantId),
+    loadSalesChannelNameRows(tenantId)
   ]);
   const payment_method_label = orderListPriceTypeLabel(
     base.payment_method_ref,
@@ -299,6 +305,7 @@ export async function enrichOrderDetailRow(
   }
   return {
     ...base,
+    sales_channel: orderSalesChannelLabel(base.sales_channel, salesChannelRows),
     items,
     discount_sum: effectiveDiscountSum.toString(),
     discount_debt_note: discountDebtNote,

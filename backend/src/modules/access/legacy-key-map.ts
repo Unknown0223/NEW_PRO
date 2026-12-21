@@ -192,6 +192,7 @@ export function expandPermissionKeyAliases(keys: readonly string[]): string[] {
 /** To'g'ridan-to'g'ri (qo'lda) moslashtirishlar — heuristika noto'g'ri ishlaganda. */
 export const EXPLICIT_MAP: Record<string, string> = {
   ...DASHBOARD_MAP,
+  "orders.create": "orders.sozdanie.create",
   "orders.zakaz.spisok_zakazov": "orders.zakaz.view",
   "orders.zakaz.prosmotr_zakaza": "orders.zakaz.view",
   "orders.zakaz.sozdanie_zakaza": "orders.sozdanie.create",

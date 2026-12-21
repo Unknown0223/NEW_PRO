@@ -88,7 +88,7 @@ function dashExportCell(v: string | undefined): string {
 
 /** Client Excel sheet row (SD 2.0 columns; matches backend cs2ClientExportRow). */
 export function cs2ClientExportRow(r: Cs2ClientExportRowInput): (string | number)[] {
-  const agent = r.agent_code ? `${r.agent_name} (${r.agent_code})` : r.agent_name;
+  const agent = r.agent_name.trim() || r.agent_code;
   return [
     r.client_id,
     r.client_name,

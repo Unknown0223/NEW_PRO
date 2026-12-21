@@ -30,7 +30,7 @@ import {
   WEB_PANEL_ACCESS_ROLE_OPTIONS
 } from "@/lib/distribution-roles";
 import { StaffFioCell } from "@/components/staff/staff-fio-cell";
-import { formatPersonDisplayName } from "@/lib/person-display";
+import { formatPersonDisplayName, staffPickerDisplayName } from "@/lib/person-display";
 import { AgentIconButton } from "@/components/staff/agent-workspace-template-ui";
 import { StaffBulkFloatingBar } from "@/components/staff/staff-bulk-floating-bar";
 import { useStaffFilterVisible } from "@/hooks/use-staff-filter-visible";
@@ -615,7 +615,7 @@ function WebStaffEditDialog({
         showCloseButton
       >
         <DialogHeader className="pr-8">
-          <DialogTitle>Редактирование — {row.login}</DialogTitle>
+          <DialogTitle>Редактирование — {staffPickerDisplayName(row)}</DialogTitle>
         </DialogHeader>
         <WorkplaceMovedNotice className="shrink-0" />
         <div className="grid items-start gap-4 md:grid-cols-[minmax(240px,280px)_1fr]">

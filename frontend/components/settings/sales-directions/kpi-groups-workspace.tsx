@@ -24,6 +24,9 @@ import { Pencil, RefreshCw } from "lucide-react";
 import { SearchableMultiSelectPanel } from "@/components/ui/searchable-multi-select-panel";
 import { KpiProductCategoryTreeSelect } from "@/components/settings/sales-directions/kpi-product-category-tree-select";
 import { activeEmployeeRoles } from "@/components/settings/sales-directions/kpi-group-roles";
+import { KpiGroupsBulkBar } from "@/components/settings/sales-directions/kpi-groups-bulk-bar";
+import { KpiMemberRolePicker } from "@/components/settings/sales-directions/kpi-member-role-picker";
+import { activeBranchNamesFromProfile, type BranchRefRow } from "@/lib/branch-options";
 import { roleLabel } from "@/lib/payroll/payroll-api";
 
 type KpiListRow = {
@@ -35,6 +38,7 @@ type KpiListRow = {
   is_active: boolean;
   products: { id: number; name: string; sku: string }[];
   agents: { id: number; fio: string; code: string | null; role: string }[];
+  branch_keys: string[];
   product_total: number;
   agent_total: number;
 };
@@ -48,6 +52,7 @@ type KpiDetail = {
   is_active: boolean;
   product_ids: number[];
   agent_user_ids: number[];
+  branch_keys: string[];
 };
 
 type Props = { tenantSlug: string };
@@ -99,6 +104,9 @@ export function KpiGroupsWorkspace({ tenantSlug }: Props) {
   const [page, setPage] = useState(1);
   const [addOpen, setAddOpen] = useState(false);
   const [editId, setEditId] = useState<number | null>(null);
+  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkErr, setBulkErr] = useState<string | null>(null);
 
   const listQ = useQuery({
     queryKey: ["kpi-groups", tenantSlug, tab],
@@ -165,6 +173,25 @@ export function KpiGroupsWorkspace({ tenantSlug }: Props) {
 
   useEffect(() => setPage(1), [tab, search, pageSize]);
 
+  const pageIds = pageRows.map((r) => r.id);
+  const allPageSelected = pageIds.length > 0 && pageIds.every((id) => selected.has(id));
+
+  const runBulk = async (body: Record<string, unknown>) => {
+    setBulkBusy(true);
+    setBulkErr(null);
+    try {
+      await api.post(`/api/${tenantSlug}/kpi-groups/bulk`, { ids: [...selected], ...body });
+      setSelected(new Set());
+      void qc.invalidateQueries({ queryKey: ["kpi-groups", tenantSlug] });
+      void qc.invalidateQueries({ queryKey: ["products", tenantSlug] });
+    } catch (e: unknown) {
+      setBulkErr(getUserFacingError(e, "Групповая обработка не выполнена."));
+      throw e;
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
   return (
     <>
       <div className="orders-hub-section orders-hub-section--table">
@@ -178,7 +205,11 @@ export function KpiGroupsWorkspace({ tenantSlug }: Props) {
                     "-mb-px border-b-2 px-3 py-2 text-sm font-medium",
                     tab === "active" ? "border-primary text-primary" : "border-transparent text-muted-foreground"
                   )}
-                  onClick={() => setTab("active")}
+                  onClick={() => {
+                    setTab("active");
+                    setSelected(new Set());
+                    setBulkErr(null);
+                  }}
                 >
                   Активный
                 </button>
@@ -188,7 +219,11 @@ export function KpiGroupsWorkspace({ tenantSlug }: Props) {
                     "-mb-px border-b-2 px-3 py-2 text-sm font-medium",
                     tab === "inactive" ? "border-primary text-primary" : "border-transparent text-muted-foreground"
                   )}
-                  onClick={() => setTab("inactive")}
+                  onClick={() => {
+                    setTab("inactive");
+                    setSelected(new Set());
+                    setBulkErr(null);
+                  }}
                 >
                   Не активный
                 </button>
@@ -238,7 +273,11 @@ export function KpiGroupsWorkspace({ tenantSlug }: Props) {
                 <Input
                   placeholder="Поиск"
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setSelected(new Set());
+                    setBulkErr(null);
+                  }}
                   className="h-9 w-full min-w-0 bg-background text-xs"
                 />
               </div>
@@ -248,13 +287,14 @@ export function KpiGroupsWorkspace({ tenantSlug }: Props) {
                 size="sm"
                 className={cn("h-9 shrink-0 text-xs", !canExport && "hidden")}
                 onClick={() => {
-                  const headers = ["Название", "Код", "Сортировка", "Продукты", "Сотрудники", "Комментарий"];
+                  const headers = ["Название", "Код", "Сортировка", "Продукты", "Сотрудники", "Филиалы", "Комментарий"];
                   const rows = filteredRows.map((r) => [
                     r.name,
                     r.code ?? "",
                     r.sort_order,
                     r.product_total,
                     r.agent_total,
+                    (r.branch_keys ?? []).join(", "),
                     (r.comment ?? "").replace(/\n/g, " ")
                   ]);
                   downloadXlsxSheet(
@@ -279,15 +319,34 @@ export function KpiGroupsWorkspace({ tenantSlug }: Props) {
               </Button>
             </div>
 
+            {bulkErr ? <p className="px-3 py-2 text-xs text-destructive sm:px-4">{bulkErr}</p> : null}
             <div className="overflow-x-auto">
               <table className="w-full min-w-[960px] text-xs">
           <thead className="app-table-thead">
             <tr>
+              <th className="w-8 px-2 py-2">
+                <input
+                  type="checkbox"
+                  checked={allPageSelected}
+                  onChange={(e) => {
+                    setSelected((prev) => {
+                      const next = new Set(prev);
+                      for (const id of pageIds) {
+                        if (e.target.checked) next.add(id);
+                        else next.delete(id);
+                      }
+                      return next;
+                    });
+                  }}
+                  aria-label="Выбрать все на странице"
+                />
+              </th>
               <th className="px-2 py-2 text-left font-medium text-muted-foreground">Название</th>
               <th className="px-2 py-2 text-left font-medium text-muted-foreground">Код</th>
               <th className="px-2 py-2 text-left font-medium text-muted-foreground">Сортировка</th>
               <th className="px-2 py-2 text-left font-medium text-muted-foreground">Продукт</th>
               <th className="px-2 py-2 text-left font-medium text-muted-foreground">{roleLabel(roleTab)}</th>
+              <th className="px-2 py-2 text-left font-medium text-muted-foreground">Филиал</th>
               <th className="px-2 py-2 text-left font-medium text-muted-foreground">Комментарий</th>
               <th className="w-12 px-2 py-2" />
             </tr>
@@ -295,6 +354,21 @@ export function KpiGroupsWorkspace({ tenantSlug }: Props) {
           <tbody>
             {pageRows.map((r) => (
               <tr key={r.id} className="border-t even:bg-muted/20">
+                <td className="px-2 py-2">
+                  <input
+                    type="checkbox"
+                    checked={selected.has(r.id)}
+                    onChange={(e) => {
+                      setSelected((prev) => {
+                        const next = new Set(prev);
+                        if (e.target.checked) next.add(r.id);
+                        else next.delete(r.id);
+                        return next;
+                      });
+                    }}
+                    aria-label={`Выбрать ${r.name}`}
+                  />
+                </td>
                 <td className="px-2 py-2 font-medium">{r.name}</td>
                 <td className="px-2 py-2 font-mono">{r.code ?? "—"}</td>
                 <td className="px-2 py-2 tabular-nums">{formatGroupedInteger(r.sort_order)}</td>
@@ -317,6 +391,17 @@ export function KpiGroupsWorkspace({ tenantSlug }: Props) {
                     label="чел."
                     total={r.agents.filter((a) => a.role === roleTab).length}
                   />
+                </td>
+                <td className="max-w-[180px] px-2 py-2">
+                  {(r.branch_keys ?? []).length === 0 ? (
+                    <span className="text-muted-foreground">—</span>
+                  ) : (
+                    <TagOverflow
+                      items={(r.branch_keys ?? []).map((name) => ({ key: name, text: name }))}
+                      label="фил."
+                      total={(r.branch_keys ?? []).length}
+                    />
+                  )}
                 </td>
                 <td className="max-w-[120px] truncate px-2 py-2 text-muted-foreground">{r.comment ?? "—"}</td>
                 <td className="px-2 py-2">
@@ -366,6 +451,18 @@ export function KpiGroupsWorkspace({ tenantSlug }: Props) {
           </CardContent>
         </Card>
       </div>
+
+      <KpiGroupsBulkBar
+        tenantSlug={tenantSlug}
+        count={selected.size}
+        isActiveTab={tab === "active"}
+        busy={bulkBusy}
+        onToggleActive={() => void runBulk({ is_active: tab !== "active" }).catch(() => undefined)}
+        onAddAgents={(ids) => runBulk({ add_agent_user_ids: ids })}
+        onAddProducts={(ids) => runBulk({ add_product_ids: ids })}
+        onAddBranches={(keys) => runBulk({ add_branch_keys: keys })}
+        onClearSelection={() => setSelected(new Set())}
+      />
 
       <KpiFormDialog
         mode="add"
@@ -436,10 +533,10 @@ function KpiFormDialog({
   const [is_active, setActive] = useState(true);
   const [prodSel, setProdSel] = useState<Set<number>>(new Set());
   const [agSel, setAgSel] = useState<Set<number>>(new Set());
+  const [branchSel, setBranchSel] = useState<Set<string>>(new Set());
   const [agSearch, setAgSearch] = useState("");
-  const [roleFilter, setRoleFilter] = useState<Set<string>>(() => new Set());
   /** Accordion: bir vaqtda faqat bitta panel ochiq */
-  const [openPicker, setOpenPicker] = useState<"products" | "agents" | "roles" | null>(null);
+  const [openPicker, setOpenPicker] = useState<"products" | "agents" | "branches" | null>(null);
   const [serverFieldErrs, setServerFieldErrs] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -456,19 +553,30 @@ function KpiFormDialog({
       return prev === "agents" ? null : prev;
     });
   };
-  const setRolesOpen = (o: boolean) => {
+  const setBranchesOpen = (o: boolean) => {
     setOpenPicker((prev) => {
-      if (o) return "roles";
-      return prev === "roles" ? null : prev;
+      if (o) return "branches";
+      return prev === "branches" ? null : prev;
     });
   };
+
+  const branchesQ = useQuery({
+    queryKey: ["settings", "profile", tenantSlug, "kpi-branches"],
+    enabled: open && Boolean(tenantSlug),
+    staleTime: STALE.profile,
+    queryFn: async () => {
+      const { data } = await api.get<{ references?: { branches?: BranchRefRow[] } }>(
+        `/api/${tenantSlug}/settings/profile`
+      );
+      return activeBranchNamesFromProfile(data.references?.branches);
+    }
+  });
 
   useEffect(() => {
     if (!open) return;
     setServerFieldErrs({});
     setMsg(null);
     setAgSearch("");
-    setRoleFilter(new Set());
     setOpenPicker(null);
     if (mode === "add") {
       setName("");
@@ -478,6 +586,7 @@ function KpiFormDialog({
       setActive(true);
       setProdSel(new Set());
       setAgSel(new Set());
+      setBranchSel(new Set());
     }
   }, [open, mode]);
 
@@ -493,17 +602,12 @@ function KpiFormDialog({
     setActive(d.is_active);
     setProdSel(new Set(d.product_ids));
     setAgSel(new Set(d.agent_user_ids));
+    setBranchSel(new Set(d.branch_keys ?? []));
   }, [open, mode, d]);
 
   const agents = (agentsQ.data ?? []).filter(
     (a) => a.role !== "expeditor" || agSel.has(a.id)
   );
-  const filteredAgents = agents.filter((a) => {
-    if (roleFilter.size > 0 && !roleFilter.has(a.role)) return false;
-    const q = agSearch.trim().toLowerCase();
-    if (!q) return true;
-    return `${a.fio} ${a.code ?? ""} ${a.role_label} ${a.id}`.toLowerCase().includes(q);
-  });
 
   const submit = async () => {
     setServerFieldErrs({});
@@ -516,7 +620,8 @@ function KpiFormDialog({
       comment: comment.trim() || null,
       is_active,
       product_ids: Array.from(prodSel),
-      agent_user_ids: Array.from(agSel)
+      agent_user_ids: Array.from(agSel),
+      branch_keys: Array.from(branchSel)
     };
     try {
       await onSaveRequest(body);
@@ -573,45 +678,42 @@ function KpiFormDialog({
             {pickZodLeaf(serverFieldErrs, "product_ids") ? (
               <p className="text-xs text-destructive">{pickZodLeaf(serverFieldErrs, "product_ids")}</p>
             ) : null}
-            <SearchableMultiSelectPanel<string>
-              label="Роль"
-              triggerPlaceholder="Нажмите, чтобы выбрать"
-              searchPlaceholder="Поиск роли"
-              items={activeEmployeeRoles(agents).map((id) => ({
-                id,
-                title: roleLabel(id),
-                subtitle: `${agents.filter((a) => a.role === id).length} чел.`
-              }))}
-              selected={roleFilter}
-              onSelectedChange={setRoleFilter}
-              selectAllLabel="Выбрать все роли"
-              clearVisibleLabel="Снять роли"
-              emptyMessage="Нет ролей"
-              maxListHeightClass="max-h-40"
-              inline
-              open={openPicker === "roles"}
-              onOpenChange={setRolesOpen}
-            />
+            <div>
+              <p className="mb-1 text-xs text-muted-foreground">Сотрудники</p>
+              {openPicker === "agents" || agSel.size > 0 || agSearch ? (
+                <KpiMemberRolePicker
+                  people={agents}
+                  selected={agSel}
+                  onSelectedChange={setAgSel}
+                  search={agSearch}
+                  onSearchChange={setAgSearch}
+                  loading={agentsQ.isFetching}
+                />
+              ) : (
+                <button
+                  type="button"
+                  className="flex h-9 w-full items-center rounded-md border border-input bg-background px-2 text-left text-xs text-muted-foreground"
+                  onClick={() => setAgentsOpen(true)}
+                >
+                  Нажмите, чтобы выбрать по ролям
+                </button>
+              )}
+            </div>
             <SearchableMultiSelectPanel
-              label="Сотрудники"
-              searchPlaceholder="Поиск по коду, ФИО, роли"
-              search={agSearch}
-              onSearchChange={setAgSearch}
-              items={filteredAgents.map((a) => ({
-                id: a.id,
-                subtitle: a.role_label,
-                title: withSmartCode(a.code, formatPersonDisplayName({ fio: a.fio }))
-              }))}
-              selected={agSel}
-              onSelectedChange={setAgSel}
-              loading={agentsQ.isFetching}
-              emptyMessage="Нет сотрудников — измените поиск или роль"
-              maxListHeightClass="max-h-52"
-              selectAllLabel="Выбрать все на экране"
-              clearVisibleLabel="Снять на экране"
+              label="Филиалы"
+              triggerPlaceholder="Нажмите, чтобы выбрать"
+              searchPlaceholder="Поиск филиала"
+              items={(branchesQ.data ?? []).map((name) => ({ id: name, title: name }))}
+              selected={branchSel}
+              onSelectedChange={setBranchSel}
+              loading={branchesQ.isFetching}
+              emptyMessage="Нет филиалов"
+              maxListHeightClass="max-h-40"
+              selectAllLabel="Выбрать все"
+              clearVisibleLabel="Снять"
               inline
-              open={openPicker === "agents"}
-              onOpenChange={setAgentsOpen}
+              open={openPicker === "branches"}
+              onOpenChange={setBranchesOpen}
             />
             {pickZodLeaf(serverFieldErrs, "agent_user_ids") ? (
               <p className="text-xs text-destructive">{pickZodLeaf(serverFieldErrs, "agent_user_ids")}</p>

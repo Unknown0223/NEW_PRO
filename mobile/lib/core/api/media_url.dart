@@ -89,6 +89,7 @@ class MediaImage extends StatelessWidget {
         cacheWidth: cacheW,
         cacheHeight: cacheH,
         filterQuality: FilterQuality.low,
+        gaplessPlayback: true,
       );
     }
 

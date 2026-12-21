@@ -11,6 +11,7 @@ import {
   type MergeDuplicateGroup,
   type MergePreviewStats
 } from "./client-merge-compare-shared";
+import type { ClientRefDisplayMaps } from "@/lib/client-ref-display-maps";
 import {
   CLIENT_MERGE_CONSEQUENCES,
   CLIENT_MERGE_WARNING_SUMMARY
@@ -29,6 +30,7 @@ export function CompareMergeOverlay(props: {
   saving: boolean;
   mergePreview: MergePreviewStats | null;
   mergePreviewLoading: boolean;
+  displayMaps?: ClientRefDisplayMaps;
 }) {
   const {
     group,
@@ -40,7 +42,8 @@ export function CompareMergeOverlay(props: {
     merging,
     saving,
     mergePreview,
-    mergePreviewLoading
+    mergePreviewLoading,
+    displayMaps
   } = props;
 
   const [hiddenIds, setHiddenIds] = useState<Set<number>>(() => new Set());
@@ -137,6 +140,7 @@ export function CompareMergeOverlay(props: {
             setMasterId={setMasterId}
             hiddenIds={hiddenIds}
             onHideClient={hideClient}
+            displayMaps={displayMaps}
           />
         )}
       </div>

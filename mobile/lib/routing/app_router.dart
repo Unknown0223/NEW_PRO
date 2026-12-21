@@ -175,6 +175,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return isSplash ? null : '/splash';
       }
 
+      if (s == AuthStatus.faceLogin) {
+        return isLogin ? null : '/login';
+      }
+
       if (s == AuthStatus.unauthenticated || s == AuthStatus.error) {
         // Bootstrap xatosi — foydalanuvchi «Qaytadan urinish» tugmasini ko‘ra olsin
         if (isBoot && auth.error != null) return null;

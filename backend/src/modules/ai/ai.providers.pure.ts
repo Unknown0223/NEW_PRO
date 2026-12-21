@@ -49,15 +49,56 @@ const GROQ_RETIRED_MODELS: Record<string, string> = {
   "llama3-8b-8192": "openai/gpt-oss-20b"
 };
 
+/** Gemini OpenAI-compat: 2.0 Flash o‘chirilgan. */
+const GEMINI_RETIRED_MODELS: Record<string, string> = {
+  "gemini-2.0-flash": "gemini-3.8-flash",
+  "gemini-2.0-flash-001": "gemini-3.8-flash",
+  "gemini-2.0-flash-lite": "gemini-3.8-flash",
+  "gemini-1.5-flash": "gemini-3.8-flash",
+  "gemini-1.5-flash-latest": "gemini-3.8-flash"
+};
+
+/** OpenRouter: eski bepul Gemma/Gemini idlari endi xizmat qilinmaydi. */
+const OPENROUTER_RETIRED_MODELS: Record<string, string> = {
+  "google/gemma-2-9b-it:free": "openrouter/free",
+  "google/gemma-2-9b-it": "openrouter/free",
+  "google/gemma-3-27b-it:free": "openrouter/free",
+  "google/gemini-2.0-flash-exp:free": "openrouter/free"
+};
+
+function stripModelsPrefix(model: string): string {
+  return model.startsWith("models/") ? model.slice("models/".length) : model;
+}
+
 /** Saqlangan / UI model idni joriy endpoint uchun to‘g‘rilash. */
 export function remapProviderModel(baseUrl: string, model: string): string {
-  const m = model.trim();
-  if (!m) return m;
+  const raw = model.trim();
+  if (!raw) return raw;
   const host = baseUrl.toLowerCase();
+  const m = stripModelsPrefix(raw);
   if (host.includes("api.groq.com")) {
     return GROQ_RETIRED_MODELS[m] ?? m;
   }
-  return m;
+  if (host.includes("generativelanguage.googleapis.com")) {
+    return GEMINI_RETIRED_MODELS[m] ?? m;
+  }
+  if (host.includes("openrouter.ai")) {
+    return OPENROUTER_RETIRED_MODELS[m] ?? m;
+  }
+  return raw;
+}
+
+/** Custom preset hali to‘ldirilmagan: example.com haqiqiy API emas. */
+export function isPlaceholderProviderUrl(baseUrl: string): boolean {
+  try {
+    return new URL(baseUrl).hostname.toLowerCase() === "example.com";
+  } catch {
+    return false;
+  }
+}
+
+export function placeholderProviderError(): string {
+  return "Custom manzil hali to‘ldirilmagan. example.com o‘rniga haqiqiy API manzilini yozing.";
 }
 
 export function newProviderId(): string {
@@ -222,6 +263,7 @@ export function pickRuntimeProviders(
       };
     })
     .filter((p) => p.baseUrl.startsWith("http"))
+    .filter((p) => !isPlaceholderProviderUrl(p.baseUrl))
     .sort((a, b) => a.priority - b.priority || a.name.localeCompare(b.name));
 }
 

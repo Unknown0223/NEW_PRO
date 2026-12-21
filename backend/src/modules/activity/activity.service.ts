@@ -242,7 +242,14 @@ export async function entityHistoryTimeline(
   }
 
   // 3) Maxsus per-entity loglar
-  if (hasNumericId && d.sources.includes("orderStatus")) {
+  const orderInTenant =
+    hasNumericId && (d.sources.includes("orderStatus") || d.sources.includes("orderChange"))
+      ? await prisma.order.findFirst({
+          where: { id: numericId, tenant_id: tenantId },
+          select: { id: true }
+        })
+      : null;
+  if (hasNumericId && orderInTenant && d.sources.includes("orderStatus")) {
     const logs = await prisma.orderStatusLog.findMany({
       where: { order_id: numericId },
       orderBy: { created_at: "desc" },
@@ -259,7 +266,7 @@ export async function entityHistoryTimeline(
       });
     }
   }
-  if (hasNumericId && d.sources.includes("orderChange")) {
+  if (hasNumericId && orderInTenant && d.sources.includes("orderChange")) {
     const logs = await prisma.orderChangeLog.findMany({
       where: { order_id: numericId },
       orderBy: { created_at: "desc" },

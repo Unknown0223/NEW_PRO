@@ -62,10 +62,11 @@ class ExpeditorDeliveriesPage extends ConsumerWidget {
                   );
                 }
                 final p = products[i - 1];
+                final name = (p['name']?.toString() ?? '').trim();
                 final code = p['code']?.toString();
                 final category = p['category']?.toString();
                 final subtitleParts = <String>[
-                  if (code != null && code.isNotEmpty) code,
+                  if (name.isEmpty && code != null && code.isNotEmpty) code,
                   if (category != null && category.isNotEmpty) category,
                 ];
                 return Card(

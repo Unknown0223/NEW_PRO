@@ -381,9 +381,6 @@ export function DailyKpiDayTable({
                   className="border-r border-slate-200 px-2 py-2 text-center text-[11px] font-semibold text-slate-800"
                 >
                   {g.name}
-                  {g.code ? (
-                    <span className="ml-1 font-normal text-slate-400">({g.code})</span>
-                  ) : null}
                 </th>
               ))}
             </tr>

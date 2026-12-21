@@ -3,11 +3,9 @@ import { parseBonusesReportQuery } from "../src/modules/reports/bonuses-report.p
 import { bonusesDateExpr } from "../src/modules/reports/bonuses.dates";
 
 describe("bonusesDateExpr", () => {
-  it("shipped_date uses COALESCE shipped/delivered", () => {
+  it("shipped_date uses only the shipment journal", () => {
     const s = bonusesDateExpr("shipped_date").strings.join("");
-    expect(s).toMatch(/COALESCE/i);
-    expect(s).toMatch(/shipped_at/);
-    expect(s).toMatch(/delivered_at/);
+    expect(s).toBe("sl.shipped_at");
   });
 
   it("created_at uses o.created_at", () => {

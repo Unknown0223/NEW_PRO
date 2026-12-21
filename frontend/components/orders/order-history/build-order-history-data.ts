@@ -1,7 +1,7 @@
 import type { OrderChangeLogRow, OrderDetailRow, OrderItemRow } from "@/components/orders/order-detail-view";
 import { formatNumberGrouped } from "@/lib/format-numbers";
 import { ORDER_STATUS_LABELS } from "@/lib/order-status";
-import { formatUserNameLogin } from "@/lib/format-user-name-login";
+import { catalogPickerTitle } from "@/lib/person-display";
 import {
   formatOrderHistoryDateShort,
   formatOrderHistoryDateTime
@@ -88,23 +88,15 @@ function mapStatusKey(status: string): string {
 }
 
 function formatAgentMultiline(data: OrderDetailRow): string {
-  const code = data.agent_code?.trim();
-  const name = data.agent_name?.trim();
   const display = data.agent_display?.trim();
-  const lines: string[] = [];
-  if (display) lines.push(display);
-  else if (code && name) lines.push(`${code}\n[${name}]`);
-  else if (code) lines.push(code);
-  else if (name) lines.push(name);
-  return lines.join("\n");
+  if (display) return display;
+  const name = (data.agent_name ?? "").trim();
+  if (name) return name;
+  return data.agent_code?.trim() || "";
 }
 
 function formatClientLabel(data: OrderDetailRow): string {
-  const code = data.client_code?.trim();
-  const name = data.client_name?.trim();
-  if (code && name) return `${code} ${name}`;
-  if (code) return code;
-  return name || "—";
+  return catalogPickerTitle(data.client_name) || data.client_code?.trim() || "—";
 }
 
 function formatCreatedBy(data: OrderDetailRow): string {
@@ -117,7 +109,9 @@ function formatLogActor(log: {
   user_name?: string | null;
   user_login: string | null;
 }): string {
-  return formatUserNameLogin(log.user_name, log.user_login);
+  const name = (log.user_name ?? "").trim();
+  if (name) return name;
+  return (log.user_login ?? "").trim();
 }
 
 function formatSum(value: string | null | undefined): string {

@@ -124,7 +124,8 @@ export const DIRECTORY_READ_ROLES = [
   ...OPERATOR_LIKE_WEB_ROLES,
   "supervisor",
   "agent",
-  "expeditor"
+  "expeditor",
+  "cashier"
 ] as const;
 
 /** JWT allaqachon `jwtAccessVerify` orqali tekshirilgan bo‘lishi kerak. */

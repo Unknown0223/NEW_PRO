@@ -464,11 +464,6 @@ export function OrderCreateCatalogSection({ vm }: { vm: OrderCreateVm }) {
                           >
                             <td className="px-3 py-2 align-top">
                               <div className="font-medium leading-snug text-foreground">{p.name}</div>
-                              {p.sku ? (
-                                <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">
-                                  {p.sku}
-                                </div>
-                              ) : null}
                             </td>
                             <td className="px-3 py-2 text-right tabular-nums text-muted-foreground align-middle">
                               {unit != null

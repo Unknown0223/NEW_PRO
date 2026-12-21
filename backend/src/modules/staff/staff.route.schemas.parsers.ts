@@ -109,7 +109,8 @@ export const createOperatorBodySchema = z
     cash_desk_id: z.number().int().positive().optional(),
     cash_desk_link_role: z.enum(["cashier", "manager", "operator"]).optional(),
     /** `operator` dan tashqari distribusiya rollari — kassa bog‘lanmasi bo‘lmasligi kerak. */
-    web_access_role: operatorLikeRoleEnum.optional()
+    web_access_role: operatorLikeRoleEnum.optional(),
+    face_image_base64: z.string().min(32).max(2_500_000).nullable().optional()
   })
   .refine(
     (o) =>
@@ -164,7 +165,8 @@ export const createSkladchikBodySchema = z.object({
   max_sessions: maxSessionsValueSchema.optional(),
   require_face_login: z.boolean().optional(),
   warehouse_ids: z.array(z.number().int().positive()).optional(),
-  warehouse_staff_entitlements: z.record(z.string(), z.boolean()).optional()
+  warehouse_staff_entitlements: z.record(z.string(), z.boolean()).optional(),
+  face_image_base64: z.string().min(32).max(2_500_000).nullable().optional()
 });
 
 export const patchSkladchikBody = z

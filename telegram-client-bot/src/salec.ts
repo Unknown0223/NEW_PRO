@@ -68,15 +68,7 @@ async function findStaff(
      LIMIT 1`,
     [ident, tenantSlug]
   );
-  if (scoped.rows[0]) return scoped.rows[0];
-  const any = await db.query<StaffRow>(
-    `SELECT u.id, u.tenant_id, u.name, u.login, u.password_hash, u.role, u.is_active, u.code, u.supervisor_user_id
-     FROM users u
-     WHERE ${identSql}
-     LIMIT 1`,
-    [ident]
-  );
-  return any.rows[0] ?? null;
+  return scoped.rows[0] ?? null;
 }
 
 export async function authenticateStaff(

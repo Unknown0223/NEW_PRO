@@ -119,8 +119,8 @@ async function main() {
   let skippedNoClient = 0;
   let skippedMismatch = 0;
   let plannedClients = 0;
-  let orderIds = new Set<number>();
-  let remainderPlans: Array<{
+  const orderIds = new Set<number>();
+  const remainderPlans: Array<{
     clientId: number;
     clientCode: string;
     amount: number;

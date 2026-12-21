@@ -119,12 +119,17 @@ export async function login(app: FastifyInstance, input: LoginInput) {
     await assertUserOnWorkSlot(tenantId, user.id, user.role);
   }
 
-  /* Face ID (faqat veb): challenge approved bo‘lguncha token bermaymiz.
-     Mobil APK (apk_version bor) o‘z FaceGate (daily_login) dan foydalanadi — bu yerda o‘tkazib yuboriladi. */
-  const isMobileClient = Boolean(input.apk_version?.trim());
-  if (!isMobileClient) {
+  /* Face ID: veb va mobil APK — challenge approved bo‘lguncha token bermaymiz. */
+  {
     const { userNeedsFaceLogin, createFaceLoginChallenge } = await import("./face-login.service");
-    if (await userNeedsFaceLogin(tenantId, user.id)) {
+    const { shouldRunFaceLoginChallenge } = await import("./face-login.pure");
+    const needsFaceLogin = await userNeedsFaceLogin(tenantId, user.id);
+    if (
+      shouldRunFaceLoginChallenge({
+        needsFaceLogin,
+        apkVersion: input.apk_version
+      })
+    ) {
       const apkVersion = input.apk_version?.trim().slice(0, 64) || null;
       return createFaceLoginChallenge({
         tenantId,

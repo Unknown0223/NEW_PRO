@@ -7,6 +7,7 @@ import { SearchableMultiSelectPanel } from "@/components/ui/searchable-multi-sel
 import { api } from "@/lib/api";
 import { priceTypeOptionsFromResponse, type PriceTypeOption } from "@/lib/price-type-label";
 import { STALE } from "@/lib/query-stale";
+import { useActiveTradeDirectionsCatalog } from "@/hooks/use-active-trade-directions-catalog";
 import type { ExpeditorAssignmentRules } from "@/components/staff/expeditors-workspace";
 
 const WEEKDAY_LABELS: Record<number, string> = {
@@ -74,23 +75,17 @@ export function SlotExpeditorRulesEditor({ tenant, value, onChange }: Props) {
     }
   });
 
-  const tradeDirectionsQ = useQuery({
-    queryKey: ["trade-directions", tenant, "slot-expeditor-rules"],
-    enabled: Boolean(tenant),
-    staleTime: STALE.reference,
-    queryFn: async () => {
-      const { data } = await api.get<{ data: string[] }>(`/api/${tenant}/agents/meta/trade-directions`);
-      return data.data;
-    }
-  });
+  const tradeDirectionsQ = useActiveTradeDirectionsCatalog(tenant, "slot-expeditor-rules");
 
   const territoryQ = useQuery({
-    queryKey: ["territories", tenant, "slot-expeditor-rules"],
+    queryKey: ["agents-filter-options", tenant, "slot-expeditor-rules"],
     enabled: Boolean(tenant),
     staleTime: STALE.reference,
     queryFn: async () => {
-      const { data } = await api.get<{ data: string[] }>(`/api/${tenant}/agents/meta/territories`);
-      return data.data;
+      const { data } = await api.get<{ data: { territories?: string[] } }>(
+        `/api/${tenant}/agents/filter-options`
+      );
+      return data.data.territories ?? [];
     }
   });
 
@@ -121,8 +116,18 @@ export function SlotExpeditorRulesEditor({ tenant, value, onChange }: Props) {
     [warehousesQ.data]
   );
   const tdItems = useMemo(
-    () => (tradeDirectionsQ.data ?? []).map((t) => ({ id: t, title: t })),
-    [tradeDirectionsQ.data]
+    () =>
+      tradeDirectionsQ.labels.map((title) => {
+        const row = tradeDirectionsQ.rows.find(
+          (t) => (t.name?.trim() || t.code?.trim() || "") === title
+        );
+        return {
+          id: title,
+          title,
+          searchText: [row?.name, row?.code, title].filter(Boolean).join(" ")
+        };
+      }),
+    [tradeDirectionsQ.labels, tradeDirectionsQ.rows]
   );
   const trItems = useMemo(
     () => (territoryQ.data ?? []).map((t) => ({ id: t, title: t })),

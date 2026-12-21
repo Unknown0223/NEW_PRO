@@ -1,10 +1,12 @@
 import type { ClientRow } from "@/lib/client-types";
+import { staffPickerDisplayName } from "@/lib/person-display";
 
 export type ClientAuditLogRow = {
   id: number;
   action: string;
   detail: unknown;
   user_login: string | null;
+  user_name?: string | null;
   created_at: string;
 };
 
@@ -418,8 +420,8 @@ function applyDetail(state: ReplayState, detail: Record<string, unknown>, client
 function formatAssignmentAgent(a: ReplayAssignment): string | null {
   if (!a.agent_id && !a.agent_name && !a.agent_code) return null;
   const chunks: string[] = [];
-  if (a.agent_code) chunks.push(a.agent_code);
   if (a.agent_name) chunks.push(a.agent_name);
+  else if (a.agent_code) chunks.push(a.agent_code);
   else if (a.agent_id) chunks.push(`#${a.agent_id}`);
   return chunks.join(" ") || null;
 }
@@ -639,7 +641,7 @@ export function buildClientAuditHistoryViewModel(
     const after = applyDetail(state, detail, client);
     state = after;
 
-    const actor = log.user_login?.trim() || "—";
+    const actor = staffPickerDisplayName({ name: log.user_name, login: log.user_login });
     const scalarChanges = diffScalars(before, after);
     const assignmentChanges = diffAssignments(before, after);
     let changes = [...scalarChanges, ...assignmentChanges];
@@ -662,9 +664,12 @@ export function buildClientAuditHistoryViewModel(
   }
 
   const createLog = chronological.find((l) => l.action === "client.create");
+  const createActor = createLog
+    ? staffPickerDisplayName({ name: createLog.user_name, login: createLog.user_login })
+    : "";
   const createdBy =
     client.created_by_user_label?.trim() ||
-    createLog?.user_login?.trim() ||
+    (createActor && createActor !== "—" ? createActor : "") ||
     snapshots[0]?.values.changedBy ||
     "—";
   const createdAt = createLog?.created_at ?? client.created_at;

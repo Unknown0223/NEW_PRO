@@ -1,7 +1,8 @@
 import type { FastifyInstance } from "fastify";
 import { ensureTenantContext } from "../../lib/tenant-context";
-import { jwtAccessVerify, requireRoles } from "../auth/auth.prehandlers";
+import { jwtAccessVerify, requireAnyPermission, requireRoles } from "../auth/auth.prehandlers";
 import { catalogRoles } from "./reference.route.shared";
+import { CATALOG_PICKER_VIEW_KEYS } from "../access/route-permission-guard";
 import { listDistinctPriceTypesForTenant, listFinancePriceOverview } from "./reference.service";
 import { resolvePriceTypeKeyToLabel } from "../tenant-settings/finance-refs";
 import { loadPriceTypeEntriesForResolve } from "../tenant-settings/tenant-settings.service";
@@ -10,7 +11,12 @@ import { loadPriceTypeEntriesForResolve } from "../tenant-settings/tenant-settin
 export async function registerReferencePriceRoutes(app: FastifyInstance) {
   app.get(
     "/api/:slug/price-types",
-    { preHandler: [jwtAccessVerify, requireRoles(...catalogRoles)] },
+    {
+      preHandler: [
+        jwtAccessVerify,
+        requireAnyPermission(["settings.tip_tseny.view", "settings.tsena.view", ...CATALOG_PICKER_VIEW_KEYS])
+      ]
+    },
     async (request, reply) => {
       if (!ensureTenantContext(request, reply)) return;
       const q = request.query as Record<string, string | undefined>;

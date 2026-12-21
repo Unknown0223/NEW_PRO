@@ -898,12 +898,9 @@ export function GoodsReceiptNewWorkspace({ tenantSlug }: Props) {
                         </td>
                         <td className="max-w-[280px] px-3 py-2">
                           <div className="leading-tight font-medium">{p.name}</div>
-                          <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 font-mono text-xs">
-                            <span>{p.sku}</span>
-                            {p.qty_per_block != null && p.qty_per_block > 0 ? (
-                              <span>• {p.qty_per_block} шт/блок</span>
-                            ) : null}
-                          </div>
+                          {p.qty_per_block != null && p.qty_per_block > 0 ? (
+                            <div className="text-muted-foreground text-xs">{p.qty_per_block} шт/блок</div>
+                          ) : null}
                         </td>
                         <td className="px-3 py-2 text-right">
                           <GroupedNumberInput

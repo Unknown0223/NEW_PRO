@@ -13,6 +13,7 @@ import {
   clientWhereForZoneFilter,
   loadClientTerritoryFilterBundle
 } from "./clients.territory-filter";
+import { expandTradeDirectionMatchTokens } from "../sales-directions/trade-direction-display.pure";
 
 export async function clientIdsWithVisitWeekday(tenantId: number, day: number): Promise<number[]> {
   const d = Math.floor(day);
@@ -123,8 +124,14 @@ export async function buildClientListWhereInput(
     ...(q.sales_channel?.trim() ? [q.sales_channel.trim()] : [])
   ];
   const channelKeys = [...new Set(channels)];
-  if (channelKeys.length === 1) andList.push({ sales_channel: channelKeys[0] });
-  else if (channelKeys.length > 1) andList.push({ sales_channel: { in: channelKeys } });
+  if (channelKeys.length > 0) {
+    const channelRows = await prisma.salesChannelRef.findMany({
+      where: { tenant_id: tenantId, is_active: true },
+      select: { code: true, name: true }
+    });
+    const expanded = expandTradeDirectionMatchTokens(channelKeys, channelRows);
+    andList.push({ sales_channel: { in: expanded } });
+  }
 
   const agentIds = [
     ...(q.agent_ids?.filter((n) => Number.isFinite(n) && n > 0) ?? []),

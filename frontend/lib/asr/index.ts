@@ -3,7 +3,12 @@ export {
   speechRecognitionErrorUz,
   speechUnsupportedUz
 } from "@/lib/asr/speech-errors";
-export { initialRecognitionLang, nextRecognitionLang, pickTtsVoice } from "@/lib/asr/speech-locale";
+export {
+  initialRecognitionLang,
+  nextRecognitionLang,
+  pickTtsVoice,
+  recognitionErrorShouldRetry
+} from "@/lib/asr/speech-locale";
 export {
   getSpeechRecognitionCtor,
   speechRecognitionSupported,

@@ -82,10 +82,8 @@ class AgentTabelPage extends ConsumerWidget {
   String _employeeLine(String fio, String code) {
     final f = fio.trim();
     final c = code.trim();
-    if (f.isEmpty && c.isEmpty) return '';
-    if (c.isEmpty) return f;
-    if (f.isEmpty) return c;
-    return '$f · $c';
+    if (f.isNotEmpty) return f;
+    return c;
   }
 
   Widget _content(BuildContext context, AgentTimesheetResult data, String month) {

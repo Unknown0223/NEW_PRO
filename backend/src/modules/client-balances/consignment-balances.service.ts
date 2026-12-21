@@ -3,6 +3,7 @@ import { prisma } from "../../config/database";
 import { buildClientAccessScopeWhereForActor } from "../access/access-agent-scope";
 import type { ScopedReportActor } from "../access/access-staff-scope";
 import { supervisorDisplayNameOrNull } from "../access/access-supervisor-display";
+import { tradeDirectionDisplayFromRef } from "../sales-directions/trade-direction-display.pure";
 import { ORDER_STATUSES_OUTSTANDING_RECEIVABLE } from "../orders/order-status";
 import {
   buildSummaryOverpaymentsByType,
@@ -52,7 +53,7 @@ const agentSelect = {
     trade_direction: true,
     supervisor_user_id: true,
     supervisor: { select: { name: true, role: true } },
-    trade_direction_row: { select: { name: true } }
+    trade_direction_row: { select: { name: true, code: true } }
   }
 } as const;
 
@@ -326,10 +327,12 @@ export async function listConsignmentBalancesReport(
   const data: ConsignmentBalanceRow[] = orderedClients.map((c) => {
     const d = debtMap.get(c.id)!;
     const ag = c.agent;
-    const td =
-      (ag?.trade_direction && String(ag.trade_direction).trim()) ||
-      ag?.trade_direction_row?.name?.trim() ||
-      null;
+    const td = tradeDirectionDisplayFromRef(
+      ag?.trade_direction_row
+        ? { name: ag.trade_direction_row.name, code: ag.trade_direction_row.code ?? null }
+        : null,
+      ag?.trade_direction ?? null
+    );
 
     const dueFromOrder = d.lastDue ?? d.firstDue;
     const dueIso = dueFromOrder?.toISOString() ?? c.license_until?.toISOString() ?? null;

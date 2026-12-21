@@ -22,7 +22,12 @@ function isPublicPath(pathname: string): boolean {
 
 /** Telefon QR Face ID — login cookie siz ochiladi (dashboardga ham haydalmaydi). */
 function isFaceBridgePath(pathname: string): boolean {
-  return pathname === "/face-bridge" || pathname.startsWith("/face-bridge/");
+  return (
+    pathname === "/face-bridge" ||
+    pathname.startsWith("/face-bridge/") ||
+    pathname === "/res-report" ||
+    pathname.startsWith("/res-report/")
+  );
 }
 
 /** Olib tashlangan eski sahifalar — saqlangan havolalar yangi joyga tushsin. */

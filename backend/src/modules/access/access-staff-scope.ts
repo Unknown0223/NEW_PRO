@@ -234,16 +234,23 @@ export function buildOrderAgentScopeWhere(actor: ScopedReportActor): Prisma.Orde
 
 export function isOrderAgentAllowedForActor(
   agentId: number | null | undefined,
-  actor: ScopedReportActor
+  actor: ScopedReportActor,
+  warehouseId?: number | null
 ): boolean {
   if (!actor.userId || actorHasUnrestrictedDataScope(actor.role)) return true;
   // Agent va ekspeditor o‘z maydon yozuvlari (vizit/GPS) uchun o‘zini ruxsat etadi.
   if (actor.role === "agent" || actor.role === "expeditor") {
     return agentId != null && agentId === actor.userId;
   }
-  if (agentId == null || agentId < 1) return false;
   const bound = uniquePositiveIds(actor.bound_agent_ids ?? []);
-  return bound.includes(agentId);
+  if (bound.length > 0) {
+    return agentId != null && agentId >= 1 && bound.includes(agentId);
+  }
+  const warehouses = uniquePositiveIds(actor.warehouse_ids ?? []);
+  if (warehouses.length > 0) {
+    return warehouseId != null && warehouses.includes(warehouseId);
+  }
+  return false;
 }
 
 export function buildScopedAgentWhere(

@@ -31,6 +31,7 @@ import {
 } from "./plans.setup.schema";
 import { applyPlansSetupImport } from "./plans.setup.import-excel";
 import { PLAN_APPROVER_ROLES, PLAN_SETTER_ROLES } from "./plans.setup.roles";
+import { APPROVER_CONFIG_MANAGE_ROLES } from "./plans.approvers.roles";
 import {
   dailyKpiDayMatrixQuerySchema,
   dailyKpiDetailQuerySchema,
@@ -51,7 +52,7 @@ function dailyKpiAllowedAgentIds(request: Parameters<typeof getAccessUser>[0]) {
   });
 }
 
-const manageRoles = [...ADMIN_AND_OPERATOR_LIKE_ROLES] as const;
+const manageRoles = [...APPROVER_CONFIG_MANAGE_ROLES] as const;
 const readRoles = [
   ...ADMIN_AND_OPERATOR_LIKE_ROLES,
   "supervisor",

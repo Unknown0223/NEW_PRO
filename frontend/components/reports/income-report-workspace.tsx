@@ -15,6 +15,8 @@ import {
   type ProfilePaymentMethodEntry
 } from "@/lib/payment-method-options";
 import { STALE } from "@/lib/query-stale";
+import { tradeDirectionVisibleName } from "@/lib/catalog-filter-options";
+import { useActiveTradeDirectionsCatalog } from "@/hooks/use-active-trade-directions-catalog";
 import { monthToDateRange } from "@/components/dashboard/shared/date-ranges";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, ChevronDown, ChevronRight, Download, Filter, RotateCcw } from "lucide-react";
@@ -95,6 +97,7 @@ export function IncomeReportWorkspace() {
   const tenantSlug = useAuthStore((s) => s.tenantSlug);
   const hydrated = useAuthStoreHydrated();
   const enabled = Boolean(tenantSlug && hydrated);
+  const tradeDirectionsCatalog = useActiveTradeDirectionsCatalog(tenantSlug, "income-report");
   const defaultFilters: ReportFilters = useMemo(() => {
     const range = monthToDateRange();
     return {
@@ -423,7 +426,10 @@ export function IncomeReportWorkspace() {
                 emptyLabel="Направление торговли"
                 value={draft.tradeDirection}
                 onValueChange={(value) => setDraft((prev) => ({ ...prev, tradeDirection: value }))}
-                options={(optionsQ.data?.tradeDirections ?? []).map((x) => ({ value: x, label: x }))}
+                options={(optionsQ.data?.tradeDirections ?? []).map((x) => {
+                  const label = tradeDirectionVisibleName(x, tradeDirectionsCatalog.rows) || x;
+                  return { value: x, label, searchText: [label, x].filter(Boolean).join(" ") };
+                })}
                 searchable
                 className="h-9 rounded-md px-2 text-sm"
               />

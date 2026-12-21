@@ -2,10 +2,8 @@ import { describe, expect, it } from "vitest";
 import { formatUserNameLogin } from "@/lib/format-user-name-login";
 
 describe("formatUserNameLogin", () => {
-  it("ism va login — Ism (login)", () => {
-    expect(formatUserNameLogin("Matyakubova Zulfiya", "s541522")).toBe(
-      "Matyakubova Zulfiya (s541522)"
-    );
+  it("ism bor bo‘lsa faqat ism, login qavs ichida chiqmaydi", () => {
+    expect(formatUserNameLogin("Matyakubova Zulfiya", "s541522")).toBe("Matyakubova Zulfiya");
   });
 
   it("faqat login yoki faqat ism", () => {

@@ -231,7 +231,22 @@ const { state, mockPrisma } = vi.hoisted(() => {
         if (!row) throw new Error("User not found");
         Object.assign(row, data);
         return row;
-      })
+      }),
+      findFirst: vi.fn(
+        async ({
+          where
+        }: {
+          where: { id?: number; tenant_id?: number };
+        }) => {
+          const row = state.users.find(
+            (u) =>
+              (where.id == null || u.id === where.id) &&
+              (where.tenant_id == null || u.tenant_id === where.tenant_id)
+          );
+          if (!row) return null;
+          return { require_face_login: false, role: row.role };
+        }
+      )
     },
     refreshToken: refreshTokenApi,
     $transaction: vi.fn(async (fn: (tx: { refreshToken: typeof refreshTokenApi }) => Promise<unknown>) =>

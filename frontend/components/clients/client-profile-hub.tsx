@@ -33,6 +33,7 @@ import { STALE } from "@/lib/query-stale";
 import { optionsToValueLabelMap } from "@/lib/ref-select-options";
 import { usePermissions } from "@/lib/use-permissions";
 import { ORDER_STATUS_FILTER_OPTIONS, ORDER_STATUS_LABELS } from "@/lib/order-status";
+import { staffPickerDisplayName } from "@/lib/person-display";
 import { cn } from "@/lib/utils";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -228,7 +229,7 @@ type RequisitesAsideProps = {
     salesChannel?: Record<string, string>;
   };
   lastAuditPatch:
-    | { id: number; action: string; user_login: string | null; created_at: string }
+    | { id: number; action: string; user_login: string | null; user_name?: string | null; created_at: string }
     | undefined;
   auditLoading: boolean;
 };
@@ -389,7 +390,7 @@ function ClientProfileRequisitesAside({
                 "…"
               ) : lastAuditPatch ? (
                 <span className="break-words">
-                  {lastAuditPatch.user_login ?? "—"}
+                  {staffPickerDisplayName({ name: lastAuditPatch.user_name, login: lastAuditPatch.user_login })}
                   <span className="text-muted-foreground">
                     {" "}
                     ·{" "}
@@ -540,7 +541,7 @@ function ClientProfileHubInner({ tenantSlug, clientId }: Props) {
   }, [refsQ.data]);
 
   type ClientAuditMetaResponse = {
-    data: Array<{ id: number; action: string; user_login: string | null; created_at: string }>;
+    data: Array<{ id: number; action: string; user_login: string | null; user_name?: string | null; created_at: string }>;
   };
 
   const clientAuditMetaQ = useQuery({

@@ -75,6 +75,7 @@ import {
   loadOrdersListMetaEnrichment
 } from "./order.list-enrichment";
 import { normalizeStoredCreationChannel } from "./order.creation-channel";
+import { loadSalesChannelNameRows, orderSalesChannelLabel, orderTradeDirectionLabel } from "./order.display-names";
 import {
   orderDetailInclude,
   type ListOrdersQuery,
@@ -542,17 +543,15 @@ export async function listOrdersPaged(
       rows
         .filter((o) => {
           if (o.agent_id == null) return false;
-          const fromUser =
-            o.agent?.trade_direction_row?.name?.trim() ||
-            o.agent?.trade_direction_row?.code?.trim() ||
-            o.agent?.trade_direction?.trim() ||
-            null;
-          return !fromUser;
+          return !orderTradeDirectionLabel(o.agent?.trade_direction_row, o.agent?.trade_direction);
         })
         .map((o) => o.agent_id as number)
     )
   ];
-  const slotTradeDir = await loadAgentTradeDirectionFromSlots(tenantId, agentsMissingTradeDir);
+  const [slotTradeDir, salesChannelRows] = await Promise.all([
+    loadAgentTradeDirectionFromSlots(tenantId, agentsMissingTradeDir),
+    loadSalesChannelNameRows(tenantId)
+  ]);
 
   // «Тип цены» ustuni: xom ref (UUID/kod) o‘rniga spravochnikdagi nom.
   const priceTypeDisplayLabel = (storedKey: string | null, refRaw: string | null): string | null =>
@@ -629,7 +628,7 @@ export async function listOrdersPaged(
       client_inn: o.client.inn?.trim() || null,
       client_address: o.client.address?.trim() || null,
       order_location: o.client.landmark?.trim() || null,
-      sales_channel: o.client.sales_channel?.trim() || null,
+      sales_channel: orderSalesChannelLabel(o.client.sales_channel, salesChannelRows),
       volume_m3: sumOrderListVolumeM3(o.items),
       cumulative_bonus: null,
       consignment_due_date: o.consignment_due_date
@@ -648,11 +647,7 @@ export async function listOrdersPaged(
       agent_id: o.agent_id,
       agent_name: o.agent?.name ?? null,
       agent_code: o.agent?.code ?? null,
-      agent_trade_direction:
-        o.agent?.trade_direction_row?.name?.trim() ||
-        o.agent?.trade_direction_row?.code?.trim() ||
-        o.agent?.trade_direction?.trim() ||
-        (o.agent_id != null ? slotTradeDir.get(o.agent_id) ?? null : null),
+      agent_trade_direction: orderTradeDirectionLabel(o.agent?.trade_direction_row, o.agent?.trade_direction, o.agent_id != null ? slotTradeDir.get(o.agent_id) ?? null : null),
       expeditors: expeditorDisplay,
       expeditor_id: ex?.id ?? null,
       expeditor_display: expeditorDisplay,

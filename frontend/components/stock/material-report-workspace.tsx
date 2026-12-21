@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { STALE } from "@/lib/query-stale";
 import { usePermissions } from "@/lib/use-permissions";
+import { catalogPickerTitle } from "@/lib/person-display";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { DateRangePopover, formatDateRangeButton } from "@/components/ui/date-range-popover";
@@ -301,7 +302,7 @@ export function MaterialReportWorkspace({ tenantSlug }: { tenantSlug: string }) 
               }}
             >
               <option value="">Продукт</option>
-              {(productsQ.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.sku} · {p.name}</option>)}
+              {(productsQ.data ?? []).map((p) => <option key={p.id} value={p.id}>{catalogPickerTitle(p.name) || p.sku}</option>)}
             </select>
             <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => void listQ.refetch()}><RefreshCw className={listQ.isFetching ? "animate-spin" : ""} /></Button>
             <div className="relative ml-auto" ref={excelMenuRef}>

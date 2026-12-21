@@ -21,8 +21,8 @@ import { assertDocWritableByDate } from "../../lib/document-edit-lock.request";
 import { writeApiRateLimitRouteOpts } from "../../lib/rate-limit-config";
 import { ensureTenantContext } from "../../lib/tenant-context";
 import { actorUserIdOrNull } from "../../lib/request-actor";
-import { ADMIN_AND_OPERATOR_LIKE_ROLES } from "../../lib/tenant-user-roles";
-import { getAccessUser, jwtAccessVerify, requireRoles } from "../auth/auth.prehandlers";
+import { PAYMENT_WEB_ROLES } from "../../lib/tenant-user-roles";
+import { getAccessUser, jwtAccessVerify, requireAnyPermission, requireRoles } from "../auth/auth.prehandlers";
 import { parseSelectedMastersFromQuery, resolveConstraintScope } from "../linkage/linkage.service";
 import { enrichScopedReportActor, assertOrderAgentAllowedForActor } from "../access/access-agent-scope";
 import {
@@ -47,7 +47,7 @@ import {
 import { getOrderCashInContext } from "./payment.order-cash-in";
 import { listPaymentEditGrants } from "./payment-edit-grants.service";
 
-const catalogRoles = ADMIN_AND_OPERATOR_LIKE_ROLES;
+const catalogRoles = PAYMENT_WEB_ROLES;
 export async function registerPaymentReadRoutes(app: FastifyInstance) {
   app.get(
     "/api/:slug/payments",
@@ -97,7 +97,17 @@ export async function registerPaymentReadRoutes(app: FastifyInstance) {
 
   app.get(
     "/api/:slug/orders/:id/payments",
-    { preHandler: [jwtAccessVerify, requireRoles(...catalogRoles)] },
+    {
+      preHandler: [
+        jwtAccessVerify,
+        requireAnyPermission([
+          "cash.oplaty_klientov.view",
+          "orders.zakaz.view",
+          "invoices.sborochnye.view",
+          "invoices.otgruzochnye.view"
+        ])
+      ]
+    },
     async (request, reply) => {
       if (!ensureTenantContext(request, reply)) return;
       const id = Number.parseInt((request.params as { id: string }).id, 10);
@@ -111,7 +121,12 @@ export async function registerPaymentReadRoutes(app: FastifyInstance) {
 
   app.get(
     "/api/:slug/clients/:id/payments",
-    { preHandler: [jwtAccessVerify, requireRoles(...catalogRoles)] },
+    {
+      preHandler: [
+        jwtAccessVerify,
+        requireAnyPermission(["cash.oplaty_klientov.view", "clients.klient.view", "clients.karta.view"])
+      ]
+    },
     async (request, reply) => {
       if (!ensureTenantContext(request, reply)) return;
       const id = Number.parseInt((request.params as { id: string }).id, 10);

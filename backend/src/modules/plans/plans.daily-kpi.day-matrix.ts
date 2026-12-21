@@ -15,6 +15,7 @@ import {
   routeAsOfKey,
   sectionLinks
 } from "./plans.daily-kpi.helpers";
+import { loadPlansBranchLookup, plansBranchLabel } from "./plans.branch-display";
 
 function num(v: Prisma.Decimal | number | null | undefined): number {
   if (v == null) return 0;
@@ -200,6 +201,10 @@ export async function getDailyKpiDayMatrix(
   );
   for (const [id, meta] of agentMeta) {
     if (!meta.branch?.trim() && slotBranch.has(id)) meta.branch = slotBranch.get(id)!;
+  }
+  const branchLookup = await loadPlansBranchLookup(tenantId);
+  for (const meta of agentMeta.values()) {
+    meta.branch = plansBranchLabel(meta.branch, branchLookup);
   }
 
   let workdaysState;

@@ -139,7 +139,6 @@ export function PayrollRecordDialog({ recordId, focusItemId = null, onClose }: P
               <StatusBadge map={RECORD_STATUS} status={d.status} />
               <button type="button" className="text-foreground/80 hover:underline" onClick={() => setFocus(null)}>
                 {roleLabel(d.user.role)}
-                {d.user.code ? ` · ${d.user.code}` : ""}
               </button>
               <span className="text-[12px] text-muted-foreground">Расчёт: {fmtDateTime(d.calculated_at)}</span>
               {d.calc_error ? <span className="text-rose-700">{d.calc_error}</span> : null}

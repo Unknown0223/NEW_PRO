@@ -10,6 +10,12 @@ export function messageFromStaffCreateError(err: unknown): string {
   if (status === 409 && code === "LoginExists") {
     return withApiSupportLine("Этот логин уже занят. Укажите другой логин.", err);
   }
+  if (status === 400 && code === "FaceEnrollmentRequired") {
+    return withApiSupportLine("Без эталонного лица карточку нельзя сохранить.", err);
+  }
+  if (status === 400 && (code === "FACE_NOT_DETECTED" || code === "FACE_IMAGE_BLANK")) {
+    return withApiSupportLine("На фото лицо не найдено. Загрузите чёткое селфи.", err);
+  }
   if (status === 409 && code === "AgentAlreadyAssigned") {
     return withApiSupportLine(
       "Выбранный агент уже привязан к другому супервайзеру.",

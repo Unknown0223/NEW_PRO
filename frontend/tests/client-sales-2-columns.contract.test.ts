@@ -72,7 +72,7 @@ describe("client-sales-2 client columns SD 2.0 contract", () => {
       agent_code: "AG1",
       territory: "T"
     });
-    expect(row).toEqual([7, "Mijoz", "—", "—", "Addr", "A", 100, 2, 1, "Agent (AG1)", "T"]);
+    expect(row).toEqual([7, "Mijoz", "—", "—", "Addr", "A", 100, 2, 1, "Agent", "T"]);
   });
 
   it("workspace client Excel uses shared headers and row helper", () => {

@@ -106,14 +106,13 @@ export function isOrderSubmitFaceCheckpoint(input: {
 }
 
 /**
- * Tenant Face ID o‘chiq bo‘lsa ko‘p kontekst soft-pass.
- * `cover_accept` — hech qachon soft-bypass (dual face majburiy).
+ * Tenant Face ID o‘chiq bo‘lsa kontekst soft-pass.
+ * Cover ham shu qoidaga bo‘ysunadi: yoqilgan bo‘lsa yuz so‘raladi.
  */
 export function softBypassFaceWhenPolicyDisabled(
-  context: FaceVerifyContext,
+  _context: FaceVerifyContext,
   policyEnabled: boolean
 ): boolean {
-  if (context === "cover_accept") return false;
   return policyEnabled !== true;
 }
 

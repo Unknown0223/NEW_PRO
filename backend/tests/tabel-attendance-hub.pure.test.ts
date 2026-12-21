@@ -262,15 +262,15 @@ describe("Payroll formula variables & RBAC integration", () => {
   it("resolves punch modes by role with inheritance and terminal-only", () => {
     const base = normalizeFullTabelSettings({}).punchModes;
     expect(base.methods.photo).toBe(true);
-    expect(base.methods.terminal).toBe(true);
+    expect(base.methods.terminal).toBe(false);
 
     const agent = resolvePunchModesForRole(base, "agent", { userId: 10, kioskLeaderIds: [] });
     expect(agent.photo).toBe(true);
     expect(agent.video).toBe(true);
     expect(agent.kiosk).toBe(false);
-    expect(agent.terminal).toBe(true);
+    expect(agent.terminal).toBe(false);
     expect(agent.mobileAny).toBe(true);
-    expect(agent.allowedMethods).toEqual(["photo", "video", "terminal"]);
+    expect(agent.allowedMethods).toEqual(["photo", "video"]);
 
     const supervisor = resolvePunchModesForRole(base, "supervisor", { userId: 2, kioskLeaderIds: [] });
     expect(supervisor.kiosk).toBe(true);
@@ -286,10 +286,10 @@ describe("Payroll formula variables & RBAC integration", () => {
     expect(wh.photo).toBe(false);
     expect(wh.video).toBe(false);
     expect(wh.kiosk).toBe(false);
-    expect(wh.terminal).toBe(true);
+    expect(wh.terminal).toBe(false);
     expect(wh.mobileAny).toBe(false);
     expect(assertPunchSourceAllowed(wh, "mobile_photo").ok).toBe(false);
-    expect(assertPunchSourceAllowed(wh, "terminal").ok).toBe(true);
+    expect(assertPunchSourceAllowed(wh, "terminal").ok).toBe(false);
 
     const partial = {
       ...DEFAULT_PUNCH_MODES_SETTINGS,
@@ -302,7 +302,7 @@ describe("Payroll formula variables & RBAC integration", () => {
     });
     expect(agent2.photo).toBe(true);
     expect(agent2.video).toBe(false);
-    expect(agent2.terminal).toBe(true);
+    expect(agent2.terminal).toBe(false);
   });
 
   it("groups Tabel & Attendance permissions under TABEL_GROUP_RU and guards routes", () => {

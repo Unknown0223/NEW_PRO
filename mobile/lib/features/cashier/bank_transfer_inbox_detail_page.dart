@@ -495,7 +495,9 @@ class _BankTransferInboxDetailPageState
                     title: Text(c['name']?.toString() ?? '—'),
                     subtitle: Text(
                       [
-                        if (c['client_code'] != null) 'код ${c['client_code']}',
+                        if ((c['name']?.toString() ?? '').trim().isEmpty &&
+                            c['client_code'] != null)
+                          'код ${c['client_code']}',
                         if (c['inn'] != null) 'ИНН ${c['inn']}',
                       ].join(' · '),
                     ),
@@ -557,7 +559,8 @@ class _BankTransferInboxDetailPageState
                       title: Text(label),
                       subtitle: Text(
                         [
-                          if (c['client_code'] != null) '${c['client_code']}',
+                          if (label.trim().isEmpty && c['client_code'] != null)
+                            '${c['client_code']}',
                           if (c['inn'] != null) 'ИНН ${c['inn']}',
                         ].join(' · '),
                       ),

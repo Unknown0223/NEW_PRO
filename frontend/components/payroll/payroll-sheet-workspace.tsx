@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRightLeft, FileDiff, Lock, Maximize2, Minimize2, Pencil, RefreshCw, Unlock } from "lucide-react";
+import { ArrowRightLeft, FileDiff, FileSpreadsheet, Lock, Maximize2, Minimize2, Pencil, RefreshCw, Unlock } from "lucide-react";
 import { PageShell } from "@/components/dashboard/page-shell";
 import { Button } from "@/components/ui/button";
 import { usePayrollConfirm } from "@/components/payroll/kit/payroll-kit-modal";
@@ -35,6 +35,7 @@ import {
 import { PayrollRecordDialog } from "@/components/payroll/payroll-record-dialog";
 import { PayrollTransferDialog } from "@/components/payroll/payroll-transfer-dialog";
 import { PayrollFormulaModal } from "@/components/payroll/payroll-formula-modal";
+import { PayrollResReportDialog } from "@/components/payroll/payroll-res-report-dialog";
 import type { PayrollItem } from "@/components/payroll/payroll-items-workspace";
 
 type Records = { period: { status: string; closed_at: string | null }; columns: SheetColumn[]; rows: SheetRow[]; totals: SheetTotals };
@@ -74,6 +75,7 @@ export function PayrollSheetWorkspace() {
   const [focusItemId, setFocusItemId] = useState<import("@/lib/payroll/payroll-record-dialog.logic").PayrollRecordFocus>(null);
   const [transferOpen, setTransferOpen] = useState(false);
   const [formulaOpen, setFormulaOpen] = useState(false);
+  const [resOpen, setResOpen] = useState(false);
 
   const prefs = useUserTablePrefs({ tenantSlug: tenant, tableId: "payroll.sheet.v2", defaultColumnOrder: COLUMN_IDS, defaultPageSize: 20 });
 
@@ -297,6 +299,7 @@ export function PayrollSheetWorkspace() {
                 ? [{ id: "recalc", label: "Пересчитать", icon: <RefreshCw className="size-4" />, disabled: recalc.isPending, onClick: () => recalc.mutate() }]
                 : []),
               { id: "compare", label: "Сверка с Excel", icon: <FileDiff className="size-4" />, href: "/users/salary/compare" },
+              { id: "res-excel", label: "РЕС Excel / TG", icon: <FileSpreadsheet className="size-4" />, onClick: () => setResOpen(true) },
               ...(can("staff.zarplaty.approve")
                 ? [
                     closed
@@ -385,6 +388,7 @@ export function PayrollSheetWorkspace() {
         onDone={(t) => { notice.ok(t); refresh(); }}
       />
       <PayrollFormulaModal open={formulaOpen} onClose={() => setFormulaOpen(false)} onSaved={(t) => { notice.ok(t); refresh(); }} />
+      <PayrollResReportDialog open={resOpen} onClose={() => setResOpen(false)} ym={ym} onNotice={notice.ok} onError={notice.fail} />
       {dialog}
     </PageShell>
   );

@@ -43,6 +43,7 @@ import { useUserTablePrefs } from "@/hooks/use-user-table-prefs";
 import { usePermissions } from "@/lib/use-permissions";
 import { cn } from "@/lib/utils";
 import { formatNumberGrouped } from "@/lib/format-numbers";
+import { staffPickerDisplayName } from "@/lib/person-display";
 
 interface Transfer {
   id: number;
@@ -160,13 +161,7 @@ function actorSummary(
   login: string | null | undefined,
   userId: number | null | undefined
 ): string {
-  const n = name?.trim();
-  const l = login?.trim();
-  if (n && l) return `${n} (${l})`;
-  if (n) return n;
-  if (l) return l;
-  if (userId != null) return `#${userId}`;
-  return "—";
+  return staffPickerDisplayName({ name, login, id: userId ?? undefined });
 }
 
 function parseFilenameFromDisposition(cd: string | undefined): string | null {

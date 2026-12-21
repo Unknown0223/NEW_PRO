@@ -191,7 +191,7 @@ export async function getSlotHistory(
   const users =
     userIds.size > 0
       ? await prisma.user.findMany({
-          where: { id: { in: [...userIds] } },
+          where: { tenant_id: tenantId, id: { in: [...userIds] } },
           select: { id: true, name: true, first_name: true, last_name: true, middle_name: true }
         })
       : [];

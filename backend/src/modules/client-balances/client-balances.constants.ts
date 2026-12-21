@@ -49,6 +49,6 @@ export const agentInclude = {
     trade_direction: true,
     supervisor_user_id: true,
     supervisor: { select: { name: true, role: true } },
-    trade_direction_row: { select: { name: true } }
+    trade_direction_row: { select: { name: true, code: true } }
   }
 } as const;

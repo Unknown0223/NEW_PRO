@@ -97,12 +97,13 @@ export function validateLivenessSteps(
   const allowed = new Set<string>(requiredCount === 8 ? EIGHT_DIRECTIONS : FOUR_DIRECTIONS);
   const dirs: string[] = [];
   for (const item of steps) {
-    const dir =
+    const dirRaw =
       typeof item === "string"
         ? item.trim().toLowerCase()
         : item && typeof item === "object" && typeof (item as { dir?: unknown }).dir === "string"
           ? ((item as { dir: string }).dir.trim().toLowerCase())
           : "";
+    const dir = dirRaw.replace(/-/g, "_");
     if (allowed.has(dir)) dirs.push(dir);
   }
   const unique = [...new Set(dirs)];

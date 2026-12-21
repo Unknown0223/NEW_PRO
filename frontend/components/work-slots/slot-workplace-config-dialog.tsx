@@ -51,7 +51,7 @@ import {
   UNLIMITED_MAX_SESSIONS,
   isUnlimitedMaxSessions
 } from "@/lib/max-sessions";
-import type { WorkSlotListItem, WorkSlotType } from "@/lib/work-slots-types";
+import { workSlotPickerTitle, type WorkSlotListItem, type WorkSlotType } from "@/lib/work-slots-types";
 import {
   slotWorkplaceConfigTabs,
   type SlotWorkplaceConfigTab,
@@ -234,7 +234,7 @@ export function SlotWorkplaceConfigDialog({
         : {};
     return {
       id: slot.id,
-      fio: slot.label ?? slot.slot_code,
+      fio: workSlotPickerTitle(slot),
       code: slot.slot_code,
       login: slot.slot_code,
       agent_entitlements: ent
@@ -420,7 +420,7 @@ export function SlotWorkplaceConfigDialog({
   const title = bulkMode
     ? `Группа · ${titleBase}`
     : slot
-      ? `${titleBase}: ${slot.slot_code}`
+      ? `${titleBase}: ${workSlotPickerTitle(slot)}`
       : titleBase;
 
   const summaryLine = bulkMode
@@ -440,7 +440,7 @@ export function SlotWorkplaceConfigDialog({
         open={open && !loading && mobileReady}
         agent={bulkMode ? null : mobileAgentRow}
         bulkMode={bulkMode}
-        bulkSummary={bulkSummary ?? (slot ? `${titleBase}: ${slot.slot_code}` : undefined)}
+        bulkSummary={bulkSummary ?? (slot ? `${titleBase}: ${workSlotPickerTitle(slot)}` : undefined)}
         saving={mobileSaving || loading}
         paymentMethodEntries={paymentMethodsQ.data}
         variant={mobileVariant}
@@ -516,7 +516,7 @@ export function SlotWorkplaceConfigDialog({
         priceTypeLabels={Object.fromEntries((priceTypesQ.data ?? []).map((o) => [o.id, o.label]))}
         bulkMode={bulkMode}
         bulkCount={slotIds.length}
-        bulkLabel={bulkSummary ?? (slot ? slot.slot_code : undefined)}
+        bulkLabel={bulkSummary ?? (slot ? workSlotPickerTitle(slot) : undefined)}
         mixedHint={limitsMixed}
         loadError={error}
         onClose={() => onOpenChange(false)}

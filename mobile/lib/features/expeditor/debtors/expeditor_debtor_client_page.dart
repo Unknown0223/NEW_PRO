@@ -193,7 +193,7 @@ class _ExpeditorDebtorClientPageState
                                   style: AppTypography.caption
                                       .copyWith(color: AppColors.textMuted),),
                             ],
-                            if (code != null && code.isNotEmpty) ...[
+                            if (name.trim().isEmpty && code != null && code.isNotEmpty) ...[
                               const SizedBox(height: 2),
                               Text(code,
                                   style: AppTypography.caption

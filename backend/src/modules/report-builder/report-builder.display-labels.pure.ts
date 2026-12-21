@@ -11,10 +11,17 @@ import {
   type PaymentMethodEntryDto,
   type PriceTypeEntryDto
 } from "../tenant-settings/finance-refs";
+import {
+  salesChannelLabelFromStored,
+  tradeDirectionLabelFromStored,
+  type ReportCatalogNameRow
+} from "../reports/report-display-labels.pure";
 
 export type ReportBuilderRefLabelCatalogs = {
   requestTypes?: PivotClientRefEntry[];
   refusalReasons?: PivotClientRefEntry[];
+  salesChannels?: ReportCatalogNameRow[];
+  tradeDirections?: ReportCatalogNameRow[];
 };
 
 /** Tip ceny / to‘lov usuli — kod o‘rniga spravochnik nomi. */
@@ -47,6 +54,8 @@ export function applyReportBuilderRowDisplayLabels(
 ): Record<string, unknown>[] {
   const requestTypes = refs.requestTypes ?? [];
   const refusalReasons = refs.refusalReasons ?? [];
+  const salesChannels = refs.salesChannels ?? [];
+  const tradeDirections = refs.tradeDirections ?? [];
   return rows.map((row) => {
     const next = { ...row };
     if ("order_status" in next) {
@@ -81,6 +90,15 @@ export function applyReportBuilderRowDisplayLabels(
       next.return_reason = clientRefDisplayLabel(
         String(next.return_reason ?? ""),
         refusalReasons.length ? refusalReasons : requestTypes
+      );
+    }
+    if ("sales_channel" in next && salesChannels.length) {
+      next.sales_channel = salesChannelLabelFromStored(String(next.sales_channel ?? ""), salesChannels);
+    }
+    if ("trade_direction" in next && tradeDirections.length) {
+      next.trade_direction = tradeDirectionLabelFromStored(
+        String(next.trade_direction ?? ""),
+        tradeDirections
       );
     }
     return next;

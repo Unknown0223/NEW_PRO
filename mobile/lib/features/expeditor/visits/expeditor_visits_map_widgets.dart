@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/map/route_map_stop.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/ui/agent_ui.dart';
 import '../../../core/ui/agent_ui_extended.dart';
 
 class ExpeditorMapStatsBar extends StatelessWidget {

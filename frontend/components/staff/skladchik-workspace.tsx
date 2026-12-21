@@ -29,6 +29,10 @@ import {
 import Link from "next/link";
 import { WorkplaceMovedNotice } from "@/components/staff/workplace-moved-notice";
 import { StaffFaceReferencePanel } from "@/components/staff/staff-face-reference-panel";
+import {
+  StaffCreateFaceField,
+  useStaffCreateFaceRequired
+} from "@/components/staff/staff-create-face-field";
 import { TableColumnSettingsDialog } from "@/components/data-table/table-column-settings-dialog";
 import { messageFromStaffCreateError } from "@/lib/staff-api-errors";
 import { useUserTablePrefs } from "@/hooks/use-user-table-prefs";
@@ -47,7 +51,7 @@ import { useStaffExcelImport } from "@/components/staff/use-staff-excel-import";
 import { useStaffKomandaBulk } from "@/hooks/use-staff-komanda-bulk";
 import { useStaffFilterVisible } from "@/hooks/use-staff-filter-visible";
 import { StaffPasswordChangeDialog } from "@/components/staff/staff-password-change-dialog";
-import { formatPersonDisplayName } from "@/lib/person-display";
+import { formatPersonDisplayName, staffPickerDisplayName } from "@/lib/person-display";
 import {
   StaffKomandaBranchCell,
   StaffKomandaFioCell,
@@ -648,9 +652,12 @@ function SkladchikCreateModal({
   const [warehouseIds, setWarehouseIds] = useState<number[]>([]);
   const [localError, setLocalError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [faceImage, setFaceImage] = useState<string | null>(null);
+  const faceRequired = useStaffCreateFaceRequired(tenantSlug);
 
   useEffect(() => {
     if (!open) return;
+    setFaceImage(null);
     setLocalError(null);
     setFieldErrors({});
     setForm({
@@ -679,7 +686,8 @@ function SkladchikCreateModal({
         email: form.email.trim() || null,
         pinfl: form.pinfl.trim() || null,
         can_authorize: form.can_authorize,
-        is_active: true
+        is_active: true,
+        ...(faceImage ? { face_image_base64: faceImage } : {})
       };
       await api.post(`/api/${tenantSlug}/skladchik`, body);
     },
@@ -769,6 +777,7 @@ function SkladchikCreateModal({
             <Input value={form.pinfl} onChange={(e) => setForm((f) => ({ ...f, pinfl: e.target.value }))} />
             <FieldHint name="pinfl" errors={fieldErrors} />
           </label>
+          <StaffCreateFaceField tenantSlug={tenantSlug} value={faceImage} onChange={setFaceImage} />
           <WorkplaceMovedNotice />
           <label className="flex items-center gap-2 text-xs">
             <input
@@ -789,6 +798,10 @@ function SkladchikCreateModal({
             disabled={createMut.isPending || !form.first_name.trim() || !form.login.trim() || form.password.length < 6}
             onClick={() => {
               setLocalError(null);
+              if (faceRequired && !faceImage) {
+                setLocalError("Без эталонного лица карточку нельзя сохранить.");
+                return;
+              }
               createMut.mutate();
             }}
           >
@@ -901,7 +914,7 @@ function WebStaffEditDialog({
         showCloseButton
       >
         <DialogHeader>
-          <DialogTitle>Редактирование — {row.login}</DialogTitle>
+          <DialogTitle>Редактирование — {staffPickerDisplayName(row)}</DialogTitle>
         </DialogHeader>
         {patchBannerError ? (
           <p className="text-sm text-destructive" role="alert">

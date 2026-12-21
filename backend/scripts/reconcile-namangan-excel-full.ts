@@ -163,7 +163,7 @@ async function main() {
     }
   }
 
-  let zeroed = outsideClients.length;
+  const zeroed = outsideClients.length;
   if (APPLY) {
     for (const c of outsideClients) {
       await prisma.clientBalance.upsert({
@@ -240,7 +240,7 @@ async function main() {
   }
 
   let cancelIds: number[] = [];
-  let coverage = path.basename(file).match(/(\d{2})\.(\d{2})\.(\d{4})/);
+  const coverage = path.basename(file).match(/(\d{2})\.(\d{2})\.(\d{4})/);
   let coverageIso = coverage
     ? `${coverage[3]}-${coverage[2]}-${coverage[1]}`
     : "2026-12-04";

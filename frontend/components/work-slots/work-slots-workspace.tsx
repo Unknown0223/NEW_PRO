@@ -733,6 +733,7 @@ export function WorkSlotsWorkspace() {
           if (!slot) return "—";
           return renderWorkSlotDataCell(slot, colId, {
             resolveTerritoryLabel: resolveTerritoryDisplay,
+            branchLookup,
             onOpenDetail: (id) => router.push(`/work-slots/${id}`),
             onOpenSessions: (s) => setSessionsSlot(s),
             canToggleFace: canEditSlots && Boolean(slot.active_user_id),

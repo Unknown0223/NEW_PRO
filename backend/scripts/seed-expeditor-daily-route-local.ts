@@ -133,7 +133,7 @@ async function main() {
     }
   });
 
-  let orders = await prisma.order.findMany({
+  const orders = await prisma.order.findMany({
     where: {
       tenant_id: tenant.id,
       expeditor_user_id: exp.id,

@@ -591,6 +591,8 @@ model KpiGroup {
   sort_order Int               @default(0)
   comment    String?
   is_active  Boolean           @default(true)
+  /// Filial nomlari. Bo‘sh — hali filialga bog‘lanmagan.
+  branch_keys String[]         @default([])
   bonus_formula String?         @db.Text
   created_at DateTime          @default(now())
   updated_at DateTime          @updatedAt

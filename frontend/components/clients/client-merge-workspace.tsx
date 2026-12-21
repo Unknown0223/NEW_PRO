@@ -20,6 +20,7 @@ import { getUserFacingError } from "@/lib/error-utils";
 import { usePermissions } from "@/lib/use-permissions";
 import { STALE } from "@/lib/query-stale";
 import { pickCityTerritoryHint } from "@/lib/city-territory-hint";
+import { optionsToValueLabelMap } from "@/lib/ref-select-options";
 import { cn } from "@/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -103,6 +104,8 @@ type ClientRefs = {
   categories?: string[];
   category_options?: { value: string; label: string }[];
   client_type_options?: { value: string; label: string }[];
+  client_format_options?: { value: string; label: string }[];
+  sales_channel_options?: { value: string; label: string }[];
 };
 
 /** API label bo‘sh yoki kod bilan bir xil bo‘lsa — AD_ASAKA → «Asaka» kabi */
@@ -821,6 +824,12 @@ export function ClientMergeWorkspace() {
           onSave={canSaveGroup ? saveCurrentGroup : undefined}
           merging={mergeMutation.isPending}
           saving={saveGroupMut.isPending}
+          displayMaps={{
+            salesChannel: optionsToValueLabelMap(refsQ.data?.sales_channel_options),
+            clientType: optionsToValueLabelMap(refsQ.data?.client_type_options),
+            clientFormat: optionsToValueLabelMap(refsQ.data?.client_format_options),
+            category: optionsToValueLabelMap(refsQ.data?.category_options)
+          }}
         />
       ) : null}
     </Tabs>

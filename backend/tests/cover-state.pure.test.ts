@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   assertFacesForAccept,
+  coverAcceptRequiresFaces,
   transitionCover
 } from "../src/modules/mobile/cover/cover-state.pure";
 import { CoverError, COVER_FACE_REQUIRED } from "../src/modules/mobile/cover/cover-codes";
@@ -37,5 +38,12 @@ describe("assertFacesForAccept", () => {
       expect((e as CoverError).code).toBe(COVER_FACE_REQUIRED);
     }
     expect(() => assertFacesForAccept(true, true)).not.toThrow();
+  });
+});
+
+describe("coverAcceptRequiresFaces", () => {
+  it("asks for faces only when Face ID policy is on", () => {
+    expect(coverAcceptRequiresFaces(true)).toBe(true);
+    expect(coverAcceptRequiresFaces(false)).toBe(false);
   });
 });

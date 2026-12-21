@@ -177,11 +177,11 @@ export function TabelFaceAntifraudSection({ cur, canEdit, onPatch, staffById, st
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <TabelNumberField
           label="Порог совпадения лица"
-          hint="0.30–0.99. Выше — строже. По умолчанию 0.85."
+          hint="0.30–0.99. Выше — строже. По умолчанию 0.45."
           step="0.01"
           min={0.3}
           max={0.99}
-          value={fa.faceMatchThreshold ?? 0.85}
+          value={fa.faceMatchThreshold ?? 0.45}
           onChange={(v) => set({ faceMatchThreshold: v })}
         />
         <TabelNumberField

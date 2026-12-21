@@ -34,6 +34,7 @@ export type ClientAgentAssignmentApi = {
   auto_assign_status: string;
   work_slot_id: number | null;
   work_slot_code: string | null;
+  work_slot_label: string | null;
 };
 
 export type ClientListRow = {

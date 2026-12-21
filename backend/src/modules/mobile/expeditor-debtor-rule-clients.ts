@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
+import { expandTradeDirectionMatchTokens } from "../sales-directions/trade-direction-display.pure";
 import {
   expeditorEligibleForAutoAssign,
   hasExpeditorAssignmentConstraints,
@@ -118,7 +119,11 @@ export async function loadExpeditorRuleDebtClientIds(
     });
   }
   if (rules.trade_directions?.length) {
-    const directionEquals = rules.trade_directions.map((d) => ({
+    const catalog = await prisma.tradeDirection.findMany({
+      where: { tenant_id: tenantId },
+      select: { name: true, code: true }
+    });
+    const directionEquals = expandTradeDirectionMatchTokens(rules.trade_directions, catalog).map((d) => ({
       trade_direction: { equals: d, mode: "insensitive" as const }
     }));
     andParts.push({
@@ -146,13 +151,25 @@ export async function loadExpeditorRuleDebtClientIds(
       zone: true,
       neighborhood: true,
       address: true,
-      agent: { select: { id: true, trade_direction: true } },
+      agent: {
+        select: {
+          id: true,
+          trade_direction: true,
+          trade_direction_row: { select: { name: true, code: true } }
+        }
+      },
       agent_assignments: {
         select: {
           agent_id: true,
           expeditor_user_id: true,
           visit_weekdays: true,
-          agent: { select: { id: true, trade_direction: true } }
+          agent: {
+            select: {
+              id: true,
+              trade_direction: true,
+              trade_direction_row: { select: { name: true, code: true } }
+            }
+          }
         }
       }
     }
@@ -163,18 +180,29 @@ export async function loadExpeditorRuleDebtClientIds(
     const named = row.agent_assignments.map((a) => a.expeditor_user_id);
     if (clientHasNamedExpeditor(named)) continue;
 
-    const agentsById = new Map<number, { id: number; tradeDirection: string | null }>();
+    const agentsById = new Map<
+      number,
+      { id: number; tradeDirection: string | null; tradeDirectionAliases: string[] }
+    >();
+    const aliasesOf = (agent: {
+      trade_direction_row?: { name: string; code: string | null } | null;
+    } | null) =>
+      [agent?.trade_direction_row?.name, agent?.trade_direction_row?.code].filter(
+        (x): x is string => Boolean(x?.trim())
+      );
     if (row.agent_id != null && row.agent_id > 0) {
       agentsById.set(row.agent_id, {
         id: row.agent_id,
-        tradeDirection: row.agent?.trade_direction ?? null
+        tradeDirection: row.agent?.trade_direction ?? null,
+        tradeDirectionAliases: aliasesOf(row.agent)
       });
     }
     for (const a of row.agent_assignments) {
       if (a.agent_id == null || a.agent_id <= 0) continue;
       agentsById.set(a.agent_id, {
         id: a.agent_id,
-        tradeDirection: a.agent?.trade_direction ?? null
+        tradeDirection: a.agent?.trade_direction ?? null,
+        tradeDirectionAliases: aliasesOf(a.agent)
       });
     }
 

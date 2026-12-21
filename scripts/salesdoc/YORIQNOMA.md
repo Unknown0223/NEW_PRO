@@ -113,7 +113,7 @@ Bir nechta eski `tsx watch src/index.ts` ochiq qolsa API «eski baza»dek javob 
 |---|---|---|---|
 | 1 | Andijon | `001` | `d0_*` / bare `client_code` (prefikssiz) |
 | 2 | Namangan | `f2-WH` | **`nm_`** + SD ID (`nm_d0_*`, `nm_i4_*`, `nm_e6_*`) — Andijon bilan chalkashmasin |
-| 5 | Qoqon | `f5-WH` | lokal `qq_<raqam>` (`d0_`/`a0_`/`f5-` fragmentlar olib tashlanadi; prod: prefikssiz / ombor ajratadi). Nol-summali zakaz import qilinmaydi. |
+| 5 | Qoqon | `f5-WH` | lokal `qq_` + SD ID (`qq_d0_*`, `qq_a0_*`) — faqat `f5-` olib tashlanadi; prod: prefikssiz / ombor ajratadi |
 
 Yalang `d0_*` uch filialda takrorlanadi — shuning uchun Namangan lokalda **`nm_`**, Qoqon lokalda **`qq_` majburiy**. Mahsulot `sell_code` (`d0_30`…) prefikslanmaydi (umumiy katalog).
 

@@ -28,6 +28,13 @@ export type TabelSettingsDict = Record<string, any>;
 
 const num = (v: unknown): number => Number(v);
 
+/** Backend `DEFAULT_FACE_ANTIFRAUD_SETTINGS.faceMatchThreshold` bilan bir xil. */
+export const DEFAULT_FACE_MATCH_THRESHOLD = 0.45;
+
+export function faceMatchThresholdOrDefault(fa: TabelSettingsDict): number {
+  return num(fa.faceMatchThreshold ?? DEFAULT_FACE_MATCH_THRESHOLD);
+}
+
 /** `0–31` oralig'idagi butun son (opozdaniya soni). */
 function inIntRange(v: unknown, min: number, max: number): boolean {
   const n = num(v);
@@ -61,7 +68,7 @@ export function punchVideoOk(pv: TabelSettingsDict): boolean {
 /* ───────────────────────── face-antifraud ───────────────────────── */
 
 export function faceAntifraudOk(fa: TabelSettingsDict): boolean {
-  const face = num(fa.faceMatchThreshold ?? 0.85);
+  const face = faceMatchThresholdOrDefault(fa);
   const sface = num(fa.sfaceThreshold ?? 0.45);
   const gps = num(fa.maxGpsAccuracyM ?? 100);
   const skew = num(fa.maxClockSkewSec ?? 300);
@@ -191,7 +198,7 @@ export const SECTION_ERROR_MESSAGES: Record<string, string> = {
 
 /* ───────────────────────── punch-modes ───────────────────────── */
 
-export const PUNCH_METHOD_KEYS: PunchMethodKey[] = ["photo", "video", "kiosk", "terminal"];
+export const PUNCH_METHOD_KEYS: PunchMethodKey[] = ["photo", "video", "kiosk"];
 
 /** Bazaviy usullar: aniq `false` bo'lmasa — yoqilgan hisoblanadi. */
 export function resolvePunchMethods(
@@ -202,7 +209,7 @@ export function resolvePunchMethods(
     photo: m.photo !== false,
     video: m.video !== false,
     kiosk: m.kiosk !== false,
-    terminal: m.terminal !== false
+    terminal: false
   };
 }
 

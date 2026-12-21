@@ -25,6 +25,7 @@ import {
   type LoginAlertStatus
 } from "@/lib/security/login-alerts-api";
 import { usePermissions } from "@/lib/use-permissions";
+import { staffPickerDisplayName } from "@/lib/person-display";
 import { Download, Network, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { IpWhitelistDialog } from "./ip-whitelist-dialog";
@@ -84,7 +85,7 @@ export function LoginAlertsWorkspace({ initialAlertId }: { initialAlertId?: numb
           LOGIN_ALERT_KIND_LABEL[r.kind] ?? r.kind,
           LOGIN_ALERT_RISK_LABEL[r.risk] ?? r.risk,
           LOGIN_ALERT_STATUS_LABEL[r.status] ?? r.status,
-          r.users.map((u) => `${u.name} (${u.login})`).join(", "),
+          r.users.map((u) => staffPickerDisplayName({ name: u.name, login: u.login, id: u.id })).join(", "),
           alertMatchText(r),
           r.occurrences,
           fmtAlertDate(r.first_seen_at),
@@ -224,7 +225,8 @@ export function LoginAlertsWorkspace({ initialAlertId }: { initialAlertId?: numb
                   <td className="px-3 py-2">
                     {r.users.slice(0, 3).map((u) => (
                       <div key={u.id}>
-                        {u.name} <span className="text-xs text-muted-foreground">· {roleLabel(u.role)}</span>
+                        {staffPickerDisplayName({ name: u.name, login: u.login, id: u.id })}{" "}
+                        <span className="text-xs text-muted-foreground">· {roleLabel(u.role)}</span>
                       </div>
                     ))}
                     {r.users.length > 3 ? <div className="text-xs text-muted-foreground">и ещё {r.users.length - 3}</div> : null}

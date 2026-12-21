@@ -23,6 +23,7 @@ import {
   formatNumberGrouped
 } from "@/lib/format-numbers";
 import { invalidateClientAuditQueries } from "@/lib/client-audit-history";
+import { staffPickerDisplayName } from "@/lib/person-display";
 import { STALE } from "@/lib/query-stale";
 import { useEffectiveRole } from "@/lib/auth-store";
 import { isAdminOrOperatorLikeRole } from "@/lib/distribution-roles";
@@ -60,6 +61,7 @@ type BalanceMovementsResponse = {
     delta: string;
     note: string | null;
     user_login: string | null;
+    user_name?: string | null;
     created_at: string;
   }>;
   total: number;
@@ -137,14 +139,11 @@ function formatAgentAssignmentLine(a: ClientRow["agent_assignments"][number]): s
   const code = a.agent_code?.trim() ?? "";
   const name = a.agent_name?.trim() ?? "";
   const chunks: string[] = [];
-  if (code) chunks.push(code);
-  if (a.agent_id != null) {
-    chunks.push(name ? `[${name}]` : `[VACANT]`);
-  } else if (name) {
-    chunks.push(`[${name}]`);
-  } else if (code) {
-    chunks.push(`[VACANT]`);
-  } else {
+  if (name) chunks.push(name);
+  else if (code) chunks.push(code);
+  if (a.agent_id != null && !name) {
+    chunks.push("[VACANT]");
+  } else if (!name && !code) {
     chunks.push("—");
   }
   const d = formatVisitDateShort(a.visit_date);
@@ -953,7 +952,7 @@ export function ClientDetailView({ tenantSlug, clientId }: Props) {
                           {formatNumberGrouped(m.delta, { maxFractionDigits: 2 })}
                         </td>
                         <td className="px-2 py-2">{m.note ?? "—"}</td>
-                        <td className="px-2 py-2 font-mono">{m.user_login ?? "—"}</td>
+                        <td className="px-2 py-2">{staffPickerDisplayName({ name: m.user_name, login: m.user_login })}</td>
                       </tr>
                     ))}
                   </tbody>

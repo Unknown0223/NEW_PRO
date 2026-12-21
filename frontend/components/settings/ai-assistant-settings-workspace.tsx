@@ -9,6 +9,11 @@ import { AccessDeniedBanner } from "@/components/access/access-denied-banner";
 import { Button } from "@/components/ui/button";
 import { useAuthStore, useAuthStoreHydrated } from "@/lib/auth-store";
 import { api } from "@/lib/api";
+import {
+  removeProviderDraft,
+  shouldPersistProviderRemove,
+  toAiProviderSaveBody
+} from "@/lib/ai-assistant-settings";
 import { getUserFacingError } from "@/lib/error-utils";
 import { STALE } from "@/lib/query-stale";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -37,20 +42,35 @@ function newLocalId(): string {
   return `new_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
 }
 
-/** Groq free/dev: retired Llama idlari — UI da ham yangi model ko‘rinsin. */
+/** Retired model idlari — UI da ham yangi model ko‘rinsin. */
 const GROQ_RETIRED_MODELS: Record<string, string> = {
   "llama-3.3-70b-versatile": "openai/gpt-oss-120b",
   "llama-3.1-8b-instant": "openai/gpt-oss-20b",
   "llama3-70b-8192": "openai/gpt-oss-120b",
   "llama3-8b-8192": "openai/gpt-oss-20b"
 };
+const GEMINI_RETIRED_MODELS: Record<string, string> = {
+  "gemini-2.0-flash": "gemini-3.8-flash",
+  "gemini-2.0-flash-001": "gemini-3.8-flash",
+  "gemini-2.0-flash-lite": "gemini-3.8-flash",
+  "gemini-1.5-flash": "gemini-3.8-flash",
+  "gemini-1.5-flash-latest": "gemini-3.8-flash"
+};
+const OPENROUTER_RETIRED_MODELS: Record<string, string> = {
+  "google/gemma-2-9b-it:free": "openrouter/free",
+  "google/gemma-2-9b-it": "openrouter/free",
+  "google/gemma-3-27b-it:free": "openrouter/free",
+  "google/gemini-2.0-flash-exp:free": "openrouter/free"
+};
 
 function remapClientModel(baseUrl: string, model: string): string {
-  const m = model.trim();
-  if (baseUrl.toLowerCase().includes("api.groq.com") && GROQ_RETIRED_MODELS[m]) {
-    return GROQ_RETIRED_MODELS[m]!;
-  }
-  return m;
+  const raw = model.trim();
+  const m = raw.startsWith("models/") ? raw.slice("models/".length) : raw;
+  const host = baseUrl.toLowerCase();
+  if (host.includes("api.groq.com")) return GROQ_RETIRED_MODELS[m] ?? m;
+  if (host.includes("generativelanguage.googleapis.com")) return GEMINI_RETIRED_MODELS[m] ?? m;
+  if (host.includes("openrouter.ai")) return OPENROUTER_RETIRED_MODELS[m] ?? m;
+  return raw;
 }
 
 function fromServer(res: SettingsResponse): { enabled: boolean; providers: AiProviderDraft[] } {
@@ -101,25 +121,16 @@ export function AiAssistantSettingsWorkspace() {
     setDraft({ enabled, providers: next });
   }
 
+  async function persistProviders(nextEnabled: boolean, nextProviders: AiProviderDraft[]) {
+    const { data } = await api.put<SettingsResponse>(
+      `/api/${tenantSlug}/ai/settings`,
+      toAiProviderSaveBody(nextEnabled, nextProviders)
+    );
+    return data;
+  }
+
   const saveMut = useMutation({
-    mutationFn: async () => {
-      const body = {
-        enabled,
-        providers: providers.map((p, idx) => ({
-          id: p.id.startsWith("new_") ? undefined : p.id,
-          name: p.name.trim(),
-          tier: p.tier,
-          baseUrl: p.baseUrl.trim(),
-          model: p.model.trim(),
-          enabled: p.enabled,
-          priority: p.priority || idx + 1,
-          ...(p.clearApiKey ? { clearApiKey: true, apiKey: null } : {}),
-          ...(p.apiKey.trim() ? { apiKey: p.apiKey.trim() } : {})
-        }))
-      };
-      const { data } = await api.put<SettingsResponse>(`/api/${tenantSlug}/ai/settings`, body);
-      return data;
-    },
+    mutationFn: async () => persistProviders(enabled, providers),
     onSuccess: async () => {
       setErr(null);
       setMsg("Сохранено");
@@ -134,6 +145,8 @@ export function AiAssistantSettingsWorkspace() {
 
   const probeMut = useMutation({
     mutationFn: async (providerId?: string) => {
+      /* Saqlanmagan o‘chirish/tahrir probe dan keyin serverdan qaytib kelmasin. */
+      if (draft) await persistProviders(enabled, providers);
       const { data } = await api.post<{
         results: Array<{ id: string; name: string; ok: boolean; error?: string; ms: number }>;
         settings: SettingsResponse["settings"];
@@ -272,7 +285,23 @@ export function AiAssistantSettingsWorkspace() {
             onUpdate={(patch) => setProviders((prev) => prev.map((x) => (x.id === p.id ? { ...x, ...patch } : x)))}
             onMove={(dir) => move(p.id, dir)}
             onProbe={() => probeMut.mutate(p.id)}
-            onRemove={() => setProviders((prev) => prev.filter((x) => x.id !== p.id))}
+            onRemove={() => {
+              const next = removeProviderDraft(providers, p.id);
+              setProviders(next);
+              if (!shouldPersistProviderRemove(p.id)) return;
+              void persistProviders(enabled, next)
+                .then(async () => {
+                  setErr(null);
+                  setMsg("Удалено");
+                  setDraft(null);
+                  await qc.invalidateQueries({ queryKey: ["ai-assistant-settings", tenantSlug] });
+                })
+                .catch((e) => {
+                  setMsg(null);
+                  setErr(getUserFacingError(e));
+                  setDraft(null);
+                });
+            }}
           />
         ))}
         {sorted.length === 0 ? (

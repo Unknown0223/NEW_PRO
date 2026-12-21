@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useQuery } from "@tanstack/react-query";
 import { KeyRound, Loader2, Monitor, Star, UserCircle } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 
 type MeUser = {
@@ -173,7 +174,15 @@ export default function AccountPage() {
           ) : tab === "password" ? (
             <div className="space-y-4">
               <h2 className="text-sm font-semibold text-foreground">Пароль</h2>
-              <SoonNote text="Смена пароля из веб-кабинета будет подключена на следующем этапе." />
+              <p className="text-sm text-muted-foreground">
+                Текущий пароль и новый пароль вводятся на отдельной странице.
+              </p>
+              <Link
+                href="/change-password"
+                className="inline-flex rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground"
+              >
+                Сменить пароль
+              </Link>
             </div>
           ) : (
             <div className="space-y-4">

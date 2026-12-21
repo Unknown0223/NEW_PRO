@@ -5,18 +5,17 @@ export const NAMANGAN_DOC_PREFIX = "nm_";
 export const QOQON_DOC_PREFIX = "qq_";
 
 /**
- * Qoqon ID: `f5-` / `d0_` / `a0_` kabi fragmentlarni olib tashlab `qq_<raqam>`.
- * `f5-a0_1228` → `qq_1228`, `qq_y2_2300` → `qq_2300`, `d0_529` → `qq_529`.
+ * Qoqon ID: faqat filial `f5-` (yoki xato `nm_`) olib tashlanadi.
+ * `d0_` / `a0_` / `y2_` joyida qoladi.
+ * `f5-a0_1228` → `qq_a0_1228`, `d0_529` → `qq_d0_529`, `qq_y2_2300` → `qq_y2_2300`.
  */
 export function normalizeQoqonDocId(raw: string): string {
   let t = String(raw ?? "").trim();
   if (!t) return "";
-  t = t.replace(/^sd-qoqon-excel-align-/i, "");
-  // Takroriy filial prefikslari
-  t = t.replace(/^(?:f[0-9]-|qq_|nm_)+/i, "");
-  const m = t.match(/(\d+)\s*$/);
-  if (!m?.[1]) return "";
-  return `${QOQON_DOC_PREFIX}${m[1]}`;
+  t = t.replace(/^(?:f[0-9]-)+/i, "");
+  if (t.toLowerCase().startsWith(QOQON_DOC_PREFIX.toLowerCase())) return t;
+  t = t.replace(/^nm_/i, "");
+  return `${QOQON_DOC_PREFIX}${t}`;
 }
 
 /** Bo‘sh emas bo‘lsa boshiga prefiks; allaqachon bor bo‘lsa takrorlamaydi. */

@@ -12,7 +12,7 @@ import {
   Users
 } from "lucide-react";
 import type { ProposalController } from "@taklifiy/hooks/use-proposal";
-import { directionLabel } from "@taklifiy/lib/catalog";
+import { directionLabel, kpiLabel } from "@taklifiy/lib/catalog";
 import { auditTime, cellAudit } from "@taklifiy/lib/audit";
 import { downloadText } from "@taklifiy/lib/format";
 import { parseSharedDraft } from "@taklifiy/lib/storage";
@@ -174,11 +174,11 @@ export function DraftsPanel({ c }: { c: ProposalController }) {
               return (
                 <button
                   key={`${r.kpiGroupId}:${r.key}`}
-                  aria-label={`${employeeName} KPI ${r.kpiGroupId} qatorini tiklash`}
+                  aria-label={`${employeeName} ${kpiLabel(c, r.kpiGroupId)} qatorini tiklash`}
                   className="flex items-center gap-1 rounded-md border border-[#e1e8e3] bg-[#f8faf9] px-2 py-1 text-[10px] text-[#6d8375] hover:border-brand-300 hover:text-brand-700"
                   onClick={() => c.restoreDraftRow(r.kpiGroupId, r.key, employeeName)}
                 >
-                  <RotateCcw size={10} /> {employeeName} · KPI {r.kpiGroupId}
+                  <RotateCcw size={10} /> {employeeName} · {kpiLabel(c, r.kpiGroupId)}
                 </button>
               );
             })}

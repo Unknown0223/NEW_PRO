@@ -316,7 +316,7 @@ export function BankTransfersWorkspace() {
       const value = String(c.id);
       const code = c.client_code?.trim();
       const inn = c.inn?.trim();
-      const label = [c.name?.trim() || `Клиент #${c.id}`, code ? `(${code})` : null, inn ? `ИНН ${inn}` : null]
+      const label = [c.name?.trim() || `Клиент #${c.id}`, inn ? `ИНН ${inn}` : null]
         .filter(Boolean)
         .join(" ");
       byId.set(value, {
@@ -639,7 +639,7 @@ export function BankTransfersWorkspace() {
                   <dt className="text-muted-foreground">Клиент</dt>
                   <dd>
                     {detail.assigned_client
-                      ? `${detail.assigned_client.name} (#${detail.assigned_client.id})`
+                      ? detail.assigned_client.name?.trim() || "Клиент"
                       : "не назначен"}
                   </dd>
                 </div>
@@ -656,7 +656,7 @@ export function BankTransfersWorkspace() {
                           className="text-left text-[#063b36] hover:underline"
                           onClick={() => setSelectedClientId(String(c.id))}
                         >
-                          #{c.id} {c.name} · ИНН {c.inn || "—"} · {c.bank_account || "—"}
+                          {c.name?.trim() || "Клиент"} · ИНН {c.inn || "—"} · {c.bank_account || "—"}
                         </button>
                       </li>
                     ))}

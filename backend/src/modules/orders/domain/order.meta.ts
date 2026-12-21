@@ -11,7 +11,8 @@ import { ORDER_LINES_EDITABLE_STATUSES } from "./order.lines";
 import { assertOrderWarehouseBlockAssignment, enrichOrderDetailRow } from "./order.detail-mappers";
 import {
   patchOrderMetaBlockOnly,
-  patchOrderMetaCommentOnly
+  patchOrderMetaCommentOnly,
+  patchOrderMetaPaymentMethodOnly
 } from "./order.meta.simple-patches";
 import {
   orderDetailInclude,
@@ -82,12 +83,14 @@ export async function updateOrderMeta(
       if (existing.status !== "new") {
         throw new Error("ORDER_HEADER_LOCKED");
       }
-      const updatedPm = await prisma.order.update({
-        where: { id: orderId },
-        data: { payment_method_ref: pmNext },
-        include: orderDetailInclude
-      });
-      return enrichOrderDetailRow(tenantId, updatedPm as unknown as OrderDetailLoaded, viewerRole);
+      return patchOrderMetaPaymentMethodOnly(
+        tenantId,
+        orderId,
+        existing,
+        input,
+        actorUserId,
+        viewerRole
+      );
     }
     const row = await prisma.order.findFirstOrThrow({
       where: { id: orderId, tenant_id: tenantId },
@@ -96,7 +99,7 @@ export async function updateOrderMeta(
     return enrichOrderDetailRow(tenantId, row as unknown as OrderDetailLoaded, viewerRole);
   }
   if (commentOnly) {
-    return patchOrderMetaCommentOnly(tenantId, orderId, existing, input, viewerRole);
+    return patchOrderMetaCommentOnly(tenantId, orderId, existing, input, actorUserId, viewerRole);
   }
   if (blockOnly) {
     return patchOrderMetaBlockOnly(tenantId, orderId, existing, input, actorUserId, viewerRole);

@@ -1,12 +1,9 @@
-/** Hisob: `Ism (login)` — login qavs ichida. */
+/** Ko‘rinish: ism bor bo‘lsa faqat ism; login faqat ism yo‘qida. Tartib o‘zgarmaydi. */
 export function formatUserNameLogin(
   name: string | null | undefined,
   login: string | null | undefined
 ): string {
   const n = (name ?? "").trim();
-  const l = (login ?? "").trim();
-  if (n && l) return `${n} (${l})`;
   if (n) return n;
-  if (l) return l;
-  return "";
+  return (login ?? "").trim();
 }

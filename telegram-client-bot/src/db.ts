@@ -200,11 +200,16 @@ export async function listClientsByAgents(
   return r.rows;
 }
 
-export async function deleteClientsByIds(databaseUrl: string, ids: number[]): Promise<void> {
+export async function deleteClientsByIds(
+  databaseUrl: string,
+  tenantId: number,
+  ids: number[]
+): Promise<void> {
   if (ids.length === 0) return;
-  await getPool(databaseUrl).query(`DELETE FROM client_intake.bot_clients WHERE id = ANY($1::bigint[])`, [
-    ids
-  ]);
+  await getPool(databaseUrl).query(
+    `DELETE FROM client_intake.bot_clients WHERE tenant_id = $1 AND id = ANY($2::bigint[])`,
+    [tenantId, ids]
+  );
 }
 
 export async function countByAgent(

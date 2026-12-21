@@ -9,12 +9,14 @@ import '../config/mobile_config.dart';
 import '../config/mobile_config_policy.dart';
 import '../database/app_database.dart';
 import '../errors/error_reporter.dart';
+import 'photo_flush_gate.dart';
 
 /// Foto hisobotlar oflayn navbat — online bo‘lganda 5 martagacha qayta urinadi.
 class PhotoReportQueue {
   PhotoReportQueue._();
 
   static const maxRetries = 5;
+  static final PhotoFlushGate _flushGate = PhotoFlushGate();
 
   static Future<String?> persistImage(String tempPath) async {
     final src = File(tempPath);
@@ -81,6 +83,22 @@ class PhotoReportQueue {
   }
 
   static Future<PhotoFlushResult> flush({
+    required MobileApi api,
+    required String slug,
+    PhotoConfig? photoConfig,
+    int? clientId,
+  }) {
+    return _flushGate.run(
+      () => _flushUnlocked(
+        api: api,
+        slug: slug,
+        photoConfig: photoConfig,
+        clientId: clientId,
+      ),
+    );
+  }
+
+  static Future<PhotoFlushResult> _flushUnlocked({
     required MobileApi api,
     required String slug,
     PhotoConfig? photoConfig,

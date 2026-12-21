@@ -5,6 +5,7 @@ import { availableOrderQty } from "@/components/orders/order-create/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatNumberGrouped } from "@/lib/format-numbers";
+import { catalogPickerTitle } from "@/lib/person-display";
 import { cn } from "@/lib/utils";
 import { OrderDetailAssortmentPanel } from "./order-detail-assortment-panel";
 import { OrderDetailCard } from "./info-row";
@@ -142,7 +143,7 @@ export function OrderProductsTable({
                           <option value="">— выберите —</option>
                           {products.map((p) => (
                             <option key={p.id} value={String(p.id)}>
-                              {p.sku} — {p.name}
+                              {catalogPickerTitle(p.name) || p.sku}
                             </option>
                           ))}
                         </select>

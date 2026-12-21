@@ -10,7 +10,13 @@ import { listTimesheetFilters, listTimesheetMatrix, patchAttendanceCell, patchAt
 import { ALL_ATTENDANCE_SOURCES, ALL_ATTENDANCE_STATUSES } from "../tabel/tabel-engine.pure";
 import { registerTimesheetNormRoutes, timesheetActorLabel } from "./timesheet.route.norm";
 
-const readRoles = [...ADMIN_AND_OPERATOR_LIKE_ROLES, "supervisor"] as const;
+const readRoles = [
+  ...ADMIN_AND_OPERATOR_LIKE_ROLES,
+  "supervisor",
+  "commercial_director",
+  "dispatcher",
+  "logist"
+] as const;
 const writeRoles = ADMIN_AND_OPERATOR_LIKE_ROLES;
 
 const statusEnum = z.enum(ALL_ATTENDANCE_STATUSES);

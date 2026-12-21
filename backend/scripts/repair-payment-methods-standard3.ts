@@ -179,7 +179,7 @@ async function main() {
       row.comment = "Qarzdorlik 2025";
     }
   }
-  let priceTypeRetarget = pricePlan.normalize.length;
+  const priceTypeRetarget = pricePlan.normalize.length;
 
   for (const d of deactivate) {
     const m = methods.find((x) => String(x.id) === d.id);

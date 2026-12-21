@@ -25,7 +25,7 @@ export function mapAgentAssignmentsToApi(
       trade_direction_row?: { code: string | null; name: string } | null;
     } | null;
     expeditor_user: { id: number; name: string } | null;
-    work_slot?: { slot_code: string } | null;
+    work_slot?: { slot_code: string; label?: string | null } | null;
   }>
 ): ClientAgentAssignmentApi[] {
   return rows.map((r) => ({
@@ -48,7 +48,8 @@ export function mapAgentAssignmentsToApi(
     lock_reason: r.lock_reason ?? null,
     auto_assign_status: r.auto_assign_status ?? "assigned",
     work_slot_id: r.work_slot_id ?? null,
-    work_slot_code: r.work_slot?.slot_code ?? null
+    work_slot_code: r.work_slot?.slot_code ?? null,
+    work_slot_label: r.work_slot?.label?.trim() || null
   }));
 }
 
@@ -74,7 +75,7 @@ export const agentAssignmentSelectFields = {
     }
   },
   expeditor_user: { select: { id: true, name: true } },
-  work_slot: { select: { slot_code: true } }
+  work_slot: { select: { slot_code: true, label: true } }
 } as const;
 
 export function mergeAgentDisplayFromAssignments(

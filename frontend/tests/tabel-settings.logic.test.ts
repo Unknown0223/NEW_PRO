@@ -4,7 +4,9 @@ import {
   branchChatRowsOf,
   clearRole,
   dictionariesOk,
+  DEFAULT_FACE_MATCH_THRESHOLD,
   faceAntifraudOk,
+  faceMatchThresholdOrDefault,
   kioskLeaderIdsOf,
   latenessOk,
   photoPolicyOk,
@@ -68,6 +70,12 @@ describe("faceAntifraudOk", () => {
 
   it("default qiymatlar bilan o'tadi", () => {
     expect(faceAntifraudOk(base)).toBe(true);
+  });
+
+  it("bo'sh faceMatchThreshold server default 0.45", () => {
+    expect(DEFAULT_FACE_MATCH_THRESHOLD).toBe(0.45);
+    expect(faceMatchThresholdOrDefault({})).toBe(0.45);
+    expect(faceAntifraudOk({})).toBe(true);
   });
 
   it("Liveness faqat 4 yoki 8 bo'lishi mumkin", () => {
@@ -185,13 +193,13 @@ describe("punch modes matritsasi", () => {
       photo: true,
       video: true,
       kiosk: true,
-      terminal: true
+      terminal: false
     });
     expect(resolvePunchMethods({ methods: { video: false, kiosk: false } })).toEqual({
       photo: true,
       video: false,
       kiosk: false,
-      terminal: true
+      terminal: false
     });
   });
 

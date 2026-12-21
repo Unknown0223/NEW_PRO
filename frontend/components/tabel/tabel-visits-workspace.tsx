@@ -222,7 +222,7 @@ export function TabelVisitsWorkspace() {
             Отчёт
           </Link>
           <Link href="/tabel/devices" className="rounded-md border px-3 py-1.5 hover:bg-slate-50">
-            Терминалы
+            Киоск
           </Link>
           </div>
         }

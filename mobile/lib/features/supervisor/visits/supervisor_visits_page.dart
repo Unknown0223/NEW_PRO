@@ -228,7 +228,9 @@ class _SupervisorVisitsPageState extends ConsumerState<SupervisorVisitsPage> wit
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(r.agentName.toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
-                                  if (r.agentCode != null && r.agentCode!.isNotEmpty)
+                                  if (r.agentName.trim().isEmpty &&
+                                      r.agentCode != null &&
+                                      r.agentCode!.isNotEmpty)
                                     Text(r.agentCode!, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
                                   const SizedBox(height: 6),
                                   Row(

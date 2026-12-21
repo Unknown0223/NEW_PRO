@@ -19,6 +19,10 @@ import { DEFAULT_TABLE_PAGE_SIZES } from "@/lib/table-page-sizes";
 import { Pencil, KeyRound, UserMinus } from "lucide-react";
 import { WorkplaceMovedNotice } from "@/components/staff/workplace-moved-notice";
 import { StaffFaceReferencePanel } from "@/components/staff/staff-face-reference-panel";
+import {
+  StaffCreateFaceField,
+  useStaffCreateFaceRequired
+} from "@/components/staff/staff-create-face-field";
 import { StaffPasswordChangeDialog } from "@/components/staff/staff-password-change-dialog";
 import { messageFromStaffCreateError } from "@/lib/staff-api-errors";
 import { AgentIconButton, AgentTemplateConfirmDialog } from "@/components/staff/agent-workspace-template-ui";
@@ -774,6 +778,8 @@ function CollectorAddDialog({
   const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
   const [can_authorize, setCanAuthorize] = useState(true);
+  const [faceImage, setFaceImage] = useState<string | null>(null);
+  const faceRequired = useStaffCreateFaceRequired(tenantSlug);
 
   return (
     <Dialog
@@ -789,6 +795,7 @@ function CollectorAddDialog({
           setLogin("");
           setPassword("");
           setCanAuthorize(true);
+          setFaceImage(null);
         }
       }}
     >
@@ -809,6 +816,7 @@ function CollectorAddDialog({
             <input type="checkbox" checked={can_authorize} onChange={(e) => setCanAuthorize(e.target.checked)} />
             Авторизация включена
           </label>
+          <StaffCreateFaceField tenantSlug={tenantSlug} value={faceImage} onChange={setFaceImage} />
         </div>
         {submitError ? <p className="text-sm text-destructive">{submitError}</p> : null}
         <DialogFooter>
@@ -817,7 +825,8 @@ function CollectorAddDialog({
           </Button>
           <Button
             disabled={loading || !first_name.trim() || !login.trim() || password.trim().length < 6}
-            onClick={() =>
+            onClick={() => {
+              if (faceRequired && !faceImage) return;
               onSubmit({
                 first_name: first_name.trim(),
                 last_name: last_name.trim() || null,
@@ -826,9 +835,10 @@ function CollectorAddDialog({
                 pinfl: pinfl.trim() || null,
                 login: login.trim(),
                 password,
-                can_authorize
-              })
-            }
+                can_authorize,
+                ...(faceImage ? { face_image_base64: faceImage } : {})
+              });
+            }}
           >
             {loading ? "Сохранение..." : "Сохранить"}
           </Button>

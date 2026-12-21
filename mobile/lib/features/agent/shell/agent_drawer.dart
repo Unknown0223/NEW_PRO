@@ -159,7 +159,9 @@ class _AgentDrawerState extends ConsumerState<AgentDrawer> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                              if (agentCode != null && agentCode.isNotEmpty)
+                              if (agentName.isEmpty &&
+                                  agentCode != null &&
+                                  agentCode.isNotEmpty)
                                 Text(
                                   agentCode,
                                   maxLines: 1,

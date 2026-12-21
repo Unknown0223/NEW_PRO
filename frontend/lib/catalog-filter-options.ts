@@ -8,6 +8,16 @@ export type TradeDirectionCatalogRow = {
 };
 
 /** Agent/ekspeditor filteri va formalar: faol «Направление торговли» yorliqlari. */
+export function tradeDirectionVisibleName(
+  raw: string | null | undefined,
+  rows: TradeDirectionCatalogRow[] | null | undefined
+): string {
+  const t = (raw ?? "").trim();
+  if (!t) return "";
+  const hit = (rows ?? []).find((r) => r.code?.trim() === t || r.name.trim() === t);
+  return (hit?.name.trim() || t).trim();
+}
+
 export function tradeDirectionFilterLabels(rows: TradeDirectionCatalogRow[] | null | undefined): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
@@ -21,5 +31,3 @@ export function tradeDirectionFilterLabels(rows: TradeDirectionCatalogRow[] | nu
   }
   return out.sort((a, b) => a.localeCompare(b, "ru"));
 }
-
-export { activeBranchNamesFromProfile } from "@/lib/branch-options";

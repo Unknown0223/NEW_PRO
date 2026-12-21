@@ -17,6 +17,8 @@ import {
   resolvePivotPaymentMethodLabel
 } from "./pivot-display-labels.pure";
 import type { ShelfReturnsFilters, ShelfReturnsLineRow } from "./shelf-returns.types";
+import { tradeDirectionLabelFromStored } from "./report-display-labels.pure";
+import { listTradeDirections } from "../sales-directions/sales-directions.trade";
 
 function parseDate(v?: string): Date | null {
   if (!v) return null;
@@ -142,6 +144,10 @@ export async function getShelfReturnsReport(tenantId: number, f: ShelfReturnsFil
   const paymentLabelByKey = new Map(
     paymentEntries.map((e) => [paymentMethodStorageKey(e), e.name.trim()] as const)
   );
+  const tradeDirectionCatalog = (await listTradeDirections(tenantId, {})).map((d) => ({
+    name: d.name,
+    code: d.code
+  }));
 
   type Raw = {
     client_id: number;
@@ -201,7 +207,7 @@ export async function getShelfReturnsReport(tenantId: number, f: ShelfReturnsFil
         o.created_at AS order_date,
         sl.shipped_at,
         o.status,
-        COALESCE(NULLIF(ag.trade_direction, ''), NULLIF(td.name, ''), '') AS trade_direction,
+        COALESCE(NULLIF(td.name, ''), NULLIF(ag.trade_direction, ''), '') AS trade_direction,
         (oi.qty * COALESCE(p.volume_m3, 0))::numeric(18,6) AS volume,
         oi.total AS amount,
         COALESCE(ag.name, '') AS agent_name,
@@ -271,7 +277,7 @@ export async function getShelfReturnsReport(tenantId: number, f: ShelfReturnsFil
       shipped_at: r.shipped_at ? r.shipped_at.toISOString() : null,
       status: r.status,
       status_label: ORDER_STATUS_LABEL_RU[r.status] ?? r.status,
-      trade_direction: r.trade_direction ?? "",
+      trade_direction: tradeDirectionLabelFromStored(r.trade_direction, tradeDirectionCatalog),
       volume: decStr(r.volume),
       amount: moneyStr(r.amount),
       agent_name: r.agent_name ?? "",

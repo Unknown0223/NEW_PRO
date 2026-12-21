@@ -194,6 +194,8 @@ export type CreateStaffInput = {
   warehouse_staff_entitlements?: Record<string, boolean>;
   /** Mavjud bo‘sh yoki almashtiriladigan WorkSlot ga biriktirish (yaratishdan keyin). */
   work_slot_id?: number | null;
+  /** Yaratishda etalon yuz (base64). Sozlama yoqilgan bo‘lsa majburiy. */
+  face_image_base64?: string | null;
 };
 
 export type ListStaffFilters = {

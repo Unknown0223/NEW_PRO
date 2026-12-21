@@ -99,7 +99,7 @@ export function PayrollPayDialog({ row, desks, methods, defaultCurrency, onClose
           <div className="rounded-lg border border-[var(--pr-border)] bg-[var(--pr-head)] px-3.5 py-2.5">
             <p className="text-[13.5px] font-semibold text-foreground">{row.fio}</p>
             <p className="text-[12px] text-muted-foreground">
-              {roleLabel(row.role)}{row.code ? ` · ${row.code}` : ""} · {row.branch ?? "—"} · {ymLabel(row)}
+              {roleLabel(row.role)} · {row.branch ?? "—"} · {ymLabel(row)}
             </p>
             <p className="mt-1.5 text-[12.5px] text-muted-foreground">
               {row.kind === "salary" ? "Остаток к выплате" : "Сумма аванса"}:{" "}

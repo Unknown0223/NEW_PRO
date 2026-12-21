@@ -66,7 +66,7 @@ export const NAV_PERM = {
   suppliers: ["suppliers.postavshchik.view", "suppliers.view"],
   suppliersPayments: ["suppliers.oplaty.view", "suppliers.oplaty_postavshchikam.view"],
   suppliersBalances: ["suppliers.balansy.view", "suppliers.nachalnye_balansy_postavshchikov.view"],
-  suppliersReconciliation: ["suppliers.postavshchik.view", "suppliers.akt.view"],
+  suppliersReconciliation: ["suppliers.balansy.view", "suppliers.nachalnye_balansy_postavshchikov.view"],
 
   reportAgentOrders: ["reports.zakazy_agentov.view"],
   reportGps: ["reports.gps.view"],

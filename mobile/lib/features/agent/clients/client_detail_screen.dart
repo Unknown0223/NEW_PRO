@@ -28,11 +28,14 @@ import '../../../core/utils/external_actions.dart';
 import '../../../core/ui/agent_ui_extended.dart';
 import '../../../core/ui/client_photo_thumb.dart';
 import '../../auth/auth_provider.dart';
+import '../home/agent_home_page.dart';
+import '../home/sync_count_provider.dart';
 import '../shell/agent_app_bar.dart';
 import '../orders/order_draft_model.dart';
 import '../orders/order_draft_provider.dart';
 import '../orders/order_draft_ui.dart';
 import 'client_dynamic_form.dart';
+import 'client_photo_card_state.dart';
 import 'client_photo_report_flow.dart';
 
 class ClientDetailScreen extends ConsumerStatefulWidget {
@@ -78,13 +81,25 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
     }
   }
 
+  void _refreshPhotoSyncCounts() {
+    ref.invalidate(pendingPhotoCountProvider);
+    ref.invalidate(homeStatsProvider);
+  }
+
   Future<void> _loadPhotos() async {
     final slug = ref.read(sessionProvider).tenantSlug ?? '';
     if (slug.isEmpty || _client == null) {
       if (mounted) setState(() => _photos = []);
       return;
     }
-    if (mounted) setState(() => _photosLoading = true);
+    final pendingRows = await AppDatabase().getPendingPhotoReports();
+    final pending = pendingPhotoReportsForClient(pendingRows, clientId: widget.clientId);
+    if (mounted) {
+      setState(() {
+        _photos = clientCardPhotosPendingFirst(pending: pending, server: const []);
+        _photosLoading = pending.isEmpty;
+      });
+    }
     try {
       List<ClientPhotoReport> photos = const [];
       try {
@@ -102,14 +117,9 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
           payload: {'client_id': widget.clientId},
         );
       }
-      final pendingRows = await AppDatabase().getPendingPhotoReports();
-      final pending = pendingPhotoReportsForClient(pendingRows, clientId: widget.clientId);
-      // Server + oflayn navbat; bugungi ish kuni filtri.
       if (mounted) {
         setState(() {
-          _photos = photoReportsForToday(
-            mergeServerAndPendingPhotoReports(server: photos, pending: pending),
-          );
+          _photos = clientCardPhotosPendingFirst(pending: pending, server: photos);
         });
       }
     } finally {
@@ -147,13 +157,15 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
         slug: slug,
         clientId: widget.clientId,
         category: category,
+        onFlushDone: () {
+          if (!mounted) return;
+          _refreshPhotoSyncCounts();
+          unawaited(_loadPhotos());
+        },
       );
       if (row != null) {
         _mergePhotoRow(row);
-        // Navbat toasti flow ichida; server muvaffaqiyatida shu yerda.
-        if (mounted && !isPendingLocalPhotoReport(row.id)) {
-          _toast('Фотоотчет сохранён', accent: AppColors.success);
-        }
+        _refreshPhotoSyncCounts();
       }
     } finally {
       if (mounted) setState(() => _photoUploading = false);
@@ -172,16 +184,18 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
         slug: slug,
         clientId: widget.clientId,
         existing: photo,
+        onFlushDone: () {
+          if (!mounted) return;
+          _refreshPhotoSyncCounts();
+          unawaited(_loadPhotos());
+        },
       );
       if (row != null) {
         setState(() {
           _photos = _photos.where((p) => p.id != photo.id).toList();
         });
         _mergePhotoRow(row);
-        // Navbat toasti flow ichida; server muvaffaqiyatida shu yerda.
-        if (mounted && !isPendingLocalPhotoReport(row.id)) {
-          _toast('Фото обновлено', accent: AppColors.success);
-        }
+        _refreshPhotoSyncCounts();
       }
     } finally {
       if (mounted) setState(() => _photoUploading = false);
@@ -569,7 +583,7 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
                         child: ElevatedButton.icon(
                           onPressed: () => _callClient(c),
                           icon: const Icon(Icons.phone_rounded, size: 16),
-                          label: const Text('Call'),
+                          label: const Text('Позвонить'),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.primary,
                             foregroundColor: Colors.white,
@@ -583,7 +597,7 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
                         child: ElevatedButton.icon(
                           onPressed: () => _openClientLocation(c),
                           icon: const Icon(Icons.location_on_rounded, size: 16, color: Color(0xFFEF4444)),
-                          label: const Text('Location'),
+                          label: const Text('Локация'),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFFF1F5F9),
                             foregroundColor: AppColors.textPrimary,
@@ -610,17 +624,16 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
                         style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.w700),
                       ),
                       const Spacer(),
-                      if (!_photoUploading && _photos.isNotEmpty)
+                      if (_photos.isNotEmpty)
                         _ClientCountBadge('${_photos.length}'),
                     ],
                   ),
                   const SizedBox(height: 10),
-                  if (_photoUploading)
-                    const SizedBox(
-                      height: 78,
-                      child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-                    )
-                  else if (_photosLoading && _photos.isEmpty)
+                  if (clientPhotoStripShowsSpinner(
+                    photosLoading: _photosLoading,
+                    photosEmpty: _photos.isEmpty,
+                    capturing: _photoUploading,
+                  ))
                     const SizedBox(
                       height: 78,
                       child: Center(child: CircularProgressIndicator(strokeWidth: 2)),

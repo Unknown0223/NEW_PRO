@@ -14,6 +14,7 @@ import {
   WORK_VALUES,
   initialsOf,
   statusMeta,
+  timesheetRoleLabel,
   type AttendanceStatus,
   type Source
 } from "@/components/timesheet/timesheet-shared";
@@ -89,7 +90,7 @@ export function TimesheetCellModal({
           </div>
           <div className="min-w-0">
             <div className="truncate text-sm font-semibold">{target.fio}</div>
-            <div className="truncate font-mono text-[11px] text-muted-foreground">{target.role} · {target.login}</div>
+            <div className="truncate text-[11px] text-muted-foreground">{timesheetRoleLabel(target.role)}</div>
           </div>
           <span className="ml-auto flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-[11px] text-muted-foreground">
             <SourceIcon className="size-3" /> {SOURCE_META[target.source].label}

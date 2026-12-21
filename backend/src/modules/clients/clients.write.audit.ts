@@ -26,6 +26,7 @@ export async function listClientAuditLogs(
     action: string;
     detail: unknown;
     user_login: string | null;
+    user_name: string | null;
     created_at: string;
   }>;
   total: number;
@@ -45,7 +46,7 @@ export async function listClientAuditLogs(
       orderBy: { created_at: "desc" },
       skip: (page - 1) * limit,
       take: limit,
-      include: { user: { select: { login: true } } }
+      include: { user: { select: { login: true, name: true } } }
     })
   ]);
   return {
@@ -54,6 +55,7 @@ export async function listClientAuditLogs(
       action: r.action,
       detail: r.detail,
       user_login: r.user?.login ?? null,
+      user_name: r.user?.name?.trim() || null,
       created_at: r.created_at.toISOString()
     })),
     total,

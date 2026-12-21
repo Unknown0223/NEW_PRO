@@ -7,7 +7,7 @@ import { useTenant } from "@/lib/api-client";
 import { currentYm, money, payrollApi, payrollErrorText, payrollWarnText, roleLabel } from "@/lib/payroll/payroll-api";
 import { toBody, ymFromInput, ymToInputStr, type Explain, type SchemeDraft, type SchemeMatch, type SchemePreview } from "@/lib/payroll/payroll-scheme-types";
 import { cn } from "@/lib/utils";
-import { Labeled, MINI } from "./scheme-fields";
+import { Labeled, MINI, useSchemeOptions } from "./scheme-fields";
 
 function fitsDraft(m: SchemeMatch, d: SchemeDraft): boolean {
   if (!d.roles.includes(m.role)) return false;
@@ -61,6 +61,7 @@ export function ExplainView({ explain }: { explain: Explain | null | undefined }
 export function SchemePreviewPanel({ draft, matches }: { draft: SchemeDraft; matches: SchemeMatch[] }) {
   const tenant = useTenant();
   const api = payrollApi(tenant);
+  const { branchLabels } = useSchemeOptions();
   const cur = currentYm();
   const [ym, setYm] = useState(cur.year * 100 + cur.month);
   const candidates = useMemo(() => matches.filter((m) => fitsDraft(m, draft)), [matches, draft]);
@@ -98,7 +99,7 @@ export function SchemePreviewPanel({ draft, matches }: { draft: SchemeDraft; mat
             {candidates.map((c) => (
               <option key={c.user_id} value={c.user_id}>
                 {c.name} · {roleLabel(c.role)}
-                {c.branch ? ` · ${c.branch}` : ""}
+                {c.branch ? ` · ${branchLabels?.[c.branch] ?? c.branch}` : ""}
               </option>
             ))}
           </select>

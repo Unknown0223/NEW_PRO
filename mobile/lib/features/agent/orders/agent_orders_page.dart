@@ -22,6 +22,7 @@ import 'held_order_sync_sheet.dart';
 import '../orders/order_create_models.dart' show formatMoneyUz, formatDebtMoney;
 import 'order_draft_list.dart';
 import 'order_draft_provider.dart';
+import 'orders_page_date.dart';
 import 'orders_providers.dart';
 
 class AgentOrdersPage extends ConsumerStatefulWidget {
@@ -32,6 +33,16 @@ class AgentOrdersPage extends ConsumerStatefulWidget {
 }
 
 class _AgentOrdersPageState extends ConsumerState<AgentOrdersPage> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(ordersHistoryDateProvider.notifier).state =
+          ordersHistoryDateOnPageOpen(workRegionNow());
+    });
+  }
+
   DateTime _dateFromKey(String key) {
     final parts = key.split('-');
     if (parts.length == 3) {
@@ -48,6 +59,7 @@ class _AgentOrdersPageState extends ConsumerState<AgentOrdersPage> {
     final selectedDate = _dateFromKey(ref.read(ordersHistoryDateProvider));
     final picked = await showDatePicker(
       context: context,
+      locale: const Locale('ru'),
       initialDate: selectedDate,
       firstDate: DateTime(2020),
       lastDate: workRegionNow(),
@@ -87,8 +99,6 @@ class _AgentOrdersPageState extends ConsumerState<AgentOrdersPage> {
   String _agentSubtitle(SessionState session) {
     final u = session.user;
     if (u == null) return '';
-    final code = u.code?.trim();
-    if (code != null && code.isNotEmpty) return '${u.name} · $code';
     return u.name;
   }
 

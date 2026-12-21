@@ -19,9 +19,9 @@ describe("salesdoc-branch-doc-prefix.pure", () => {
   });
 
   it("prefixes Qoqon ids with qq_ (not f5-)", () => {
-    expect(withBranchDocPrefix("d0_100", QOQON_DOC_PREFIX)).toBe("qq_100");
-    expect(withBranchDocPrefix("a0_1228", QOQON_DOC_PREFIX)).toBe("qq_1228");
-    expect(withBranchDocPrefix("qq_d0_100", QOQON_DOC_PREFIX)).toBe("qq_100");
+    expect(withBranchDocPrefix("d0_100", QOQON_DOC_PREFIX)).toBe("qq_d0_100");
+    expect(withBranchDocPrefix("a0_1228", QOQON_DOC_PREFIX)).toBe("qq_a0_1228");
+    expect(withBranchDocPrefix("qq_d0_100", QOQON_DOC_PREFIX)).toBe("qq_d0_100");
     expect(stripLegacyFilialDocPrefix("f5-d0_100")).toBe("d0_100");
     expect(stripLegacyFilialDocPrefix("qq_d0_100")).toBe("d0_100");
   });
@@ -38,13 +38,13 @@ describe("salesdoc-branch-doc-prefix.pure", () => {
     expect(matchDetailDealer("Namangan", "qoqon")).toBe(false);
   });
 
-  it("Qoqon: fragment va - olib tashlab faqat qq_ qoldiradi", () => {
-    expect(normalizeQoqonDocId("d0_529")).toBe("qq_529");
-    expect(normalizeQoqonDocId("f5-a0_1228")).toBe("qq_1228");
-    expect(normalizeQoqonDocId("qq_y2_2300")).toBe("qq_2300");
-    expect(normalizeQoqonDocId("b2_3422")).toBe("qq_3422");
-    expect(normalizeQoqonDocId("qq_529")).toBe("qq_529");
-    expect(normalizeQoqonDocId("sd-qoqon-excel-align-qq_y2_2300")).toBe("qq_2300");
+  it("Qoqon: faqat f5- olib tashlanadi, d0_/a0_/y2_ qoladi", () => {
+    expect(normalizeQoqonDocId("d0_529")).toBe("qq_d0_529");
+    expect(normalizeQoqonDocId("f5-a0_1228")).toBe("qq_a0_1228");
+    expect(normalizeQoqonDocId("qq_y2_2300")).toBe("qq_y2_2300");
+    expect(normalizeQoqonDocId("b2_3422")).toBe("qq_b2_3422");
+    expect(normalizeQoqonDocId("qq_d0_529")).toBe("qq_d0_529");
+    expect(normalizeQoqonDocId("f5-d0_1")).toBe("qq_d0_1");
     expect(normalizeQoqonDocId("")).toBe("");
     expect(QOQON_DOC_PREFIX).toBe("qq_");
   });
@@ -153,10 +153,10 @@ describe("prefixDetailDocIds", () => {
       ],
       QOQON_DOC_PREFIX
     );
-    expect(lines[0]!.orderNumber).toBe("qq_100");
-    expect(lines[0]!.clientBare).toBe("qq_1228");
+    expect(lines[0]!.orderNumber).toBe("qq_d0_100");
+    expect(lines[0]!.clientBare).toBe("qq_a0_1228");
     expect(lines[0]!.productSellCode).toBe("d0_8");
-    expect(payments[0]!.number).toBe("qq_9");
-    expect(payments[0]!.orderNumber).toBe("qq_100");
+    expect(payments[0]!.number).toBe("qq_k1_9");
+    expect(payments[0]!.orderNumber).toBe("qq_d0_100");
   });
 });

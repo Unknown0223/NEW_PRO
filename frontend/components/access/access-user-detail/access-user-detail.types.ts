@@ -399,16 +399,8 @@ export function territoryLeafNameOnly(r: TerritoryApiRow): string {
 }
 
 export function formatTerritoryAssigneeSubtitle(u: DetailResponse["user"]): string {
-  const name = (u.full_name || u.login || "").trim();
-  const code = u.code?.trim();
-  const branch = u.branch?.trim();
-  if (code) {
-    let s = `[${code}]- ${name}`;
-    if (branch) s += ` - [${branch}]`;
-    return s;
-  }
-  if (branch) return `${name} - [${branch}]`;
-  return name;
+  const name = formatPersonDisplayName({ fio: u.full_name, name: u.full_name });
+  return name || u.login || `#${u.id}`;
 }
 
 

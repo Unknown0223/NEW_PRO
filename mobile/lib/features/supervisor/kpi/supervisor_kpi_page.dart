@@ -371,7 +371,9 @@ class _AgentKpiDetail extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
       children: [
         Text(
-          '${kpi.agentName}${kpi.agentCode != null && kpi.agentCode!.isNotEmpty ? ' · ${kpi.agentCode}' : ''}',
+          kpi.agentName.trim().isNotEmpty
+              ? kpi.agentName
+              : (kpi.agentCode ?? ''),
           style: AppTypography.caption.copyWith(color: AppColors.textSecondary, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 10),

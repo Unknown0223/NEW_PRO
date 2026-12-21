@@ -270,7 +270,6 @@ export function PayrollAdvancesWorkspace() {
                     <div className="font-medium text-foreground">{r.fio}</div>
                     <div className="text-[11px] text-muted-foreground">
                       {roleLabel(r.role)}
-                      {r.code ? ` · ${r.code}` : ""}
                       {r.source === "excel" ? " · Excel" : ""}
                     </div>
                   </td>
