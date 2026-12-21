@@ -7,12 +7,13 @@ import { runTool } from "./ai.exec";
 import { signToken, newJti, type TokenPayload } from "./ai.token";
 import { auditAi } from "./ai.audit";
 import { answerForEmptyPlan, answerFromRun } from "./ai.answer";
+import { enrichAnswer } from "./ai.enrich";
 import { pickRows } from "./ai.format";
 import { getTool, listCapabilities } from "./ai.registry";
 import { gateWrite, loadPermissionState, type PermissionState } from "./ai.guard";
 import { ALL_INTENT_NAMES } from "./ai.intent";
 import { proposePlanFromLlm } from "./ai.llm";
-import type { AiActor, AiAnswer, AiDenied, AiTableResult, AiToolRun } from "./ai.types";
+import type { AiActor, AiAnswer, AiDenied, AiTableResult, AiToolRun, AiVoiceMeta } from "./ai.types";
 
 export async function handleAiAsk(input: {
   app: FastifyInstance;
@@ -21,13 +22,17 @@ export async function handleAiAsk(input: {
   actor: AiActor;
   question: string;
   exportFormat?: "xlsx" | "csv";
+  /** Ovozli so‘rov bo‘lsa — meta (javobga va auditga qo‘shiladi). */
+  voice?: AiVoiceMeta;
   bad: (status: number, code: string, message?: string) => unknown;
 }): Promise<unknown> {
-  const { app, request: _request, reply, actor, question, exportFormat, bad } = input;
+  const { app, request: _request, reply, actor, question, exportFormat, voice, bad } = input;
   const permState = await loadPermissionState(actor);
   const startedAt = Date.now();
   const today = tashkentToday();
   const q = question;
+  /** Har bir javob boyitiladi: diagramma, faktlar, keyingi savollar, ovoz. */
+  const send = (answer: AiAnswer) => reply.send(enrichAnswer({ answer, question: q, voice }));
   let built = planFromQuestion(q, today);
   let nluProvider: string | undefined;
   try {
@@ -50,7 +55,7 @@ export async function handleAiAsk(input: {
   const denied: AiDenied[] = [];
 
   if (built.write) {
-    return handleWriteAsk({ actor, reply, bad, built, denied, startedAt, permState });
+    return handleWriteAsk({ actor, send, bad, built, denied, startedAt, permState });
   }
 
   const calls = built.plan.calls;
@@ -68,9 +73,9 @@ export async function handleAiAsk(input: {
       tools: ["help.capabilities"],
       status: built.intent === "help.capabilities" ? "ok" : "clarify",
       denied,
-      detail: { nlu_source: built.plan.source, nlu_provider: nluProvider }
+      detail: { nlu_source: built.plan.source, nlu_provider: nluProvider, voice: Boolean(voice) }
     });
-    return reply.send(answer);
+    return send(answer);
   }
 
   const runs: Array<{ tool: string; run: AiToolRun }> = [];
@@ -176,21 +181,21 @@ export async function handleAiAsk(input: {
     tools: runs.map((r) => r.tool),
     status: "ok",
     rows: answer.groups.reduce((n, g) => n + g.rows.length, 0),
-    detail: { nlu_source: built.plan.source, nlu_provider: nluProvider }
+    detail: { nlu_source: built.plan.source, nlu_provider: nluProvider, voice: Boolean(voice) }
   });
-  return reply.send(answer);
+  return send(answer);
 }
 
 async function handleWriteAsk(input: {
   actor: AiActor;
-  reply: FastifyReply;
+  send: (answer: AiAnswer) => unknown;
   bad: (status: number, code: string, message?: string) => unknown;
   built: ReturnType<typeof planFromQuestion>;
   denied: AiDenied[];
   startedAt: number;
   permState: PermissionState;
 }): Promise<unknown> {
-  const { actor, reply, bad, built, denied, startedAt, permState } = input;
+  const { actor, send, bad, built, denied, startedAt, permState } = input;
   const plan = built.plan;
   if (plan.missing.length) {
     const answer: AiAnswer = {
@@ -201,14 +206,19 @@ async function handleWriteAsk(input: {
       groups: [],
       actions: [],
       denied,
+      clarify: {
+        question: `Aniqlashtirish kerak: ${plan.missing.join(", ")}`,
+        options: [],
+        missing: plan.missing
+      },
       meta: { tools: [], durationMs: Date.now() - startedAt, period: planPeriod(plan), truncated: false }
     };
     void auditAi({ actor, action: "ask", intent: built.intent, status: "clarify", denied });
-    return reply.send(answer);
+    return send(answer);
   }
   const call = plan.calls[0];
   if (!call) {
-    return reply.send({
+    return send({
       title: "Buyruq topilmadi",
       intent: built.intent,
       summary: [],
@@ -225,7 +235,7 @@ async function handleWriteAsk(input: {
   if (!allowed.allowed) {
     denied.push({ tool: tool.id, reason: allowed.reason ?? "Ruxsat yo‘q" });
     void auditAi({ actor, action: "ask", intent: built.intent, status: "denied", denied });
-    return reply.send({
+    return send({
       title: "Ruxsat yo‘q",
       intent: built.intent,
       summary: [],
@@ -273,5 +283,5 @@ async function handleWriteAsk(input: {
     meta: { tools: [tool.id], durationMs: Date.now() - startedAt, period: planPeriod(plan), truncated: false }
   };
   void auditAi({ actor, action: "ask", intent: built.intent, tools: [tool.id], status: "preview" });
-  return reply.send(answer);
+  return send(answer);
 }

@@ -139,3 +139,31 @@ Har bir yangi tool uchun quyidagi barcha qadamlarni bajaring:
 | O'qish (read) | 31 ta |
 | Yozish (write) | 10 ta |
 | Jami | 41 ta |
+
+---
+
+## 🆕 Ovoz, diagramma va aniqlashtirish (2026-12)
+
+Batafsil: [AI_ASSISTANT_VOICE.md](AI_ASSISTANT_VOICE.md)
+
+| Imkoniyat | Qanday ishlaydi | Endpoint / fayl |
+| --------- | --------------- | --------------- |
+| Ovozli buyruq | Brauzer ASR → matn → `ai.voice.ts` normalizatsiyasi → `ask` oqimi | `POST /api/:slug/ai/voice` |
+| Nom bilan aktivlashish | «Salec», «Sales Arena», «Salek»… (1 harf xatoga ruxsat) | `use-voice-assistant.ts` |
+| Javobni ovoz bilan o‘qish | `answer.speech` + `SpeechSynthesis` | `assistant-message.tsx` |
+| Diagrammalar | Jadvaldan `bar / line / area / pie / donut` | `ai.charts.ts` |
+| Aniq faktlar | Jami, eng yuqori, o‘rtacha, ulush, o‘zgarish | `ai.insights.ts` |
+| Aniqlashtiruvchi savollar | Noaniq savolda 3–4 variant | `ai.followups.ts` |
+| Keyingi qadamlar | Har javobda drilldown / eksport / amal | `ai.followups.ts` |
+| Ovoz sozlamalari | wake words, tillar, matn limiti | `GET /api/:slug/ai/voice` |
+
+**Javobdagi yangi maydonlar:** `charts`, `insights`, `followUps`, `clarify`,
+`speech`, `voice`. Barchasi ixtiyoriy — eski mijozlar uchun orqaga moslik
+saqlangan.
+
+**Testlar:**
+
+```bash
+cd backend && npx vitest run tests/ai-voice.pure.test.ts tests/ai-answer-enrich.pure.test.ts
+cd frontend && npx vitest run tests/assistant-voice-utils.test.ts
+```

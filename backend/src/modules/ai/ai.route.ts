@@ -25,6 +25,7 @@ import { getTool, listCapabilities, AI_EXAMPLES } from "./ai.registry";
 import { hasAssistantChat } from "./ai.assistant-access.pure";
 import { loadPermissionState } from "./ai.guard";
 import { registerAiProviderRoutes } from "./ai.providers.route";
+import { normalizeVoiceCommand, voiceLanguage, type VoiceControl } from "./ai.voice";
 import type { AiActor, AiTableResult } from "./ai.types";
 
 const AskBody = z.object({
@@ -33,6 +34,24 @@ const AskBody = z.object({
 });
 
 const ConfirmBody = z.object({ token: z.string().min(1) });
+
+/**
+ * Ovozli buyruq: brauzer ASR bergan matn. Uyg‘otish so‘zi va boshqaruv
+ * buyruqlari shu yerda ajratiladi, keyin oddiy `ask` oqimi ishlaydi.
+ */
+const VoiceBody = z.object({
+  transcript: z.string().trim().min(1).max(1600),
+  lang: z.string().trim().max(16).optional(),
+  exportFormat: z.enum(["xlsx", "csv"]).optional()
+});
+
+const CONTROL_SPEECH: Record<VoiceControl, string> = {
+  stop: "Ovoz to‘xtatildi.",
+  repeat: "Javobni takrorlayman.",
+  cancel: "Amal bekor qilindi.",
+  new: "Yangi suhbat boshlandi.",
+  help: "Savdo, qarz, kassa, ombor va xodimlar bo‘yicha savol bering."
+};
 
 function actorOf(request: FastifyRequest): AiActor | null {
   const user = getAccessUser(request);
@@ -82,6 +101,84 @@ export async function registerAiRoutes(app: FastifyInstance): Promise<void> {
     }
   );
 
+  app.get(
+    "/api/:slug/ai/voice",
+    { preHandler: [jwtAccessVerify] },
+    async (_request, reply) => {
+      return reply.send({
+        wakeWords: AI_CONFIG.voiceWakeWords,
+        languages: ["uz-UZ", "ru-RU", "en-US"],
+        maxTranscript: AI_CONFIG.voiceMaxTranscript,
+        controls: Object.keys(CONTROL_SPEECH)
+      });
+    }
+  );
+
+  app.post(
+    "/api/:slug/ai/voice",
+    { preHandler: [jwtAccessVerify] },
+    async (request, reply) => {
+      if (!ensureTenantContext(request, reply)) return;
+      const actor = actorOf(request);
+      if (!actor) return bad(reply, request, 401, "InvalidAccessUser");
+      const permState = await loadPermissionState(actor);
+      if (!hasAssistantChat(permState)) {
+        return bad(reply, request, 403, "ForbiddenPermission", "Помощник ruxsati yo‘q");
+      }
+      const parsed = VoiceBody.safeParse(request.body);
+      if (!parsed.success) {
+        return bad(reply, request, 400, "ValidationError", "Ovozli buyruq matni kerak");
+      }
+      const recognized = normalizeVoiceCommand(parsed.data.transcript, {
+        wakeWords: AI_CONFIG.voiceWakeWords
+      });
+      const normalized = recognized.normalized.slice(0, AI_CONFIG.voiceMaxTranscript);
+      const lang = voiceLanguage(parsed.data.lang);
+      const meta = {
+        transcript: recognized.transcript.slice(0, 1600),
+        normalized,
+        wakeWord: recognized.wakeWord,
+        lang
+      };
+
+      if (recognized.wakeOnly) {
+        return reply.send({
+          kind: "wake",
+          ...meta,
+          title: "Tinglayapman",
+          speech: "Eshitaman, buyruq bering."
+        });
+      }
+      if (recognized.empty) {
+        return reply.send({
+          kind: "empty",
+          ...meta,
+          title: "Buyruq eshitilmadi",
+          speech: "Buyruq eshitilmadi. Iltimos, qaytadan ayting."
+        });
+      }
+      if (recognized.control) {
+        return reply.send({
+          kind: "control",
+          control: recognized.control,
+          ...meta,
+          title: "Boshqaruv buyrug‘i",
+          speech: CONTROL_SPEECH[recognized.control]
+        });
+      }
+      return handleAiAsk({
+        app,
+        request,
+        reply,
+        actor,
+        question: recognized.command,
+        exportFormat: parsed.data.exportFormat,
+        voice: meta,
+        bad: (status, code, message) => bad(reply, request, status, code, message)
+      });
+    }
+  );
+
   app.post(
     "/api/:slug/ai/confirm",
     { preHandler: [jwtAccessVerify] },
@@ -108,6 +205,11 @@ export async function registerAiRoutes(app: FastifyInstance): Promise<void> {
       return reply.send({
         capabilities: chat ? listCapabilities(state) : [],
         writeEnabled: AI_CONFIG.writeEnabled,
+        voice: {
+          wakeWords: AI_CONFIG.voiceWakeWords,
+          languages: ["uz-UZ", "ru-RU", "en-US"],
+          maxTranscript: AI_CONFIG.voiceMaxTranscript
+        },
         features: {
           chat,
           reports: state.unrestricted || state.keys.has("assistant.reports.view"),

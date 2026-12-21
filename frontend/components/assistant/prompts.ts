@@ -15,6 +15,14 @@ export const QUICK_PROMPTS: QuickPrompt[] = [
   { text: "Kassa oqimi hisoboti", short: "Kassa oqimi", group: "Moliya", icon: "trend" }
 ];
 
+/** Ovozli rejim uchun tayyor iboralar (uyg‘otish so‘zi bilan). */
+export const VOICE_EXAMPLES = [
+  { label: "Bugungi savdo", question: "Salec, bugun savdo qancha?" },
+  { label: "Qarzdorlar · Excel", question: "Salec, qarzdorlar ro‘yxati Excelda" },
+  { label: "Ombor qoldig‘i", question: "Salec, ombordagi qoldiq" },
+  { label: "Top agentlar", question: "Salec, shu oy savdo agentlar bo‘yicha" }
+];
+
 export const PROMPT_GROUPS = ["Barchasi", "Umumiy", "Savdo", "Moliya", "Ombor", "Jamoa", "Amallar"];
 
 export const CAPABILITIES = [

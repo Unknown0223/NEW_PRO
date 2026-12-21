@@ -71,7 +71,15 @@ export function useAssistantChat(slug: string | null) {
   const ask = useCallback(
     async (raw: string) => {
       const text = raw.trim();
-      if (!slug || !text || busy || hasPendingConfirm) return;
+      if (!slug || !text) return;
+      if (busy) {
+        setToast("Yordamchi javob tayyorlayapti — biroz kuting");
+        return;
+      }
+      if (hasPendingConfirm) {
+        setToast("Avval tasdiqlashni yakunlang yoki bekor qiling");
+        return;
+      }
       const convId = activeConversation?.id;
       if (!convId) return;
 

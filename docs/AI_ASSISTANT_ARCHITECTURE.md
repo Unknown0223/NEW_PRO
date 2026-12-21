@@ -1,8 +1,8 @@
 # SALEC AI Assistant — to‘liq arxitektura va ishlash logikasi
 
 > **Hujjat holati:** ✅ LOGIKA TAYYOR + KOD YOZILDI (`backend/src/modules/ai/`)
-> **Oxirgi yangilanish:** 2026-11-12
-> **Bog‘liq hujjatlar:** `docs/SALEC_LOCAL_AI_RUNBOOK.md` (reja), `backend/docs/rbac-route-pattern.md`
+> **Oxirgi yangilanish:** 2026-12-21 (ovoz + diagramma + aniqlashtirish)
+> **Bog‘liq hujjatlar:** `docs/AI_ASSISTANT_VOICE.md` (ovozli rejim), `docs/AI_ASSISTANT_CAPABILITIES.md` (nima qila oladi), `docs/SALEC_LOCAL_AI_RUNBOOK.md` (reja), `backend/docs/rbac-route-pattern.md`
 
 ---
 
@@ -36,8 +36,9 @@ Bitta AI yordamchi (chat) orqali foydalanuvchi:
 
 ```
 ┌──────────────┐   POST /api/:slug/ai/ask
-│ Web / Mobile │──────────────────────────────┐
-└──────────────┘                              ▼
+│ Web / Mobile │   POST /api/:slug/ai/voice   ← mikrofon matni (ASR)
+└──────────────┘──────────────────────────────┐
+                                              ▼
                               ┌───────────────────────────────┐
                               │  ai.route.ts  (HTTP qatlam)    │
                               │  jwtAccessVerify + tenant      │
@@ -53,6 +54,9 @@ Bitta AI yordamchi (chat) orqali foydalanuvchi:
                     │  4. EXEC     ai.exec.ts  app.inject(...)    │
                     │  5. FORMAT   ai.format.ts → jadval         │
                     │  6. EXPORT   ai.export.ts (xlsx/csv)       │
+                    │  7. ENRICH   ai.enrich.ts → charts[]       │
+                    │              insights[] followUps[] clarify│
+                    │              speech (TTS matni)            │
                     └───────────────┬────────────────────────────┘
                                     │  foydalanuvchi tokeni bilan
                                     ▼
@@ -201,6 +205,38 @@ Eski javob (`title`, `lines`, `groups`) **saqlanadi** — mavjud frontend buzilm
 
 `params` auditga **redacted** holda yoziladi (parol/PINFL yo‘q).
 
+### 4.9 ENRICH (ai.enrich.ts) — javobni «boyitish»
+
+Format natijasi (`AiAnswer`) ustiga qo‘shimcha qatlam:
+
+| Modul | Natija | Qoida |
+|-------|--------|-------|
+| `ai.insights.ts` | `insights[]` — KPI kartochkalar | Sum/avg/min/max + «eng katta», ulush, dinamika; pul ustunlari `so‘m/UZS` bilan aniqlanadi; **metrik jadvallarda** (`Ko‘rsatkich\|Показател\|Metric`) yig‘indi o‘rniga «Eng katta ko‘rsatkich» |
+| `ai.charts.ts` | `charts[]` — `bar\|line\|pie` | 1-ustun kategoriya, keyingi sonli ustunlar seriya; maksimum 12 nuqta; foiz/ulush ustuni → `pie`; sana ustuni → `line` |
+| `ai.followups.ts` (+ `.catalog.ts`) | `followUps[]` — keyingi savollar | Intent bo‘yicha katalog (5 ta, ovozda 3 ta); jadval bo‘lsa «Excelga chiqarish» birinchi bo‘ladi |
+| `ai.followups.ts` | `clarify` — variantli aniqlashtirish | Majburiy maydon yetishmasa: «Aniqlashtirish kerak: yangi narx» + 3 tagacha tayyor variant |
+| `speech` | TTS uchun qisqa matn | Sarlavha + birinchi 2 summary; diagramma ovozda **o‘qilmaydi** |
+
+**Precedence (muhim):**
+
+1. `actions` yoki `denied` bo‘lsa — `clarify` **berilmaydi** (foydalanuvchi tasdiqlashi yoki ruxsat sababi muhimroq).
+2. `clarify` mavjud bo‘lsa — `followUps` bo‘sh (ikki xil «keyingi qadam» ko‘rsatilmaydi).
+3. `help.capabilities` intentida `clarify` berilmaydi.
+
+### 4.10 VOICE (ai.voice.ts) — ovozli qatlam
+
+Ovoz **yangi ruxsat yo‘li emas**: ASR matni `normalizeVoiceCommand` → wake/control aniqlanadi, qolgani oddiy `ai/ask` oqimiga uzatiladi (bir xil guard, audit, rate limit).
+
+| Funksiya | Vazifa |
+|----------|--------|
+| `normalizeVoiceTranscript` (`ai.voice.text.ts`) | kirill→lotin, son so‘zlari→raqam, ortiqcha to‘ldiruvchilar, apostroflar |
+| `detectWakeWord` | juft ibora («salec ai») birinchi, keyin bitta token; Levenshtein ≤ 1 |
+| `detectVoiceControl` | «to‘xta», «takrorla», «bekor qil», «yangi suhbat», «yordam» — lokal boshqaruv |
+| `voiceLanguage` | `uz-UZ` / `ru-RU` / `en-US` — matndagi belgilarga qarab |
+| `handleVoice` (route) | `{kind:"wake"\|"control"\|"empty"}` yoki to‘liq `AiAnswer` + `voice` meta |
+
+Frontend (`frontend/components/assistant/voice/`) Web Speech API ustida ishlaydi: `voice-runtime` (ASR/TTS aniqlash, `localStorage` sozlamalar), `voice-speech` (bo‘laklab o‘qish, bekor qilish), `voice-command-pipeline` (wake → buyruq oynasi 10 s, echo himoyasi), `use-voice-assistant` (React state). Batafsil: `docs/AI_ASSISTANT_VOICE.md`.
+
 ---
 
 ## 5. Tool registry (joriy holat)
@@ -280,6 +316,12 @@ Eski javob (`title`, `lines`, `groups`) **saqlanadi** — mavjud frontend buzilm
 **6)** «Boshqa agentning qarzini ko‘rsat» (agent roli)
 → guard `denied`: «Sizda faqat o‘z mijozlaringizni ko‘rish ruxsati bor». Ma’lumot **hech qachon** qaytmaydi.
 
+**7)** «Salec, shu oy savdo qancha?» (mikrofon)
+→ `POST /ai/voice` → wake = `salec` → matn `ai/ask` ga → `sales.summary` + `charts[{kind:"bar"}]` + `insights[]` + `followUps[]` + `speech` → brauzer TTS o‘qiydi.
+
+**8)** «Narxni 150000 qil» (SKU aytilmagan)
+→ `write.set_price`, `missing: ["mahsulot (sku yoki nom)", "yangi narx"]` → `clarify` (3 variant) — yozish **boshlanmaydi**.
+
 ---
 
 ## 7. API kontrakti
@@ -291,6 +333,8 @@ Eski javob (`title`, `lines`, `groups`) **saqlanadi** — mavjud frontend buzilm
 | `GET` | `/api/:slug/ai/exports/:token` | xlsx/csv yuklab olish (token ichida plan) |
 | `GET` | `/api/:slug/ai/capabilities` | foydalanuvchi uchun ruxsat etilgan tool’lar |
 | `GET` | `/api/:slug/ai/examples` | UI uchun tayyor savol namunalari |
+| `POST` | `/api/:slug/ai/voice` | ovozli buyruq: wake/control yoki savol → javob |
+| `GET` | `/api/:slug/ai/voice` | ovozli rejim konfiguratsiyasi (wake words, tillar, limit) |
 
 So‘rov:
 ```json
@@ -335,6 +379,8 @@ Unit testlar: `backend/tests/ai-*.pure.test.ts` (intent, dates, plan, guard, tok
 | `AI_WRITE_ENABLED` | `1` | yozish tool’lari yoqilgan |
 | `AI_EXPORT_TTL_SEC` | `600` | eksport tokeni TTL |
 | `AI_CONFIRM_TTL_SEC` | `300` | tasdiqlash tokeni TTL |
+| `AI_VOICE_WAKE_WORDS` | `salec,sales,salek,selec,seles,…` | uyg‘otish so‘zlari (vergul bilan) |
+| `AI_VOICE_MAX_TRANSCRIPT` | `1200` | ovozli matn limiti (maks. 4000) |
 | `ASSISTANT_API_KEY` / `LMSTUDIO_URL` | — | ixtiyoriy LLM plan |
 
 ---
@@ -352,6 +398,8 @@ Unit testlar: `backend/tests/ai-*.pure.test.ts` (intent, dates, plan, guard, tok
 - [x] Audit
 - [x] HTTP qatlam + capabilities/examples
 - [x] Unit testlar
-- [ ] Mobil ilova (`mobile/`) uchun chat ekrani (keyingi bosqich)
-- [ ] Ovoz (ASR/TTS) — `salec_local_ai_reja.plan.md` FAZA 4
+- [x] Enrich qatlami (`charts`, `insights`, `followUps`, `clarify`, `speech`)
+- [x] Ovoz (wake word + boshqaruv + TTS) — `docs/AI_ASSISTANT_VOICE.md`
+- [ ] Mobil ilova (`mobile/`) uchun chat ekrani (keyingi bosqich) — hozircha web
+- [ ] Server-side ASR (Whisper) — brauzer Web Speech API ishlamaydigan muhitlar uchun
 - [ ] pgvector RAG (FAQ) — FAZA 8

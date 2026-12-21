@@ -27,7 +27,11 @@ const READ_INTENTS: IntentSpec[] = [
   { name: "sales.by_agent", kind: "read", keywords: ["agent savdo", "agentlar savdo", "agent bo'yicha", "agentlar bo'yicha", "по агентам", "агенты продажи"] },
   { name: "sales.by_product", kind: "read", keywords: ["top mahsulot", "mahsulot savdosi", "mahsulotlar savdosi", "tovar savdosi", "продажи товаров", "топ товар", "по товарам"] },
   { name: "sales.by_client", kind: "read", keywords: ["mijoz savdosi", "mijozlar savdosi", "mijoz bo'yicha", "по клиентам", "продажи клиентов"] },
-  { name: "sales.trend", kind: "read", keywords: ["dinamika", "trend", "kunlik savdo", "grafik", "динамика", "по дням", "график"] },
+  {
+    name: "sales.trend",
+    kind: "read",
+    keywords: ["dinamika", "trend", "kunlik savdo", "grafik", "diagramma", "chart", "динамика", "по дням", "график", "диаграмма"]
+  },
   { name: "sales.summary", kind: "read", keywords: ["savdo", "продаж", "оборот", "выручка", "tushum", "sotuv", "revenue"] },
   { name: "returns.list", kind: "read", keywords: ["vozvrat", "qaytim", "возврат", "возвраты"] },
   { name: "orders.detail", kind: "read", keywords: ["buyurtma tafsilot", "buyurtma haqida", "заказ деталь", "buyurtma raqami"] },
@@ -81,6 +85,10 @@ const READ_INTENTS: IntentSpec[] = [
       "что ты умеешь",
       "помощь",
       "qanday savol",
+      "ovozli",
+      "mikrofon",
+      "qanday gapirsam",
+      "ovoz bilan",
       "salom",
       "assalomu",
       "assalom",
@@ -234,6 +242,9 @@ function extractSearch(q: string): string | undefined {
   if (quoted) return quoted;
   const named = q.match(/(?:nomli|ismli|deb nomlangan|названием|имени)\s+([\p{L}\p{N} '-]{2,60})/u);
   if (named?.[1]) return named[1].trim();
+  /* Vazifa: «kimga aziz», «mas'ul: aziz» — ijrochini ajratish. */
+  const assignee = q.match(/(?:kimga|mas'ul|ijrochi|исполнител\p{L}*)\s*[:：-]?\s*([\p{L}\p{N} '-]{2,40})/u);
+  if (assignee?.[1]) return assignee[1].trim();
   const sku = q.match(/\b([A-Za-z]{2,6}-?\d{2,10})\b/);
   if (sku?.[1] && /\d/.test(sku[1])) return sku[1];
   const phone = q.match(/(\+?\d{9,13})/);

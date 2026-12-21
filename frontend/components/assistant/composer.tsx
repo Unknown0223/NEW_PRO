@@ -1,7 +1,7 @@
 "use client";
 
 import { type Ref } from "react";
-import { Send, ShieldCheck } from "lucide-react";
+import { Mic, MicOff, Send, ShieldCheck } from "lucide-react";
 import { AiSpark } from "@/components/assistant/brand";
 import { PROMPT_GROUPS, QUICK_PROMPTS } from "@/components/assistant/prompts";
 import { cn } from "@/lib/utils";
@@ -14,7 +14,10 @@ export function AssistantComposer({
   busy,
   confirmPending,
   inputRef,
-  onSend
+  onSend,
+  onVoiceToggle,
+  voiceListening,
+  voiceSupported
 }: {
   input: string;
   setInput: (v: string) => void;
@@ -24,6 +27,10 @@ export function AssistantComposer({
   confirmPending: boolean;
   inputRef: Ref<HTMLTextAreaElement>;
   onSend: (text: string) => void;
+  /** Mikrofonni yoqish/o‘chirish. */
+  onVoiceToggle?: () => void;
+  voiceListening?: boolean;
+  voiceSupported?: boolean;
 }) {
   const filtered =
     group === "Barchasi"
@@ -76,12 +83,30 @@ export function AssistantComposer({
           }}
           rows={2}
           disabled={busy || confirmPending}
-          placeholder="Savol bering: masalan, «Bugun savdo qancha bo‘ldi?»"
+          placeholder="Savol bering: «Bugun savdo qancha bo‘ldi?» yoki mikrofonni bosib ayting"
           className="w-full resize-none bg-transparent px-2 py-1.5 text-[12.5px] leading-relaxed text-[var(--ai-text)] outline-none placeholder:text-[var(--ai-faint)] disabled:opacity-60"
         />
         <div className="flex items-center gap-1.5 border-t border-[var(--ai-line)] pt-2">
           <span className="hidden text-[9.5px] text-[var(--ai-faint)] sm:inline">Enter — yuborish</span>
           <span className="ml-auto text-[9.5px] text-[var(--ai-faint)]">{input.length}/500</span>
+          {onVoiceToggle ? (
+            <button
+              type="button"
+              onClick={onVoiceToggle}
+              disabled={!voiceSupported}
+              aria-pressed={voiceListening}
+              title={voiceListening ? "Mikrofonni o‘chirish" : "Ovozli buyruq (mikrofon)"}
+              className={cn(
+                "flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-[11px] font-semibold transition disabled:opacity-40",
+                voiceListening
+                  ? "border-transparent bg-[#0f9d89] text-white"
+                  : "border-[var(--ai-line-strong)] bg-[var(--ai-surface-2)] text-[var(--ai-muted)] hover:text-[var(--ai-teal)]"
+              )}
+            >
+              {voiceListening ? <Mic size={13} /> : <MicOff size={13} />}
+              <span className="hidden sm:inline">Ovoz</span>
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={() => onSend(input)}

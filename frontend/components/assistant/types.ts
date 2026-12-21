@@ -26,6 +26,53 @@ export type AiExportLink = {
 
 export type AiDenied = { tool: string; reason: string };
 
+export type AiChartKind = "bar" | "line" | "area" | "pie" | "donut";
+
+export type AiChartSeries = { name: string; values: number[] };
+
+/** Backend yasagan diagramma spetsifikatsiyasi (chizish frontendda). */
+export type AiChart = {
+  id: string;
+  kind: AiChartKind;
+  title: string;
+  subtitle?: string;
+  labels: string[];
+  series: AiChartSeries[];
+  format: "money" | "number";
+};
+
+export type AiInsightTone = "good" | "bad" | "warn" | "neutral";
+
+export type AiInsight = {
+  label: string;
+  value: string;
+  hint?: string;
+  tone: AiInsightTone;
+};
+
+export type AiFollowUpKind = "drilldown" | "export" | "action" | "clarify";
+
+export type AiFollowUp = {
+  id: string;
+  label: string;
+  question: string;
+  kind: AiFollowUpKind;
+  icon?: string;
+};
+
+export type AiClarify = {
+  question: string;
+  options: AiFollowUp[];
+  missing?: string[];
+};
+
+export type AiVoiceMeta = {
+  transcript: string;
+  normalized: string;
+  wakeWord?: string;
+  lang?: string;
+};
+
 export type AiAnswer = {
   title: string;
   intent: string;
@@ -35,6 +82,12 @@ export type AiAnswer = {
   actions?: AiAction[];
   export?: AiExportLink;
   denied?: AiDenied[];
+  charts?: AiChart[];
+  insights?: AiInsight[];
+  followUps?: AiFollowUp[];
+  clarify?: AiClarify;
+  speech?: string;
+  voice?: AiVoiceMeta;
   meta?: {
     tools: string[];
     durationMs: number;

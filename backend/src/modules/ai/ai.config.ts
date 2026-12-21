@@ -1,5 +1,6 @@
 /** AI Assistant — sozlamalar (env orqali boshqariladi). */
 import { ADMIN_AND_OPERATOR_LIKE_ROLES } from "../../lib/tenant-user-roles";
+import { DEFAULT_WAKE_WORDS } from "./ai.voice";
 
 function num(raw: string | undefined, fallback: number): number {
   const n = Number(raw);
@@ -51,6 +52,20 @@ export const AI_CONFIG = {
   /** Yozish tool’lariga ruxsat etilgan rollar. */
   get writeRoles(): ReadonlySet<string> {
     return new Set<string>([...ADMIN_AND_OPERATOR_LIKE_ROLES]);
+  },
+  /** Ovozli rejim: uyg‘otish so‘zlari (vergul bilan ajratilgan env ham mumkin). */
+  get voiceWakeWords(): ReadonlyArray<string> {
+    const raw = process.env.AI_VOICE_WAKE_WORDS;
+    if (!raw) return DEFAULT_WAKE_WORDS;
+    const list = raw
+      .split(",")
+      .map((item) => item.trim().toLowerCase())
+      .filter(Boolean);
+    return list.length ? list : DEFAULT_WAKE_WORDS;
+  },
+  /** Ovozli matnning maksimal uzunligi (ASR xatolaridan himoya). */
+  get voiceMaxTranscript(): number {
+    return Math.min(4000, num(process.env.AI_VOICE_MAX_TRANSCRIPT, 1200));
   },
   /** O‘z ma’lumotidan tashqariga chiqa olmaydigan rollar. */
   get selfScopedRoles(): ReadonlySet<string> {

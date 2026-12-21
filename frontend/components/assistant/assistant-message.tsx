@@ -1,7 +1,20 @@
 "use client";
 
-import { Check, CheckCircle2, Copy, Database, RefreshCw, ThumbsDown, ThumbsUp } from "lucide-react";
+import {
+  Check,
+  CheckCircle2,
+  Copy,
+  Database,
+  Mic,
+  RefreshCw,
+  Square,
+  ThumbsDown,
+  ThumbsUp,
+  Volume2
+} from "lucide-react";
 import { AiSpark, SalecAiIcon } from "@/components/assistant/brand";
+import { ClarifyCard, FollowUpList, InsightGrid } from "@/components/assistant/answer-insights";
+import { AnswerChart } from "@/components/assistant/charts/answer-chart";
 import {
   ActionCard,
   DeniedBanner,
@@ -46,7 +59,12 @@ export function AssistantMessage({
   onLike,
   onConfirm,
   onCancel,
-  onTableCopy
+  onTableCopy,
+  onAsk,
+  onSpeak,
+  onStopSpeak,
+  speaking,
+  ttsAvailable
 }: {
   message: ChatMessage;
   resolved?: "done" | "cancelled";
@@ -59,6 +77,13 @@ export function AssistantMessage({
   onConfirm: (action: AiAction) => void;
   onCancel: () => void;
   onTableCopy: (t: AiTableResult) => void;
+  /** Keyingi savol / aniqlashtirish variantini yuborish. */
+  onAsk?: (question: string) => void;
+  /** Javobni ovoz bilan o‘qish. */
+  onSpeak?: () => void;
+  onStopSpeak?: () => void;
+  speaking?: boolean;
+  ttsAvailable?: boolean;
 }) {
   const answer = message.answer;
 
@@ -106,6 +131,11 @@ export function AssistantMessage({
               {answer.intent}
             </code>
           ) : null}
+          {answer.voice ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--ai-surface-2)] px-1.5 py-0.5 text-[9px] font-medium text-[var(--ai-faint)]">
+              <Mic size={9} /> {answer.voice.wakeWord ? `«${answer.voice.wakeWord}»` : "ovoz"}
+            </span>
+          ) : null}
           <span className="ml-auto text-[10px] text-[var(--ai-faint)]">{message.time}</span>
         </div>
 
@@ -132,6 +162,12 @@ export function AssistantMessage({
             </p>
           ))}
 
+          <InsightGrid insights={answer.insights} />
+
+          {answer.charts?.map((chart) => (
+            <AnswerChart key={chart.id} chart={chart} />
+          ))}
+
           {answer.groups?.map((group, gi) => (
             <TableView
               key={`g-${gi}-${group.title}-${group.columns.join("-")}`}
@@ -150,6 +186,9 @@ export function AssistantMessage({
             />
           ) : null}
 
+          <ClarifyCard clarify={answer.clarify} onAsk={onAsk} disabled={busy} />
+          <FollowUpList items={answer.followUps} onAsk={onAsk} disabled={busy} />
+
           {sources.length ? (
             <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-[var(--ai-line)] pt-3">
               <Database size={12} className="mr-0.5 text-[var(--ai-faint)]" />
@@ -165,6 +204,19 @@ export function AssistantMessage({
           ) : null}
 
           <div className="mt-3 flex flex-wrap items-center gap-1">
+            {onSpeak && ttsAvailable ? (
+              <button
+                type="button"
+                onClick={speaking ? onStopSpeak : onSpeak}
+                className={cn(
+                  "flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[10.5px] font-medium transition hover:bg-[var(--ai-surface-2)]",
+                  speaking ? "text-[var(--ai-teal)]" : "text-[var(--ai-muted)] hover:text-[var(--ai-teal)]"
+                )}
+              >
+                {speaking ? <Square size={12} /> : <Volume2 size={13} />}{" "}
+                {speaking ? "To‘xtatish" : "Ovoz bilan o‘qish"}
+              </button>
+            ) : null}
             <button
               type="button"
               onClick={onCopy}

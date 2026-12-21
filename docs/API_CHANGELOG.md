@@ -27,6 +27,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/). API versiyasi backend d
 ## [Unreleased]
 
 ### Added
+- `POST /api/:slug/ai/voice` — ovozli buyruq: uyg‘otish so‘zi («Salec») va boshqaruv buyruqlarini ajratib, oddiy `ai/ask` oqimiga uzatadi (`kind: wake | control | empty | AiAnswer`)
+- `GET /api/:slug/ai/voice` — ovozli rejim konfiguratsiyasi (wake words, tillar, matn limiti)
+- `POST /api/:slug/ai/ask` javobiga ixtiyoriy maydonlar: `charts`, `insights`, `followUps`, `clarify`, `speech`, `voice` (orqaga moslik saqlangan)
+- `GET /api/:slug/ai/capabilities` javobiga `voice` bloki (wake words, tillar)
 - `GET /api/:slug/metrics/business` — tenant KPI (orders today, active users) — JWT talab qilinadi
 - `GET /metrics/business` — aggregate KPI — `x-internal-token` (prod)
 - `job_log` jadvali — BullMQ worker audit

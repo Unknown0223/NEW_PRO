@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Check, ChevronDown, History, LockKeyhole, MessageSquare, Plus, ShieldCheck, X } from "lucide-react";
 import { Forbidden403 } from "@/components/access/forbidden-403";
@@ -11,6 +12,9 @@ import { PromptCard, TypingIndicator } from "@/components/assistant/message-part
 import { QUICK_PROMPTS } from "@/components/assistant/prompts";
 import { AssistantMobileSections, AssistantRightRail } from "@/components/assistant/right-rail";
 import { useAssistantChat } from "@/components/assistant/use-assistant-chat";
+import type { ChatMessage } from "@/components/assistant/types";
+import { VoiceBar } from "@/components/assistant/voice/voice-bar";
+import { useVoiceAssistant } from "@/components/assistant/voice/use-voice-assistant";
 import { PageShell } from "@/components/dashboard/page-shell";
 import { useAuthStore, useEffectiveRole } from "@/lib/auth-store";
 import { usePermissions } from "@/lib/use-permissions";
@@ -28,6 +32,45 @@ export function AssistantWorkspace() {
   const canChat = role === "admin" || has("assistant.chat.view");
   const chat = useAssistantChat(slug);
   const initials = roleInitials(role);
+
+  /* Oxirgi javobning ovozli matni (takrorlash va avtomatik o‘qish uchun). */
+  function speechOf(message: ChatMessage | undefined): string | null {
+    if (!message) return null;
+    if (message.answer?.speech) return message.answer.speech;
+    if (message.answer) {
+      return [message.answer.title, ...message.answer.summary]
+        .filter(Boolean)
+        .join(". ")
+        .slice(0, 700);
+    }
+    return message.text || null;
+  }
+
+  const voice = useVoiceAssistant({
+    busy: chat.busy,
+    enabled: canChat,
+    onCommand: (text) => void chat.ask(text),
+    onNewChat: chat.newChat,
+    getLastAnswer: () => speechOf(chat.messages[chat.messages.length - 1])
+  });
+
+  /* Yangi javob kelganda — avtomatik ovoz bilan o‘qish.
+     Faqat so‘rov tugagach (busy: true → false), suhbat almashtirilganda emas. */
+  const spokenIdRef = useRef<number | null>(null);
+  const wasBusyRef = useRef(false);
+  useEffect(() => {
+    const wasBusy = wasBusyRef.current;
+    wasBusyRef.current = chat.busy;
+    if (!wasBusy || chat.busy) return;
+    if (!voice.autoSpeak) return;
+    const last = chat.messages[chat.messages.length - 1];
+    if (!last || last.role !== "assistant" || !last.answer) return;
+    if (spokenIdRef.current === last.id) return;
+    spokenIdRef.current = last.id;
+    const text = speechOf(last);
+    if (text) voice.speak(text);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chat.busy, chat.messages, voice.autoSpeak, voice.speak]);
 
   if (!permsLoading && !canChat) {
     return (
@@ -155,8 +198,9 @@ export function AssistantWorkspace() {
                     Yangi suhbat
                   </h3>
                   <p className="mx-auto mt-1.5 max-w-[400px] text-[11.5px] leading-relaxed text-[var(--ai-muted)]">
-                    Savdo, qarz, kassa yoki ombor bo‘yicha savol bering. Quyidagi tayyor
-                    shablonlardan ham foydalanishingiz mumkin.
+                    Savdo, qarz, kassa yoki ombor bo‘yicha savol bering. Mikrofonni bosing va
+                    «{voice.wakeWord}, bugun savdo qancha?» deb ayting — yoki quyidagi
+                    shablonlardan tanlang.
                   </p>
                   <div className="mt-5 grid grid-cols-1 gap-2 text-left sm:grid-cols-2">
                     {QUICK_PROMPTS.slice(0, 6).map((p) => (
@@ -195,6 +239,14 @@ export function AssistantWorkspace() {
                     );
                   }}
                   onTableCopy={chat.handleTableCopy}
+                  onAsk={(question) => void chat.ask(question)}
+                  onSpeak={() => {
+                    const text = speechOf(m);
+                    if (text) voice.speak(text);
+                  }}
+                  onStopSpeak={voice.stopSpeaking}
+                  speaking={voice.speaking}
+                  ttsAvailable={voice.ttsSupported}
                   onConfirm={(action) => void chat.confirmAction(m.id, action)}
                   onCancel={() => {
                     chat.setResolved((prev) => ({ ...prev, [m.id]: "cancelled" }));
@@ -221,6 +273,8 @@ export function AssistantWorkspace() {
             </p>
           ) : null}
 
+          <VoiceBar voice={voice} disabled={!canChat} />
+
           <AssistantComposer
             input={chat.input}
             setInput={chat.setInput}
@@ -230,6 +284,9 @@ export function AssistantWorkspace() {
             confirmPending={chat.hasPendingConfirm}
             inputRef={chat.inputRef}
             onSend={(t) => void chat.ask(t)}
+            onVoiceToggle={voice.toggleListening}
+            voiceListening={voice.listening}
+            voiceSupported={voice.supported}
           />
         </section>
 

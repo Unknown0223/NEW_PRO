@@ -63,5 +63,8 @@ export const AI_EXAMPLES: ReadonlyArray<{ question: string; hint: string }> = [
   { question: "Tabel shu oy", hint: "Ish kunlari" },
   { question: "KPI plan-rasto", hint: "Plan vs fact" },
   { question: "Narx matritsasi", hint: "Mahsulot narxlari" },
-  { question: "Ombor aylanishi", hint: "Ombor aylanishi" }
+  { question: "Ombor aylanishi", hint: "Ombor aylanishi" },
+  { question: "Salec, bugun savdo qancha?", hint: "Ovozli buyruq — uyg‘otish so‘zi bilan" },
+  { question: "Qarzdorlar diagrammasi bilan", hint: "Diagramma va faktlar avtomatik qo‘shiladi" },
+  { question: "Vazifa ber: omborni tekshir, kimga aziz", hint: "Vazifa yaratish (tasdiqlash bilan)" }
 ];

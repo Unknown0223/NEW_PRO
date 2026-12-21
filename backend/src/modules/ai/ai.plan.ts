@@ -214,10 +214,21 @@ function buildWriteDraft(intent: string, slots: AiSlots, question: string): Writ
       };
     }
     case "write.create_task": {
-      const title = question.replace(/^.*?(?:vazifa|topshiriq|задач\w*)\s*[:：-]?\s*/i, "").trim();
+      /* «Vazifa ber: omborni tekshir, kimga aziz» → sarlavha «omborni tekshir». */
+      const withoutIntro = question
+        .replace(
+          /^.*?(?:vazifa|topshiriq|задач\p{L}*)\s*(?:ber|bering|berish|qo'sh|qosh|yarat|создать|поставить)?\s*[:：,\-–]?\s*/iu,
+          ""
+        )
+        .replace(
+          /[,;]?\s*(?:kimga|mas'ul|ijrochi|исполнител\p{L}*)\s*[:：-]?\s*[\p{L}\p{N} '-]{2,40}\s*$/iu,
+          ""
+        )
+        .trim();
+      const title = (withoutIntro || question.trim()).slice(0, 500);
       return {
         tool: "write.create_task",
-        params: { title: title.slice(0, 500) },
+        params: { title },
         missing: slots.search ? [] : ["kimga (xodim)"],
         resolve: slots.search ? { kind: "staff", query: slots.search } : undefined
       };

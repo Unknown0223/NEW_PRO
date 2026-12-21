@@ -5,13 +5,14 @@ import {
   CheckCircle2,
   ChevronRight,
   LockKeyhole,
+  Mic,
   Package,
   ShieldCheck,
   Sparkles,
   TrendingUp,
   Wallet
 } from "lucide-react";
-import { CAPABILITIES, SECTION_ACCESS } from "@/components/assistant/prompts";
+import { CAPABILITIES, SECTION_ACCESS, VOICE_EXAMPLES } from "@/components/assistant/prompts";
 import { PROMPT_ICONS } from "@/components/assistant/message-parts";
 import { cn } from "@/lib/utils";
 
@@ -43,6 +44,43 @@ export function AssistantRightRail({ onAsk }: { onAsk: (text: string) => void })
               </button>
             );
           })}
+        </div>
+      </div>
+
+      <div className="ai-panel p-4">
+        <div className="mb-3 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Mic size={14} className="text-[var(--ai-teal)]" />
+            <h3 className="text-[12px] font-bold text-[var(--ai-text)]">Ovozli buyruqlar</h3>
+          </div>
+          <span className="rounded-full bg-[var(--ai-teal-soft)] px-2 py-0.5 text-[9px] font-bold text-[var(--ai-teal)]">
+            «Salec»
+          </span>
+        </div>
+        <p className="mb-2 text-[9.5px] leading-relaxed text-[var(--ai-faint)]">
+          Mikrofonni bosing va nom bilan ayting — javob jadval, diagramma va ovoz bilan keladi.
+        </p>
+        <div className="space-y-1.5">
+          {VOICE_EXAMPLES.map((item) => (
+            <button
+              key={item.question}
+              type="button"
+              onClick={() => onAsk(item.question)}
+              className="group flex w-full items-center gap-2 rounded-xl border border-transparent p-2 text-left transition hover:border-[var(--ai-line)] hover:bg-[var(--ai-surface-2)]"
+            >
+              <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-[var(--ai-teal-soft)] text-[var(--ai-teal)]">
+                <Mic size={11} />
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-[10.5px] font-semibold text-[var(--ai-text)]">
+                  {item.label}
+                </span>
+                <span className="block truncate text-[9px] text-[var(--ai-faint)]">
+                  {item.question}
+                </span>
+              </span>
+            </button>
+          ))}
         </div>
       </div>
 

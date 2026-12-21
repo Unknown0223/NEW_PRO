@@ -86,6 +86,61 @@ export type AiExportLink = {
   truncated: boolean;
 };
 
+/** Grafik turi — frontend shu turdagi diagrammani chizadi. */
+export type AiChartKind = "bar" | "line" | "area" | "pie" | "donut";
+
+export type AiChartSeries = {
+  name: string;
+  values: number[];
+};
+
+/** Jadvaldan avtomatik yasalgan diagramma spetsifikatsiyasi. */
+export type AiChart = {
+  id: string;
+  kind: AiChartKind;
+  title: string;
+  subtitle?: string;
+  /** X o‘qi / bo‘laklar nomlari. */
+  labels: string[];
+  series: AiChartSeries[];
+  /** Qiymat formati: pul yoki oddiy son. */
+  format: "money" | "number";
+};
+
+export type AiInsightTone = "good" | "bad" | "warn" | "neutral";
+
+/** Javobdan chiqarilgan aniq fakt (KPI kartochka sifatida ko‘rsatiladi). */
+export type AiInsight = {
+  label: string;
+  value: string;
+  hint?: string;
+  tone: AiInsightTone;
+};
+
+/** Javob ostidagi tayyor keyingi savol. */
+export type AiFollowUp = {
+  id: string;
+  label: string;
+  question: string;
+  kind: "drilldown" | "export" | "action" | "clarify";
+  icon?: string;
+};
+
+/** Savol noaniq bo‘lganda beriladigan aniqlashtiruvchi variantlar. */
+export type AiClarify = {
+  question: string;
+  options: AiFollowUp[];
+  missing?: string[];
+};
+
+/** Ovozli so‘rov meta-ma’lumoti (audit va UI uchun). */
+export type AiVoiceMeta = {
+  transcript: string;
+  normalized: string;
+  wakeWord?: string;
+  lang?: string;
+};
+
 export type AiAnswer = {
   title: string;
   intent: AiIntentName;
@@ -96,6 +151,18 @@ export type AiAnswer = {
   actions: AiAction[];
   denied: AiDenied[];
   export?: AiExportLink;
+  /** Avtomatik diagrammalar (jadvaldan yasaladi). */
+  charts?: AiChart[];
+  /** Aniq faktlar / KPI kartochkalar. */
+  insights?: AiInsight[];
+  /** Keyingi mantiqiy savollar. */
+  followUps?: AiFollowUp[];
+  /** Savol noaniq bo‘lsa — aniqlashtiruvchi variantlar. */
+  clarify?: AiClarify;
+  /** Ovozli javob uchun tayyor matn (TTS). */
+  speech?: string;
+  /** Ovozli so‘rov bo‘lsa — meta. */
+  voice?: AiVoiceMeta;
   meta: {
     tools: string[];
     durationMs: number;
