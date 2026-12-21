@@ -145,16 +145,46 @@ export async function loadWorkplaceAgentByClient(
       }
     }
 
+    const slotUserOf = (a: (typeof assignments)[number]) =>
+      a.work_slot_id != null && a.work_slot_id > 0
+        ? (userBySlot.get(a.work_slot_id) ?? null)
+        : null;
+    const conflictIds = assignments
+      .filter((a) => {
+        const su = slotUserOf(a);
+        return (
+          a.agent_id != null &&
+          a.agent_id > 0 &&
+          su != null &&
+          su !== a.agent_id &&
+          agentsWithOpenSlot.has(a.agent_id)
+        );
+      })
+      .map((a) => a.client_id);
+    const lastOrderAgent = new Map<number, number | null>();
+    if (conflictIds.length > 0) {
+      const rows = await prisma.$queryRaw<Array<{ client_id: number; agent_id: number | null }>>`
+        SELECT DISTINCT ON (o.client_id) o.client_id, o.agent_id
+        FROM orders o
+        WHERE o.tenant_id = ${tenantId}
+          AND o.order_type = 'order'
+          AND o.client_id IN (${Prisma.join(conflictIds)})
+        ORDER BY o.client_id, o.created_at DESC, o.id DESC
+      `;
+      for (const r of rows) {
+        lastOrderAgent.set(sqlIntIdToNumber(r.client_id), r.agent_id);
+      }
+    }
+
     for (const a of assignments) {
-      const fromSlot =
-        a.work_slot_id != null && a.work_slot_id > 0 ? userBySlot.get(a.work_slot_id) : undefined;
       map.set(
         a.client_id,
         resolveWorkplaceAgentId({
           cardAgentId: map.get(a.client_id) ?? null,
           slotAgentId: a.agent_id,
-          slotUserId: fromSlot ?? null,
-          slotAgentHasOpenSlot: a.agent_id != null && agentsWithOpenSlot.has(a.agent_id)
+          slotUserId: slotUserOf(a),
+          slotAgentHasOpenSlot: a.agent_id != null && agentsWithOpenSlot.has(a.agent_id),
+          lastOrderAgentId: lastOrderAgent.get(a.client_id) ?? null
         })
       );
     }

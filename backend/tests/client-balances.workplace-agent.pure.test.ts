@@ -16,15 +16,40 @@ describe("resolveWorkplaceAgentId", () => {
     );
   });
 
-  it("slot agentining o‘z ochiq ish o‘rni bo‘lsa, boshqa slot egasiga o‘tmaydi", () => {
+  it("ikkalasi ishlasa va oxirgi zakazni slot agenti urgan bo‘lsa — slot agenti", () => {
     expect(
       resolveWorkplaceAgentId({
         cardAgentId: 31,
         slotAgentId: 31,
         slotUserId: 33,
-        slotAgentHasOpenSlot: true
+        slotAgentHasOpenSlot: true,
+        lastOrderAgentId: 31
       })
     ).toBe(31);
+  });
+
+  it("ikkalasi ishlasa va oxirgi zakazni slot egasi urgan bo‘lsa — slot egasi", () => {
+    expect(
+      resolveWorkplaceAgentId({
+        cardAgentId: 57,
+        slotAgentId: 60,
+        slotUserId: 61,
+        slotAgentHasOpenSlot: true,
+        lastOrderAgentId: 61
+      })
+    ).toBe(61);
+  });
+
+  it("ikkalasi ishlasa va zakaz yo‘q bo‘lsa — slot egasi", () => {
+    expect(
+      resolveWorkplaceAgentId({
+        cardAgentId: 31,
+        slotAgentId: 31,
+        slotUserId: 33,
+        slotAgentHasOpenSlot: true,
+        lastOrderAgentId: null
+      })
+    ).toBe(33);
   });
 
   it("slot agentining ochiq ish o‘rni yo‘q bo‘lsa, slot egasi oladi", () => {
@@ -58,13 +83,14 @@ describe("clientIdsMatchingWorkplace", () => {
     expect(clientIdsMatchingWorkplace([setoraCardBomuratovSlot], [57])).toEqual([]);
   });
 
-  it("filtr ishlayotgan slot agentini oladi, boshqa slot egasini emas", () => {
+  it("filtr zakazni urgan slot agentini oladi, boshqa slot egasini emas", () => {
     const row = {
       clientId: 67574,
       cardAgentId: 31,
       slotAgentId: 31,
       slotUserId: 33,
-      slotAgentHasOpenSlot: true
+      slotAgentHasOpenSlot: true,
+      lastOrderAgentId: 31
     };
     expect(clientIdsMatchingWorkplace([row], [31])).toEqual([67574]);
     expect(clientIdsMatchingWorkplace([row], [33])).toEqual([]);
