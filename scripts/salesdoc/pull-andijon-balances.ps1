@@ -1,7 +1,8 @@
-﻿# Andijon (diler 1) mijoz kartasi saldo — to‘liq sahifalab.
+﻿# Diler mijoz kartasi saldo — to‘liq sahifalab (1=Andijon, 2=Namangan, 5=Qoqon).
 # Parol: $env:SALESDOC_PASSWORD. Faylga yozilmaydi.
 param(
-  [string]$OutDir = "d:\SALEC — копия\tmp\salesdoc-snapshot\2026-12-07\andijon",
+  [int]$DealerId = 1,
+  [string]$OutDir = (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) "tmp\salesdoc-snapshot\$(Get-Date -Format 'yyyy-MM-dd')\andijon"),
   [int]$PageSize = 500
 )
 
@@ -20,11 +21,11 @@ $login = Invoke-RestMethod -Uri "$base/user/login" -Method POST -WebSession $s -
 }
 if (-not $login.result) { throw "CS login rad" }
 
-$open = Invoke-WebRequest -Uri "$base/directory/dealer/open?returnUrl=/clients/finans/report&id=1" -WebSession $s -UseBasicParsing
+$open = Invoke-WebRequest -Uri "$base/directory/dealer/open?returnUrl=/clients/finans/report&id=$DealerId" -WebSession $s -UseBasicParsing
 $dealerUser = [regex]::Match($open.Content, 'name="LoginForm\[username\]" value="([^"]+)"').Groups[1].Value
 $action = [regex]::Match($open.Content, 'action="([^"]+)"').Groups[1].Value
 $hostMatch = [regex]::Match($action, "^//([^/]+)/")
-if (-not $dealerUser -or -not $hostMatch.Success) { throw "Andijon diler login topilmadi" }
+if (-not $dealerUser -or -not $hostMatch.Success) { throw "Diler $DealerId login topilmadi" }
 $dealerHost = "https://$($hostMatch.Groups[1].Value)"
 
 $ds = New-Object Microsoft.PowerShell.Commands.WebRequestSession
@@ -70,11 +71,12 @@ $dir = Join-Path $OutDir "06-pul"
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
 $out = Join-Path $dir "client-balances.json"
 $payload = @{
-  note = "Kassa kartasi. Yo'nalishlar yig'indisi. Manfiy = qarz. Andijon to'liq sahifa."
+  note = "Kassa kartasi. Yo'nalishlar yig'indisi. Manfiy = qarz. Diler $DealerId to'liq sahifa."
+  dealer_id = $DealerId
   at = (Get-Date).ToUniversalTime().ToString("o")
   clients = @($clients)
 } | ConvertTo-Json -Depth 5 -Compress
 [IO.File]::WriteAllText($out, $payload, [Text.UTF8Encoding]::new($false))
 $grand = 0.0
 foreach ($v in $sum.Values) { $grand += $v }
-Write-Host "ANDIJON_BALANCES clients=$($sum.Count) sum=$([math]::Round($grand,0)) file=$out"
+Write-Host "DEALER_${DealerId}_BALANCES clients=$($sum.Count) sum=$([math]::Round($grand,0)) file=$out"
