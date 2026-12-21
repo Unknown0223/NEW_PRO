@@ -2,6 +2,8 @@ export type WorkplaceAgentInput = {
   cardAgentId: number | null;
   slotAgentId: number | null;
   slotUserId: number | null;
+  /** Slot 1 agentida hozir ochiq `slot_user_links` bor (o‘z ish o‘rnida ishlayapti). */
+  slotAgentHasOpenSlot?: boolean;
 };
 
 function positiveId(id: number | null | undefined): number | null {
@@ -10,13 +12,16 @@ function positiveId(id: number | null | undefined): number | null {
 }
 
 /**
- * Balansdagi agent: slotdagi joriy xodim, bo‘lmasa slot 1 agenti, bo‘lmasa karta.
+ * Balansdagi agent: slot 1 agenti o‘z ish o‘rnida ishlayotgan bo‘lsa — u;
+ * aks holda slotdagi joriy xodim, bo‘lmasa slot 1 agenti, bo‘lmasa karta.
+ * `work_slot_id` boshqa odamning slotiga noto‘g‘ri bog‘langan mijoz shu agentda qoladi;
+ * bo‘shatilgan agent mijozi slotning yangi egasiga o‘tadi.
  * Karta va slot ajralganda qator ham, filtr ham shu id ni oladi.
  */
 export function resolveWorkplaceAgentId(input: WorkplaceAgentInput): number | null {
-  return (
-    positiveId(input.slotUserId) ?? positiveId(input.slotAgentId) ?? positiveId(input.cardAgentId)
-  );
+  const slotAgent = positiveId(input.slotAgentId);
+  if (slotAgent != null && input.slotAgentHasOpenSlot) return slotAgent;
+  return positiveId(input.slotUserId) ?? slotAgent ?? positiveId(input.cardAgentId);
 }
 
 export function clientIdsMatchingWorkplace(

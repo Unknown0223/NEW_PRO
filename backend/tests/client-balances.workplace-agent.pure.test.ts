@@ -16,6 +16,28 @@ describe("resolveWorkplaceAgentId", () => {
     );
   });
 
+  it("slot agentining o‘z ochiq ish o‘rni bo‘lsa, boshqa slot egasiga o‘tmaydi", () => {
+    expect(
+      resolveWorkplaceAgentId({
+        cardAgentId: 31,
+        slotAgentId: 31,
+        slotUserId: 33,
+        slotAgentHasOpenSlot: true
+      })
+    ).toBe(31);
+  });
+
+  it("slot agentining ochiq ish o‘rni yo‘q bo‘lsa, slot egasi oladi", () => {
+    expect(
+      resolveWorkplaceAgentId({
+        cardAgentId: 31,
+        slotAgentId: 32,
+        slotUserId: 96,
+        slotAgentHasOpenSlot: false
+      })
+    ).toBe(96);
+  });
+
   it("slot yo‘q bo‘lsa karta agenti", () => {
     expect(resolveWorkplaceAgentId({ cardAgentId: 57, slotAgentId: null, slotUserId: null })).toBe(
       57
@@ -34,6 +56,18 @@ describe("clientIdsMatchingWorkplace", () => {
   it("filtr ish o‘rnidagi agentni oladi, kartadagi boshqa agentni emas", () => {
     expect(clientIdsMatchingWorkplace([setoraCardBomuratovSlot], [56])).toEqual([69882]);
     expect(clientIdsMatchingWorkplace([setoraCardBomuratovSlot], [57])).toEqual([]);
+  });
+
+  it("filtr ishlayotgan slot agentini oladi, boshqa slot egasini emas", () => {
+    const row = {
+      clientId: 67574,
+      cardAgentId: 31,
+      slotAgentId: 31,
+      slotUserId: 33,
+      slotAgentHasOpenSlot: true
+    };
+    expect(clientIdsMatchingWorkplace([row], [31])).toEqual([67574]);
+    expect(clientIdsMatchingWorkplace([row], [33])).toEqual([]);
   });
 
   it("tanlangan agentda ish o‘rni yo‘q mijoz chiqmaydi", () => {

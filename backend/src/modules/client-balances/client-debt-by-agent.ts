@@ -122,14 +122,26 @@ export async function loadWorkplaceAgentByClient(
         assignments.map((a) => a.work_slot_id).filter((id): id is number => id != null && id > 0)
       )
     ];
+    const slotAgentIds = [
+      ...new Set(
+        assignments.map((a) => a.agent_id).filter((id): id is number => id != null && id > 0)
+      )
+    ];
     const userBySlot = new Map<number, number>();
-    if (slotIds.length > 0) {
+    const agentsWithOpenSlot = new Set<number>();
+    if (slotIds.length > 0 || slotAgentIds.length > 0) {
       const links = await prisma.slotUserLink.findMany({
-        where: { tenant_id: tenantId, slot_id: { in: slotIds }, ended_at: null },
+        where: {
+          tenant_id: tenantId,
+          ended_at: null,
+          OR: [{ slot_id: { in: slotIds } }, { user_id: { in: slotAgentIds } }]
+        },
         select: { slot_id: true, user_id: true }
       });
       for (const l of links) {
-        if (l.user_id > 0) userBySlot.set(l.slot_id, l.user_id);
+        if (l.user_id <= 0) continue;
+        if (slotIds.includes(l.slot_id)) userBySlot.set(l.slot_id, l.user_id);
+        agentsWithOpenSlot.add(l.user_id);
       }
     }
 
@@ -141,7 +153,8 @@ export async function loadWorkplaceAgentByClient(
         resolveWorkplaceAgentId({
           cardAgentId: map.get(a.client_id) ?? null,
           slotAgentId: a.agent_id,
-          slotUserId: fromSlot ?? null
+          slotUserId: fromSlot ?? null,
+          slotAgentHasOpenSlot: a.agent_id != null && agentsWithOpenSlot.has(a.agent_id)
         })
       );
     }
