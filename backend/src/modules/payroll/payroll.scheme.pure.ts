@@ -23,7 +23,8 @@ export const METRIC_RU: Record<Metric, string> = {
   volume: "Объём",
   acb: "АКБ",
   order_count: "Заказы",
-  payment: "Оплата"
+  payment: "Оплата",
+  payment_vs_sales: "Оплата от продаж"
 };
 
 export type SchemeEnv = {
@@ -59,6 +60,8 @@ export function condValue(field: CondField, env: SchemeEnv): number | string | n
       return pctOf(i.team_total?.cost ?? 0, i.team_plan_total?.cost ?? 0);
     case "payment_pct":
       return pctOf(i.payment_fact ?? 0, i.payment_plan ?? 0);
+    case "payment_sales_pct":
+      return pctOf(i.payment_fact ?? 0, i.fact_total.cost);
   }
 }
 
@@ -125,7 +128,16 @@ function metricsFor(src: "own" | "team", env: SchemeEnv) {
     : { planTotal: i.plan_total, factTotal: i.fact_total, planBy: i.plan_by_group, factBy: i.fact_by_group };
 }
 
-const mv = (m: KpiMetrics | null | undefined, metric: Metric) => (m && metric !== "payment" ? Number(m[metric]) || 0 : 0);
+const PAYMENT_METRICS = new Set<Metric>(["payment", "payment_vs_sales"]);
+
+const mv = (m: KpiMetrics | null | undefined, metric: Metric) =>
+  m && metric !== "payment" && metric !== "payment_vs_sales" ? Number(m[metric]) || 0 : 0;
+
+/** Oplata ko'rsatkichlari: [reja, fakt]. `payment_vs_sales` uchun reja — oyning fakt savdosi. */
+function paymentPlanFact(metric: Metric, i: PayrollCalcInputs): [number, number] {
+  const plan = metric === "payment_vs_sales" ? i.fact_total.cost : i.payment_plan ?? 0;
+  return [plan, i.payment_fact ?? 0];
+}
 
 /** KPI fondi: bo'laklar (vazn) × guruhlar (ulush) × shkala; keyin darvozalar. */
 export function evaluateKpi(rule: { code: string; params: KpiParams } & Pick<SchemeRule, "name">, env: SchemeEnv) {
@@ -138,11 +150,10 @@ export function evaluateKpi(rule: { code: string; params: KpiParams } & Pick<Sch
   for (const part of p.parts) {
     const partFund = (fund * part.weight) / 100;
     const m = metricsFor(part.source, env);
-    const isPayment = part.metric === "payment";
+    const isPayment = PAYMENT_METRICS.has(part.metric);
     const src = part.source === "team" && !isPayment ? "Команда · " : "";
     if (part.mode === "total" || isPayment) {
-      const plan = isPayment ? env.inputs.payment_plan ?? 0 : mv(m.planTotal, part.metric);
-      const fact = isPayment ? env.inputs.payment_fact ?? 0 : mv(m.factTotal, part.metric);
+      const [plan, fact] = isPayment ? paymentPlanFact(part.metric, env.inputs) : [mv(m.planTotal, part.metric), mv(m.factTotal, part.metric)];
       if (plan <= 0) warnings.push(`${rule.code}:no_plan`);
       const pct = pctOf(fact, plan);
       const pay = scalePay(p.scale, pct);

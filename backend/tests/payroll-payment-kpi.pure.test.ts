@@ -135,6 +135,93 @@ describe("KPI по оплате (60–150% по факту)", () => {
   });
 });
 
+describe("KPI «Оплата от продаж» (план = факт продаж месяца)", () => {
+  const vsSales = rule({
+    code: "kpi_col",
+    name: "KPI оплата",
+    kind: "kpi",
+    item_id: 11,
+    params: {
+      fund: 3_000_000,
+      parts: [{ metric: "payment_vs_sales", mode: "total", weight: 100 }],
+      scale: [
+        { at: 60, pay: 60 },
+        { at: 150, pay: 150 }
+      ]
+    }
+  });
+
+  it("продал 100 млн, собрал 85 млн → 85% фонда; план оплаты не нужен", () => {
+    const r = run([vsSales], {
+      fact_total: { ...ZERO_METRICS, cost: 100_000_000 },
+      payment_fact: 85_000_000,
+      payment_plan: 0
+    });
+    const line = lineOf(r, 11);
+    expect(line?.amount).toBe(2_550_000);
+    expect(line?.explain?.parts?.[0]).toMatchObject({
+      plan: 100_000_000,
+      fact: 85_000_000,
+      pct: 85
+    });
+  });
+
+  it("собрал меньше 60% от продаж — ноль", () => {
+    expect(
+      lineOf(
+        run([vsSales], {
+          fact_total: { ...ZERO_METRICS, cost: 100_000_000 },
+          payment_fact: 50_000_000
+        }),
+        11
+      )?.amount ?? 0
+    ).toBe(0);
+  });
+
+  it("собрал старые долги больше 150% — потолок", () => {
+    expect(
+      lineOf(
+        run([vsSales], {
+          fact_total: { ...ZERO_METRICS, cost: 100_000_000 },
+          payment_fact: 200_000_000
+        }),
+        11
+      )?.amount
+    ).toBe(4_500_000);
+  });
+
+  it("нет продаж — ноль и предупреждение", () => {
+    const r = run([vsSales], { fact_total: { ...ZERO_METRICS, cost: 0 } });
+    expect(lineOf(r, 11)?.amount ?? 0).toBe(0);
+    expect(r.warnings).toContain("kpi_col:no_plan");
+  });
+
+  it("переменная и условие «Оплата от продаж (%)»", () => {
+    const i = inputs({
+      fact_total: { ...ZERO_METRICS, cost: 100_000_000 },
+      payment_fact: 85_000_000
+    });
+    const vars = buildFormulaVars(i, null, new Map(), { allowances: 0, deductions: 0 });
+    expect(vars.get(normalizeVarName("Оплата от продаж (%)"))).toBe(85);
+    const fixed = rule({
+      code: "fix2",
+      name: "Бонус",
+      kind: "fixed",
+      item_id: 12,
+      params: { amount: 100_000, when: [{ field: "payment_sales_pct", op: ">=", value: 80 }] }
+    });
+    expect(
+      lineOf(
+        run([fixed], {
+          fact_total: { ...ZERO_METRICS, cost: 100_000_000 },
+          payment_fact: 85_000_000
+        }),
+        12
+      )?.amount
+    ).toBe(100_000);
+  });
+});
+
 describe("условие и ставка по оплате", () => {
   it("условие «Выполнение оплаты ≥ 80%»", () => {
     const fixed = rule({

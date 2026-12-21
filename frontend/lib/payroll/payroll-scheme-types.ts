@@ -10,11 +10,13 @@ export type CondField =
   | "acb_pct"
   | "return_pct"
   | "team_kpi_pct"
-  | "payment_pct";
+  | "payment_pct"
+  | "payment_sales_pct";
 export type CondOp = "in" | "not_in" | ">=" | ">" | "<=" | "<" | "=";
 export type Cond = { field: CondField; op: CondOp; value: number | Array<string | number> };
 export type Case = { when: Cond[]; amount: number };
-export type Metric = "cost" | "count" | "volume" | "acb" | "order_count" | "payment";
+export type Metric = "cost" | "count" | "volume" | "acb" | "order_count" | "payment" | "payment_vs_sales";
+export const PAYMENT_METRICS: ReadonlySet<Metric> = new Set<Metric>(["payment", "payment_vs_sales"]);
 export type RateMetric =
   | "exp_orders"
   | "exp_sum"
@@ -141,7 +143,8 @@ export const COND_META: Record<CondField, { label: string; text: boolean; unit?:
   acb_pct: { label: "Выполнение АКБ", text: false, unit: "%" },
   return_pct: { label: "Возвраты", text: false, unit: "%" },
   team_kpi_pct: { label: "План команды", text: false, unit: "%" },
-  payment_pct: { label: "Выполнение плана оплаты", text: false, unit: "%" }
+  payment_pct: { label: "Выполнение плана оплаты", text: false, unit: "%" },
+  payment_sales_pct: { label: "Оплата от продаж", text: false, unit: "%" }
 };
 
 export const OP_LABEL: Record<CondOp, string> = { in: "из списка", not_in: "кроме", ">=": "≥", ">": ">", "<=": "≤", "<": "<", "=": "=" };
@@ -152,7 +155,8 @@ export const METRIC_LABEL: Record<Metric, string> = {
   volume: "Объём",
   acb: "АКБ",
   order_count: "Заказы",
-  payment: "Оплата"
+  payment: "Оплата (план оплаты)",
+  payment_vs_sales: "Оплата от продаж"
 };
 
 export const RATE_METRIC_LABEL: Record<RateMetric, string> = {

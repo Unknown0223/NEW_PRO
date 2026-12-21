@@ -2,7 +2,7 @@
 
 import { Plus, X } from "lucide-react";
 import { money } from "@/lib/payroll/payroll-api";
-import { METRIC_LABEL, type Gate, type KpiPart, type Metric, type RuleParams, type ScalePoint } from "@/lib/payroll/payroll-scheme-types";
+import { METRIC_LABEL, PAYMENT_METRICS, type Gate, type KpiPart, type Metric, type RuleParams, type ScalePoint } from "@/lib/payroll/payroll-scheme-types";
 import { cn } from "@/lib/utils";
 import { CasesEditor, ChipMulti, CondList, LINK_BTN, Labeled, MINI, NumField, useSchemeOptions } from "./scheme-fields";
 
@@ -65,7 +65,7 @@ function ScaleEditor({ value, onChange, disabled }: { value: ScalePoint[]; onCha
 
 function PartEditor({ part, onChange, onRemove, disabled }: { part: KpiPart; onChange: (p: KpiPart) => void; onRemove: () => void; disabled?: boolean }) {
   const o = useSchemeOptions();
-  const isPayment = part.metric === "payment";
+  const isPayment = PAYMENT_METRICS.has(part.metric);
   return (
     <div className="grid gap-2 rounded-lg border border-[var(--pr-border)] p-2">
       <div className="flex flex-wrap items-end gap-2">
@@ -79,7 +79,7 @@ function PartEditor({ part, onChange, onRemove, disabled }: { part: KpiPart; onC
             disabled={disabled}
             onChange={(e) => {
               const metric = e.target.value as Metric;
-              onChange(metric === "payment" ? { ...part, metric, source: "own", mode: "total" } : { ...part, metric });
+              onChange(PAYMENT_METRICS.has(metric) ? { ...part, metric, source: "own", mode: "total" } : { ...part, metric });
             }}
           >
             {(Object.keys(METRIC_LABEL) as Metric[]).map((m) => (
@@ -90,7 +90,11 @@ function PartEditor({ part, onChange, onRemove, disabled }: { part: KpiPart; onC
           </select>
         </Labeled>
         {isPayment ? (
-          <p className="pb-1.5 text-[11.5px] text-muted-foreground">Свой план оплаты (Планы → План оплаты), факт — подтверждённые оплаты за месяц</p>
+          <p className="pb-1.5 text-[11.5px] text-muted-foreground">
+            {part.metric === "payment_vs_sales"
+              ? "План = фактические продажи агента за месяц (без возвратов), факт — подтверждённые оплаты за месяц"
+              : "Свой план оплаты (Планы → План оплаты), факт — подтверждённые оплаты за месяц"}
+          </p>
         ) : (
           <>
             <Labeled label="Чей план">

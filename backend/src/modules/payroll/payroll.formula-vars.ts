@@ -95,7 +95,7 @@ export function staticVariableGroups(): Array<{ group: string; items: string[] }
         "KPI - Выполнение (%)"
       ]
     },
-    { group: "Оплата", items: ["Оплата (План)", "Оплата (Факт)", "Оплата - Выполнение (%)"] },
+    { group: "Оплата", items: ["Оплата (План)", "Оплата (Факт)", "Оплата - Выполнение (%)", "Оплата от продаж (%)"] },
     {
       group: "Экспедитор",
       items: ["Экспедитор - Доставлено заказов", "Экспедитор - Сумма доставки", "Экспедитор - Объем доставки", "Экспедитор - Клиенты"]
@@ -197,6 +197,7 @@ export function buildFormulaVars(
   set("Оплата (План)", inp.payment_plan ?? 0);
   set("Оплата (Факт)", inp.payment_fact ?? 0);
   set("Оплата - Выполнение (%)", pct(inp.payment_fact ?? 0, inp.payment_plan ?? 0));
+  set("Оплата от продаж (%)", pct(inp.payment_fact ?? 0, inp.fact_total.cost));
 
   set("Экспедитор - Доставлено заказов", inp.expeditor.delivered_count);
   set("Экспедитор - Сумма доставки", inp.expeditor.delivered_sum);
