@@ -33,21 +33,60 @@ const ROLE_FACTOR: Record<string, number> = {
 /** Self-service rollar — eng tor chegara. */
 const SELF_SCOPED = new Set(["agent", "expeditor", "collector", "auditor", "skladchik"]);
 
-/** Rol uchun chegara (env override bilan). */
+/** Bitta chegaraning oqilona diapazoni. */
+export const LIMIT_MIN = 5;
+export const LIMIT_MAX = 100_000;
+
+/**
+ * Tashqi (JSON/env) qiymatlarni tozalash: faqat musbat butun sonlar,
+ * `LIMIT_MIN..LIMIT_MAX` oralig‘ida. Noto‘g‘ri qiymat tashlab yuboriladi.
+ */
+export function sanitizeLimits(raw: unknown): Partial<AiLimitPolicy> {
+  if (raw == null || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const source = raw as Record<string, unknown>;
+  const out: Partial<AiLimitPolicy> = {};
+  for (const kind of ["ask", "write", "voice", "export"] as AiUsageKind[]) {
+    const value = Number(source[kind]);
+    if (!Number.isFinite(value) || value <= 0) continue;
+    out[kind] = Math.min(LIMIT_MAX, Math.max(LIMIT_MIN, Math.floor(value)));
+  }
+  return out;
+}
+
+/**
+ * Yakuniy chegarani hisoblaydi.
+ *
+ * Tartib: **tenant sozlamasi** → (bo‘lsa) env uni faqat **toraytiradi** →
+ * rol koeffitsiyenti → minimal `LIMIT_MIN`.
+ *
+ * @param tenant  «Sozlamalar → AI yordamchi» da admin kiritgan bazaviy qiymatlar
+ * @param env     `AI_DAILY_*` (odatda butun serverga umumiy yuqori chegara)
+ */
+export function resolveLimits(input: {
+  role: string;
+  tenant?: Partial<AiLimitPolicy> | null;
+  env?: Partial<AiLimitPolicy>;
+}): AiLimitPolicy {
+  const normalized = String(input.role ?? "").toLowerCase();
+  const factor = SELF_SCOPED.has(normalized) ? 0.5 : (ROLE_FACTOR[normalized] ?? 1);
+  const tenant = sanitizeLimits(input.tenant);
+  const env = input.env ?? {};
+  const limits = {} as AiLimitPolicy;
+  for (const kind of ["ask", "write", "voice", "export"] as AiUsageKind[]) {
+    const base = tenant[kind] ?? DEFAULT_LIMITS[kind];
+    const fromEnv = env[kind];
+    const bounded = fromEnv !== undefined && fromEnv > 0 ? Math.min(base, fromEnv) : base;
+    limits[kind] = Math.max(LIMIT_MIN, Math.min(LIMIT_MAX, Math.round(bounded * factor)));
+  }
+  return limits;
+}
+
+/** Rol uchun chegara (env override bilan) — `resolveLimits` ning qisqa ko‘rinishi. */
 export function limitsForRole(
   role: string,
   env: Partial<Record<AiUsageKind, number>> = {}
 ): AiLimitPolicy {
-  const normalized = String(role ?? "").toLowerCase();
-  const factor = SELF_SCOPED.has(normalized) ? 0.5 : (ROLE_FACTOR[normalized] ?? 1);
-  const limits = {} as AiLimitPolicy;
-  for (const kind of ["ask", "write", "voice", "export"] as AiUsageKind[]) {
-    const base = DEFAULT_LIMITS[kind];
-    const fromEnv = env[kind];
-    const effective = fromEnv !== undefined && fromEnv > 0 ? Math.min(base, fromEnv) : base;
-    limits[kind] = Math.max(5, Math.round(effective * factor));
-  }
-  return limits;
+  return resolveLimits({ role, env });
 }
 
 /** Env’dan chegara override’larini o‘qiydi. */

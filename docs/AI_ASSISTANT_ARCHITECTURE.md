@@ -383,6 +383,8 @@ Frontend (`frontend/components/assistant/voice/`) Web Speech API ustida ishlaydi
 | `POST` | `/api/:slug/ai/voice`          | ovozli buyruq: wake/control yoki savol → javob                   |
 | `GET`  | `/api/:slug/ai/voice`          | ovozli rejim konfiguratsiyasi (wake words, tillar, limit)        |
 | `GET`  | `/api/:slug/ai/history`        | foydalanish tarixi: o‘z yozuvlari (admin — `mine=0` bilan jamoa) |
+| `GET`  | `/api/:slug/ai/settings`       | provayderlar + **kunlik chegaralar** (`limits` bloki)            |
+| `PUT`  | `/api/:slug/ai/settings`       | `{ enabled?, providers?, limits? }` — `limits: null` = standart  |
 
 So‘rov:
 
@@ -470,24 +472,24 @@ kodda majburlanadi (`ai.limits.ts`, `ai.quota.ts`, `ai.history.ts`,
 
 ### 11.1 Har bir amal akkaunt nomidan
 
-| Qoida                            | Qanday bajariladi                                                                                             |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Tarix akkauntga bog‘lanadi       | har bir audit yozuvi `actor_user_id` + `actor_login` bilan saqlanadi                                          |
-| Kim so‘radi — o‘sha ko‘rinadi    | `GET /ai/history` oddiy foydalanuvchiga **faqat o‘z** yozuvlarini beradi (`scope: "mine"`)                    |
-| Boshqalarniki faqat ruxsat bilan | admin yoki `audit.log.view` / `audit.view` ruxsati borlargina `mine=0` bilan jamoani ko‘radi (`scope: "all"`) |
-| Sessiya almashsa ham             | token ichida `sub` (foydalanuvchi) bor; boshqa foydalanuvchi tokeni `403`                                     |
+| Qoida                            | Qanday bajariladi                                                                                                                   |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Tarix akkauntga bog‘lanadi       | har bir audit yozuvi `actor_user_id` + `actor_login` bilan saqlanadi                                                                |
+| Kim so‘radi — o‘sha ko‘rinadi    | `GET /ai/history` oddiy foydalanuvchiga **faqat o‘z** yozuvlarini beradi (`scope: "mine"`)                                          |
+| Boshqalarniki faqat ruxsat bilan | admin, `assistant.history.view` yoki `audit.log.view` / `audit.view` ruxsati borlar `mine=0` bilan jamoani ko‘radi (`scope: "all"`) |
+| Sessiya almashsa ham             | token ichida `sub` (foydalanuvchi) bor; boshqa foydalanuvchi tokeni `403`                                                           |
 
 ### 11.2 To‘liq tarix va tasdiqlangan amallar
 
 Har bir qadam `tenant_audit_events` ga yoziladi (`entity_type = "ai_assistant"`):
 
-| `action`     | Ma’nosi                        | `payload` (asosiy)                                       |
-| ------------ | ------------------------------ | -------------------------------------------------------- |
-| `ai.ask`     | savol berildi                  | `question`, `intent`, `tools`, `rows`, `status`, `voice` |
-| `ai.preview` | tasdiqlash kartasi ko‘rsatildi | `intent`, `tools`                                        |
-| `ai.confirm` | amal **bajarildi**             | `intent`, `tools`, `status`                              |
-| `ai.export`  | fayl yuklab olindi             | `intent`, `rows`, `format`                               |
-| `ai.denied`  | ruxsat yo‘q / bekor qilindi    | `intent`, `tools`, `denied`                              |
+| `action`     | Ma’nosi                                          | `payload` (asosiy)                                              |
+| ------------ | ------------------------------------------------ | --------------------------------------------------------------- |
+| `ai.ask`     | savol berildi                                    | `question`, `intent`, `tools`, `rows`, `status`, `voice`        |
+| `ai.preview` | tasdiqlash kartasi ko‘rsatildi                   | `intent`, `tools`                                               |
+| `ai.confirm` | amal **bajarildi**                               | `intent`, `tools`, `status`                                     |
+| `ai.export`  | fayl yuklab olindi                               | `intent`, `rows`, `format`                                      |
+| `ai.denied`  | ruxsat yo‘q / bekor qilindi / **chegara tugadi** | `intent`, `tools`, `denied`, `status: "quota"`, `kind`, `limit` |
 
 - Tarix API’si o‘sha yozuvlarni o‘qiydi (`listAiHistory` → `mapAiHistoryRows`).
 - Interfeysda: o‘ng paneldagi **«Kunlik chegaralar» → «Foydalanish tarixi»**
@@ -507,9 +509,27 @@ Chegara **har bir akkaunt + har bir tur** uchun alohida, Toshkent kuni
 | `voice`  | 200     | ovozli buyruq (`/ai/voice` yoki `ask` + `voice: true`) |
 | `export` | 40      | xlsx/csv yuklab olish                                  |
 
-Rol koeffitsiyenti (`limitsForRole`): `admin` ×30, `operator` / `supervisor` /
+Rol koeffitsiyenti (`resolveLimits`): `admin` ×30, `operator` / `supervisor` /
 `manager` / `access_manager` ×2, `agent` / `expeditor` / `collector` /
 `auditor` / `skladchik` ×0.5, qolganlar ×1; eng kam — 5.
+
+**Chegara qayerdan olinadi (tartib):**
+
+1. **Tenant sozlamasi** — «Sozlamalar → AI yordamchi → Kunlik chegaralar»
+   (`tenant.settings.ai_assistant.limits`, `ai.limits.store.ts`, 30 s kesh).
+   Admin kiritgan qiymat — bazaviy; bo‘sh maydon = standart.
+2. **Env** (`AI_DAILY_*`) — bazani faqat **toraytiradi** (kattalashtirmaydi).
+3. **Rol koeffitsiyenti** → yakuniy son (`5..100000` oralig‘ida).
+
+```text
+base  = tenant[kind] ?? DEFAULT[kind]
+base  = env[kind] ? min(base, env[kind]) : base
+limit = clamp(round(base × rolKoeffitsiyenti), 5, 100000)
+```
+
+Sozlama API’si: `PUT /ai/settings` → `limits: { ask?, write?, voice?, export? }`
+yoki `limits: null` (standartga qaytarish). Javobda `limits.effective` —
+admin / manager / operator / agent uchun yakuniy sonlar.
 
 Mexanika:
 
@@ -524,6 +544,8 @@ Mexanika:
    `used`, `remaining`, `resetIn`, `allowed`) — UI’dagi indikator shundan.
 5. Redis xatosi — **fail-open**: yordamchi to‘xtab qolmaydi, faqat hisob
    yo‘qoladi (log yoziladi).
+6. Chegaraga urilish ham tarixga yoziladi: `ai.denied`, `status: "quota"`,
+   `tools: ["quota.ask"]` — admin kim qaysi limitga urilganini ko‘radi.
 
 Misol: `agent` uchun kunlik chegara — 150 savol, 30 amal, 100 ovoz, 20
 eksport; admin uchun — 9000 / 1800 / 6000 / 1200.

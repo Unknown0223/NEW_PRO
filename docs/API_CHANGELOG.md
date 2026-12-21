@@ -41,6 +41,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/). API versiyasi backend d
 - Kunlik chegara: `ai/ask`, `ai/voice`, `ai/confirm`, `ai/exports/:token` → **429 `AiQuotaExceeded`** (rol tilida matn) + `X-AI-Quota-Limit` / `X-AI-Quota-Remaining` sarlavhalari
 - Env: `AI_DAILY_ASK_LIMIT`, `AI_DAILY_WRITE_LIMIT`, `AI_DAILY_VOICE_LIMIT`, `AI_DAILY_EXPORT_LIMIT` (bazaviy chegarani faqat toraytiradi)
 - `tenant_audit_events` (`entity_type = "ai_assistant"`) `payload` iga `question` maydoni qo‘shildi (tarixda savol matni ko‘rinadi)
+- `GET/PUT /api/:slug/ai/settings` — javobga `limits` bloki qo‘shildi: `overrides`, `defaults`, `effective` (admin/manager/operator/agent), `min`, `max`, `resetAt`; `PUT` ixtiyoriy `limits` (yoki `null` = standartga qaytarish). Tenant chegaralari `tenant.settings.ai_assistant.limits` da saqlanadi (provayderlar bloki tegilmaydi)
+- Yangi ruxsat kaliti: `assistant.history.view` — butun jamoaning AI tarixini ko‘rish (admin va `audit.log.view` bilan bir qatorda). `GET /ai/history` route guard’ga qo‘shildi (`assistant.chat.view` yoki `assistant.history.view`)
+- Kunlik chegara tugaganda `ai.denied` audit yozuvi (`status: "quota"`, `tools: ["quota.<kind>"]`, `kind`, `limit`) — tarixda «Ruxsat yo‘q / limit» ko‘rinadi
+- Env: `AI_DAILY_*` qiymatlari **faqat toraytiradi** — tenant sozlamasidan katta bo‘la olmaydi
 - `GET /api/:slug/metrics/business` — tenant KPI (orders today, active users) — JWT talab qilinadi
 - `GET /metrics/business` — aggregate KPI — `x-internal-token` (prod)
 - `job_log` jadvali — BullMQ worker audit

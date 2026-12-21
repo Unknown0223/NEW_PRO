@@ -15,7 +15,10 @@ import { env } from "../../config/env";
 import { sendApiError } from "../../lib/api-error";
 import { getAccessUser } from "../auth/auth.prehandlers";
 import { resolveUserPermissionKeys } from "./rbac.service";
-import { ORDER_STATUS_CHANGE_PERMISSIONS, ORDER_STATUS_DATE_PERMISSION } from "../orders/order-status-permissions";
+import {
+  ORDER_STATUS_CHANGE_PERMISSIONS,
+  ORDER_STATUS_DATE_PERMISSION
+} from "../orders/order-status-permissions";
 import {
   ORDER_CREATE_ANY_PERMISSIONS,
   ORDER_CREATE_PERMISSION,
@@ -27,7 +30,10 @@ import {
 import { PAYROLL_ROUTE_PERMISSION_RULES } from "./route-permission-guard.payroll";
 import { SETTINGS_PROFILE_WRITE_KEYS } from "./permission-settings-write";
 import { TABEL_ROUTE_PERMISSION_RULES } from "./route-permission-guard.tabel";
-import { CLIENT_BULK_PATCH_PERMISSIONS, CLIENT_GROUP_TAGS_PERMISSION } from "../clients/client-bulk-permissions";
+import {
+  CLIENT_BULK_PATCH_PERMISSIONS,
+  CLIENT_GROUP_TAGS_PERMISSION
+} from "../clients/client-bulk-permissions";
 import { GPS_MONITORING_VIEW_PERMISSIONS } from "../gps-monitoring/gps-monitoring.access";
 import {
   REPORT_GROUP_EXPORT_PERMISSIONS,
@@ -69,16 +75,42 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
   r(WRITE, /\/orders\/bulk\/(expeditor)$/, "orders.zakaz.assign"),
   r(WRITE, /\/orders\/bulk\/(nakladnoy)/, "orders.zakaz.copy"),
   r(WRITE, /\/orders\/bulk\/(consignment)$/, "orders.drugie_operacii.update"),
-  r(WRITE, /\/orders\/bulk\/(bonus-refresh)$/, "orders.zakaz.update", "orders.obnovlenie_bonusa.update"),
+  r(
+    WRITE,
+    /\/orders\/bulk\/(bonus-refresh)$/,
+    "orders.zakaz.update",
+    "orders.obnovlenie_bonusa.update"
+  ),
   r(WRITE, /\/orders\/:id\/status$/, ...ORDER_STATUS_CHANGE_PERMISSIONS),
   r(WRITE, /\/orders\/:id\/milestone-at$/, ORDER_STATUS_DATE_PERMISSION),
-  r(["POST"], /\/orders\/bonus-preview$/, "orders.zakaz.update", "orders.obnovlenie_bonusa.update", ORDER_CREATE_PERMISSION),
+  r(
+    ["POST"],
+    /\/orders\/bonus-preview$/,
+    "orders.zakaz.update",
+    "orders.obnovlenie_bonusa.update",
+    ORDER_CREATE_PERMISSION
+  ),
   // Yaratish: kamida bitta yaratish kaliti; aniq tur (`order_type`) handlerda tekshiriladi.
   r(["POST"], /\/orders$/, ...ORDER_CREATE_ANY_PERMISSIONS),
-  r(["PUT", "PATCH"], /\/orders\/:id(\/meta)?$/, "orders.zakaz.update", "orders.obnovlenie_bonusa.update"),
+  r(
+    ["PUT", "PATCH"],
+    /\/orders\/:id(\/meta)?$/,
+    "orders.zakaz.update",
+    "orders.obnovlenie_bonusa.update"
+  ),
   // Yaratish sahifalari ma'lumotlari — «Заявки» ro'yxatini ko'rish ruxsatisiz ham ochiladi.
-  r(READ, /\/orders\/(create-context|create-catalog|prices-as-of)$/, "orders.zakaz.view", ...ORDER_CREATE_ANY_PERMISSIONS),
-  r(READ, /\/orders\/exchange-source-availability$/, "orders.zakaz.view", ORDER_EXCHANGE_PERMISSION),
+  r(
+    READ,
+    /\/orders\/(create-context|create-catalog|prices-as-of)$/,
+    "orders.zakaz.view",
+    ...ORDER_CREATE_ANY_PERMISSIONS
+  ),
+  r(
+    READ,
+    /\/orders\/exchange-source-availability$/,
+    "orders.zakaz.view",
+    ORDER_EXCHANGE_PERMISSION
+  ),
   // «По заказу» va «Обмен» — mijozning zakazlarini tanlash uchun ro'yxat.
   r(READ, /\/orders$/, "orders.zakaz.view", RETURN_BY_ORDER_PERMISSION, ORDER_EXCHANGE_PERMISSION),
   r(READ, /\/orders(\/|$)/, "orders.zakaz.view"),
@@ -93,11 +125,21 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
   // `/returns/period` va `/returns`: «с полки» yoki «по заказу» (`order_id`) handlerda.
   r(WRITE, /\/returns(\/|$)/, ...RETURN_CREATE_ANY_PERMISSIONS),
   r(READ, /\/returns\/shelf-return-by-order\/check$/, RETURN_BY_ORDER_PERMISSION),
-  r(READ, /\/returns\/(client-data|order-balances)$/, ...RETURN_CREATE_ANY_PERMISSIONS, ORDER_EXCHANGE_PERMISSION),
+  r(
+    READ,
+    /\/returns\/(client-data|order-balances)$/,
+    ...RETURN_CREATE_ANY_PERMISSIONS,
+    ORDER_EXCHANGE_PERMISSION
+  ),
   r(READ, /\/returns(\/|$)/, "invoices.vozvratnye.view", ...RETURN_CREATE_ANY_PERMISSIONS),
 
   // ─────────── Склад (stock/warehouse) ───────────
-  r(WRITE, /\/stock\/corrections/, "warehouse.korrektirovka.create", "warehouse.korrektirovka.update"),
+  r(
+    WRITE,
+    /\/stock\/corrections/,
+    "warehouse.korrektirovka.create",
+    "warehouse.korrektirovka.update"
+  ),
   r(WRITE, /\/stock\/adjustment$/, "warehouse.korrektirovka.update"),
   r(READ, /\/stock\/correction/, "warehouse.korrektirovka.view"),
   r(WRITE, /\/stock\/import/, "warehouse.postuplenie.create", "warehouse.postuplenie.import"),
@@ -121,14 +163,52 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
   r(["DELETE"], /\/goods-receipts\/:id$/, "warehouse.postuplenie.delete"),
   r(READ, /\/goods-receipts(\/|$)/, "warehouse.postuplenie.view"),
   // Peremeshchenie API: `/transfers` (eski nom `/warehouse-transfers` ham).
-  r(["POST"], /\/(warehouse-)?transfers$/, "warehouse.peremeshchenie.create", "warehouse.peremeshchenie_filial.create"),
-  r(["POST"], /\/(warehouse-)?transfers\/:id\/start$/, "warehouse.peremeshchenie.transfer", "warehouse.peremeshchenie_filial.status"),
-  r(["POST"], /\/(warehouse-)?transfers\/:id\/receive$/, "warehouse.peremeshchenie.transfer", "warehouse.peremeshchenie_filial.transfer"),
-  r(["POST"], /\/(warehouse-)?transfers\/:id\/cancel$/, "warehouse.peremeshchenie.update", "warehouse.peremeshchenie.transfer", "warehouse.peremeshchenie_filial.transfer"),
+  r(
+    ["POST"],
+    /\/(warehouse-)?transfers$/,
+    "warehouse.peremeshchenie.create",
+    "warehouse.peremeshchenie_filial.create"
+  ),
+  r(
+    ["POST"],
+    /\/(warehouse-)?transfers\/:id\/start$/,
+    "warehouse.peremeshchenie.transfer",
+    "warehouse.peremeshchenie_filial.status"
+  ),
+  r(
+    ["POST"],
+    /\/(warehouse-)?transfers\/:id\/receive$/,
+    "warehouse.peremeshchenie.transfer",
+    "warehouse.peremeshchenie_filial.transfer"
+  ),
+  r(
+    ["POST"],
+    /\/(warehouse-)?transfers\/:id\/cancel$/,
+    "warehouse.peremeshchenie.update",
+    "warehouse.peremeshchenie.transfer",
+    "warehouse.peremeshchenie_filial.transfer"
+  ),
   r(["PUT", "PATCH"], /\/(warehouse-)?transfers\/:id$/, "warehouse.peremeshchenie.update"),
-  r(WRITE, /\/warehouse-transfers/, "warehouse.peremeshchenie.create", "warehouse.peremeshchenie.transfer", "warehouse.peremeshchenie.update"),
-  r(READ, /\/(warehouse-)?transfers/, "warehouse.peremeshchenie.view", "warehouse.peremeshchenie_filial.view"),
-  r(WRITE, /\/warehouse-blocks/, "warehouse.bloki.create", "warehouse.bloki.update", "warehouse.bloki.delete"),
+  r(
+    WRITE,
+    /\/warehouse-transfers/,
+    "warehouse.peremeshchenie.create",
+    "warehouse.peremeshchenie.transfer",
+    "warehouse.peremeshchenie.update"
+  ),
+  r(
+    READ,
+    /\/(warehouse-)?transfers/,
+    "warehouse.peremeshchenie.view",
+    "warehouse.peremeshchenie_filial.view"
+  ),
+  r(
+    WRITE,
+    /\/warehouse-blocks/,
+    "warehouse.bloki.create",
+    "warehouse.bloki.update",
+    "warehouse.bloki.delete"
+  ),
   r(DEL, /\/warehouse-blocks/, "warehouse.bloki.delete"),
   r(READ, /\/warehouse-blocks\/export$/, "warehouse.bloki.export"),
   r(READ, /\/warehouse-blocks/, "warehouse.bloki.view"),
@@ -159,18 +239,44 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
   ),
 
   // ─────────── Оплата поставщику — kassa `/payments` qoidalaridan OLDIN ───────────
-  r(WRITE, /\/suppliers\/accounting\/payments/, "suppliers.oplaty.create", "suppliers.oplaty.update"),
+  r(
+    WRITE,
+    /\/suppliers\/accounting\/payments/,
+    "suppliers.oplaty.create",
+    "suppliers.oplaty.update"
+  ),
   r(DEL, /\/suppliers\/accounting\/payments/, "suppliers.oplaty.update"),
   r(READ, /\/suppliers\/accounting\/payments/, "suppliers.oplaty.view"),
 
   // ─────────── Касса (payments / cash-desks / currency / expenses) ───────────
-  r(WRITE, /\/bank-transfer-inbox\/(ingest|import|manual)$/, "cash.perechisleniya.import", "cash.perechisleniya.create"),
-  r(WRITE, /\/bank-transfer-inbox\/:id\/(assign|reassign|comment|ignore|create-payment)$/, "cash.perechisleniya.update"),
+  r(
+    WRITE,
+    /\/bank-transfer-inbox\/(ingest|import|manual)$/,
+    "cash.perechisleniya.import",
+    "cash.perechisleniya.create"
+  ),
+  r(
+    WRITE,
+    /\/bank-transfer-inbox\/:id\/(assign|reassign|comment|ignore|create-payment)$/,
+    "cash.perechisleniya.update"
+  ),
   r(READ, /\/bank-transfer-inbox(\/|$)/, "cash.perechisleniya.view"),
-  r(WRITE, /\/payments\/:id\/(confirm|reject|return-to-expeditor)$/, "cash.oplaty_klientov.approve"),
-  r(["POST"], /\/payments\/batch-(confirm|reject|return-to-expeditor)$/, "cash.oplaty_klientov.approve"),
+  r(
+    WRITE,
+    /\/payments\/:id\/(confirm|reject|return-to-expeditor)$/,
+    "cash.oplaty_klientov.approve"
+  ),
+  r(
+    ["POST"],
+    /\/payments\/batch-(confirm|reject|return-to-expeditor)$/,
+    "cash.oplaty_klientov.approve"
+  ),
   r(WRITE, /\/payments\/:id\/(allocate|edit-grants)$/, "cash.oplaty_klientov.update"),
-  r(["POST"], /\/payments\/(batch-delete|batch-restore|:id\/restore)$/, "cash.oplaty_klientov.delete"),
+  r(
+    ["POST"],
+    /\/payments\/(batch-delete|batch-restore|:id\/restore)$/,
+    "cash.oplaty_klientov.delete"
+  ),
   r(["POST"], /\/payments\/by-ids$/, "cash.oplaty_klientov.view"),
   r(["POST"], /\/payments(\/order-cash-in)?$/, "cash.oplaty_klientov.create"),
   r(["PUT", "PATCH"], /\/payments\/:id/, "cash.oplaty_klientov.update"),
@@ -190,10 +296,33 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
   r(["DELETE"], /\/expenses\/:id$/, "cash.rashody_klienta.delete"),
   r(READ, /\/expenses(\/|$)/, "cash.rashody_klienta.view"),
   // Balanslar: yangi `balansy_klientov`; `otchety.view` — eski grantlar uchun moslik.
-  r(READ, /\/client-balances(\/|$)/, "cash.balansy_klientov.view", "cash.otchety.view", "cash.otchety.spisok_balansy_klientov", "cash.otchety.spisok_balansy_klientov_po_konsignatsii", "cash.otchety.detal_balans_klienta", "cash.otchety.detal_balans_klienta_po_konsignatsii", "cash.balansy.view"),
-  r(WRITE, /\/opening-balances/, "cash.nachalnye_balansy.create", "cash.nachalnye_balansy.update", "cash.nachalnye_balansy.void", "cash.nachalnye_balansy.restore"),
+  r(
+    READ,
+    /\/client-balances(\/|$)/,
+    "cash.balansy_klientov.view",
+    "cash.otchety.view",
+    "cash.otchety.spisok_balansy_klientov",
+    "cash.otchety.spisok_balansy_klientov_po_konsignatsii",
+    "cash.otchety.detal_balans_klienta",
+    "cash.otchety.detal_balans_klienta_po_konsignatsii",
+    "cash.balansy.view"
+  ),
+  r(
+    WRITE,
+    /\/opening-balances/,
+    "cash.nachalnye_balansy.create",
+    "cash.nachalnye_balansy.update",
+    "cash.nachalnye_balansy.void",
+    "cash.nachalnye_balansy.restore"
+  ),
   r(DEL, /\/opening-balances/, "cash.nachalnye_balansy.void"),
-  r(READ, /\/opening-balances/, "cash.nachalnye_balansy.view", "cash.nachalnye_balansy_klientov.view", "cash.nachalnye_balansy_klientov.spisok_nachalnye_balansy"),
+  r(
+    READ,
+    /\/opening-balances/,
+    "cash.nachalnye_balansy.view",
+    "cash.nachalnye_balansy_klientov.view",
+    "cash.nachalnye_balansy_klientov.spisok_nachalnye_balansy"
+  ),
 
   // ─────────── Поставщики (suppliers) ───────────
   r(READ, /\/suppliers\/accounting\/(balances|reconciliation)/, "suppliers.balansy.view"),
@@ -241,7 +370,13 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
   r(READ, /\/clients\/:id\/photo-reports/, "clients.foto.view"),
   r(READ, /\/clients\/:id\/audit$/, "clients.klient.history"),
   r(READ, /\/clients\/:id\/reconciliation-xlsx$/, "cash.otchety.export"),
-  r(READ, /\/clients(\/references)?$/, "clients.klient.view", "clients.karta.view", "clients.vizity.view"),
+  r(
+    READ,
+    /\/clients(\/references)?$/,
+    "clients.klient.view",
+    "clients.karta.view",
+    "clients.vizity.view"
+  ),
   r(READ, /\/clients(\/|$)/, "clients.klient.view"),
   r(["POST"], /\/retail-stock\/upload$/, "clients.ostatki_tt.import"),
   r(READ, /\/retail-stock\/template$/, "clients.ostatki_tt.import"),
@@ -250,24 +385,58 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
 
   // ─────────── Заявки → Автоматизация заявок ───────────
   // Ro'yxat `?export=csv` (copy) va faqat `is_active` PATCH (activate/deactivate) — handlerda.
-  r(READ, /\/order-automation/, "orders.avtomatizatsiya.view", "orders.avtomatizatsiya.create", "orders.avtomatizatsiya.update"),
-  r(["POST"], /\/order-(auto-confirm|restriction)-rules(\/:id\/duplicate)?$/, "orders.avtomatizatsiya.create"),
-  r(["POST"], /\/order-(auto-confirm|restriction)-rules\/:id\/restore$/, "orders.avtomatizatsiya.restore"),
-  r(WRITE, /\/order-(auto-confirm|restriction)-rules/, "orders.avtomatizatsiya.update", "orders.avtomatizatsiya.activate", "orders.avtomatizatsiya.deactivate"),
+  r(
+    READ,
+    /\/order-automation/,
+    "orders.avtomatizatsiya.view",
+    "orders.avtomatizatsiya.create",
+    "orders.avtomatizatsiya.update"
+  ),
+  r(
+    ["POST"],
+    /\/order-(auto-confirm|restriction)-rules(\/:id\/duplicate)?$/,
+    "orders.avtomatizatsiya.create"
+  ),
+  r(
+    ["POST"],
+    /\/order-(auto-confirm|restriction)-rules\/:id\/restore$/,
+    "orders.avtomatizatsiya.restore"
+  ),
+  r(
+    WRITE,
+    /\/order-(auto-confirm|restriction)-rules/,
+    "orders.avtomatizatsiya.update",
+    "orders.avtomatizatsiya.activate",
+    "orders.avtomatizatsiya.deactivate"
+  ),
   r(DEL, /\/order-(auto-confirm|restriction)-rules/, "orders.avtomatizatsiya.delete"),
-  r(READ, /\/order-(auto-confirm|restriction)-rules/, "orders.avtomatizatsiya.view", "orders.avtomatizatsiya.export"),
+  r(
+    READ,
+    /\/order-(auto-confirm|restriction)-rules/,
+    "orders.avtomatizatsiya.view",
+    "orders.avtomatizatsiya.export"
+  ),
 
   // ─────────── Настройки: Товар / Цена (products) ───────────
   // Faqat katalog moduli: `/api/:slug/products…`.
   // `/dashboard/supervisor/products` ga tushmasin (aks holda settings.tovar.view talab qilinadi).
   r(WRITE, /\/api\/(?::slug|[^/]+)\/products\/(import|import-catalog)/, "settings.tovar.import"),
   r(READ, /\/api\/(?::slug|[^/]+)\/products\/export-catalog/, "settings.tovar.copy"),
-  r(WRITE, /\/api\/(?::slug|[^/]+)\/products\/prices\/import/, "settings.tsena.import", "settings.tsena.create"),
+  r(
+    WRITE,
+    /\/api\/(?::slug|[^/]+)\/products\/prices\/import/,
+    "settings.tsena.import",
+    "settings.tsena.create"
+  ),
   r(WRITE, /\/api\/(?::slug|[^/]+)\/products\/prices\/matrix$/, "settings.tsena.update"),
   r(WRITE, /\/api\/(?::slug|[^/]+)\/products\/:id\/prices$/, "settings.tsena.update"),
   r(READ, /\/api\/(?::slug|[^/]+)\/products\/:id\/prices$/, "settings.tsena.view"),
   r(READ, /\/product-prices/, "settings.tsena.view"),
-  r(WRITE, /\/api\/(?::slug|[^/]+)\/products\/(bulk|bulk-equipment|bulk-kpi-group)$/, "settings.tovar.update"),
+  r(
+    WRITE,
+    /\/api\/(?::slug|[^/]+)\/products\/(bulk|bulk-equipment|bulk-kpi-group)$/,
+    "settings.tovar.update"
+  ),
   r(WRITE, /\/price-matrix\/(apply|bulk)$/, "settings.tsena.update"),
   r(["POST"], /\/api\/(?::slug|[^/]+)\/products$/, "settings.tovar.create"),
   r(["PUT", "PATCH"], /\/api\/(?::slug|[^/]+)\/products\/:id$/, "settings.tovar.update"),
@@ -291,7 +460,13 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
     "clients.ostatki_tt.view"
   ),
   r(WRITE, /\/settings\/profile$/, ...SETTINGS_PROFILE_WRITE_KEYS),
-  r(READ, /\/settings\/profile$/, "settings.profil_kompanii.view", "settings.tipy_zadach.view", ...SETTINGS_PROFILE_WRITE_KEYS),
+  r(
+    READ,
+    /\/settings\/profile$/,
+    "settings.profil_kompanii.view",
+    "settings.tipy_zadach.view",
+    ...SETTINGS_PROFILE_WRITE_KEYS
+  ),
   r(["POST"], /\/settings\/mobile-app-release\/notify$/, "settings.mobile_app.transfer"),
   r(["POST"], /\/settings\/mobile-app-release\/upload$/, "settings.mobile_app.import"),
   r(WRITE, /\/settings\/mobile-app-release/, "settings.mobile_app.update"),
@@ -302,9 +477,15 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
   r(["POST"], /\/ai\/(ask|confirm)$/, "assistant.chat.view"),
   r(READ, /\/ai\/(capabilities|examples)$/, "assistant.chat.view"),
   r(READ, /\/ai\/exports\//, "assistant.chat.view", "assistant.reports.view"),
+  r(READ, /\/ai\/history$/, "assistant.chat.view", "assistant.history.view"),
   r(WRITE, /\/settings\/document-edit-lock\/grants/, "settings.document_edit_lock.assign"),
   r(READ, /\/settings\/document-edit-lock\/(search|users)$/, "settings.document_edit_lock.assign"),
-  r(READ, /\/settings\/document-edit-lock\/grants$/, "settings.document_edit_lock.view", "settings.document_edit_lock.assign"),
+  r(
+    READ,
+    /\/settings\/document-edit-lock\/grants$/,
+    "settings.document_edit_lock.view",
+    "settings.document_edit_lock.assign"
+  ),
   r(WRITE, /\/settings\/document-edit-lock/, "settings.document_edit_lock.update"),
   r(
     READ,
@@ -314,45 +495,157 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
     "settings.document_edit_lock.assign"
   ),
   r(READ, /\/settings\/initial-setup\/export-bundle\.xlsx$/, "settings.initial_setup.export"),
-  r(READ, /\/settings\/initial-setup/, "settings.initial_setup.view", "settings.profil_kompanii.view"),
-  r(WRITE, /\/system-migration\/import/, "settings.system_migration.update", "settings.system_migration.import", "settings.profil_kompanii.update"),
-  r(["POST"], /\/system-migration\/export/, "settings.system_migration.view", "settings.profil_kompanii.view"),
+  r(
+    READ,
+    /\/settings\/initial-setup/,
+    "settings.initial_setup.view",
+    "settings.profil_kompanii.view"
+  ),
+  r(
+    WRITE,
+    /\/system-migration\/import/,
+    "settings.system_migration.update",
+    "settings.system_migration.import",
+    "settings.profil_kompanii.update"
+  ),
+  r(
+    ["POST"],
+    /\/system-migration\/export/,
+    "settings.system_migration.view",
+    "settings.profil_kompanii.view"
+  ),
   r(WRITE, /\/settings\/bonus-stack$/, "settings.bonus_strategiya.update"),
-  r(READ, /\/system-migration(\/|$)/, "settings.system_migration.view", "settings.profil_kompanii.view"),
+  r(
+    READ,
+    /\/system-migration(\/|$)/,
+    "settings.system_migration.view",
+    "settings.profil_kompanii.view"
+  ),
 
   // ─────────── Консигнация ───────────
   r(WRITE, /\/consignment\/settings$/, "staff.konsignatsiya_zakrytie.update"),
   r(["POST"], /\/consignment\/import\.xlsx$/, "staff.konsignatsiya.import"),
   r(READ, /\/consignment\/import-template(\.xlsx)?$/, "staff.konsignatsiya.import"),
-  r(WRITE, /\/consignment\/agents\/bulk(-rows)?$/, "staff.konsignatsiya.status", "staff.konsignatsiya.update"),
+  r(
+    WRITE,
+    /\/consignment\/agents\/bulk(-rows)?$/,
+    "staff.konsignatsiya.status",
+    "staff.konsignatsiya.update"
+  ),
   r(WRITE, /\/consignment\/limits\/transfer$/, "staff.konsignatsiya_perekid.update"),
   r(WRITE, /\/consignment\/limits\/apply$/, "staff.konsignatsiya_limity.update"),
-  r(WRITE, /\/consignment/, "staff.konsignatsiya.update", "staff.konsignatsiya.status", "clients.klient.update"),
+  r(
+    WRITE,
+    /\/consignment/,
+    "staff.konsignatsiya.update",
+    "staff.konsignatsiya.status",
+    "clients.klient.update"
+  ),
   r(READ, /\/consignment/, "staff.konsignatsiya.view", "clients.klient.view"),
   // ─────────── Пользователи (staff) ───────────
   // Excel import (create|update) — before generic POST /agents|staff
-  r(["POST"], /\/staff\/import/, "staff.agent.create", "staff.agent.update", "staff.ekspeditor.create", "staff.ekspeditor.update", "staff.supervayzer.create", "staff.supervayzer.update", "staff.inkassator.create", "staff.inkassator.update", "staff.auditor.create", "staff.auditor.update", "staff.skladchik.create", "staff.skladchik.update", "staff.sotrudniki.create", "staff.sotrudniki.update"),
-  r(READ, /\/staff\/import/, "staff.agent.view", "staff.ekspeditor.view", "staff.supervayzer.view", "staff.inkassator.view", "staff.auditor.view", "staff.skladchik.view", "staff.sotrudniki.view", "staff.agent.create", "staff.ekspeditor.create", "staff.supervayzer.create", "staff.inkassator.create", "staff.auditor.create", "staff.skladchik.create", "staff.sotrudniki.create"),
+  r(
+    ["POST"],
+    /\/staff\/import/,
+    "staff.agent.create",
+    "staff.agent.update",
+    "staff.ekspeditor.create",
+    "staff.ekspeditor.update",
+    "staff.supervayzer.create",
+    "staff.supervayzer.update",
+    "staff.inkassator.create",
+    "staff.inkassator.update",
+    "staff.auditor.create",
+    "staff.auditor.update",
+    "staff.skladchik.create",
+    "staff.skladchik.update",
+    "staff.sotrudniki.create",
+    "staff.sotrudniki.update"
+  ),
+  r(
+    READ,
+    /\/staff\/import/,
+    "staff.agent.view",
+    "staff.ekspeditor.view",
+    "staff.supervayzer.view",
+    "staff.inkassator.view",
+    "staff.auditor.view",
+    "staff.skladchik.view",
+    "staff.sotrudniki.view",
+    "staff.agent.create",
+    "staff.ekspeditor.create",
+    "staff.supervayzer.create",
+    "staff.inkassator.create",
+    "staff.auditor.create",
+    "staff.skladchik.create",
+    "staff.sotrudniki.create"
+  ),
   r(["POST"], /\/agents\/import/, "staff.agent.create", "staff.agent.update"),
   r(READ, /\/agents\/import/, "staff.agent.view", "staff.agent.create", "staff.agent.update"),
   r(["POST"], /\/expeditors\/import/, "staff.ekspeditor.create", "staff.ekspeditor.update"),
-  r(READ, /\/expeditors\/import/, "staff.ekspeditor.view", "staff.ekspeditor.create", "staff.ekspeditor.update"),
+  r(
+    READ,
+    /\/expeditors\/import/,
+    "staff.ekspeditor.view",
+    "staff.ekspeditor.create",
+    "staff.ekspeditor.update"
+  ),
   r(["POST"], /\/supervisors\/import/, "staff.supervayzer.create", "staff.supervayzer.update"),
-  r(READ, /\/supervisors\/import/, "staff.supervayzer.view", "staff.supervayzer.create", "staff.supervayzer.update"),
+  r(
+    READ,
+    /\/supervisors\/import/,
+    "staff.supervayzer.view",
+    "staff.supervayzer.create",
+    "staff.supervayzer.update"
+  ),
   r(["POST"], /\/collectors\/import/, "staff.inkassator.create", "staff.inkassator.update"),
-  r(READ, /\/collectors\/import/, "staff.inkassator.view", "staff.inkassator.create", "staff.inkassator.update"),
+  r(
+    READ,
+    /\/collectors\/import/,
+    "staff.inkassator.view",
+    "staff.inkassator.create",
+    "staff.inkassator.update"
+  ),
   r(["POST"], /\/auditors\/import/, "staff.auditor.create", "staff.auditor.update"),
-  r(READ, /\/auditors\/import/, "staff.auditor.view", "staff.auditor.create", "staff.auditor.update"),
+  r(
+    READ,
+    /\/auditors\/import/,
+    "staff.auditor.view",
+    "staff.auditor.create",
+    "staff.auditor.update"
+  ),
   r(["POST"], /\/operators\/import/, "staff.sotrudniki.create", "staff.sotrudniki.update"),
-  r(READ, /\/operators\/import/, "staff.sotrudniki.view", "staff.sotrudniki.create", "staff.sotrudniki.update"),
+  r(
+    READ,
+    /\/operators\/import/,
+    "staff.sotrudniki.view",
+    "staff.sotrudniki.create",
+    "staff.sotrudniki.update"
+  ),
   r(["POST"], /\/skladchik\/import/, "staff.skladchik.create", "staff.skladchik.update"),
-  r(READ, /\/skladchik\/import/, "staff.skladchik.view", "staff.skladchik.create", "staff.skladchik.update"),
-  r(WRITE, /\/skladchik\/.*\/(activate|deactivate|aktivnost)/, "staff.skladchik.activate", "staff.skladchik.deactivate"),
+  r(
+    READ,
+    /\/skladchik\/import/,
+    "staff.skladchik.view",
+    "staff.skladchik.create",
+    "staff.skladchik.update"
+  ),
+  r(
+    WRITE,
+    /\/skladchik\/.*\/(activate|deactivate|aktivnost)/,
+    "staff.skladchik.activate",
+    "staff.skladchik.deactivate"
+  ),
   r(["POST"], /\/skladchik(\/|$)/, "staff.skladchik.create"),
   r(["PUT", "PATCH"], /\/skladchik\//, "staff.skladchik.update"),
   r(["DELETE"], /\/skladchik\//, "staff.skladchik.update"),
   r(READ, /\/skladchik(\/|$)/, "staff.skladchik.view"),
-  r(WRITE, /\/agents\/.*\/(activate|deactivate|aktivnost)/, "staff.agent.activate", "staff.agent.deactivate"),
+  r(
+    WRITE,
+    /\/agents\/.*\/(activate|deactivate|aktivnost)/,
+    "staff.agent.activate",
+    "staff.agent.deactivate"
+  ),
   r(["POST"], /\/agents(\/|$)/, "staff.agent.create"),
   r(["PUT", "PATCH"], /\/agents\//, "staff.agent.update"),
   r(["DELETE"], /\/agents\//, "staff.agent.delete"),
@@ -372,7 +665,12 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
   r(["POST"], /\/operators(\/|$)/, "staff.sotrudniki.create"),
   r(["PUT", "PATCH"], /\/operators\//, "staff.sotrudniki.update"),
   r(READ, /\/operators(\/|$)/, "staff.sotrudniki.view"),
-  r(WRITE, /\/staff\/.*\/(activate|deactivate|aktivnost)/, "staff.agent.activate", "staff.agent.deactivate"),
+  r(
+    WRITE,
+    /\/staff\/.*\/(activate|deactivate|aktivnost)/,
+    "staff.agent.activate",
+    "staff.agent.deactivate"
+  ),
   r(["POST"], /\/staff\//, "staff.agent.create"),
   r(["PUT", "PATCH"], /\/staff\//, "staff.agent.update"),
   r(["DELETE"], /\/staff\//, "staff.agent.delete"),
@@ -380,7 +678,12 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
 
   // ─────────── Табель / Рабочее место ───────────
   r(WRITE, /\/timesheet\/norm-settings$/, "staff.tabel_normativ.update"),
-  r(READ, /\/timesheet\/norm-settings$/, "staff.tabel_normativ.view", "staff.tabel_normativ.update"),
+  r(
+    READ,
+    /\/timesheet\/norm-settings$/,
+    "staff.tabel_normativ.view",
+    "staff.tabel_normativ.update"
+  ),
   r(READ, /\/timesheet\/history$/, "staff.tabel.history"),
   r(WRITE, /\/timesheet/, "staff.tabel.update"),
   r(READ, /\/timesheet/, "staff.tabel.view"),
@@ -391,16 +694,36 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
   r(WRITE, /\/workdays/, "staff.rabochie_dni.update"),
   r(READ, /\/workdays/, "staff.rabochie_dni.view", "staff.tabel.view"),
   r(READ, /\/tabel-audit/, "audit.tabel.view", "staff.tabel.history", "staff.rabochie_dni.history"),
-  r(WRITE, /\/work-slots\/.*\/(assign|unassign)/, "work_slots.raboche_mesto.assign", "work_slots.raboche_mesto.update"),
-  r(READ, /\/work-slots\/.*\/sessions/, "work_slots.raboche_mesto.view", "work_slots.raboche_mesto.update"),
+  r(
+    WRITE,
+    /\/work-slots\/.*\/(assign|unassign)/,
+    "work_slots.raboche_mesto.assign",
+    "work_slots.raboche_mesto.update"
+  ),
+  r(
+    READ,
+    /\/work-slots\/.*\/sessions/,
+    "work_slots.raboche_mesto.view",
+    "work_slots.raboche_mesto.update"
+  ),
   r(WRITE, /\/work-slots\/.*\/sessions/, "work_slots.raboche_mesto.update"),
   r(WRITE, /\/work-slots\/sessions/, "work_slots.raboche_mesto.update"),
-  r(WRITE, /\/work-slots/, "work_slots.raboche_mesto.create", "work_slots.raboche_mesto.update", "work_slots.raboche_mesto.assign"),
+  r(
+    WRITE,
+    /\/work-slots/,
+    "work_slots.raboche_mesto.create",
+    "work_slots.raboche_mesto.update",
+    "work_slots.raboche_mesto.assign"
+  ),
   r(READ, /\/work-slots\/export\.xlsx$/, "work_slots.raboche_mesto.export"),
   r(READ, /\/work-slots/, "work_slots.raboche_mesto.view"),
-  r(WRITE, /\/client-agent-assignments/, "work_slots.raboche_mesto.assign", "work_slots.raboche_mesto.update"),
+  r(
+    WRITE,
+    /\/client-agent-assignments/,
+    "work_slots.raboche_mesto.assign",
+    "work_slots.raboche_mesto.update"
+  ),
   r(READ, /\/client-agent-assignments/, "work_slots.raboche_mesto.view"),
-
 
   // ─────────── Планы → Настройка утверждающих ───────────
   r(WRITE, /\/plans\/approvers/, "plans.nastroyka_utverzhdayushchih.update"),
@@ -410,7 +733,6 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
   r(READ, /\/plans\/proposals\/[^/]+\/export$/, "plans.taklifiy_reja.export"),
   r(WRITE, /\/plans\/proposals/, "plans.taklifiy_reja.update"),
   r(READ, /\/plans\/proposals/, "plans.taklifiy_reja.view"),
-
 
   // ─────────── Планы → Установка планов; Отчёт → Дневные KPI планы ───────────
   r(["POST"], /\/plans\/setup\/confirm$/, "plans.ustanovka_planov.update"),
@@ -484,19 +806,35 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
 
   // ─────────── Доступ (access workspace) ───────────
   r(WRITE, /\/access\/(users|role-defaults|users-bulk)/, "access.upravlenie.update"),
-  r(READ, /\/access\/(users|role-defaults|history|permissions|dimensions|territories|operations-tree)(\/|$)/, "access.upravlenie.view"),
+  r(
+    READ,
+    /\/access\/(users|role-defaults|history|permissions|dimensions|territories|operations-tree)(\/|$)/,
+    "access.upravlenie.view"
+  ),
 
   // ─────────── Справочники / территория / направления ───────────
   // `/territories` GET — ko'p sahifalar (filtrlar) ishlatadi, shuning uchun faqat yozish cheklanadi.
   r(["POST"], /\/territories$/, "settings.territoriya.create"),
   r(WRITE, /\/territories\/:id(\/(assign|unassign|restore))?$/, "settings.territoriya.update"),
   r(DEL, /\/territories\/:id$/, "settings.territoriya.delete"),
-  r(WRITE, /\/territory(\/|$)/, "settings.territoriya.create", "settings.territoriya.update", "settings.territoriya.delete"),
+  r(
+    WRITE,
+    /\/territory(\/|$)/,
+    "settings.territoriya.create",
+    "settings.territoriya.update",
+    "settings.territoriya.delete"
+  ),
   r(READ, /\/territory(\/|$)/, "settings.territoriya.view"),
   r(["POST"], /\/trade-directions$/, "settings.napravlenie_torgovli.create"),
   r(WRITE, /\/trade-directions\//, "settings.napravlenie_torgovli.update"),
   r(DEL, /\/trade-directions\//, "settings.napravlenie_torgovli.delete"),
-  r(WRITE, /\/sales-directions(\/|$)/, "settings.napravlenie_torgovli.create", "settings.napravlenie_torgovli.update", "settings.napravlenie_torgovli.delete"),
+  r(
+    WRITE,
+    /\/sales-directions(\/|$)/,
+    "settings.napravlenie_torgovli.create",
+    "settings.napravlenie_torgovli.update",
+    "settings.napravlenie_torgovli.delete"
+  ),
   r(READ, /\/sales-directions(\/|$)/, "settings.napravlenie_torgovli.view"),
   r(WRITE, /\/(sales-channels|kpi-groups|product-categories)(\/|$)/, "settings.tovar.update"),
   r(DEL, /\/(sales-channels|kpi-groups|product-categories)(\/|$)/, "settings.tovar.update"),
@@ -517,12 +855,23 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
   r(["POST"], /\/api\/[^/]+\/tasks$/, "staff.zadachi_spisok.create"),
   r(["POST"], /\/api\/[^/]+\/tasks\/:id\/cancel$/, "staff.zadachi_spisok.delete"),
   r(WRITE, /\/api\/[^/]+\/tasks\//, "staff.zadachi_spisok.update"),
-  r(READ, /\/api\/[^/]+\/tasks\/meta$/, "staff.zadachi_spisok.view", "staff.zadachi_spisok.create", "staff.zadachi_spisok.update"),
+  r(
+    READ,
+    /\/api\/[^/]+\/tasks\/meta$/,
+    "staff.zadachi_spisok.view",
+    "staff.zadachi_spisok.create",
+    "staff.zadachi_spisok.update"
+  ),
   r(READ, /\/api\/[^/]+\/tasks(\/|$)/, "staff.zadachi_spisok.view"),
   r(["POST"], /\/geo-boundaries\/:id\/restore$/, "settings.geo_granitsy.update"),
   r(["POST"], /\/geo-boundaries\/:id\/assign-clients$/, "settings.geo_granitsy.assign"),
   r(DEL, /\/geo-boundaries(\/|$)/, "settings.geo_granitsy.void"),
-  r(WRITE, /\/geo-boundaries(\/|$)/, "settings.geo_granitsy.create", "settings.geo_granitsy.update"),
+  r(
+    WRITE,
+    /\/geo-boundaries(\/|$)/,
+    "settings.geo_granitsy.create",
+    "settings.geo_granitsy.update"
+  ),
   r(READ, /\/geo-boundaries(\/|$)/, "settings.geo_granitsy.view"),
 
   // ─────────── Уведомления ───────────
@@ -538,7 +887,8 @@ function matchRule(method: string, routePath: string): RoutePermissionRule | nul
   // Mobil API o‘z JWT+rol guardida; veb CRUD kalitlari (`clients.foto.view` va h.k.)
   // `/mobile/clients/:id/photo-reports` ga tushmasin. Davomat (`/mobile/attendance`) — Access.
   if (candidates.some((c) => c.includes("/telegram-bot/"))) return null;
-  if (candidates.some((c) => c.includes("/mobile/") && !c.includes("/mobile/attendance"))) return null;
+  if (candidates.some((c) => c.includes("/mobile/") && !c.includes("/mobile/attendance")))
+    return null;
   for (const rule of ROUTE_PERMISSION_RULES) {
     if (!rule.methods.includes(method as Method)) continue;
     if (candidates.some((c) => rule.test.test(c))) return rule;
@@ -601,7 +951,9 @@ export function registerRoutePermissionGuard(app: FastifyInstance) {
 
     const effective = await resolveUserPermissionKeys(user.tenantId, userId, user.role);
     if (!rule.anyOf.some((k) => effective.has(k))) {
-      return sendApiError(reply, request, 403, "ForbiddenPermission", undefined, { permissions: rule.anyOf });
+      return sendApiError(reply, request, 403, "ForbiddenPermission", undefined, {
+        permissions: rule.anyOf
+      });
     }
   });
 }

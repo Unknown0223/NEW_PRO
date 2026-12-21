@@ -1,6 +1,7 @@
 /** AI assistant sozlamalari — tenant.settings.ai_assistant. */
 import { prisma } from "../../config/database";
 import { withLockedTenantSettings } from "../tenant-settings/tenant-settings.atomic";
+import { asRecord } from "../tenant-settings/tenant-settings.shared";
 import {
   aiAssistantSettingsKey,
   emptyAiAssistantSettings,
@@ -12,7 +13,9 @@ import {
 } from "./ai.providers.pure";
 import type { AiAssistantSettingsStored, AiProviderStored } from "./ai.providers.types";
 
-export async function loadAiAssistantSettings(tenantId: number): Promise<AiAssistantSettingsStored> {
+export async function loadAiAssistantSettings(
+  tenantId: number
+): Promise<AiAssistantSettingsStored> {
   const row = await prisma.tenant.findUnique({
     where: { id: tenantId },
     select: { settings: true }
@@ -74,7 +77,9 @@ export async function saveAiAssistantSettings(
   await withLockedTenantSettings(tenantId, (current) => {
     const prev = parseAiAssistantSettings(current);
     saved = mergeProvidersPatch(prev, patch);
-    return { ...current, [aiAssistantSettingsKey()]: saved };
+    const key = aiAssistantSettingsKey();
+    /* Blokning qolgan qismi (masalan `limits`) saqlanib qoladi. */
+    return { ...current, [key]: { ...asRecord(current[key]), ...saved } };
   });
   return saved;
 }

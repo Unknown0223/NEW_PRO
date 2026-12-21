@@ -5,10 +5,14 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_LIMITS,
+  LIMIT_MAX,
+  LIMIT_MIN,
   limitsForRole,
   limitsFromEnv,
   quotaMessage,
   quotaState,
+  resolveLimits,
+  sanitizeLimits,
   secondsUntilDayEnd,
   usageDayKey
 } from "../src/modules/ai/ai.limits";
@@ -55,6 +59,57 @@ describe("limitsFromEnv", () => {
     const negative = limitsFromEnv({ AI_DAILY_ASK_LIMIT: "-4" });
     expect(limitsForRole("manager", bad).ask).toBe(base.ask);
     expect(limitsForRole("manager", negative).ask).toBe(base.ask);
+  });
+});
+
+describe("resolveLimits — tenant sozlamasi", () => {
+  it("tenant qiymati standartdan ustun, rol koeffitsiyenti qo‘llanadi", () => {
+    const agent = resolveLimits({ role: "agent", tenant: { ask: 100 } });
+    expect(agent.ask).toBe(50);
+    const manager = resolveLimits({ role: "manager", tenant: { ask: 100 } });
+    expect(manager.ask).toBe(200);
+  });
+
+  it("env tenant qiymatini faqat toraytiradi", () => {
+    const narrow = resolveLimits({
+      role: "operator",
+      tenant: { ask: 100 },
+      env: { ask: 40 }
+    });
+    expect(narrow.ask).toBe(80); /* 40 × 2 */
+
+    const wide = resolveLimits({
+      role: "operator",
+      tenant: { ask: 100 },
+      env: { ask: 5000 }
+    });
+    expect(wide.ask).toBe(200); /* 100 × 2 — env kattalashtirmaydi */
+  });
+
+  it("tenant berilmasa — standart qiymatlar", () => {
+    expect(resolveLimits({ role: "unknown" })).toEqual(DEFAULT_LIMITS);
+  });
+
+  it("chegara LIMIT_MIN..LIMIT_MAX oralig‘ida qoladi", () => {
+    const tiny = resolveLimits({ role: "agent", tenant: { ask: 1 } });
+    expect(tiny.ask).toBe(LIMIT_MIN);
+    const huge = resolveLimits({ role: "admin", tenant: { ask: 100_000 } });
+    expect(huge.ask).toBe(LIMIT_MAX);
+  });
+});
+
+describe("sanitizeLimits", () => {
+  it("faqat musbat butun sonlarni qabul qiladi", () => {
+    expect(sanitizeLimits({ ask: "120", write: -5, voice: 0, export: 12.7 })).toEqual({
+      ask: 120,
+      export: 12
+    });
+  });
+
+  it("noto‘g‘ri shakl — bo‘sh obyekt", () => {
+    expect(sanitizeLimits(null)).toEqual({});
+    expect(sanitizeLimits("salom")).toEqual({});
+    expect(sanitizeLimits([1, 2, 3])).toEqual({});
   });
 });
 

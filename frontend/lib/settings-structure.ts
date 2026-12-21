@@ -346,7 +346,7 @@ export const settingsSections: SettingsSection[] = [
         href: "/settings/ai-assistant",
         status: "available",
         requiredRoles: ["admin"] as const,
-        description: "API ключи LLM: бесплатные/платные провайдеры и автоматический failover"
+        description: "API ключи LLM (failover) и суточные лимиты помощника по ролям"
       },
       {
         title: "Начальная настройка",

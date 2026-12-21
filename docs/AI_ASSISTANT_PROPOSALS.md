@@ -46,17 +46,18 @@ KPI faktlar, clarify/follow-up, uch til (uz/ru/en) aniqlash, preview → confirm
 
 ## 4. Ishonch, xavfsizlik, audit
 
-| #   | Taklif                                                                                     | Maqsad                                                                                                          | P   |
-| --- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- | --- |
-| 4.1 | **Amal tarixi sahifasi** (`/assistant/history`): kim, qachon, qaysi tokenni tasdiqladi     | Audit talablarini qondirish; nizoli holatlarda dalil.                                                           | P1  |
-| 4.2 | **Ikki kishilik tasdiqlash** (katta summa/o‘chirish uchun)                                 | Moliyaviy suiiste’mollikning oldini oladi.                                                                      | P2  |
-| 4.3 | **Tasdiqlash kartasida «nima o‘zgaradi» diff** (eski → yangi)                              | Foydalanuvchi nimani tasdiqlayotganini aniq ko‘radi.                                                            | P0  |
-| 4.4 | **Ovozli buyruqlar uchun alohida rate-limit**                                              | Tasodifiy fon shovqini bilan spam bo‘lishining oldini oladi.                                                    | P1  |
-| 4.5 | **Maxfiy maydonlarni ovozda o‘qimaslik** (telefon, parol, PINFL)                           | TTS orqali atrofdagilar eshitmasligi kerak.                                                                     | P1  |
-| 4.6 | **Ruxsat o‘zgarganda bildirishnoma** (kim kimga nima berdi)                                | Dostup o‘zgarishlari kuzatiladi.                                                                                | P1  |
-| 4.7 | **Kunlik shaxsiy chegara (kvota)** — savol/amal/ovoz/eksport turlari bo‘yicha, rolga qarab | Xarajat va DB yuklamasi prognoz qilinadi; bitta foydalanuvchi jamoaga ta’sir qilmaydi. **Bajarildi (2026-12).** | P0  |
-| 4.8 | **Akkauntga bog‘langan foydalanish tarixi** (`GET /ai/history`)                            | «Kim buyurdi / kim tasdiqladi» doim ma’lum. **Bajarildi (2026-12).**                                            | P0  |
-| 4.9 | **To‘liq tasdiqlash jurnali** (preview → confirm → natija)                                 | Nizoli holatda dalil; o‘chirilmaydi. **Bajarildi (2026-12).**                                                   | P0  |
+| #    | Taklif                                                                                                      | Maqsad                                                                                                          | P   |
+| ---- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | --- |
+| 4.1  | **Amal tarixi sahifasi** (`/assistant/history`): kim, qachon, qaysi tokenni tasdiqladi                      | Audit talablarini qondirish; nizoli holatlarda dalil.                                                           | P1  |
+| 4.2  | **Ikki kishilik tasdiqlash** (katta summa/o‘chirish uchun)                                                  | Moliyaviy suiiste’mollikning oldini oladi.                                                                      | P2  |
+| 4.3  | **Tasdiqlash kartasida «nima o‘zgaradi» diff** (eski → yangi)                                               | Foydalanuvchi nimani tasdiqlayotganini aniq ko‘radi.                                                            | P0  |
+| 4.4  | **Ovozli buyruqlar uchun alohida rate-limit**                                                               | Tasodifiy fon shovqini bilan spam bo‘lishining oldini oladi.                                                    | P1  |
+| 4.5  | **Maxfiy maydonlarni ovozda o‘qimaslik** (telefon, parol, PINFL)                                            | TTS orqali atrofdagilar eshitmasligi kerak.                                                                     | P1  |
+| 4.6  | **Ruxsat o‘zgarganda bildirishnoma** (kim kimga nima berdi)                                                 | Dostup o‘zgarishlari kuzatiladi.                                                                                | P1  |
+| 4.7  | **Kunlik shaxsiy chegara (kvota)** — savol/amal/ovoz/eksport turlari bo‘yicha, rolga qarab                  | Xarajat va DB yuklamasi prognoz qilinadi; bitta foydalanuvchi jamoaga ta’sir qilmaydi. **Bajarildi (2026-12).** | P0  |
+| 4.8  | **Akkauntga bog‘langan foydalanish tarixi** (`GET /ai/history`)                                             | «Kim buyurdi / kim tasdiqladi» doim ma’lum. **Bajarildi (2026-12).**                                            | P0  |
+| 4.9  | **To‘liq tasdiqlash jurnali** (preview → confirm → natija)                                                  | Nizoli holatda dalil; o‘chirilmaydi. **Bajarildi (2026-12).**                                                   | P0  |
+| 4.10 | **Tenant darajasida chegaralarni sozlash** («Sozlamalar → AI yordamchi») + `assistant.history.view` ruxsati | Admin kodga tegmasdan chegarani o‘zgartiradi; jamoani ko‘rish huquqi alohida beriladi. **Bajarildi (2026-12).** | P0  |
 
 ## 5. UX va ko‘rinish
 

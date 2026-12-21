@@ -27,6 +27,17 @@ Bu katalog mavjud hujjatlarga havolalar. Eski reja fayllari (`API-reference.md`,
 | [../backend/docs/route-audit-core-modules.md](../backend/docs/route-audit-core-modules.md) | Route audit: core modullar |
 | [../backend/docs/work-slots-qilingan-ishlar-va-test.md](../backend/docs/work-slots-qilingan-ishlar-va-test.md) | Work slots va testlar |
 
+## AI yordamchi
+
+| Hujjat | Mazmun |
+|--------|--------|
+| [AI_ASSISTANT_ARCHITECTURE.md](./AI_ASSISTANT_ARCHITECTURE.md) | To‘liq arxitektura, API, env, 11-bo‘lim: qoidalar |
+| [AI_ASSISTANT_CAPABILITIES.md](./AI_ASSISTANT_CAPABILITIES.md) | Nima qila oladi / olmaydi, yangi tool checklist |
+| [AI_ASSISTANT_VOICE.md](./AI_ASSISTANT_VOICE.md) | Ovozli rejim, buyruqlar, tillar |
+| [AI_ASSISTANT_PROPOSALS.md](./AI_ASSISTANT_PROPOSALS.md) | Takliflar ro‘yxati (P0/P1/P2) |
+| [AI_ASSISTANT_QOIDALAR_SODDA.md](./AI_ASSISTANT_QOIDALAR_SODDA.md) | Qoidalar oddiy tilda, real misollar bilan |
+| [AI_ASSISTANT_ROADMAP.md](./AI_ASSISTANT_ROADMAP.md) | Boshqaruv bo‘yicha to‘liq reja (fazalar, qabul mezonlari) |
+
 ## Perf va skriptlar
 
 | Hujjat | Mazmun |

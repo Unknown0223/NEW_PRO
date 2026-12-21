@@ -68,7 +68,7 @@ const CONTROL_KEYS = Object.keys(CONTROL_SPEECH);
 
 /** Joriy sarf holati (capabilities uchun): to‘rt tur bo‘yicha. */
 async function usageSnapshot(actor: AiActor) {
-  const limits = limitsOf(actor.role);
+  const limits = await limitsOf(actor.tenantId, actor.role);
   const kinds = ["ask", "write", "voice", "export"] as const;
   const entries = await Promise.all(
     kinds.map(async (kind) => {
@@ -251,7 +251,7 @@ export async function registerAiRoutes(app: FastifyInstance): Promise<void> {
           tasksCreate: state.unrestricted || state.keys.has("assistant.tasks.create")
         },
         /* Kunlik chegaralar va joriy sarf (UI indikatori shundan). */
-        limits: limitsOf(actor.role),
+        limits: await limitsOf(actor.tenantId, actor.role),
         usage: chat && actor.userId ? await usageSnapshot(actor) : null
       });
     }

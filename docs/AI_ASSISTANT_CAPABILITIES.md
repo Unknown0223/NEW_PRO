@@ -227,8 +227,13 @@ Kunlik chegara (Toshkent, 00:00 da yangilanadi) — rolga qarab:
 | Ovozli buyruq     | 100               | 400                | 6000  |
 | Eksport           | 20                | 80                 | 1200  |
 
+- Chegara **«Sozlamalar → AI yordamchi → Kunlik chegaralar»** da admin
+  tomonidan o‘zgartiriladi (bo‘sh maydon — standart).
 - Chegara tugasa: **429** + «Bugungi chegara tugadi: … Ertaga 00:00 da
-  yangilanadi. Zarur bo‘lsa administratorga murojat qiling.»
+  yangilanadi. Zarur bo‘lsa administratorga murojat qiling.» Bunday urinish
+  ham tarixga yoziladi (`status: quota`).
+- Jamoaning butun tarixini ko‘rish uchun alohida ruxsat:
+  `assistant.history.view` (admin doim ko‘radi).
 - O‘ng panelda indikator: nechta ishlatildi / nechta qoldi.
 - Chegarani env bilan **toraytirish** mumkin: `AI_DAILY_ASK_LIMIT`,
   `AI_DAILY_WRITE_LIMIT`, `AI_DAILY_VOICE_LIMIT`, `AI_DAILY_EXPORT_LIMIT`.

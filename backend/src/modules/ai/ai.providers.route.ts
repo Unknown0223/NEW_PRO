@@ -12,8 +12,16 @@ import {
   saveAiAssistantSettings
 } from "./ai.providers.store";
 import { AI_PROVIDER_PRESETS } from "./ai.providers.types";
+import { DEFAULT_LIMITS, LIMIT_MAX, LIMIT_MIN, resolveLimits } from "./ai.limits";
+import { loadTenantLimits, saveTenantLimits } from "./ai.limits.store";
 
-function bad(reply: FastifyReply, request: FastifyRequest, status: number, code: string, message?: string) {
+function bad(
+  reply: FastifyReply,
+  request: FastifyRequest,
+  status: number,
+  code: string,
+  message?: string
+) {
   return sendApiError(reply, request, status, code, message);
 }
 
@@ -39,49 +47,74 @@ const ProviderBody = z.object({
   priority: z.coerce.number().int().min(1).max(999).optional()
 });
 
+const LimitsBody = z.object({
+  ask: z.coerce.number().int().min(LIMIT_MIN).max(LIMIT_MAX).optional(),
+  write: z.coerce.number().int().min(LIMIT_MIN).max(LIMIT_MAX).optional(),
+  voice: z.coerce.number().int().min(LIMIT_MIN).max(LIMIT_MAX).optional(),
+  export: z.coerce.number().int().min(LIMIT_MIN).max(LIMIT_MAX).optional()
+});
+
 const PutBody = z.object({
   enabled: z.boolean().optional(),
-  providers: z.array(ProviderBody).max(20).optional()
+  providers: z.array(ProviderBody).max(20).optional(),
+  /** Kunlik chegaralar (null — standartga qaytarish). */
+  limits: LimitsBody.nullable().optional()
 });
 
 const ProbeBody = z.object({
   providerId: z.string().trim().min(1).max(64).optional()
 });
 
-export async function registerAiProviderRoutes(app: FastifyInstance): Promise<void> {
-  app.get(
-    "/api/:slug/ai/settings",
-    { preHandler: [jwtAccessVerify] },
-    async (request, reply) => {
-      if (!ensureTenantContext(request, reply)) return;
-      if (!requireAdmin(request, reply)) return;
-      const user = getAccessUser(request);
-      const stored = await persistRemappedProviderModels(user.tenantId);
-      return reply.send({
-        settings: toPublicSettings(stored, isEnvLlmConfigured()),
-        presets: AI_PROVIDER_PRESETS
-      });
-    }
-  );
+/** UI uchun chegaralar bloki: bazaviy qiymat + rol kesimidagi yakuniy sonlar. */
+async function limitsPayload(tenantId: number) {
+  const overrides = await loadTenantLimits(tenantId);
+  const roles = ["admin", "manager", "operator", "agent"] as const;
+  const effective = Object.fromEntries(
+    roles.map((role) => [role, resolveLimits({ role, tenant: overrides })])
+  ) as Record<(typeof roles)[number], typeof DEFAULT_LIMITS>;
+  return {
+    overrides: overrides ?? {},
+    hasOverrides: overrides !== null,
+    defaults: DEFAULT_LIMITS,
+    effective,
+    min: LIMIT_MIN,
+    max: LIMIT_MAX,
+    resetAt: "har kuni 00:00 (Asia/Tashkent)"
+  };
+}
 
-  app.put(
-    "/api/:slug/ai/settings",
-    { preHandler: [jwtAccessVerify] },
-    async (request, reply) => {
-      if (!ensureTenantContext(request, reply)) return;
-      if (!requireAdmin(request, reply)) return;
-      const parsed = PutBody.safeParse(request.body);
-      if (!parsed.success) {
-        return bad(reply, request, 400, "ValidationError", "Noto‘g‘ri sozlama");
-      }
-      const user = getAccessUser(request);
-      const saved = await saveAiAssistantSettings(user.tenantId, parsed.data);
-      return reply.send({
-        settings: toPublicSettings(saved, isEnvLlmConfigured()),
-        presets: AI_PROVIDER_PRESETS
-      });
+export async function registerAiProviderRoutes(app: FastifyInstance): Promise<void> {
+  app.get("/api/:slug/ai/settings", { preHandler: [jwtAccessVerify] }, async (request, reply) => {
+    if (!ensureTenantContext(request, reply)) return;
+    if (!requireAdmin(request, reply)) return;
+    const user = getAccessUser(request);
+    const stored = await persistRemappedProviderModels(user.tenantId);
+    return reply.send({
+      settings: toPublicSettings(stored, isEnvLlmConfigured()),
+      presets: AI_PROVIDER_PRESETS,
+      limits: await limitsPayload(user.tenantId)
+    });
+  });
+
+  app.put("/api/:slug/ai/settings", { preHandler: [jwtAccessVerify] }, async (request, reply) => {
+    if (!ensureTenantContext(request, reply)) return;
+    if (!requireAdmin(request, reply)) return;
+    const parsed = PutBody.safeParse(request.body);
+    if (!parsed.success) {
+      return bad(reply, request, 400, "ValidationError", "Noto‘g‘ri sozlama");
     }
-  );
+    const user = getAccessUser(request);
+    const saved = await saveAiAssistantSettings(user.tenantId, parsed.data);
+    /* `limits` alohida kalit ostida saqlanadi (provayderlar tegilmaydi). */
+    if (parsed.data.limits !== undefined) {
+      await saveTenantLimits(user.tenantId, parsed.data.limits);
+    }
+    return reply.send({
+      settings: toPublicSettings(saved, isEnvLlmConfigured()),
+      presets: AI_PROVIDER_PRESETS,
+      limits: await limitsPayload(user.tenantId)
+    });
+  });
 
   app.post(
     "/api/:slug/ai/settings/probe",

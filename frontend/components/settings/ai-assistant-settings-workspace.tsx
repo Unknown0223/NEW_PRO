@@ -6,6 +6,13 @@ import {
   type AiProviderTier
 } from "@/components/settings/ai-assistant-provider-card";
 import { AccessDeniedBanner } from "@/components/access/access-denied-banner";
+import { AiAssistantLimitsCard } from "@/components/settings/ai-assistant-limits-card";
+import {
+  draftFromLimits,
+  limitsFromDraft,
+  type AiLimitKind,
+  type AiLimitsBlock
+} from "@/components/settings/ai-limits-form.pure";
 import { Button } from "@/components/ui/button";
 import { useAuthStore, useAuthStoreHydrated } from "@/lib/auth-store";
 import { api } from "@/lib/api";
@@ -27,10 +34,14 @@ type Preset = {
 type SettingsResponse = {
   settings: {
     enabled: boolean;
-    providers: Array<Omit<AiProviderDraft, "apiKey" | "clearApiKey"> & { apiKeyMasked: string | null }>;
+    providers: Array<
+      Omit<AiProviderDraft, "apiKey" | "clearApiKey"> & { apiKeyMasked: string | null }
+    >;
     envFallbackConfigured: boolean;
   };
   presets: Preset[];
+  /** Kunlik chegaralar bloki (yo‘q bo‘lsa — standart). */
+  limits?: AiLimitsBlock;
 };
 
 function newLocalId(): string {
@@ -72,7 +83,10 @@ export function AiAssistantSettingsWorkspace() {
   const qc = useQueryClient();
   const canEdit = role === "admin";
 
-  const [draft, setDraft] = useState<{ enabled: boolean; providers: AiProviderDraft[] } | null>(null);
+  const [draft, setDraft] = useState<{ enabled: boolean; providers: AiProviderDraft[] } | null>(
+    null
+  );
+  const [limitsDraft, setLimitsDraft] = useState<Record<AiLimitKind, string> | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -87,16 +101,22 @@ export function AiAssistantSettingsWorkspace() {
   });
 
   const baseline = useMemo(
-    () => (query.data ? fromServer(query.data) : { enabled: true, providers: [] as AiProviderDraft[] }),
+    () =>
+      query.data ? fromServer(query.data) : { enabled: true, providers: [] as AiProviderDraft[] },
     [query.data]
   );
   const enabled = draft?.enabled ?? baseline.enabled;
   const providers = draft?.providers ?? baseline.providers;
+  const limitsBlock = query.data?.limits;
+  const limitsBaseline = useMemo(() => draftFromLimits(limitsBlock), [limitsBlock]);
+  const limitsValue = limitsDraft ?? limitsBaseline;
 
   function setEnabled(next: boolean) {
     setDraft({ enabled: next, providers });
   }
-  function setProviders(updater: AiProviderDraft[] | ((prev: AiProviderDraft[]) => AiProviderDraft[])) {
+  function setProviders(
+    updater: AiProviderDraft[] | ((prev: AiProviderDraft[]) => AiProviderDraft[])
+  ) {
     const next = typeof updater === "function" ? updater(providers) : updater;
     setDraft({ enabled, providers: next });
   }
@@ -105,6 +125,8 @@ export function AiAssistantSettingsWorkspace() {
     mutationFn: async () => {
       const body = {
         enabled,
+        /* Chegaralar: bo‘sh maydon — standart; hammasi bo‘sh — standartga qaytarish. */
+        limits: limitsFromDraft(limitsValue, limitsBlock),
         providers: providers.map((p, idx) => ({
           id: p.id.startsWith("new_") ? undefined : p.id,
           name: p.name.trim(),
@@ -124,6 +146,7 @@ export function AiAssistantSettingsWorkspace() {
       setErr(null);
       setMsg("Сохранено");
       setDraft(null);
+      setLimitsDraft(null);
       await qc.invalidateQueries({ queryKey: ["ai-assistant-settings", tenantSlug] });
     },
     onError: (e) => {
@@ -150,9 +173,7 @@ export function AiAssistantSettingsWorkspace() {
       /* Eski draft (retired model) qolib ketmasin — server javobini darhol qo‘llaymiz. */
       setDraft(null);
       qc.setQueryData(["ai-assistant-settings", tenantSlug], (old: SettingsResponse | undefined) =>
-        old
-          ? { ...old, settings: data.settings }
-          : { settings: data.settings, presets: [] }
+        old ? { ...old, settings: data.settings } : { settings: data.settings, presets: [] }
       );
       await qc.invalidateQueries({ queryKey: ["ai-assistant-settings", tenantSlug] });
     },
@@ -215,17 +236,18 @@ export function AiAssistantSettingsWorkspace() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
-        <h1 className="text-lg font-semibold tracking-tight">AI помощник — API ключи</h1>
+        <h1 className="text-lg font-semibold tracking-tight">AI помощник — ключи и лимиты</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Универсальные OpenAI-compatible провайдеры (бесплатные, платные, локальные). Несколько ключей:
-          при ошибке, обрыве или исчерпании квоты — автоматический переход к следующему по приоритету.
+          Универсальные OpenAI-compatible провайдеры (бесплатные, платные, локальные). Несколько
+          ключей: при ошибке, обрыве или исчерпании квоты — автоматический переход к следующему по
+          приоритету.
         </p>
       </div>
 
       {query.data?.settings.envFallbackConfigured ? (
         <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-100">
-          На сервере также задан env fallback (<code>ASSISTANT_API_*</code>) — если в списке нет рабочих
-          ключей.
+          На сервере также задан env fallback (<code>ASSISTANT_API_*</code>) — если в списке нет
+          рабочих ключей.
         </p>
       ) : null}
 
@@ -269,19 +291,34 @@ export function AiAssistantSettingsWorkspace() {
             index={idx}
             canEdit={canEdit}
             probing={probeMut.isPending}
-            onUpdate={(patch) => setProviders((prev) => prev.map((x) => (x.id === p.id ? { ...x, ...patch } : x)))}
+            onUpdate={(patch) =>
+              setProviders((prev) => prev.map((x) => (x.id === p.id ? { ...x, ...patch } : x)))
+            }
             onMove={(dir) => move(p.id, dir)}
             onProbe={() => probeMut.mutate(p.id)}
             onRemove={() => setProviders((prev) => prev.filter((x) => x.id !== p.id))}
           />
         ))}
         {sorted.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Провайдеров пока нет — выберите шаблон выше.</p>
+          <p className="text-sm text-muted-foreground">
+            Провайдеров пока нет — выберите шаблон выше.
+          </p>
         ) : null}
       </div>
 
+      <AiAssistantLimitsCard
+        block={limitsBlock}
+        draft={limitsValue}
+        disabled={!canEdit || saveMut.isPending}
+        onDraftChange={setLimitsDraft}
+      />
+
       <div className="flex flex-wrap gap-2">
-        <Button type="button" disabled={!canEdit || saveMut.isPending} onClick={() => saveMut.mutate()}>
+        <Button
+          type="button"
+          disabled={!canEdit || saveMut.isPending}
+          onClick={() => saveMut.mutate()}
+        >
           Сохранить
         </Button>
         <Button
@@ -295,7 +332,9 @@ export function AiAssistantSettingsWorkspace() {
       </div>
       {msg ? <p className="text-sm text-emerald-700">{msg}</p> : null}
       {err ? <p className="text-sm text-rose-700">{err}</p> : null}
-      {query.isError ? <p className="text-sm text-rose-700">{getUserFacingError(query.error)}</p> : null}
+      {query.isError ? (
+        <p className="text-sm text-rose-700">{getUserFacingError(query.error)}</p>
+      ) : null}
     </div>
   );
 }

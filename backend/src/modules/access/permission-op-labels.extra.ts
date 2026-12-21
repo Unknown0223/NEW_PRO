@@ -174,6 +174,7 @@ export const EXTRA_OP_LABEL_RU: Record<string, string> = {
   "assistant.reports.view": "Помощник — отчёты и аналитика",
   "assistant.tasks.view": "Помощник — задачи (просмотр)",
   "assistant.tasks.create": "Помощник — задачи (создание)",
+  "assistant.history.view": "Помощник — история всех сотрудников (кто, что и когда делал)",
   "settings.initial_setup.view": "Начальная настройка",
   "settings.initial_setup.export": "Начальная настройка — выгрузка шаблона в Excel",
   "audit.log.view": "Журнал аудита — кто, что и когда изменил (Настройки → Аудит)",

@@ -3,13 +3,15 @@
  *
  * `GET /api/:slug/ai/history` — akkauntga bog‘langan yozuvlar. Oddiy
  * foydalanuvchi faqat o‘z amallarini ko‘radi (`scope: "mine"`), admin yoki
- * `audit.log.view` ruxsati borlar `mine=0` bilan butun jamoani ko‘radi.
+ * `assistant.history.view` / `audit.log.view` ruxsati borlar `mine=0` bilan
+ * butun jamoani ko‘radi.
  */
 import type { FastifyInstance } from "fastify";
 import { ensureTenantContext } from "../../lib/tenant-context";
 import { jwtAccessVerify } from "../../modules/auth/auth.prehandlers";
 import { listAiHistory } from "./ai.history";
 import { hasAssistantChat } from "./ai.assistant-access.pure";
+import { ASSISTANT_HISTORY_VIEW } from "../access/permission-assistant-sections";
 import { loadPermissionState } from "./ai.guard";
 import { actorOf, bad } from "./ai.route.context";
 
@@ -28,6 +30,7 @@ export async function registerAiGovernanceRoutes(app: FastifyInstance): Promise<
     const canSeeAll =
       actor.role === "admin" ||
       state.unrestricted ||
+      state.keys.has(ASSISTANT_HISTORY_VIEW) ||
       state.keys.has("audit.log.view") ||
       state.keys.has("audit.view");
     const mine = q.mine === "0" ? false : !canSeeAll;

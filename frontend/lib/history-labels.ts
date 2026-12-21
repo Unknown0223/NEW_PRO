@@ -49,11 +49,18 @@ export const ENTITY_TYPE_LABEL: Record<string, string> = {
   geo_boundary: "Гео-граница",
   report_builder: "Конфиг отчёта",
   client_dedupe: "Группа дублей",
-  plans: "Планы"
+  plans: "Планы",
+  ai_assistant: "AI помощник"
 };
 
 /** action (to'liq kod) → tushunarli nom (RU). */
 const ACTION_LABEL: Record<string, string> = {
+  // AI помощник (yordamchi tarixi)
+  "ai.ask": "Помощник — вопрос",
+  "ai.preview": "Помощник — запрос подтверждения",
+  "ai.confirm": "Помощник — действие подтверждено",
+  "ai.export": "Помощник — выгрузка файла",
+  "ai.denied": "Помощник — нет доступа / лимит",
   // Umumiy
   create: "Создание",
   update: "Изменение",
@@ -268,8 +275,10 @@ export function humanizeAction(action: string | null | undefined): string {
   if (a.includes("create") || a.includes("generat") || a.includes("dobav")) return "Создание";
   if (a.includes("delete") || a.includes("void") || a.includes("udal")) return "Удаление";
   if (a.includes("restore")) return "Восстановление";
-  if (a.includes("approve") || a.includes("confirm") || a.includes("utverzh")) return "Подтверждение";
-  if (a.includes("reject") || a.includes("cancel") || a.includes("otmen")) return "Отмена/отклонение";
+  if (a.includes("approve") || a.includes("confirm") || a.includes("utverzh"))
+    return "Подтверждение";
+  if (a.includes("reject") || a.includes("cancel") || a.includes("otmen"))
+    return "Отмена/отклонение";
   if (a.includes("status")) return "Изменение статуса";
   if (a.includes("return") || a.includes("vozvrat")) return "Возврат";
   if (a.includes("payment") || a.includes("oplat")) return "Оплата";
@@ -283,7 +292,7 @@ export function humanizeEntity(
   entityType: string | null | undefined,
   entityId?: string | number | null
 ): string {
-  const label = entityType ? ENTITY_TYPE_LABEL[entityType] ?? entityType : "Объект";
+  const label = entityType ? (ENTITY_TYPE_LABEL[entityType] ?? entityType) : "Объект";
   if (entityId == null || entityId === "") return label;
   return `${label} #${entityId}`;
 }
@@ -459,6 +468,18 @@ export function summarizePayload(payload: unknown, action?: string | null): stri
   if (payload == null || typeof payload !== "object") return "";
   const obj = payload as Record<string, unknown>;
 
+  /* AI yordamchi yozuvi: «savol» · tool’lar · qatorlar soni. */
+  if (action?.startsWith("ai.") || obj.question != null || obj.quota === true) {
+    const parts: string[] = [];
+    if (typeof obj.question === "string" && obj.question.trim())
+      parts.push(`«${obj.question.trim()}»`);
+    if (Array.isArray(obj.tools) && obj.tools.length) parts.push(obj.tools.slice(0, 3).join(", "));
+    if (typeof obj.rows === "number") parts.push(`${obj.rows} qator`);
+    if (obj.quota === true) parts.push("kunlik chegara tugadi");
+    if (typeof obj.status === "string" && obj.status === "quota") parts.push("limit");
+    if (parts.length) return parts.join(" · ");
+  }
+
   // Status o'zgarishi maxsus ko'rinish
   if (obj.from_status != null || obj.to_status != null) {
     const from = formatScalar("from_status", obj.from_status);
@@ -470,7 +491,12 @@ export function summarizePayload(payload: unknown, action?: string | null): stri
   if (orderSummary && orderSummary !== "—") return orderSummary;
 
   // Zakaz qatorlari tahriri (fallback)
-  if (obj.paid_lines != null || obj.discount_alert != null || obj.bonus_alert != null || obj.total_sum != null) {
+  if (
+    obj.paid_lines != null ||
+    obj.discount_alert != null ||
+    obj.bonus_alert != null ||
+    obj.total_sum != null
+  ) {
     return formatOrderChangeSummary("lines", payload);
   }
 
