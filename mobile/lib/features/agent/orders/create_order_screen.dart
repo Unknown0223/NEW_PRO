@@ -814,9 +814,7 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
       _invalidateCreateContextCache();
       _mandatoryChecksPassedAt = null;
     }
-    if (result.warehouseId != null) {
-      ref.read(warehouseStockWarehouseIdProvider.notifier).state = result.warehouseId;
-    }
+    ref.read(warehouseStockWarehouseIdProvider.notifier).state = result.warehouseId;
     if (!await _ensureMandatoryBeforeProductSelection()) {
       return;
     }

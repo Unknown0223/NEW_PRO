@@ -7,7 +7,6 @@ import '../../../core/map/agent_yandex_map.dart';
 import '../../../core/map/route_map_progress.dart';
 import '../../../core/map/route_map_stop.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/ui/agent_ui.dart';
 import '../../../core/ui/agent_ui_extended.dart';
 import '../../../core/utils/client_navigation.dart';
 import 'expeditor_visits_map_widgets.dart';

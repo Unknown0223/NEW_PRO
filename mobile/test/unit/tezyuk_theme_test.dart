@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:salesdoc_mobile/core/theme/generated/salec_tokens.dart';
 import 'package:salesdoc_mobile/core/theme/salec_role_accent.dart';

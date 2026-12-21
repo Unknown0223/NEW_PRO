@@ -154,7 +154,6 @@ class _AgentClientsPageState extends ConsumerState<AgentClientsPage> {
     final clientsAsync = ref.watch(filteredClientsProvider);
     final totalAll = ref.watch(clientsListProvider).valueOrNull?.length;
     final staleCatalog = ref.watch(agentStaleClientCatalogProvider).valueOrNull ?? false;
-    final total = clientsAsync.valueOrNull?.length;
     final weekdayTab = ref.watch(effectiveWeekdayTabProvider);
     final inSearch = _searchCtrl.text.trim().isNotEmpty;
 

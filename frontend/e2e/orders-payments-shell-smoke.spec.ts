@@ -27,8 +27,8 @@ test.describe("Orders & payments shell (FAZA 10)", () => {
   test("/payments — To‘lovlar qobig‘i", async ({ page }) => {
     await page.goto("/payments");
     await expect(page).not.toHaveURL(/\/login/);
-    const h1 = page.locator("h1").first();
-    await h1.waitFor({ state: "visible", timeout: 30_000 });
-    await expect(h1).toContainText(/Оплаты|ловлар/i);
+    await expect(page.getByRole("heading", { name: "Оплаты клиентов" })).toBeVisible({
+      timeout: 30_000
+    });
   });
 });

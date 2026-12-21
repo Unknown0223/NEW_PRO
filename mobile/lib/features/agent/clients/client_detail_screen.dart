@@ -300,18 +300,6 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
     }
   }
 
-  Future<void> _showDraftData(OrderDraft draft) async {
-    final products = await AppDatabase().getAllProducts();
-    if (!mounted) return;
-    await showOrderDraftDataSheet(
-      context,
-      draft: draft,
-      productNames: products,
-      onEdit: _canCreateOrder ? _resumeDraft : null,
-      onDelete: _deleteDraft,
-    );
-  }
-
   Future<void> _callClient(Map<String, dynamic> client) async {
     final phone = client['phone']?.toString() ?? '';
     if (!hasDialablePhone(phone)) {

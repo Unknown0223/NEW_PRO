@@ -370,62 +370,6 @@ class AgentBottomNav extends StatelessWidget {
   }
 }
 
-/// Shablondagi `Icon name="grid"` (3 kvadrat + 4 nuqta).
-class _AgentGridIcon extends StatelessWidget {
-  final double size;
-  final Color color;
-  const _AgentGridIcon({required this.size, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(
-      size: Size.square(size),
-      painter: _AgentGridIconPainter(color: color),
-    );
-  }
-}
-
-class _AgentGridIconPainter extends CustomPainter {
-  final Color color;
-  const _AgentGridIconPainter({required this.color});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final stroke = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = size.width * 0.085
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-
-    // Based on 24x24 grid.
-    double s(double v) => v * (size.width / 24.0);
-
-    final r = Radius.circular(s(1));
-    final rects = [
-      RRect.fromRectAndRadius(Rect.fromLTWH(s(4), s(4), s(6), s(6)), r),
-      RRect.fromRectAndRadius(Rect.fromLTWH(s(14), s(4), s(6), s(6)), r),
-      RRect.fromRectAndRadius(Rect.fromLTWH(s(4), s(14), s(6), s(6)), r),
-    ];
-    for (final rr in rects) {
-      canvas.drawRRect(rr, stroke);
-    }
-
-    final fill = Paint()..color = color;
-    for (final c in [
-      Offset(s(15), s(15)),
-      Offset(s(20), s(15)),
-      Offset(s(15), s(20)),
-      Offset(s(20), s(20)),
-    ]) {
-      canvas.drawCircle(c, s(1.2), fill);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _AgentGridIconPainter oldDelegate) => oldDelegate.color != color;
-}
-
 /// Oq kartochka (radius 16).
 class AgentSurfaceCard extends StatelessWidget {
   final Widget child;

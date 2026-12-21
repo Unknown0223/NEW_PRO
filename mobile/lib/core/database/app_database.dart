@@ -18,7 +18,7 @@ class AppDatabase {
     try {
       final dbPath = await getDatabasesPath();
       final path = p.join(dbPath, 'salesdoc.db');
-      return openDatabase(
+      return await openDatabase(
         path,
         version: 20,
         onOpen: (db) async {

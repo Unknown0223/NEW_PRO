@@ -5,7 +5,6 @@ import '../../../core/config/app_product.dart';
 import '../../../core/navigation/pop_or_go_home.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/generated/salec_tokens.dart';
-import '../../../core/theme/tezyuk_colors.dart';
 import '../../agent/orders/order_create_models.dart' show formatMoneySpaced;
 import '../expeditor_providers.dart';
 import '../shared/tezyuk_expeditor_chrome.dart';

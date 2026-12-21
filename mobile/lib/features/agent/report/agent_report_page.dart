@@ -290,12 +290,6 @@ class _AgentReportPageState extends ConsumerState<AgentReportPage> {
     return v.toStringAsFixed(1);
   }
 
-  String _fmtVolume(double v) {
-    if (v == 0) return '0.0';
-    if (v.abs() < 0.01) return v.toStringAsFixed(3);
-    return v.toStringAsFixed(1);
-  }
-
   String _fmtSum(double v) {
     final n = v.round();
     final s = n.abs().toString();
