@@ -193,6 +193,8 @@ soft-delete (`is_active=false`) — tizim hech narsani butunlay o‘chirmaydi.
 
 Yordamchi endi **har bir foydalanuvchi uchun alohida** hisob yuritadi. Uch qoida:
 
+> Sodda tilda, real misollar bilan: [`AI_ASSISTANT_QOIDALAR_SODDA.md`](./AI_ASSISTANT_QOIDALAR_SODDA.md)
+
 ### 1) Har kim o‘z akkaunti bilan ishlaydi
 
 - Har bir savol, tasdiqlash va eksport **akkauntga** yoziladi (`actor_user_id`,
