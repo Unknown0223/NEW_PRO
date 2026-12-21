@@ -10,8 +10,17 @@ import type {
   ChatMessage,
   Conversation
 } from "@/components/assistant/types";
-import { formatChatTime, shortTitle } from "@/components/assistant/types";
+import { formatChatTime, notifyUsageChanged, shortTitle } from "@/components/assistant/types";
 import { api } from "@/lib/api";
+
+/** Serverdan kelgan xato matni (429 — kunlik chegara). */
+function apiMessage(err: unknown, fallback: string): string {
+  if (isAxiosError(err)) {
+    const data = err.response?.data as { message?: unknown } | undefined;
+    if (typeof data?.message === "string" && data.message.trim()) return data.message.trim();
+  }
+  return fallback;
+}
 
 function freshConversation(id: number): Conversation {
   return { id, title: "Yangi suhbat", group: "Bugun", time: "Hozir", messages: [] };
@@ -69,7 +78,7 @@ export function useAssistantChat(slug: string | null) {
   }, []);
 
   const ask = useCallback(
-    async (raw: string) => {
+    async (raw: string, opts?: { voice?: boolean }) => {
       const text = raw.trim();
       if (!slug || !text) return;
       if (busy) {
@@ -115,7 +124,10 @@ export function useAssistantChat(slug: string | null) {
       });
 
       try {
-        const res = await api.post<AiAnswer>(`/api/${slug}/ai/ask`, { question: text });
+        const res = await api.post<AiAnswer>(`/api/${slug}/ai/ask`, {
+          question: text,
+          ...(opts?.voice ? { voice: true } : {})
+        });
         const data = res.data;
         const fallback = [data.title, ...data.summary, ...data.lines].filter(Boolean).join("\n");
         setConversations((prev) =>
@@ -143,9 +155,16 @@ export function useAssistantChat(slug: string | null) {
           router.replace(`/forbidden?from=${encodeURIComponent("AI Yordamchi")}`);
           return;
         }
+        if (isAxiosError(err) && err.response?.status === 429) {
+          /* Kunlik chegara tugadi — server matni rolga mos tilda keladi. */
+          setError(apiMessage(err, "Bugungi chegara tugadi. Ertaga 00:00 da yangilanadi."));
+          notifyUsageChanged();
+          return;
+        }
         setError("Javob olinmadi. Server va AI sozlamalarini tekshiring.");
       } finally {
         setBusy(false);
+        notifyUsageChanged();
       }
     },
     [slug, busy, hasPendingConfirm, activeConversation?.id, router]
@@ -189,8 +208,14 @@ export function useAssistantChat(slug: string | null) {
         )
       );
       setToast("Amal bajarildi · audit jurnaliga yozildi");
+      notifyUsageChanged();
       return data;
-    } catch {
+    } catch (err) {
+      if (isAxiosError(err) && err.response?.status === 429) {
+        setError(apiMessage(err, "Bugungi amal chegarasi tugadi. Ertaga 00:00 da yangilanadi."));
+        notifyUsageChanged();
+        return null;
+      }
       setError("Tasdiqlash bajarilmadi. Qaytadan urinib ko‘ring.");
       return null;
     } finally {

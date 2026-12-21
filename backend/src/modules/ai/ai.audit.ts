@@ -13,6 +13,8 @@ export type AiAuditInput = {
   rows?: number;
   status?: string;
   entityId?: string | number;
+  /** Savol matni (qisqartirilgan) — foydalanish tarixida ko‘rinadi. */
+  question?: string;
   detail?: Record<string, unknown>;
 };
 
@@ -35,6 +37,7 @@ export async function auditAi(input: AiAuditInput): Promise<void> {
         rows: input.rows,
         status: input.status,
         role: input.actor.role,
+        question: input.question ? input.question.slice(0, 200) : undefined,
         ...input.detail
       }
     });

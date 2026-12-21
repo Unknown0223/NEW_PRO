@@ -2,7 +2,16 @@
 
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { Check, ChevronDown, History, LockKeyhole, MessageSquare, Plus, ShieldCheck, X } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  History,
+  LockKeyhole,
+  MessageSquare,
+  Plus,
+  ShieldCheck,
+  X
+} from "lucide-react";
 import { Forbidden403 } from "@/components/access/forbidden-403";
 import { AssistantMessage, UserBubble } from "@/components/assistant/assistant-message";
 import { BrandLockup, AiSpark, SalecAiIcon } from "@/components/assistant/brand";
@@ -11,6 +20,7 @@ import { ConversationList } from "@/components/assistant/conversation-list";
 import { PromptCard, TypingIndicator } from "@/components/assistant/message-parts";
 import { QUICK_PROMPTS } from "@/components/assistant/prompts";
 import { AssistantMobileSections, AssistantRightRail } from "@/components/assistant/right-rail";
+import { AssistantGovernancePanel } from "@/components/assistant/governance-panel";
 import { useAssistantChat } from "@/components/assistant/use-assistant-chat";
 import type { AiAction, ChatMessage } from "@/components/assistant/types";
 import { VoiceBar } from "@/components/assistant/voice/voice-bar";
@@ -70,19 +80,22 @@ export function AssistantWorkspace() {
   const voice = useVoiceAssistant({
     busy: chat.busy,
     enabled: canChat,
-    onCommand: (text) => void chat.ask(text),
+    onCommand: (text) => void chat.ask(text, { voice: true }),
     onNewChat: chat.newChat,
     getLastAnswer: () => speechOf(chat.messages[chat.messages.length - 1]),
     hasPendingConfirm: Boolean(pendingAction),
     /* Ovozli tasdiqlash: natija ham ovoz bilan aytiladi. */
     onConfirmVoice: () => {
       if (!pendingAction) return;
-      const lang = chat.messages.find((m) => m.id === pendingAction.messageId)?.answer?.lang ?? "uz";
+      const lang =
+        chat.messages.find((m) => m.id === pendingAction.messageId)?.answer?.lang ?? "uz";
       /* `lang` beriladi → natija ovozli meta bilan qaytadi va avtomatik
          o‘qiladi (ikki marta gapirmaslik uchun bu yerda qo‘shimcha speak yo‘q). */
-      void chat.confirmAction(pendingAction.messageId, pendingAction.action, lang).then((result) => {
-        if (!result) voiceRef.current?.speak("Tasdiqlash bajarilmadi. Qaytadan urinib ko‘ring.");
-      });
+      void chat
+        .confirmAction(pendingAction.messageId, pendingAction.action, lang)
+        .then((result) => {
+          if (!result) voiceRef.current?.speak("Tasdiqlash bajarilmadi. Qaytadan urinib ko‘ring.");
+        });
     },
     onCancelVoice: () => {
       if (pendingAction) chat.cancelPendingAction(pendingAction.messageId);
@@ -239,9 +252,9 @@ export function AssistantWorkspace() {
                     Yangi suhbat
                   </h3>
                   <p className="mx-auto mt-1.5 max-w-[400px] text-[11.5px] leading-relaxed text-[var(--ai-muted)]">
-                    Savdo, qarz, kassa yoki ombor bo‘yicha savol bering. Mikrofonni bosing va
-                    «{voice.wakeWord}, bugun savdo qancha?» deb ayting — yoki quyidagi
-                    shablonlardan tanlang.
+                    Savdo, qarz, kassa yoki ombor bo‘yicha savol bering. Mikrofonni bosing va «
+                    {voice.wakeWord}, bugun savdo qancha?» deb ayting — yoki quyidagi shablonlardan
+                    tanlang.
                   </p>
                   <div className="mt-5 grid grid-cols-1 gap-2 text-left sm:grid-cols-2">
                     {QUICK_PROMPTS.slice(0, 6).map((p) => (
@@ -328,10 +341,14 @@ export function AssistantWorkspace() {
           />
         </section>
 
-        <AssistantRightRail onAsk={(t) => void chat.ask(t)} />
+        <AssistantRightRail onAsk={(t) => void chat.ask(t)} slug={slug} />
       </div>
 
       <AssistantMobileSections onAsk={(t) => void chat.ask(t)} />
+
+      <div className="2xl:hidden">
+        <AssistantGovernancePanel slug={slug} />
+      </div>
 
       {chat.convOpen ? (
         <>

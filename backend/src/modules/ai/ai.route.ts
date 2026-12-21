@@ -10,7 +10,6 @@
 import type { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
 import { z } from "zod";
 import { ensureTenantContext } from "../../lib/tenant-context";
-import { sendApiError } from "../../lib/api-error";
 import { jwtAccessVerify, getAccessUser } from "../../modules/auth/auth.prehandlers";
 import { AI_CONFIG } from "./ai.config";
 import { handleAiAsk } from "./ai.ask";
@@ -36,11 +35,16 @@ import {
   wakeSpeech
 } from "./ai.language";
 import { enrichAnswer } from "./ai.enrich";
+import { peekQuota } from "./ai.quota";
+import { actorOf, bad, limitsOf, takeQuota } from "./ai.route.context";
+import { registerAiGovernanceRoutes } from "./ai.route.governance";
 import type { AiActor, AiAnswer, AiTableResult } from "./ai.types";
 
 const AskBody = z.object({
   question: z.string().trim().min(1).max(1000).optional(),
-  exportFormat: z.enum(["xlsx", "csv"]).optional()
+  exportFormat: z.enum(["xlsx", "csv"]).optional(),
+  /** Brauzerda aytilgan buyruq — tarixda «ovozli» deb yoziladi. */
+  voice: z.boolean().optional()
 });
 
 const ConfirmBody = z.object({
@@ -62,170 +66,166 @@ const VoiceBody = z.object({
 /** Boshqaruv kalitlari (capabilities uchun). */
 const CONTROL_KEYS = Object.keys(CONTROL_SPEECH);
 
-function actorOf(request: FastifyRequest): AiActor | null {
-  const user = getAccessUser(request);
-  const sub = Number(user.sub);
-  if (!Number.isFinite(sub) || sub < 1) return null;
-  return {
-    userId: sub,
-    tenantId: user.tenantId,
-    tenantSlug: user.tenantSlug ?? (request.params as { slug: string }).slug,
-    role: user.role,
-    login: user.login,
-    authorization: (request.headers.authorization as string) ?? ""
-  };
-}
-
-function bad(reply: FastifyReply, request: FastifyRequest, status: number, code: string, message?: string) {
-  return sendApiError(reply, request, status, code, message);
+/** Joriy sarf holati (capabilities uchun): to‘rt tur bo‘yicha. */
+async function usageSnapshot(actor: AiActor) {
+  const limits = limitsOf(actor.role);
+  const kinds = ["ask", "write", "voice", "export"] as const;
+  const entries = await Promise.all(
+    kinds.map(async (kind) => {
+      const state = await peekQuota({
+        tenantId: actor.tenantId,
+        userId: actor.userId as number,
+        kind,
+        limit: limits[kind]
+      });
+      return [kind, state] as const;
+    })
+  );
+  return Object.fromEntries(entries) as Record<
+    (typeof kinds)[number],
+    Awaited<ReturnType<typeof peekQuota>>
+  >;
 }
 
 export async function registerAiRoutes(app: FastifyInstance): Promise<void> {
   await registerAiProviderRoutes(app);
+  await registerAiGovernanceRoutes(app);
 
-  app.post(
-    "/api/:slug/ai/ask",
-    { preHandler: [jwtAccessVerify] },
-    async (request, reply) => {
-      if (!ensureTenantContext(request, reply)) return;
-      const actor = actorOf(request);
-      if (!actor) return bad(reply, request, 401, "InvalidAccessUser");
-      const permState = await loadPermissionState(actor);
-      if (!hasAssistantChat(permState)) {
-        return bad(reply, request, 403, "ForbiddenPermission", "Помощник ruxsati yo‘q");
-      }
-      const parsed = AskBody.safeParse(request.body);
-      if (!parsed.success) {
-        return bad(reply, request, 400, "ValidationError", "Savol maydoni kerak");
-      }
-      return handleAiAsk({
-        app,
-        request,
-        reply,
-        actor,
-        question: parsed.data.question ?? "",
-        exportFormat: parsed.data.exportFormat,
-        bad: (status, code, message) => bad(reply, request, status, code, message)
-      });
+  app.post("/api/:slug/ai/ask", { preHandler: [jwtAccessVerify] }, async (request, reply) => {
+    if (!ensureTenantContext(request, reply)) return;
+    const actor = actorOf(request);
+    if (!actor) return bad(reply, request, 401, "InvalidAccessUser");
+    const permState = await loadPermissionState(actor);
+    if (!hasAssistantChat(permState)) {
+      return bad(reply, request, 403, "ForbiddenPermission", "Помощник ruxsati yo‘q");
     }
-  );
+    const parsed = AskBody.safeParse(request.body);
+    if (!parsed.success) {
+      return bad(reply, request, 400, "ValidationError", "Savol maydoni kerak");
+    }
+    /* Kunlik chegara: savol (ovozli buyruq — ovoz chegarasidan). */
+    if (!(await takeQuota(request, reply, actor, parsed.data.voice ? "voice" : "ask"))) return;
+    return handleAiAsk({
+      app,
+      request,
+      reply,
+      actor,
+      question: parsed.data.question ?? "",
+      exportFormat: parsed.data.exportFormat,
+      spoken: parsed.data.voice,
+      bad: (status, code, message) => bad(reply, request, status, code, message)
+    });
+  });
 
-  app.get(
-    "/api/:slug/ai/voice",
-    { preHandler: [jwtAccessVerify] },
-    async (_request, reply) => {
+  app.get("/api/:slug/ai/voice", { preHandler: [jwtAccessVerify] }, async (_request, reply) => {
+    return reply.send({
+      wakeWords: AI_CONFIG.voiceWakeWords,
+      languages: ["uz-UZ", "ru-RU", "en-US"],
+      maxTranscript: AI_CONFIG.voiceMaxTranscript,
+      controls: CONTROL_KEYS
+    });
+  });
+
+  app.post("/api/:slug/ai/voice", { preHandler: [jwtAccessVerify] }, async (request, reply) => {
+    if (!ensureTenantContext(request, reply)) return;
+    const actor = actorOf(request);
+    if (!actor) return bad(reply, request, 401, "InvalidAccessUser");
+    const permState = await loadPermissionState(actor);
+    if (!hasAssistantChat(permState)) {
+      return bad(reply, request, 403, "ForbiddenPermission", "Помощник ruxsati yo‘q");
+    }
+    const parsed = VoiceBody.safeParse(request.body);
+    if (!parsed.success) {
+      return bad(reply, request, 400, "ValidationError", "Ovozli buyruq matni kerak");
+    }
+    /* Kunlik chegara: ovozli buyruq. */
+    const voiceLang = parsed.data.lang ? langFromLocale(parsed.data.lang) : "uz";
+    if (!(await takeQuota(request, reply, actor, "voice", voiceLang))) return;
+    const recognized = normalizeVoiceCommand(parsed.data.transcript, {
+      wakeWords: AI_CONFIG.voiceWakeWords
+    });
+    const normalized = recognized.normalized.slice(0, AI_CONFIG.voiceMaxTranscript);
+    /* Til: brauzer aytgan bo‘lsa — o‘shanisi, aks holda matndan aniqlanadi. */
+    const langCode = parsed.data.lang
+      ? langFromLocale(parsed.data.lang)
+      : detectTextLanguage(recognized.transcript);
+    const lang = voiceLocale(langCode);
+    const meta = {
+      transcript: recognized.transcript.slice(0, 1600),
+      normalized,
+      wakeWord: recognized.wakeWord,
+      lang,
+      langCode
+    };
+
+    if (recognized.wakeOnly) {
       return reply.send({
-        wakeWords: AI_CONFIG.voiceWakeWords,
-        languages: ["uz-UZ", "ru-RU", "en-US"],
-        maxTranscript: AI_CONFIG.voiceMaxTranscript,
-        controls: CONTROL_KEYS
+        kind: "wake",
+        ...meta,
+        title: "Tinglayapman",
+        speech: wakeSpeech(langCode)
       });
     }
-  );
-
-  app.post(
-    "/api/:slug/ai/voice",
-    { preHandler: [jwtAccessVerify] },
-    async (request, reply) => {
-      if (!ensureTenantContext(request, reply)) return;
-      const actor = actorOf(request);
-      if (!actor) return bad(reply, request, 401, "InvalidAccessUser");
-      const permState = await loadPermissionState(actor);
-      if (!hasAssistantChat(permState)) {
-        return bad(reply, request, 403, "ForbiddenPermission", "Помощник ruxsati yo‘q");
-      }
-      const parsed = VoiceBody.safeParse(request.body);
-      if (!parsed.success) {
-        return bad(reply, request, 400, "ValidationError", "Ovozli buyruq matni kerak");
-      }
-      const recognized = normalizeVoiceCommand(parsed.data.transcript, {
-        wakeWords: AI_CONFIG.voiceWakeWords
-      });
-      const normalized = recognized.normalized.slice(0, AI_CONFIG.voiceMaxTranscript);
-      /* Til: brauzer aytgan bo‘lsa — o‘shanisi, aks holda matndan aniqlanadi. */
-      const langCode = parsed.data.lang
-        ? langFromLocale(parsed.data.lang)
-        : detectTextLanguage(recognized.transcript);
-      const lang = voiceLocale(langCode);
-      const meta = {
-        transcript: recognized.transcript.slice(0, 1600),
-        normalized,
-        wakeWord: recognized.wakeWord,
-        lang,
-        langCode
-      };
-
-      if (recognized.wakeOnly) {
-        return reply.send({
-          kind: "wake",
-          ...meta,
-          title: "Tinglayapman",
-          speech: wakeSpeech(langCode)
-        });
-      }
-      if (recognized.empty) {
-        return reply.send({
-          kind: "empty",
-          ...meta,
-          title: "Buyruq eshitilmadi",
-          speech: emptySpeech(langCode)
-        });
-      }
-      if (recognized.control) {
-        const controlSpeech =
-          recognized.control === "cancel"
-            ? canceledSpeech(langCode)
-            : CONTROL_SPEECH[recognized.control][langCode];
-        return reply.send({
-          kind: "control",
-          control: recognized.control,
-          ...meta,
-          title: "Boshqaruv buyrug‘i",
-          speech: controlSpeech
-        });
-      }
-      return handleAiAsk({
-        app,
-        request,
-        reply,
-        actor,
-        question: recognized.command,
-        exportFormat: parsed.data.exportFormat,
-        voice: meta,
-        bad: (status, code, message) => bad(reply, request, status, code, message)
+    if (recognized.empty) {
+      return reply.send({
+        kind: "empty",
+        ...meta,
+        title: "Buyruq eshitilmadi",
+        speech: emptySpeech(langCode)
       });
     }
-  );
+    if (recognized.control) {
+      const controlSpeech =
+        recognized.control === "cancel"
+          ? canceledSpeech(langCode)
+          : CONTROL_SPEECH[recognized.control][langCode];
+      return reply.send({
+        kind: "control",
+        control: recognized.control,
+        ...meta,
+        title: "Boshqaruv buyrug‘i",
+        speech: controlSpeech
+      });
+    }
+    return handleAiAsk({
+      app,
+      request,
+      reply,
+      actor,
+      question: recognized.command,
+      exportFormat: parsed.data.exportFormat,
+      voice: meta,
+      bad: (status, code, message) => bad(reply, request, status, code, message)
+    });
+  });
 
-  app.post(
-    "/api/:slug/ai/confirm",
-    { preHandler: [jwtAccessVerify] },
-    async (request, reply) => {
-      if (!ensureTenantContext(request, reply)) return;
-      const actor = actorOf(request);
-      if (!actor) return bad(reply, request, 401, "InvalidAccessUser");
-      const parsed = ConfirmBody.safeParse(request.body);
-      if (!parsed.success) return bad(reply, request, 400, "ValidationError", "Token kerak");
-      const { answer, denied } = await handleConfirm(app, actor, parsed.data);
-      /* Tasdiqlash natijasi ham to‘liq shaklda qaytadi: faktlar, keyingi
+  app.post("/api/:slug/ai/confirm", { preHandler: [jwtAccessVerify] }, async (request, reply) => {
+    if (!ensureTenantContext(request, reply)) return;
+    const actor = actorOf(request);
+    if (!actor) return bad(reply, request, 401, "InvalidAccessUser");
+    const parsed = ConfirmBody.safeParse(request.body);
+    if (!parsed.success) return bad(reply, request, 400, "ValidationError", "Token kerak");
+    /* Kunlik chegara: tasdiqlangan (bajarilgan) amal. */
+    if (!(await takeQuota(request, reply, actor, "write", parsed.data.lang ?? "uz"))) return;
+    const { answer, denied } = await handleConfirm(app, actor, parsed.data);
+    /* Tasdiqlash natijasi ham to‘liq shaklda qaytadi: faktlar, keyingi
          qadamlar va ovozli matn (ovozli tasdiqlashda o‘qiladi). */
-      const langCode = parsed.data.lang;
-      return reply.send(
-        enrichAnswer({
-          answer: answer as AiAnswer,
-          question: "",
-          voice: langCode
-            ? {
-                transcript: "",
-                normalized: "",
-                lang: voiceLocale(langCode),
-                langCode
-              }
-            : undefined
-        })
-      );
-    }
-  );
+    const langCode = parsed.data.lang;
+    return reply.send(
+      enrichAnswer({
+        answer: answer as AiAnswer,
+        question: "",
+        voice: langCode
+          ? {
+              transcript: "",
+              normalized: "",
+              lang: voiceLocale(langCode),
+              langCode
+            }
+          : undefined
+      })
+    );
+  });
 
   app.get(
     "/api/:slug/ai/capabilities",
@@ -249,18 +249,17 @@ export async function registerAiRoutes(app: FastifyInstance): Promise<void> {
           reports: state.unrestricted || state.keys.has("assistant.reports.view"),
           tasksView: state.unrestricted || state.keys.has("assistant.tasks.view"),
           tasksCreate: state.unrestricted || state.keys.has("assistant.tasks.create")
-        }
+        },
+        /* Kunlik chegaralar va joriy sarf (UI indikatori shundan). */
+        limits: limitsOf(actor.role),
+        usage: chat && actor.userId ? await usageSnapshot(actor) : null
       });
     }
   );
 
-  app.get(
-    "/api/:slug/ai/examples",
-    { preHandler: [jwtAccessVerify] },
-    async (_request, reply) => {
-      return reply.send({ examples: AI_EXAMPLES });
-    }
-  );
+  app.get("/api/:slug/ai/examples", { preHandler: [jwtAccessVerify] }, async (_request, reply) => {
+    return reply.send({ examples: AI_EXAMPLES });
+  });
 
   app.get(
     "/api/:slug/ai/exports/:token",
@@ -272,13 +271,24 @@ export async function registerAiRoutes(app: FastifyInstance): Promise<void> {
       const token = (request.params as { token: string }).token;
       const verified = verifyToken(token);
       if (!verified.ok || verified.payload.kind !== "export") {
-        return bad(reply, request, 400, "ValidationError", "Eksport tokeni noto‘g‘ri yoki muddati tugagan");
+        return bad(
+          reply,
+          request,
+          400,
+          "ValidationError",
+          "Eksport tokeni noto‘g‘ri yoki muddati tugagan"
+        );
       }
       const payload = verified.payload;
       if (!tokenBelongsTo(payload, actor.userId, actor.tenantId)) {
         return bad(reply, request, 403, "ForbiddenRole", "Token boshqa foydalanuvchiga tegishli");
       }
-      const ok = await claimOnce(payload.jti, Math.max(1, Math.floor((payload.exp - Date.now()) / 1000)));
+      /* Kunlik chegara: eksport (token tekshirilgandan keyin). */
+      if (!(await takeQuota(request, reply, actor, "export"))) return;
+      const ok = await claimOnce(
+        payload.jti,
+        Math.max(1, Math.floor((payload.exp - Date.now()) / 1000))
+      );
       if (!ok) return bad(reply, request, 400, "ValidationError", "Token allaqachon ishlatilgan");
 
       const runs: Array<{ tool: string; payload: unknown }> = [];
@@ -292,7 +302,14 @@ export async function registerAiRoutes(app: FastifyInstance): Promise<void> {
         const g = answerFromRun({
           actor,
           toolId: r.tool,
-          run: { tool: r.tool, status: "ok", statusCode: 200, payload: r.payload, message: undefined, durationMs: 0 },
+          run: {
+            tool: r.tool,
+            status: "ok",
+            statusCode: 200,
+            payload: r.payload,
+            message: undefined,
+            durationMs: 0
+          },
           intent: "export",
           slots: {},
           maxRows: AI_CONFIG.maxExportRows
@@ -320,7 +337,12 @@ export async function registerAiRoutes(app: FastifyInstance): Promise<void> {
         filename = exportFilename(title, "xlsx");
         contentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
       }
-      void auditAi({ actor, action: "export", status: "ok", rows: groups.reduce((n, g) => n + g.rows.length, 0) });
+      void auditAi({
+        actor,
+        action: "export",
+        status: "ok",
+        rows: groups.reduce((n, g) => n + g.rows.length, 0)
+      });
       return reply
         .header("Content-Type", contentType)
         .header("Content-Disposition", `attachment; filename="${filename}"`)

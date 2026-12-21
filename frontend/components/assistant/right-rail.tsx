@@ -13,12 +13,20 @@ import {
   Wallet
 } from "lucide-react";
 import { CAPABILITIES, SECTION_ACCESS, VOICE_EXAMPLES } from "@/components/assistant/prompts";
+import { AssistantGovernancePanel } from "@/components/assistant/governance-panel";
 import { PROMPT_ICONS } from "@/components/assistant/message-parts";
 import { cn } from "@/lib/utils";
 
-export function AssistantRightRail({ onAsk }: { onAsk: (text: string) => void }) {
+export function AssistantRightRail({
+  onAsk,
+  slug
+}: {
+  onAsk: (text: string) => void;
+  slug: string | null;
+}) {
   return (
     <aside className="hidden min-w-0 flex-col gap-4 2xl:flex">
+      <AssistantGovernancePanel slug={slug} />
       <div className="ai-panel p-4">
         <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -124,8 +132,12 @@ export function AssistantRightRail({ onAsk }: { onAsk: (text: string) => void })
                   <Icon size={15} />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[11px] font-semibold text-[var(--ai-text)]">{c.title}</span>
-                  <span className="block truncate text-[9.5px] text-[var(--ai-faint)]">{c.desc}</span>
+                  <span className="block text-[11px] font-semibold text-[var(--ai-text)]">
+                    {c.title}
+                  </span>
+                  <span className="block truncate text-[9.5px] text-[var(--ai-faint)]">
+                    {c.desc}
+                  </span>
                 </span>
                 <ChevronRight
                   size={13}

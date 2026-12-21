@@ -27,6 +27,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/). API versiyasi backend d
 ## [Unreleased]
 
 ### Added
+
 - `POST /api/:slug/ai/voice` — ovozli buyruq: uyg‘otish so‘zi («Salec») va boshqaruv buyruqlarini ajratib, oddiy `ai/ask` oqimiga uzatadi (`kind: wake | control | empty | AiAnswer`)
 - `GET /api/:slug/ai/voice` — ovozli rejim konfiguratsiyasi (wake words, tillar, matn limiti)
 - `POST /api/:slug/ai/ask` javobiga ixtiyoriy maydonlar: `charts`, `insights`, `followUps`, `clarify`, `speech`, `voice`, `lang`, `links` (orqaga moslik saqlangan)
@@ -34,16 +35,24 @@ Format: [Keep a Changelog](https://keepachangelog.com/). API versiyasi backend d
 - Yangi tool’lar: `access.users`, `bonus.rules` (o‘qish); `write.update_access`, `write.bonus_rule_active`, `write.delete_bonus_rule`, `write.cancel_task` (yozish, preview → confirm)
 - Ovozli boshqaruvga `confirm` qo‘shildi (`GET /ai/voice` → `controls`)
 - `GET /api/:slug/ai/capabilities` javobiga `voice` bloki (wake words, tillar)
+- `GET /api/:slug/ai/capabilities` javobiga `limits` (rol bo‘yicha kunlik chegaralar) va `usage` (savol/amal/ovoz/eksport sarfi: `used`, `remaining`, `resetIn`, `allowed`)
+- `GET /api/:slug/ai/history?limit=&page=&mine=` — akkauntga bog‘langan foydalanish tarixi (`ai.ask|preview|confirm|export|denied`); oddiy foydalanuvchi faqat o‘z yozuvlarini, admin / `audit.log.view` — `mine=0` bilan butun jamoani ko‘radi
+- `POST /api/:slug/ai/ask` — ixtiyoriy `voice: true` (brauzerda aytilgan buyruq; ovoz chegarasidan hisoblanadi va tarixda «ovozli» belgilanadi)
+- Kunlik chegara: `ai/ask`, `ai/voice`, `ai/confirm`, `ai/exports/:token` → **429 `AiQuotaExceeded`** (rol tilida matn) + `X-AI-Quota-Limit` / `X-AI-Quota-Remaining` sarlavhalari
+- Env: `AI_DAILY_ASK_LIMIT`, `AI_DAILY_WRITE_LIMIT`, `AI_DAILY_VOICE_LIMIT`, `AI_DAILY_EXPORT_LIMIT` (bazaviy chegarani faqat toraytiradi)
+- `tenant_audit_events` (`entity_type = "ai_assistant"`) `payload` iga `question` maydoni qo‘shildi (tarixda savol matni ko‘rinadi)
 - `GET /api/:slug/metrics/business` — tenant KPI (orders today, active users) — JWT talab qilinadi
 - `GET /metrics/business` — aggregate KPI — `x-internal-token` (prod)
 - `job_log` jadvali — BullMQ worker audit
 - `/metrics` Prometheus endpoint (S4, token bilan prod)
 
 ### Changed
+
 - Redis cache kalitlari: `t:{tenantId}:` prefiksi (horizontal scaling)
 - `LOG_SAMPLE_RATE` — verbose request log sampling
 
 ### Security
+
 - `/ready` — `INTERNAL_HEALTH_TOKEN` (S3-05)
 - Production: `RBAC_ENFORCE_PERMISSIONS=1` majburiy
 
