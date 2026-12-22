@@ -4,6 +4,7 @@ import { verifyToken, tokenBelongsTo } from "./ai.token";
 import { claimOnce } from "./ai.store";
 import { evaluateDual, needsDualApproval } from "./ai.dual.pure";
 import { recordAiRequest } from "./ai.metrics";
+import { invalidateAnswerCache } from "./ai.cache";
 import { verifyParams } from "./ai.verify";
 import { runTool } from "./ai.exec";
 import { gateWrite, loadPermissionState } from "./ai.guard";
@@ -172,6 +173,7 @@ export async function handleConfirm(
   const payloadObj =
     run.payload && typeof run.payload === "object" ? (run.payload as { rows?: unknown }) : undefined;
   recordAiRequest("confirm", run.status);
+  if (run.status === "ok") void invalidateAnswerCache(actor.tenantId);
   auditAi({
     actor,
     action: "confirm",

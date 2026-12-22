@@ -9,6 +9,7 @@ import {
   LockKeyhole,
   MessageSquare,
   Plus,
+  Printer,
   ShieldCheck,
   X
 } from "lucide-react";
@@ -171,6 +172,14 @@ export function AssistantWorkspace() {
               </button>
               <button
                 type="button"
+                onClick={() => window.print()}
+                title="Javobni A4 varaqqa chop etish"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--ai-line)] px-2.5 py-2 text-[10.5px] font-medium text-[var(--ai-muted)] transition hover:bg-[var(--ai-surface-2)]"
+              >
+                <Printer size={13} /> <span className="hidden sm:inline">Chop etish</span>
+              </button>
+              <button
+                type="button"
                 onClick={startNewChat}
                 className="flex items-center gap-1.5 rounded-xl bg-[#16233f] px-3 py-2 text-[10.5px] font-semibold text-white transition hover:bg-[#1e63c9]"
               >
@@ -300,7 +309,12 @@ export function AssistantWorkspace() {
           />
         </section>
 
-        <AssistantRightRail caps={caps} onAsk={(t) => ask(t)} slug={slug} />
+        <AssistantRightRail
+          caps={caps}
+          onAsk={(t) => ask(t)}
+          slug={slug}
+          lastQuestion={chat.lastQuestion}
+        />
       </div>
 
       <AssistantMobileSections caps={caps} onAsk={(t) => ask(t)} />

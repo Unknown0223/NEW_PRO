@@ -24,6 +24,38 @@ Format: [Keep a Changelog](https://keepachangelog.com/). API versiyasi backend d
 
 ---
 
+## [2026-12-21] — AI yordamchi: boshqaruv (Faza 0.5–3)
+
+### Added
+- `GET /api/:slug/ai/conversations` — o‘z suhbatlari (serverda saqlanadi)
+- `POST /api/:slug/ai/conversations` — yangi suhbat `{title?}`
+- `GET /api/:slug/ai/conversations/:id` — suhbat + xabarlar
+- `POST /api/:slug/ai/conversations/:id/messages` — xabar qo‘shish `{role, text, answer?}`
+- `DELETE /api/:slug/ai/conversations/:id` — soft o‘chirish
+- `GET /api/:slug/ai/history?action&q&from&to&page&limit` — filtrlangan tarix,
+  javobda `scope` (`mine|all`) va `anomalies[]`
+- `GET /api/:slug/ai/history/export?format=xlsx|csv&scope=mine|all` — tarixni faylga chiqarish (≤5000 qator)
+- `POST /api/:slug/ai/quota-requests` — chegara oshirish so‘rovi `{kind, requestedLimit, note?}`
+- `GET /api/:slug/ai/quota-requests?status=pending|approved|rejected` — so‘rovlar ro‘yxati
+- `POST /api/:slug/ai/quota-requests/:id/decision` — `{decision: "approve"|"reject"}` (admin)
+- `GET /api/:slug/ai/team-usage?days=7|30` — jamoa sarfi (admin/rahbar)
+- `GET /api/:slug/ai/favorites`, `POST /api/:slug/ai/favorites`, `DELETE /api/:slug/ai/favorites/:id` — sevimli so‘rovlar
+
+### Changed
+- `GET /api/:slug/ai/capabilities` — javobga `limits`, `monthly`, `usage`,
+  `monthUsage`, `warnings[]` va `features.historyAll` qo‘shildi (breaking emas)
+- `POST /api/:slug/ai/ask` — javobda `actions[].changes[]` (eski → yangi) va
+  `actions[].requiresSecondApprover`; 80% chegara eslatmasi `lines` da
+- `POST /api/:slug/ai/confirm` — yuqori ta’sirli amallar uchun ikki kishilik
+  tasdiqlash: birinchi chaqiruv `pending` javob qaytaradi, ikkinchi xodim bajaradi
+- Kvota hisobi: kunlik (`salec:ai:q:...`) + oylik (`salec:ai:q:...:{YYYY-MM}`);
+  tarif koeffitsiyenti (basic 1, standard 2, premium 4, enterprise 8)
+- `X-AI-Quota-Warn` (80%), `X-AI-Quota-Month-Limit` sarlavhalari
+
+### Metrics
+- `salec_ai_requests_total{kind,status}`, `salec_ai_request_duration_seconds{kind}`,
+  `salec_ai_quota_denied_total{kind,period}`, `salec_ai_quota_used{kind,period}`
+
 ## [Unreleased]
 
 ### Added

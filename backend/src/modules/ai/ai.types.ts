@@ -106,6 +106,8 @@ export type AiAnswer = {
     period?: { from?: string; to?: string };
     truncated: boolean;
     nlu_source?: "rules" | "llm" | "mixed" | "local";
+    /** Javob keshdan olindi (Faza 3.4). */
+    cached?: boolean;
     rag_source?: "local" | "pgvector";
   };
 };

@@ -1,6 +1,8 @@
 /** AI Assistant — POST /ai/ask asosiy oqim. */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { AI_CONFIG } from "./ai.config";
+import { scopeSignature } from "./ai.cache.pure";
+import { answerCacheKey, lookupCachedAnswer, storeCachedAnswer } from "./ai.ask.cache";
 import { planFromLlmProposal, planFromQuestion, planPeriod } from "./ai.plan";
 import { tashkentToday } from "./ai.dates";
 import { runTool } from "./ai.exec";
@@ -174,6 +176,32 @@ async function runAsk(input: {
     return reply.send(answer);
   }
 
+  /* Javob keshi (Faza 3.4): faqat o‘qish so‘rovlari, bir xil ruxsat bilan. */
+  const cacheKeyValue = answerCacheKey({
+    tenantId: actor.tenantId,
+    day: today,
+    scope: scopeSignature(permState.keys, Boolean(permState.unrestricted)),
+    question: q,
+    calls
+  });
+  const cachedAnswer = await lookupCachedAnswer(cacheKeyValue, q.length);
+  if (cachedAnswer) {
+    const answer: AiAnswer = {
+      ...cachedAnswer,
+      meta: { ...cachedAnswer.meta, durationMs: Date.now() - startedAt, cached: true }
+    };
+    void auditAi({
+      actor,
+      action: "ask",
+      intent: built.intent,
+      tools: runsToolsOf(calls),
+      status: "cache",
+      rows: answer.groups?.reduce((n, g) => n + g.rows.length, 0),
+      detail: { cache: true }
+    });
+    return reply.send(answer);
+  }
+
   const runs: Array<{ tool: string; params: Record<string, unknown>; run: AiToolRun }> = [];
   let defaultCashDeskId: string | undefined;
   for (const call of calls) {
@@ -329,6 +357,8 @@ async function runAsk(input: {
       truncated: answer.meta.truncated
     };
   }
+  /* Keshga yozamiz (faqat o‘qish, amal/eksportsiz). */
+  void storeCachedAnswer(cacheKeyValue, answer, q.length);
   /* 80% chegara: javob oxirida eslatma (3 tilda, hozircha uz). */
   if (quotaWarning && !answer.lines.includes(quotaWarning)) {
     answer.lines = [...answer.lines, quotaWarning];
@@ -347,4 +377,9 @@ async function runAsk(input: {
     }
   });
   return reply.send(answer);
+}
+
+/** Kesh auditida ishlatiladigan tool ro‘yxati. */
+function runsToolsOf(calls: ReadonlyArray<{ tool: string }>): string[] {
+  return calls.map((call) => call.tool);
 }

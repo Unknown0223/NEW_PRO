@@ -10,6 +10,7 @@ import { usePermissions } from "@/lib/use-permissions";
 import { Button } from "@/components/ui/button";
 import { downloadAiHistory } from "@/components/settings/ai-history-export";
 import { AiQuotaRequestsCard } from "@/components/settings/ai-quota-requests-card";
+import { AiTeamUsageCard } from "@/components/settings/ai-team-usage-card";
 import { Input } from "@/components/ui/input";
 import {
   AI_HISTORY_ACTIONS,
@@ -59,7 +60,7 @@ export function AiHistoryWorkspace() {
   const [page, setPage] = useState(1);
   const [showFilters, setShowFilters] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const [tab, setTab] = useState<"journal" | "requests">("journal");
+  const [tab, setTab] = useState<"journal" | "team" | "requests">("journal");
   const [exportError, setExportError] = useState("");
 
   const query = useQuery({
@@ -120,6 +121,14 @@ export function AiHistoryWorkspace() {
         <Button
           type="button"
           size="sm"
+          variant={tab === "team" ? "default" : "outline"}
+          onClick={() => setTab("team")}
+        >
+          Jamoa sarfi
+        </Button>
+        <Button
+          type="button"
+          size="sm"
           variant={tab === "requests" ? "default" : "outline"}
           onClick={() => setTab("requests")}
         >
@@ -127,7 +136,9 @@ export function AiHistoryWorkspace() {
         </Button>
       </div>
 
-      {tab === "requests" ? (
+      {tab === "team" ? (
+        <AiTeamUsageCard />
+      ) : tab === "requests" ? (
         <div className="space-y-3">
           <AiQuotaRequestsCard status="pending" />
           <AiQuotaRequestsCard status="approved" />

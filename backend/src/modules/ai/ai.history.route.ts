@@ -18,7 +18,7 @@ import { buildCsv, buildXlsx, exportFilename } from "./ai.export";
 import { loadPermissionState } from "./ai.guard";
 import { hasAssistantChat } from "./ai.assistant-access.pure";
 import { registerAiConversationRoutes } from "./ai.conversations.route";
-import type { AiActor } from "./ai.types";
+import type { AiActor, AiTableResult } from "./ai.types";
 
 function actorOf(request: FastifyRequest): AiActor | null {
   const user = getAccessUser(request);
@@ -99,12 +99,21 @@ export async function registerAiHistoryRoutes(app: FastifyInstance): Promise<voi
       item.question ?? item.tools.join(", ") ?? "",
       item.rows === undefined ? "" : String(item.rows)
     ]);
-    const groups = [{ title: "AI foydalanish tarixi", summary: `${total} ta yozuv`, columns, rows }];
-    const filename = exportFilename("ai-tarix");
+    const groups: AiTableResult[] = [{ title: "AI foydalanish tarixi", summary: `${total} ta yozuv`, columns, rows }];
+    const filename = exportFilename("ai tarix", format);
     reply
-      .header("Content-Type", format === "csv" ? "text/csv; charset=utf-8" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-      .header("Content-Disposition", `attachment; filename="${filename}.${format}"`);
+      .header(
+        "Content-Type",
+        format === "csv"
+          ? "text/csv; charset=utf-8"
+          : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      )
+      .header("Content-Disposition", `attachment; filename="${filename}"`);
     if (truncated) reply.header("X-AI-Export-Truncated", "1");
-    return format === "csv" ? reply.send(buildCsv(columns, rows)) : reply.send(await buildXlsx(groups));
+    if (format === "csv") {
+      const out = buildCsv(groups, "AI foydalanish tarixi");
+      return reply.send(out.content);
+    }
+    return reply.send(await buildXlsx(groups, "AI foydalanish tarixi", [`${total} ta yozuv`]));
   });
 }

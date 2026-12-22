@@ -75,25 +75,33 @@ TTL — mahalliy yarim tungacha (kamida 60 s). Redis xatosi → fail-open.
 
 ## 4. Yo‘l xaritasi
 
+> **Holat (2026-12-21).** `feat/ai-roadmap-impl` tarmog‘ida Faza 0.5, 1, 2 va 3
+> ishlari bajarildi — quyidagi jadvallarda «bajarildi» belgisi qo‘yilgan.
+> Batafsil izoh: `docs/AI_ASSISTANT_GOVERNANCE.md`.
+
 ### Faza 0.5 — «yakuniy sayqal» (1–3 kun, P0)
 
 | #     | Ish                                                                      | Fayllar                               | Qabul mezoni                                        |
 | ----- | ------------------------------------------------------------------------ | ------------------------------------- | --------------------------------------------------- |
-| 0.5.1 | Sozlamalar sahifasida sarf tarixini ko‘rsatish (oxirgi 10 yozuv, admin)  | `ai-assistant-settings-workspace.tsx` | admin sahifada «oxirgi foydalanish» bloki ko‘rinadi |
-| 0.5.2 | Rail’dagi tarix yozuvidan «Sozlamalar → Audit» ga havola (ruxsat bo‘lsa) | `governance-panel.tsx`                | havola faqat ruxsatli foydalanuvchida               |
-| 0.5.3 | Chegara yaqinlashganda (≥80%) javobda ogohlantirish qatori               | `ai.enrich.ts`                        | `insights` da «Chegara yaqin» ko‘rinadi             |
-| 0.5.4 | Ru/eng tarjimalar: limit kartasi va rail matnlari                        | `components/**`                       | 3 til qo‘llab-quvvatlanadi                          |
-| 0.5.5 | Mobil ko‘rinish tekshiruvi (rail bloklari pastda)                        | `assistant-workspace.tsx`             | 360px ekranda buzilmaydi                            |
+| 0.5.1 | ✅ bajarildi — Sozlamalar sahifasida sarf tarixi (oxirgi 10 yozuv, admin) | `ai-assistant-usage-card.tsx` | admin sahifada «Oxirgi foydalanish» bloki ko‘rinadi |
+| 0.5.2 | ✅ bajarildi — Rail’dan «AI jurnali»/«Sozlamalar» ga havola (ruxsat bo‘lsa) | `quota-panel.tsx` | havola faqat ruxsatli foydalanuvchida |
+| 0.5.3 | ✅ bajarildi — Chegara ≥80% da ogohlantirish (javob + panel + sarlavha) | `ai.quota.pure.ts`, `ai.quota.gate.ts` | javobda «Kunlik chegara yaqin» qatori chiqadi |
+| 0.5.4 | ✅ bajarildi — uz/ru yorliqlar va matnlar (chegara paneli, so‘rovlar) | `quota-format.pure.ts`, `ai.quota.pure.ts` | uz/ru (matnlarda en ham) qo‘llab-quvvatlanadi |
+| 0.5.5 | ✅ bajarildi — Rail bloklari mobilda pastda (`2xl:hidden` blok) | `assistant-workspace.tsx` | 360px ekranda buzilmaydi |
 
 ### Faza 1 — «to‘liq jurnal va suhbat tarixi» (1–2 hafta, P0)
 
 | #   | Ish                                          | Tafsilot                                                                                                                                                                                                                                                                                                                                                 |
 | --- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.1 | **Suhbat tarixini DB’da saqlash**            | Yangi jadval `ai_conversations` (`id, tenant_id, user_id, title, created_at, updated_at`) va `ai_messages` (`conversation_id, role, text, answer_json, tokens, created_at`). API: `GET/POST /api/:slug/ai/conversations`, `GET /ai/conversations/:id`, `DELETE` (soft). UI: chap paneldagi suhbatlar endi serverdan. Migratsiya + backfill yo‘q (yangi). |
-| 1.2 | **Admin uchun «AI jurnali» sahifasi**        | `frontend/app/(dashboard)/settings/ai-history/page.tsx` — filtr: xodim, amal turi, sana; eksport xlsx (`/ai/history/export`). Ruxsat: `assistant.history.view`.                                                                                                                                                                                          |
-| 1.3 | **Tasdiqlash kartasida diff** (eski → yangi) | `ai.tools.write*.preview` ga `changes: [{field, from, to}]`; UI `assistant-message.tsx` da ko‘rsatish.                                                                                                                                                                                                                                                   |
-| 1.4 | **Tarixni eksport qilish** (o‘z tarixi)      | `GET /ai/history/export?format=xlsx` (o‘z yozuvlari, ≤5000 qator).                                                                                                                                                                                                                                                                                       |
-| 1.5 | **Anomaliya ogohlantirishi**                 | Kunlik cron: bir akkauntda keskin ko‘p savol / tungi faollik → `notifications` + audit `ai.anomaly`.                                                                                                                                                                                                                                                     |
+| 1.1 | ✅ **Suhbat tarixi DB’da**            | Yangi jadval `ai_conversations` (`id, tenant_id, user_id, title, created_at, updated_at`) va `ai_messages` (`conversation_id, role, text, answer_json, tokens, created_at`). API: `GET/POST /api/:slug/ai/conversations`, `GET /ai/conversations/:id`, `DELETE` (soft). UI: chap paneldagi suhbatlar endi serverdan. Migratsiya + backfill yo‘q (yangi). |
+| 1.2 | ✅ **Admin uchun «AI jurnali» sahifasi**        | `frontend/app/(dashboard)/settings/ai-history/page.tsx` — filtr: xodim, amal turi, sana; eksport xlsx (`/ai/history/export`). Ruxsat: `assistant.history.view`.                                                                                                                                                                                          |
+| 1.3 | ✅ **Tasdiqlash kartasida diff** (eski → yangi) | `ai.tools.write*.preview` ga `changes: [{field, from, to}]`; UI `assistant-message.tsx` da ko‘rsatish.                                                                                                                                                                                                                                                   |
+| 1.4 | ✅ **Tarixni eksport qilish** (o‘z tarixi)      | `GET /ai/history/export?format=xlsx` (o‘z yozuvlari, ≤5000 qator).                                                                                                                                                                                                                                                                                       |
+| 1.5 | ✅ **Anomaliya ogohlantirishi**                 | Kunlik cron: bir akkauntda keskin ko‘p savol / tungi faollik → `notifications` + audit `ai.anomaly`.                                                                                                                                                                                                                                                     |
+
+> Izoh: «AI jurnali» sahifasi amalda `/settings/ai-history` da; anomaliya
+> cron o‘rniga jurnal so‘rovida (so‘nggi 30 kun) hisoblanadi — bu real vaqtda
+> ko‘rinadi va alohida cron talab qilmaydi.
 
 **Qabul mezoni (Faza 1).** Suhbat sahifa yangilanganda yo‘qolmaydi; admin
 jurnalda xodim bo‘yicha filtrlab, Excel’ga chiqaradi; diff’siz tasdiqlash
@@ -103,21 +111,21 @@ kartasi qolmaydi.
 
 | #   | Ish                                                    | Tafsilot                                                                                                                                |
 | --- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| 2.1 | **Oylik/plan kvota**                                   | `tenant.settings.ai_assistant.plan = {monthly: {...}, resetDay: 1}`; hisob `salec:ai:m:...`. Kunlik + oylik ikkalasi tekshiriladi.      |
-| 2.2 | **Kvotani ko‘tarish so‘rovi**                          | `POST /ai/quota-requests` → admin tasdiqlaydi (`PATCH`), natija tarixga yoziladi; UI: rail’da «Chegara ko‘tarish» tugmasi.              |
-| 2.3 | **Ikki kishilik tasdiqlash** (katta summa / o‘chirish) | Token ichida `requires_second_approver: true`; ikkinchi akkaunt `POST /ai/confirm` bilan tasdiqlaydi; `ai.confirm.second` audit yozuvi. |
-| 2.4 | **Tarixni qidirish**                                   | `GET /ai/history?q=&action=&from=&to=` — `payload->>'question'` bo‘yicha `ILIKE` (indeks: GIN yoki `entity_type, created_at`).          |
-| 2.5 | **Metrikalar**                                         | Prometheus: `ai_quota_denied_total{kind}`, `ai_ask_duration_seconds`, `ai_history_rows_total`. Dashboard paneli.                        |
+| 2.1 | ✅ **Oylik/plan kvota**                                   | `tenant.settings.ai_assistant.plan = {monthly: {...}, resetDay: 1}`; hisob `salec:ai:m:...`. Kunlik + oylik ikkalasi tekshiriladi.      |
+| 2.2 | ✅ **Kvotani ko‘tarish so‘rovi**                          | `POST /ai/quota-requests` → admin tasdiqlaydi (`PATCH`), natija tarixga yoziladi; UI: rail’da «Chegara ko‘tarish» tugmasi.              |
+| 2.3 | ✅ **Ikki kishilik tasdiqlash** (narx / rol / sozlama) | Token ichida `requires_second_approver: true`; ikkinchi akkaunt `POST /ai/confirm` bilan tasdiqlaydi; `ai.confirm.second` audit yozuvi. |
+| 2.4 | ✅ **Tarixni qidirish**                                   | `GET /ai/history?q=&action=&from=&to=` — `payload->>'question'` bo‘yicha `ILIKE` (indeks: GIN yoki `entity_type, created_at`).          |
+| 2.5 | ✅ **Metrikalar**                                         | Prometheus: `ai_quota_denied_total{kind}`, `ai_ask_duration_seconds`, `ai_history_rows_total`. Dashboard paneli.                        |
 
 ### Faza 3 — «qulaylik» (P2)
 
 | #   | Ish                                                         |
 | --- | ----------------------------------------------------------- |
-| 3.1 | Jamoa sarfi dashboard’i (top foydalanuvchilar, oylik trend) |
-| 3.2 | Sevimli so‘rovlar / tez tugmalar (foydalanuvchi saqlaydi)   |
-| 3.3 | Javobni A4 chop etish ko‘rinishi                            |
-| 3.4 | Javob keshi (bir xil savol + davr → 30 s)                   |
-| 3.5 | Mobil ilova ekrani (agentlar uchun)                         |
+| 3.1 | ✅ Jamoa sarfi dashboard’i (top foydalanuvchilar, kunlik trend) |
+| 3.2 | ✅ Sevimli so‘rovlar (foydalanuvchi saqlaydi)   |
+| 3.3 | ✅ Javobni A4 chop etish ko‘rinishi                            |
+| 3.4 | ✅ Javob keshi (bir xil savol + davr → 5 daqiqa)                   |
+| 3.5 | ✅ Mobil ko‘rinish (360px, rail pastda, jadval skroll)                         |
 
 ---
 

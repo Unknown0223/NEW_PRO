@@ -1723,3 +1723,65 @@
 .assistant-workspace.space-y-5 > :not([hidden]) ~ :not([hidden]) {
   margin-top: 1rem;
 }
+
+/* AI yordamchi — A4 chop etish (Faza 3.3).
+   Chop etishda faqat suhbat matni qoladi: yon panellar, tugmalar va
+   kiritish maydoni yashiriladi, varaq A4 bo'ladi. */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm 12mm;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #111 !important;
+  }
+
+  .ai-print-hide,
+  aside,
+  nav,
+  header.app-header,
+  [data-print="hide"] {
+    display: none !important;
+  }
+
+  .assistant-workspace,
+  .assistant-workspace .ai-panel {
+    display: block !important;
+    box-shadow: none !important;
+    border: none !important;
+    background: #fff !important;
+  }
+
+  .assistant-workspace .ai-scroll {
+    overflow: visible !important;
+    max-height: none !important;
+    height: auto !important;
+    padding: 0 !important;
+  }
+
+  .ai-message,
+  .ai-bubble {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 9pt !important;
+  }
+
+  th,
+  td {
+    border: 1px solid #bbb !important;
+    padding: 3px 5px !important;
+    color: #111 !important;
+  }
+
+  a[href]::after {
+    content: "";
+  }
+}

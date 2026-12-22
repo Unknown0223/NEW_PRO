@@ -45,7 +45,7 @@ export function AssistantComposer({
       : prompts.filter((p) => p.group === group).slice(0, 4);
 
   return (
-    <div className="border-t border-[var(--ai-line)] bg-[var(--ai-surface-2)]/60 px-4 pb-3 pt-2.5 sm:px-5">
+    <div className="ai-print-hide border-t border-[var(--ai-line)] bg-[var(--ai-surface-2)]/60 px-4 pb-3 pt-2.5 sm:px-5">
       <div className="ai-no-scrollbar mb-2 flex gap-1.5 overflow-x-auto">
         {PROMPT_GROUPS.map((g) => (
           <button

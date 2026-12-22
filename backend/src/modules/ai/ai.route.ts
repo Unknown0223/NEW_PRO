@@ -21,6 +21,8 @@ import { claimOnce } from "./ai.store";
 import { quotaSnapshot, takeQuota } from "./ai.quota.gate";
 import { registerAiHistoryRoutes } from "./ai.history.route";
 import { registerAiQuotaRoutes } from "./ai.quota.route";
+import { registerAiFavoriteRoutes } from "./ai.favorites.route";
+import { registerAiTeamRoutes } from "./ai.team.route";
 import { recordAiRequest } from "./ai.metrics";
 import { buildCsv, buildXlsx, exportFilename } from "./ai.export";
 import { auditAi } from "./ai.audit";
@@ -69,6 +71,8 @@ export async function registerAiRoutes(app: FastifyInstance): Promise<void> {
   /* Tarix (filtrlar + eksport) va suhbatlar — alohida fayllarda. */
   await registerAiHistoryRoutes(app);
   await registerAiQuotaRoutes(app);
+  await registerAiFavoriteRoutes(app);
+  await registerAiTeamRoutes(app);
 
   app.post(
     "/api/:slug/ai/ask",
