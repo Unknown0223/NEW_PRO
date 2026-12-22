@@ -66,19 +66,32 @@ export function resolveLimits(input: {
   role: string;
   tenant?: Partial<AiLimitPolicy> | null;
   env?: Partial<AiLimitPolicy>;
+  /** Tarif nomi (`basic`, `standard`, `premium`, `enterprise`). */
+  plan?: string | null;
 }): AiLimitPolicy {
   const normalized = String(input.role ?? "").toLowerCase();
   const factor = SELF_SCOPED.has(normalized) ? 0.5 : (ROLE_FACTOR[normalized] ?? 1);
   const tenant = sanitizeLimits(input.tenant);
   const env = input.env ?? {};
+  const planFactor = planMultiplier(input.plan);
   const limits = {} as AiLimitPolicy;
   for (const kind of ["ask", "write", "voice", "export"] as AiUsageKind[]) {
     const base = tenant[kind] ?? DEFAULT_LIMITS[kind];
     const fromEnv = env[kind];
     const bounded = fromEnv !== undefined && fromEnv > 0 ? Math.min(base, fromEnv) : base;
-    limits[kind] = Math.max(LIMIT_MIN, Math.min(LIMIT_MAX, Math.round(bounded * factor)));
+    limits[kind] = Math.max(LIMIT_MIN, Math.min(LIMIT_MAX, Math.round(bounded * factor * planFactor)));
   }
   return limits;
+}
+
+/**
+ * Tarif koeffitsiyenti (oylik/kunlik chegarani ko‘paytiradi).
+ * `ai.quota.pure.ts` dagi `PLAN_FACTORS` bilan bir xil qiymatlar.
+ */
+export function planMultiplier(plan: string | null | undefined): number {
+  const key = String(plan ?? "").trim().toLowerCase();
+  const map: Record<string, number> = { basic: 1, standard: 2, premium: 4, enterprise: 8 };
+  return map[key] ?? 1;
 }
 
 /** Rol uchun chegara (env override bilan) — `resolveLimits` ning qisqa ko‘rinishi. */

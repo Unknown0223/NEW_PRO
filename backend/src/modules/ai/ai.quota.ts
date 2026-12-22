@@ -16,6 +16,10 @@ import {
   type AiUsageKind,
   type QuotaState
 } from "./ai.limits";
+import { monthKey, secondsUntilMonthEnd } from "./ai.quota.pure";
+
+/** Hisob davri: kunlik (standart) yoki oylik (Faza 2.1). */
+export type QuotaScope = "day" | "month";
 
 type Counter = { count: number; expiresAt: number };
 
@@ -33,8 +37,14 @@ function cleanup(now: number): void {
   }
 }
 
-function counterKey(tenantId: number, userId: number, kind: AiUsageKind, day: string): string {
-  return `salec:ai:q:${tenantId}:${userId}:${kind}:${day}`;
+function counterKey(tenantId: number, userId: number, kind: AiUsageKind, period: string): string {
+  return `salec:ai:q:${tenantId}:${userId}:${kind}:${period}`;
+}
+
+/** Davr kaliti va TTL (kunlik → kun oxiri, oylik → oy oxiri). */
+function periodOf(scope: QuotaScope, now: Date): { key: string; ttl: number } {
+  if (scope === "month") return { key: monthKey(now), ttl: secondsUntilMonthEnd(now) };
+  return { key: usageDayKey(now), ttl: secondsUntilDayEnd(now) };
 }
 
 /** Joriy hisobni o‘qiydi (oshirmaydi). */
@@ -44,9 +54,10 @@ export async function peekQuota(input: {
   kind: AiUsageKind;
   limit: number;
   now?: Date;
+  scope?: QuotaScope;
 }): Promise<QuotaState> {
   const now = input.now ?? new Date();
-  const key = counterKey(input.tenantId, input.userId, input.kind, usageDayKey(now));
+  const key = counterKey(input.tenantId, input.userId, input.kind, periodOf(input.scope ?? "day", now).key);
   let used = 0;
   try {
     const redis = await getRedisForApp();
@@ -70,10 +81,11 @@ export async function consumeQuota(input: {
   kind: AiUsageKind;
   limit: number;
   now?: Date;
+  scope?: QuotaScope;
 }): Promise<QuotaState & { allowed: boolean }> {
   const now = input.now ?? new Date();
-  const ttl = secondsUntilDayEnd(now);
-  const key = counterKey(input.tenantId, input.userId, input.kind, usageDayKey(now));
+  const { key: period, ttl } = periodOf(input.scope ?? "day", now);
+  const key = counterKey(input.tenantId, input.userId, input.kind, period);
 
   if (input.limit <= 0) {
     return { ...quotaState(input.kind, 0, 0), allowed: true };

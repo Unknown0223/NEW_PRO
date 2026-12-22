@@ -29,6 +29,11 @@ export function ActionCard({
         <div className="min-w-0">
           <p className="text-[12.5px] font-bold text-[var(--ai-text)]">{action.title}</p>
           <p className="mt-0.5 text-[11px] text-[var(--ai-muted)]">{action.summary}</p>
+          {action.requiresSecondApprover ? (
+            <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#fdecc8] px-2 py-0.5 text-[9.5px] font-semibold text-[#8a5a00] dark:bg-[#3a2f18] dark:text-[#f0c987]">
+              <ShieldAlert size={10} /> Ikkinchi tasdiqlovchi kerak
+            </p>
+          ) : null}
         </div>
       </div>
       {action.changes?.length ? (

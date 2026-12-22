@@ -10,6 +10,7 @@ import { applyWriteResolve } from "./ai.resolve.apply";
 import { chrome } from "./ai.labels";
 import type { AiActor, AiAnswer, AiDenied } from "./ai.types";
 import { changesSummary, diffForPreview } from "./ai.write.diff";
+import { needsDualApproval } from "./ai.dual.pure";
 
 export async function handleWriteAsk(input: {
   app: FastifyInstance;
@@ -137,6 +138,7 @@ export async function handleWriteAsk(input: {
         columns: preview?.columns ?? [],
         rows: preview?.rows ?? [],
         changes: changes.length ? changes : undefined,
+        ...(needsDualApproval(tool.id) ? { requiresSecondApprover: true } : {}),
         expiresAt: new Date(tokenPayload.exp).toISOString()
       }
     ],

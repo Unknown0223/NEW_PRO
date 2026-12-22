@@ -21,6 +21,17 @@ const CACHE_TTL_MS = 30_000;
 type CacheEntry = { value: Partial<AiLimitPolicy> | null; at: number };
 
 const cache = new Map<number, CacheEntry>();
+const monthlyCache = new Map<number, CacheEntry>();
+const planCache = new Map<number, { value: string | null; at: number }>();
+
+/** Oylik chegaralar (ixtiyoriy; bo‘lmasa kunlik × 30). */
+function readMonthlyFromSettings(settings: unknown): Partial<AiLimitPolicy> | null {
+  const root = asRecord(settings);
+  const block = asRecord(root[AI_SETTINGS_KEY]);
+  if (block.monthly === undefined || block.monthly === null) return null;
+  const clean = sanitizeLimits(block.monthly);
+  return Object.keys(clean).length > 0 ? clean : null;
+}
 
 function readLimitsFromSettings(settings: unknown): Partial<AiLimitPolicy> | null {
   const root = asRecord(settings);
@@ -49,6 +60,39 @@ export async function loadTenantLimits(tenantId: number): Promise<Partial<AiLimi
   }
 }
 
+/** Oylik chegaralarni o‘qiydi (yo‘q bo‘lsa `null`). */
+export async function loadTenantMonthly(tenantId: number): Promise<Partial<AiLimitPolicy> | null> {
+  const now = Date.now();
+  const cached = monthlyCache.get(tenantId);
+  if (cached && now - cached.at < CACHE_TTL_MS) return cached.value;
+  try {
+    const row = await prisma.tenant.findUnique({
+      where: { id: tenantId },
+      select: { settings: true }
+    });
+    const value = row ? readMonthlyFromSettings(row.settings) : null;
+    monthlyCache.set(tenantId, { value, at: now });
+    return value;
+  } catch {
+    return cached?.value ?? null;
+  }
+}
+
+/** Tarif nomi (`tenant.plan`) — chegaraga koeffitsiyent beradi. */
+export async function loadTenantPlan(tenantId: number): Promise<string | null> {
+  const now = Date.now();
+  const cached = planCache.get(tenantId);
+  if (cached && now - cached.at < CACHE_TTL_MS) return cached.value;
+  try {
+    const row = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { plan: true } });
+    const value = row?.plan ?? null;
+    planCache.set(tenantId, { value, at: now });
+    return value;
+  } catch {
+    return cached?.value ?? null;
+  }
+}
+
 /** Tenant chegaralarini saqlaydi (`null` — standartga qaytarish). */
 export async function saveTenantLimits(
   tenantId: number,
@@ -70,6 +114,13 @@ export async function saveTenantLimits(
 
 /** Sozlama o‘zgarganda keshni tozalash (testlar ham ishlatadi). */
 export function invalidateTenantLimits(tenantId?: number): void {
-  if (tenantId === undefined) cache.clear();
-  else cache.delete(tenantId);
+  if (tenantId === undefined) {
+    cache.clear();
+    monthlyCache.clear();
+    planCache.clear();
+    return;
+  }
+  cache.delete(tenantId);
+  monthlyCache.delete(tenantId);
+  planCache.delete(tenantId);
 }

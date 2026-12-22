@@ -20,6 +20,8 @@ import { verifyToken, tokenBelongsTo } from "./ai.token";
 import { claimOnce } from "./ai.store";
 import { quotaSnapshot, takeQuota } from "./ai.quota.gate";
 import { registerAiHistoryRoutes } from "./ai.history.route";
+import { registerAiQuotaRoutes } from "./ai.quota.route";
+import { recordAiRequest } from "./ai.metrics";
 import { buildCsv, buildXlsx, exportFilename } from "./ai.export";
 import { auditAi } from "./ai.audit";
 import { answerFromRun } from "./ai.answer";
@@ -66,6 +68,7 @@ export async function registerAiRoutes(app: FastifyInstance): Promise<void> {
   await registerAiProviderRoutes(app);
   /* Tarix (filtrlar + eksport) va suhbatlar — alohida fayllarda. */
   await registerAiHistoryRoutes(app);
+  await registerAiQuotaRoutes(app);
 
   app.post(
     "/api/:slug/ai/ask",
@@ -90,7 +93,8 @@ export async function registerAiRoutes(app: FastifyInstance): Promise<void> {
       const quota = await takeQuota(request, reply, actor, "ask");
       if (!quota) return;
       const quotaWarning = reply.getHeader("X-AI-Quota-Warn");
-      return handleAiAsk({
+      const askStartedAt = Date.now();
+      const askResult = await handleAiAsk({
         app,
         request,
         reply,
@@ -101,6 +105,8 @@ export async function registerAiRoutes(app: FastifyInstance): Promise<void> {
         quotaWarning: typeof quotaWarning === "string" ? quotaWarning : undefined,
         bad: (status, code, message) => bad(reply, request, status, code, message)
       });
+      recordAiRequest("ask", "ok", Date.now() - askStartedAt);
+      return askResult;
     }
   );
 
@@ -123,7 +129,9 @@ export async function registerAiRoutes(app: FastifyInstance): Promise<void> {
       if (!parsed.success) return bad(reply, request, 400, "ValidationError", "Token kerak");
       /* Kunlik chegara: tasdiqlangan (bajariladigan) amal. */
       if (!(await takeQuota(request, reply, actor, "write"))) return;
+      const confirmStartedAt = Date.now();
       const { answer } = await handleConfirm(app, actor, parsed.data);
+      recordAiRequest("confirm", "ok", Date.now() - confirmStartedAt);
       return reply.send(answer);
     }
   );
@@ -149,7 +157,7 @@ export async function registerAiRoutes(app: FastifyInstance): Promise<void> {
           historyAll: state.unrestricted || state.keys.has("assistant.history.view")
         },
         /* Kunlik chegaralar va joriy sarf (UI indikatori shundan). */
-        ...(chat ? await quotaSnapshot(actor.tenantId, actor.role, actor.userId) : { limits: null, usage: null, warnings: [] })
+        ...(chat ? await quotaSnapshot(actor.tenantId, actor.role, actor.userId) : { limits: null, monthly: null, usage: null, monthUsage: null, warnings: [] })
       });
     }
   );

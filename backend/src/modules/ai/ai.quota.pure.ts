@@ -54,6 +54,23 @@ export function quotaWarnText(
   return `Kunlik chegara yaqin: ${safeUsed}/${safeLimit} ta ${label}. Yana ${left} ta qoldi.`;
 }
 
+/**
+ * Tarif (reja) koeffitsiyenti — kunlik chegarani ko‘paytiradi.
+ * Noma’lum reja — 1 (o‘zgarmaydi).
+ */
+export const PLAN_FACTORS: Record<string, number> = {
+  basic: 1,
+  standard: 2,
+  premium: 4,
+  enterprise: 8
+};
+
+export function planFactor(plan: string | null | undefined): number {
+  const key = String(plan ?? "").trim().toLowerCase();
+  if (!key) return 1;
+  return PLAN_FACTORS[key] ?? 1;
+}
+
 /** Toshkent bo‘yicha oy kaliti (`YYYY-MM`). */
 export function monthKey(now: Date = new Date()): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -63,6 +80,23 @@ export function monthKey(now: Date = new Date()): string {
   }).formatToParts(now);
   const get = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
   return `${get("year")}-${get("month")}`;
+}
+
+/** Oy oxirigacha qolgan soniya (Toshkent bo‘yicha; kamida 60). */
+export function secondsUntilMonthEnd(now: Date = new Date()): number {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tashkent",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(now);
+  const get = (type: string) => Number(parts.find((part) => part.type === type)?.value ?? 0);
+  const year = get("year");
+  const month = get("month");
+  /* Keyingi oyning 1-kuni 00:00 Toshkent = oldingi kun 19:00 UTC. */
+  const nextMonthStart = Date.UTC(month === 12 ? year + 1 : year, month === 12 ? 0 : month, 0, 19, 0, 0);
+  const diff = Math.floor((nextMonthStart - now.getTime()) / 1000);
+  return Math.max(60, diff);
 }
 
 /** Kunlik chegaradan oylik chegarani hisoblaydi (standart 30 kun). */

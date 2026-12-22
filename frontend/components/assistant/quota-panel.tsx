@@ -14,6 +14,7 @@ import {
   quotaResetNote,
   quotaTone
 } from "@/components/assistant/quota-format.pure";
+import { QuotaRequestButton } from "@/components/assistant/quota-request";
 import { cn } from "@/lib/utils";
 
 const KINDS: QuotaKind[] = ["ask", "write", "voice", "export"];
@@ -83,6 +84,25 @@ export function AssistantQuotaPanel({ slug }: { slug: string | null }) {
         <p className="text-[10px] text-[var(--ai-faint)]">Chegara ma’lumoti yuklanmoqda…</p>
       )}
 
+      {quota.monthUsage ? (
+        <div className="mt-2 rounded-lg border border-[var(--ai-line)] px-2 py-1.5">
+          <p className="mb-1 text-[9px] font-semibold uppercase tracking-wide text-[var(--ai-faint)]">
+            {lang === "ru" ? "За месяц" : "Oy bo‘yicha"}
+          </p>
+          <div className="flex flex-wrap gap-x-2 gap-y-0.5 text-[9.5px] text-[var(--ai-muted)]">
+            {KINDS.map((kind) => {
+              const month = quota.monthUsage?.[kind];
+              if (!month) return null;
+              return (
+                <span key={kind}>
+                  {quotaKindLabel(kind, lang)}: {quotaCounter(month.used, month.limit)}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
       {quota.warnings.length > 0 ? (
         <div className="mt-2.5 flex items-start gap-1.5 rounded-lg border border-amber-300/60 bg-amber-50 px-2 py-1.5 text-[9.5px] leading-relaxed text-amber-800 dark:border-amber-700/40 dark:bg-amber-950/40 dark:text-amber-200">
           <AlertTriangle size={11} className="mt-0.5 shrink-0" />
@@ -93,6 +113,8 @@ export function AssistantQuotaPanel({ slug }: { slug: string | null }) {
       <p className="mt-2 text-[9px] leading-relaxed text-[var(--ai-faint)]">
         {quotaResetNote(lang)}
       </p>
+
+      <QuotaRequestButton slug={slug} kind="ask" currentLimit={usage?.ask.limit ?? 0} lang={lang} />
 
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         <Link

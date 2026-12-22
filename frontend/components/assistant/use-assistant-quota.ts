@@ -18,7 +18,10 @@ export type QuotaLimits = Record<QuotaKind, number>;
 
 export type AssistantQuota = {
   limits: QuotaLimits | null;
+  /** Oylik chegaralar (Faza 2.1). */
+  monthly: QuotaLimits | null;
   usage: Record<QuotaKind, QuotaUsage> | null;
+  monthUsage: Record<QuotaKind, QuotaUsage> | null;
   warnings: Array<{ kind: QuotaKind; text: string }>;
   /** `assistant.history.view` — jamoaning butun tarixini ko‘rish. */
   historyAll: boolean;
@@ -26,14 +29,18 @@ export type AssistantQuota = {
 
 type CapabilitiesResponse = {
   limits?: QuotaLimits | null;
+  monthly?: QuotaLimits | null;
   usage?: Record<QuotaKind, QuotaUsage> | null;
+  monthUsage?: Record<QuotaKind, QuotaUsage> | null;
   warnings?: Array<{ kind: QuotaKind; text: string }>;
   features?: { historyAll?: boolean };
 };
 
 const EMPTY: AssistantQuota = {
   limits: null,
+  monthly: null,
   usage: null,
+  monthUsage: null,
   warnings: [],
   historyAll: false
 };
@@ -66,7 +73,9 @@ export function useAssistantQuota(slug: string | null): AssistantQuota {
         if (cancelled) return;
         setState({
           limits: res.data.limits ?? null,
+          monthly: res.data.monthly ?? null,
           usage: res.data.usage ?? null,
+          monthUsage: res.data.monthUsage ?? null,
           warnings: res.data.warnings ?? [],
           historyAll: Boolean(res.data.features?.historyAll)
         });

@@ -2,6 +2,8 @@
 import type { FastifyInstance } from "fastify";
 import { verifyToken, tokenBelongsTo } from "./ai.token";
 import { claimOnce } from "./ai.store";
+import { evaluateDual, needsDualApproval } from "./ai.dual.pure";
+import { recordAiRequest } from "./ai.metrics";
 import { verifyParams } from "./ai.verify";
 import { runTool } from "./ai.exec";
 import { gateWrite, loadPermissionState } from "./ai.guard";
@@ -16,6 +18,33 @@ export type ConfirmBody = { token: string };
 
 function runDenied(reason: string, toolId: string): AiDenied {
   return { tool: toolId, reason };
+}
+
+/* Ikki kishilik tasdiq: kim birinchi bo‘lib rozilik bergani (Redis/Map). */
+const dualFallback = new Map<string, { userId: number; expiresAt: number }>();
+
+async function peekDual(key: string): Promise<number | null> {
+  try {
+    const { getRedisForApp } = await import("../../lib/redis-cache");
+    const redis = await getRedisForApp();
+    const raw = await redis.call("GET", `salec:ai:dual:${key}`);
+    const value = Number(raw ?? 0);
+    return Number.isFinite(value) && value > 0 ? value : null;
+  } catch {
+    const entry = dualFallback.get(key);
+    if (entry && entry.expiresAt > Date.now()) return entry.userId;
+    return null;
+  }
+}
+
+async function storeDual(key: string, userId: number, ttlSec: number): Promise<void> {
+  try {
+    const { getRedisForApp } = await import("../../lib/redis-cache");
+    const redis = await getRedisForApp();
+    await redis.call("SET", `salec:ai:dual:${key}`, String(userId), "EX", String(Math.max(1, ttlSec)));
+  } catch {
+    dualFallback.set(key, { userId, expiresAt: Date.now() + ttlSec * 1000 });
+  }
 }
 
 export async function handleConfirm(
@@ -77,6 +106,51 @@ export async function handleConfirm(
   }
 
   const ttlSec = Math.max(1, Math.floor((payload.exp - now) / 1000));
+
+  /* Ikki kishilik tasdiqlash (Faza 2.3): birinchi rozilik token ichida saqlanadi. */
+  if (needsDualApproval(toolId) && actor.userId) {
+    const firstKey = `dual:${payload.jti}`;
+    const existing = await peekDual(firstKey);
+    const decision = evaluateDual({
+      currentUserId: actor.userId,
+      firstApprover: existing,
+      toolTitle: tool.title
+    });
+    if (decision.state === "pending") {
+      await storeDual(firstKey, decision.firstApprover, ttlSec);
+      void auditAi({
+        actor,
+        action: "confirm",
+        intent: payload.tool,
+        status: "pending_dual",
+        detail: { firstApprover: decision.firstApprover }
+      });
+      return {
+        answer: {
+          title: "Ikkinchi tasdiqlovchi kerak",
+          summary: [decision.message],
+          lines: [decision.message],
+          groups: [],
+          actions: [],
+          denied,
+          meta: { tools: [toolId], durationMs: 0, period: {}, truncated: false }
+        },
+        denied
+      };
+    }
+    if (decision.state === "self") {
+      void auditAi({ actor, action: "confirm", intent: payload.tool, status: "dual_self", denied });
+      return { answer: { title: "Tasdiqlanmadi", lines: [decision.message] }, denied };
+    }
+    void auditAi({
+      actor,
+      action: "confirm",
+      intent: payload.tool,
+      status: "dual_ready",
+      detail: { firstApprover: decision.firstApprover, secondApprover: actor.userId }
+    });
+  }
+
   const claimed = await claimOnce(payload.jti, ttlSec);
   if (!claimed) {
     denied.push(runDenied("Token allaqachon ishlatilgan (bir martalik)", toolId));
@@ -97,6 +171,7 @@ export async function handleConfirm(
   }
   const payloadObj =
     run.payload && typeof run.payload === "object" ? (run.payload as { rows?: unknown }) : undefined;
+  recordAiRequest("confirm", run.status);
   auditAi({
     actor,
     action: "confirm",

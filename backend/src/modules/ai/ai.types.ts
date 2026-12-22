@@ -76,6 +76,10 @@ export type AiAction = {
   summary: string;
   columns: string[];
   rows: string[][];
+  /** Eski → yangi o‘zgarishlar (tasdiqlash kartasi uchun). */
+  changes?: Array<{ field: string; from: string; to: string }>;
+  /** Amal uchun ikkinchi tasdiqlovchi kerak. */
+  requiresSecondApprover?: boolean;
   expiresAt: string;
 };
 
