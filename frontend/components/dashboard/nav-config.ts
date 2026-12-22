@@ -409,6 +409,11 @@ export const dashboardClientsNav: { sectionTitle: string; items: NavItem[] } = {
     },
     { href: "/clients/agent-route", label: "Маршрут дня агента", showIfAnyPermission: [...NAV_PERM.agentRoutePlan] },
     { href: "/clients/merge", label: "Объединение клиентов", showIfAnyPermission: [...NAV_PERM.clientsMerge] },
+    {
+      href: "/clients/assignment-history",
+      label: "История изменений клиентов",
+      showIfAnyPermission: [...NAV_PERM.clientsAssignmentHistory]
+    },
     { href: "/clients/equipment", label: "Оборудования", showIfAnyPermission: [...NAV_PERM.clientsEquipment] },
     {
       href: "/clients/retail-stock",

@@ -1,5 +1,6 @@
 import { prisma } from "../../config/database";
 import { replaceClientAgentAssignments } from "./clients.agent-assignments";
+import { newAssignmentBatchId } from "./client-assignment-history.record";
 import { appendClientAuditLogsBatch } from "./clients.audit";
 import { syncClientsIdSequence } from "./clients.import.id-lookup";
 import type { AgentAssignmentPatch } from "./clients.types";
@@ -37,6 +38,7 @@ export async function writePendingImportCreates(
   const updatedIds: number[] = [];
   const BATCH_SIZE = 50;
   const writeStarted = Date.now();
+  const history = { source: "import" as const, actorUserId: ctx.actorUserId ?? null, batchId: newAssignmentBatchId() };
 
   for (let batchStart = 0; batchStart < pending.length; batchStart += BATCH_SIZE) {
     const batch = pending.slice(batchStart, batchStart + BATCH_SIZE);
@@ -54,7 +56,8 @@ export async function writePendingImportCreates(
             if (item.agentPatches.length > 0) {
               await replaceClientAgentAssignments(tx, tenantId, item.explicitId, item.agentPatches, {
                 skipStaffDbValidation: true,
-                softPreserveDebtLockedStaff: true
+                softPreserveDebtLockedStaff: true,
+                history
               }).then((res) => {
                 for (const b of res.debtBlocks) {
                   ctx.warnings.push(`Строка ${item.excelRow}: ${b.messageRu}`);
@@ -78,7 +81,8 @@ export async function writePendingImportCreates(
           if (item.agentPatches.length > 0) {
             await replaceClientAgentAssignments(tx, tenantId, client.id, item.agentPatches, {
               skipStaffDbValidation: true,
-              softPreserveDebtLockedStaff: true
+              softPreserveDebtLockedStaff: true,
+              history: false
             }).then((res) => {
               for (const b of res.debtBlocks) {
                 ctx.warnings.push(`Строка ${item.excelRow}: ${b.messageRu}`);

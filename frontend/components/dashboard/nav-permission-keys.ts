@@ -18,6 +18,7 @@ export const NAV_PERM = {
   clients: ["clients.klient.view", "clients.view"],
   clientsMap: ["clients.karta.view", "clients.klienty_na_karte"],
   clientsMerge: ["clients.obedinenie.view", "clients.obedinenye.view"],
+  clientsAssignmentHistory: ["clients.istoriya.view"],
   clientsEquipment: ["clients.oborudovanie.view"],
   clientsRetailStock: ["clients.ostatki_tt.view"],
   visitPlanner: ["clients.vizity.view"],

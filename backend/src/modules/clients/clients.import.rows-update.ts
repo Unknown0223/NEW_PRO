@@ -6,6 +6,7 @@ import { filterClientUpdateInputByApplyFields } from "./client-import-masks";
 import { normalizePhoneDigits } from "./clients.types";
 import { CONTACT_SLOTS, IMPORT_CONTACT_PERSON_SLOTS, contactPersonsToJson } from "./clients.helpers";
 import { replaceClientAgentAssignments } from "./clients.agent-assignments";
+import { newAssignmentBatchId } from "./client-assignment-history.record";
 import { appendClientAuditLogsBatch } from "./clients.audit";
 import {
   buildAgentAssignmentPatchesFromImportRow,
@@ -361,6 +362,7 @@ export async function importClientUpdateRows(
   };
 
   const addressTouchedIds: number[] = [];
+  const history = { source: "import" as const, actorUserId: ctx.actorUserId ?? null, batchId: newAssignmentBatchId() };
 
   if (bothUpdates.length > 0) {
     await processBatch(bothUpdates, async (tx, item) => {
@@ -377,7 +379,8 @@ export async function importClientUpdateRows(
         agentPatches as Parameters<typeof replaceClientAgentAssignments>[3],
         {
           skipStaffDbValidation: true,
-          softPreserveDebtLockedStaff: true
+          softPreserveDebtLockedStaff: true,
+          history
         }
       ).then((res) => {
         for (const b of res.debtBlocks) {
@@ -401,7 +404,8 @@ export async function importClientUpdateRows(
       const { idVal, agentPatches } = item as { idVal: number; agentPatches: unknown[] };
       await replaceClientAgentAssignments(tx, tenantId, idVal, agentPatches as Parameters<typeof replaceClientAgentAssignments>[3], {
         skipStaffDbValidation: true,
-        softPreserveDebtLockedStaff: true
+        softPreserveDebtLockedStaff: true,
+        history
       }).then((res) => {
         for (const b of res.debtBlocks) {
           ctx.warnings.push(`ИД=${idVal}: ${b.messageRu}`);

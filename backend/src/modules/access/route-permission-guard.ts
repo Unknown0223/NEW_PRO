@@ -441,6 +441,8 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
   r(READ, /\/clients\/saved-duplicate-groups$/, "clients.obedinenie.view"),
   r(READ, /\/clients\/duplicate-candidates$/, "clients.obedinenie.view"),
   r(READ, /\/clients\/(merge-history|merge-sessions)$/, "clients.obedinenie.history"),
+  r(["POST"], /\/clients\/assignment-history\/(restore|restore-preview)$/, "clients.istoriya.restore"),
+  r(READ, /\/clients\/assignment-history$/, "clients.istoriya.view"),
   r(READ, /\/clients\/import\/template$/, "clients.klient.import"),
   r(READ, /\/clients\/import-update-template$/, "clients.klient.import"),
   r(WRITE, /\/clients\/import/, "clients.klient.import"),

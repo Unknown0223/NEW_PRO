@@ -2,6 +2,10 @@ import { Prisma } from "@prisma/client";
 import { type AgentAssignmentPatch, parseVisitWeekdaysJson } from "./clients.types";
 import { MAX_AGENT_ASSIGNMENT_SLOTS } from "./clients.helpers";
 import { mergeAgentAssignmentPatches } from "./clients.agent-assignments.merge";
+import {
+  recordAssignmentHistory,
+  type AssignmentHistoryContext
+} from "./client-assignment-history.record";
 
 export {
   agentAssignmentSelectFields,
@@ -24,6 +28,8 @@ type ReplaceClientAgentAssignmentsOptions = {
   softPreserveDebtLockedStaff?: boolean;
   /** Faqat yuborilgan slot maydonlari o'zgaradi (`mergeAgentAssignmentPatches`). */
   merge?: boolean;
+  /** `false` — yangi yaratilgan mijoz, tarix yozilmaydi. */
+  history?: AssignmentHistoryContext | false;
 };
 
 export type ReplaceAssignmentsResult = {
@@ -261,6 +267,10 @@ export async function replaceClientAgentAssignments(
       visit_date: s1?.visit_date ?? null
     }
   });
+
+  if (options?.history !== false) {
+    await recordAssignmentHistory(tx, tenantId, clientId, existingRows, rows, options?.history);
+  }
 
   return { debtBlocks: locked.blocks };
 }

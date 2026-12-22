@@ -12,6 +12,7 @@ import {
   syncAssignmentSlotOneWithClientRow
 } from "./clients.agent-assignments";
 import { appendClientAuditLog } from "./clients.audit";
+import type { AssignmentHistoryContext } from "./client-assignment-history.record";
 import type { ClientDetailRow } from "./clients.detail";
 import { getClientDetail } from "./clients.detail";
 import type { UpdateClientInput } from "./clients.write.types";
@@ -27,7 +28,8 @@ export async function updateClientFields(
   tenantId: number,
   id: number,
   input: UpdateClientInput,
-  actorUserId?: number | null
+  actorUserId?: number | null,
+  history?: Omit<AssignmentHistoryContext, "actorUserId">
 ): Promise<ClientDetailRow> {
   const existing = await prisma.client.findFirst({
     where: { id, tenant_id: tenantId, merged_into_client_id: null }
@@ -329,7 +331,8 @@ export async function updateClientFields(
     }
     if (hasAssignments) {
       await replaceClientAgentAssignments(tx, tenantId, id, input.agent_assignments!, {
-        merge: input.agent_assignments_merge === true
+        merge: input.agent_assignments_merge === true,
+        history: { source: "other", ...history, actorUserId: actorUserId ?? null }
       });
     } else if (!skipLegacyAgentFields && (input.agent_id !== undefined || input.visit_date !== undefined)) {
       await syncAssignmentSlotOneWithClientRow(tx, tenantId, id);
