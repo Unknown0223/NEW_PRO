@@ -31,6 +31,25 @@ export function ActionCard({
           <p className="mt-0.5 text-[11px] text-[var(--ai-muted)]">{action.summary}</p>
         </div>
       </div>
+      {action.changes?.length ? (
+        <div className="mt-3 space-y-1 rounded-xl border border-[#f0d59c] bg-white/60 px-3 py-2 dark:border-[#6b5526] dark:bg-black/20">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--ai-muted)]">
+            O‘zgarish (eski → yangi)
+          </p>
+          {action.changes.map((change, i) => (
+            <div key={`${change.field}-${i}`} className="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <span className="font-medium text-[var(--ai-muted)]">{change.field}:</span>
+              <span className="rounded bg-[#f6e3e3] px-1.5 py-0.5 font-mono text-[10.5px] text-[#a33a3a] line-through decoration-[#a33a3a]/40 dark:bg-[#3a2222] dark:text-[#f0a5a5]">
+                {change.from}
+              </span>
+              <span className="text-[var(--ai-muted)]">→</span>
+              <span className="rounded bg-[#e3f4e9] px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-[#1c7a45] dark:bg-[#1d3427] dark:text-[#8fe0b0]">
+                {change.to}
+              </span>
+            </div>
+          ))}
+        </div>
+      ) : null}
       {action.rows?.length ? (
         <div className="mt-3 overflow-x-auto rounded-xl border border-[#f0d59c] dark:border-[#6b5526]">
           <table className="w-full min-w-[280px] text-left text-[11px]">

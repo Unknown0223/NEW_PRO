@@ -9,6 +9,7 @@ import { gateWrite, type PermissionState } from "./ai.guard";
 import { applyWriteResolve } from "./ai.resolve.apply";
 import { chrome } from "./ai.labels";
 import type { AiActor, AiAnswer, AiDenied } from "./ai.types";
+import { changesSummary, diffForPreview } from "./ai.write.diff";
 
 export async function handleWriteAsk(input: {
   app: FastifyInstance;
@@ -111,11 +112,18 @@ export async function handleWriteAsk(input: {
   };
   const token = signToken(tokenPayload);
   const preview = tool.preview ? tool.preview(params) : undefined;
+  /* Eski → yangi: foydalanuvchi tasdiqlashdan oldin o‘zgarishni ko‘radi. */
+  const changes = diffForPreview({
+    params,
+    columns: preview?.columns,
+    rows: preview?.rows
+  });
+  const changeLine = changes.length ? `O‘zgarish: ${changesSummary(changes)}` : "";
   const answer: AiAnswer = {
     title: preview?.title || ui.clarifyTitle,
     intent: built.intent,
-    summary: preview ? [preview.summary] : [],
-    lines: preview ? [preview.summary] : [],
+    summary: preview ? [preview.summary, ...(changeLine ? [changeLine] : [])] : changeLine ? [changeLine] : [],
+    lines: preview ? [preview.summary, ...(changeLine ? [changeLine] : [])] : changeLine ? [changeLine] : [],
     groups: preview
       ? [{ title: preview.title, summary: preview.summary, columns: preview.columns, rows: preview.rows }]
       : [],
@@ -128,12 +136,20 @@ export async function handleWriteAsk(input: {
         summary: preview?.summary || "",
         columns: preview?.columns ?? [],
         rows: preview?.rows ?? [],
+        changes: changes.length ? changes : undefined,
         expiresAt: new Date(tokenPayload.exp).toISOString()
       }
     ],
     denied,
     meta: { tools: [tool.id], durationMs: Date.now() - startedAt, period: planPeriod(plan), truncated: false, nlu_source: nluSource }
   };
-  void auditAi({ actor, action: "ask", intent: built.intent, tools: [tool.id], status: "preview" });
+  void auditAi({
+    actor,
+    action: "ask",
+    intent: built.intent,
+    tools: [tool.id],
+    status: "preview",
+    detail: changes.length ? { changes } : undefined
+  });
   return reply.send(answer);
 }

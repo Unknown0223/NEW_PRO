@@ -31,7 +31,12 @@ type CapabilitiesResponse = {
   features?: { historyAll?: boolean };
 };
 
-const EMPTY: AssistantQuota = { limits: null, usage: null, warnings: [], historyAll: false };
+const EMPTY: AssistantQuota = {
+  limits: null,
+  usage: null,
+  warnings: [],
+  historyAll: false
+};
 
 /** Har safar sarf o‘zgarganda rail’ni yangilash uchun event nomi. */
 export const AI_QUOTA_EVENT = "ai:quota-changed";

@@ -96,7 +96,7 @@ export function AssistantQuotaPanel({ slug }: { slug: string | null }) {
 
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         <Link
-          href="/settings/audit"
+          href="/settings/ai-history"
           className="inline-flex items-center gap-1 rounded-full border border-[var(--ai-line)] px-2 py-1 text-[9.5px] font-semibold text-[var(--ai-muted)] transition hover:border-[#8fd6c9] hover:text-[var(--ai-teal)]"
         >
           <History size={10} /> {quotaHistoryLabel(quota.historyAll, lang)}

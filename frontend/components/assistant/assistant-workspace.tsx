@@ -136,7 +136,7 @@ export function AssistantWorkspace() {
             search={chat.convSearch}
             onSearch={chat.setConvSearch}
             onSelect={(id) => {
-              chat.setActiveId(id);
+              chat.selectConversation(id);
             }}
             onDelete={chat.deleteConversation}
             onNew={startNewChat}
@@ -334,7 +334,7 @@ export function AssistantWorkspace() {
               search={chat.convSearch}
               onSearch={chat.setConvSearch}
               onSelect={(id) => {
-                chat.setActiveId(id);
+                chat.selectConversation(id);
                 chat.setConvOpen(false);
               }}
               onDelete={chat.deleteConversation}

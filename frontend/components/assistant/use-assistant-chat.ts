@@ -20,6 +20,14 @@ import {
 } from "@/components/assistant/assistant-errors";
 import { api } from "@/lib/api";
 import { notifyQuotaChanged } from "@/components/assistant/use-assistant-quota";
+import {
+  answerText,
+  createConversation,
+  fetchConversations,
+  fetchMessages,
+  removeConversation,
+  saveMessage
+} from "@/components/assistant/assistant-conversations.api";
 
 function freshConversation(id: number): Conversation {
   return { id, title: "Yangi suhbat", group: "Bugun", time: "Hozir", messages: [] };
@@ -27,8 +35,8 @@ function freshConversation(id: number): Conversation {
 
 export function useAssistantChat(slug: string | null) {
   const router = useRouter();
-  const [conversations, setConversations] = useState<Conversation[]>(() => [freshConversation(1)]);
-  const [activeId, setActiveId] = useState(1);
+  const [conversations, setConversations] = useState<Conversation[]>(() => [freshConversation(-1)]);
+  const [activeId, setActiveId] = useState(-1);
   const [convSearch, setConvSearch] = useState("");
   const [convOpen, setConvOpen] = useState(false);
   const [input, setInput] = useState("");
@@ -45,7 +53,9 @@ export function useAssistantChat(slug: string | null) {
   const chatRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const idRef = useRef(1000);
-  const nextConvId = useRef(2);
+  /* Manfiy raqam — hali serverga saqlanmagan suhbat. */
+  const nextConvId = useRef(-2);
+  const loadedIds = useRef<Set<number>>(new Set());
 
   const activeConversation = conversations.find((c) => c.id === activeId) ?? conversations[0];
   const messages = activeConversation?.messages ?? [];
@@ -56,6 +66,25 @@ export function useAssistantChat(slug: string | null) {
       !m.answer.denied?.length &&
       !resolved[m.id]
   );
+
+  /* Serverdagi suhbatlarni yuklash (Faza 1.1). */
+  useEffect(() => {
+    if (!slug) return;
+    let cancelled = false;
+    void (async () => {
+      const items = await fetchConversations(slug);
+      if (cancelled || !items?.length) return;
+      const first = items[0];
+      const messages = await fetchMessages(slug, first.id);
+      if (cancelled) return;
+      loadedIds.current.add(first.id);
+      setConversations(items.map((c) => (c.id === first.id ? { ...c, messages: messages ?? [] } : c)));
+      setActiveId(first.id);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [slug]);
 
   useEffect(() => {
     if (!toast) return;
@@ -97,6 +126,18 @@ export function useAssistantChat(slug: string | null) {
         time: formatChatTime()
       };
 
+      /* Suhbatni serverda yaratish (birinchi savolda). */
+      let serverId = convId;
+      if (slug && convId < 1) {
+        const created = await createConversation(slug, text);
+        if (created) {
+          serverId = created;
+          loadedIds.current.add(created);
+          setConversations((prev) => prev.map((c) => (c.id === convId ? { ...c, id: created } : c)));
+          setActiveId((prev) => (prev === convId ? created : prev));
+        }
+      }
+
       setConversations((prev) => {
         const updated = prev.map((c) =>
           c.id === convId
@@ -114,10 +155,15 @@ export function useAssistantChat(slug: string | null) {
         return [current, ...updated.filter((c) => c.id !== convId)];
       });
 
+      if (serverId > 0) void saveMessage(slug, serverId, "user", text);
+
       try {
         const res = await api.post<AiAnswer>(`/api/${slug}/ai/ask`, { question: text });
         const data = res.data;
         notifyQuotaChanged();
+        if (serverId > 0) {
+          void saveMessage(slug, serverId, "assistant", answerText(data), data);
+        }
         const fallback = [data.title, ...data.summary, ...data.lines].filter(Boolean).join("\n");
         setConversations((prev) =>
           prev.map((c) =>
@@ -211,7 +257,19 @@ export function useAssistantChat(slug: string | null) {
     setTimeout(() => inputRef.current?.focus(), 60);
   }
 
+  function selectConversation(id: number) {
+    setActiveId(id);
+    setConvOpen(false);
+    if (!slug || id < 1 || loadedIds.current.has(id)) return;
+    loadedIds.current.add(id);
+    void fetchMessages(slug, id).then((messages) => {
+      if (!messages) return;
+      setConversations((prev) => prev.map((c) => (c.id === id ? { ...c, messages } : c)));
+    });
+  }
+
   function deleteConversation(id: number) {
+    if (slug) void removeConversation(slug, id);
     const rest = conversations.filter((c) => c.id !== id);
     if (activeId === id) {
       if (rest.length) {
@@ -229,6 +287,8 @@ export function useAssistantChat(slug: string | null) {
   }
 
   function clearConversations() {
+    if (slug) conversations.filter((c) => c.id > 0).forEach((c) => void removeConversation(slug, c.id));
+    loadedIds.current.clear();
     const fresh = freshConversation(nextConvId.current++);
     setConversations([fresh]);
     setActiveId(fresh.id);
@@ -297,6 +357,7 @@ export function useAssistantChat(slug: string | null) {
     ask,
     confirmAction,
     newChat,
+    selectConversation,
     deleteConversation,
     clearConversations,
     handleCopy,

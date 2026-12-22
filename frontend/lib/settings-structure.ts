@@ -356,6 +356,14 @@ export const settingsSections: SettingsSection[] = [
         description: "API ключи LLM: бесплатные/платные провайдеры и автоматический failover"
       },
       {
+        title: "AI журнал",
+        slug: "ai-history",
+        href: "/settings/ai-history",
+        status: "available",
+        requiredRoles: ["admin"] as const,
+        description: "Кто, когда и что спрашивал у AI помощника — фильтры и Excel"
+      },
+      {
         title: "Начальная настройка",
         slug: "initial-setup",
         href: "/settings/initial-setup",
@@ -509,6 +517,7 @@ const SETTINGS_HREF_VIEW_PERMS: Record<string, readonly string[]> = {
   "/settings/period/orders-consignment": ["settings.orders_consignment.view"],
   "/settings/timezone": ["settings.timezone.view", "settings.timezone.update"],
   "/settings/ai-assistant": ["settings.ai_assistant.view", "settings.ai_assistant.update"],
+  "/settings/ai-history": ["assistant.chat.view", "assistant.history.view"],
   "/settings/initial-setup": ["settings.initial_setup.view"],
   "/settings/system-migration": ["settings.system_migration.view"],
   "/settings/audit": ["audit.log.view"],

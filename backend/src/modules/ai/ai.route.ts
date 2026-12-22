@@ -19,7 +19,7 @@ import { handleConfirm } from "./ai.confirm";
 import { verifyToken, tokenBelongsTo } from "./ai.token";
 import { claimOnce } from "./ai.store";
 import { quotaSnapshot, takeQuota } from "./ai.quota.gate";
-import { listAiHistory } from "./ai.history";
+import { registerAiHistoryRoutes } from "./ai.history.route";
 import { buildCsv, buildXlsx, exportFilename } from "./ai.export";
 import { auditAi } from "./ai.audit";
 import { answerFromRun } from "./ai.answer";
@@ -64,30 +64,8 @@ function refuseIfDisabled(reply: FastifyReply, request: FastifyRequest): boolean
 
 export async function registerAiRoutes(app: FastifyInstance): Promise<void> {
   await registerAiProviderRoutes(app);
-
-  /* Tarix: o‘z yozuvlari; `assistant.history.view` bo‘lsa — jamoa yozuvlari. */
-  app.get("/api/:slug/ai/history", { preHandler: [jwtAccessVerify] }, async (request, reply) => {
-    if (!ensureTenantContext(request, reply)) return;
-    const actor = actorOf(request);
-    if (!actor) return bad(reply, request, 401, "InvalidAccessUser");
-    const state = await loadPermissionState(actor);
-    const seeAll = state.unrestricted || state.keys.has("assistant.history.view");
-    const query = request.query as { page?: string; limit?: string };
-    const page = Number(query.page) || 1;
-    const limit = Number(query.limit) || 30;
-    /* Oddiy foydalanuvchi — faqat o‘z akkaunti yozuvlari (userId yo‘q bo‘lsa — bo‘sh). */
-    if (!seeAll && !actor.userId) {
-      return reply.send({ items: [], total: 0, page, limit });
-    }
-    return reply.send(
-      await listAiHistory({
-        tenantId: actor.tenantId,
-        actorUserId: seeAll ? undefined : (actor.userId ?? undefined),
-        page,
-        limit
-      })
-    );
-  });
+  /* Tarix (filtrlar + eksport) va suhbatlar — alohida fayllarda. */
+  await registerAiHistoryRoutes(app);
 
   app.post(
     "/api/:slug/ai/ask",
