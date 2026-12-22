@@ -5,6 +5,7 @@ import {
   SOURCE_LABELS,
   type HistoryUnit
 } from "@/lib/client-assignment-history-api";
+import { chipTime, fullTime, sourceTone } from "@/lib/client-assignment-history-format.pure";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -13,14 +14,8 @@ type Props = {
   selectable: boolean;
   onToggle: (batchId: string) => void;
   onToggleAll: (batchIds: string[], on: boolean) => void;
-  onOpenClient: (clientId: number) => void;
+  onOpenClient: (clientId: number, name: string | null) => void;
 };
-
-const fmt = new Intl.DateTimeFormat("ru-RU", {
-  dateStyle: "short",
-  timeStyle: "medium",
-  timeZone: "Asia/Tashkent"
-});
 
 function statusOf(u: HistoryUnit): { label: string; tone: string } {
   if (u.restorable_rows === 0) {
@@ -41,13 +36,14 @@ export function AssignmentHistoryUnits({
   onToggleAll,
   onOpenClient
 }: Props) {
+  const now = new Date();
   const restorableIds = units.filter((u) => u.restorable_rows > 0).map((u) => u.batch_id);
   const allOn = restorableIds.length > 0 && restorableIds.every((id) => selected.has(id));
 
   return (
     <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-      <table className="w-full text-sm">
-        <thead className="bg-slate-50 text-left text-xs text-slate-500">
+      <table className="w-full text-[13px]">
+        <thead className="bg-slate-50 text-left text-[11px] text-slate-500 uppercase">
           <tr>
             {selectable ? (
               <th className="w-8 px-2 py-2">
@@ -59,12 +55,12 @@ export function AssignmentHistoryUnits({
                 />
               </th>
             ) : null}
-            <th className="px-2 py-2">Дата</th>
-            <th className="px-2 py-2">Что изменено</th>
-            <th className="px-2 py-2">Клиенты</th>
-            <th className="px-2 py-2">Кто изменил</th>
-            <th className="px-2 py-2">Источник</th>
-            <th className="px-2 py-2">Статус</th>
+            <th className="px-2 py-1">Дата</th>
+            <th className="px-2 py-1">Что изменено</th>
+            <th className="px-2 py-1">Клиенты</th>
+            <th className="px-2 py-1">Кто изменил</th>
+            <th className="px-2 py-1">Источник</th>
+            <th className="px-2 py-1">Статус</th>
           </tr>
         </thead>
         <tbody>
@@ -73,9 +69,9 @@ export function AssignmentHistoryUnits({
             const single = u.client_count === 1 && u.client_id != null;
             const canSelect = selectable && u.restorable_rows > 0;
             return (
-              <tr key={u.batch_id} className="border-t border-slate-100 align-top">
+              <tr key={u.batch_id} className="border-t border-slate-100 hover:bg-slate-50">
                 {selectable ? (
-                  <td className="px-2 py-2">
+                  <td className="px-2 py-1">
                     <input
                       type="checkbox"
                       disabled={!canSelect}
@@ -85,10 +81,18 @@ export function AssignmentHistoryUnits({
                     />
                   </td>
                 ) : null}
-                <td className="whitespace-nowrap px-2 py-2 tabular-nums text-slate-600">
-                  {fmt.format(new Date(u.created_at))}
+                <td className="px-2 py-1">
+                  <span
+                    title={`${fullTime(u.created_at)} · ${SOURCE_LABELS[u.source] ?? u.source}`}
+                    className={cn(
+                      "rounded-md border px-1.5 py-px text-[11px] whitespace-nowrap tabular-nums",
+                      sourceTone(u.source)
+                    )}
+                  >
+                    {chipTime(u.created_at, now)}
+                  </span>
                 </td>
-                <td className="px-2 py-2">
+                <td className="px-2 py-1">
                   <div className="flex flex-wrap gap-1">
                     {u.sections.map((s) => (
                       <span
@@ -100,13 +104,13 @@ export function AssignmentHistoryUnits({
                     ))}
                   </div>
                 </td>
-                <td className="px-2 py-2">
+                <td className="px-2 py-1">
                   {single ? (
                     <button
                       type="button"
                       className="text-left font-medium text-slate-800 underline decoration-dotted underline-offset-2 hover:text-slate-900"
                       title="Открыть историю клиента"
-                      onClick={() => onOpenClient(u.client_id!)}
+                      onClick={() => onOpenClient(u.client_id!, u.client_name)}
                     >
                       {u.client_name ?? `#${u.client_id}`}
                     </button>
@@ -118,7 +122,7 @@ export function AssignmentHistoryUnits({
                 </td>
                 <td className="px-2 py-2 text-slate-700">{u.actor_name || "Система"}</td>
                 <td className="px-2 py-2 text-slate-700">{SOURCE_LABELS[u.source] ?? u.source}</td>
-                <td className="px-2 py-2">
+                <td className="px-2 py-1">
                   <span
                     className={cn(
                       "inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-xs",

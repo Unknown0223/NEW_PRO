@@ -1,19 +1,22 @@
 "use client";
 
 import { AssignmentHistoryCards } from "@/components/clients/assignment-history/assignment-history-cards";
+import { AssignmentHistoryClientDialog } from "@/components/clients/assignment-history/assignment-history-client-dialog";
+import {
+  AssignmentHistoryClients,
+  SourceLegend
+} from "@/components/clients/assignment-history/assignment-history-clients";
 import { AssignmentHistoryFilters } from "@/components/clients/assignment-history/assignment-history-filters";
 import { AssignmentHistoryRestorePanel } from "@/components/clients/assignment-history/assignment-history-restore-panel";
-import { AssignmentHistoryTimeline } from "@/components/clients/assignment-history/assignment-history-timeline";
 import { AssignmentHistoryUnits } from "@/components/clients/assignment-history/assignment-history-units";
-import { PageHeader } from "@/components/dashboard/page-header";
 import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/lib/auth-store";
 import {
   HISTORY_PAGE_SIZE,
+  clientsRestoreTarget,
   fetchAssignmentHistory,
   restoreAssignmentHistory,
   type HistoryFilters,
-  type HistoryRow,
   type RestoreResponse,
   type RestoreTarget
 } from "@/lib/client-assignment-history-api";
@@ -21,7 +24,7 @@ import { getUserFacingError } from "@/lib/error-utils";
 import { usePermissions } from "@/lib/use-permissions";
 import { cn } from "@/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { RotateCcw } from "lucide-react";
+import { ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 
 function tashkentYmd(offsetDays = 0): string {
@@ -34,10 +37,28 @@ const INITIAL_FILTERS: HistoryFilters = {
   change: "any",
   section: "",
   source: "",
+  group: "client",
   page: 1
 };
 
-type PreviewState = { target: RestoreTarget; result: RestoreResponse };
+type PreviewState = { target: RestoreTarget; result: RestoreResponse; inDialog: boolean };
+type OpenClient = { id: number; name: string | null };
+
+const toggleIn = <T,>(prev: Set<T>, id: T): Set<T> => {
+  const next = new Set(prev);
+  if (next.has(id)) next.delete(id);
+  else next.add(id);
+  return next;
+};
+
+const setMany = <T,>(prev: Set<T>, ids: T[], on: boolean): Set<T> => {
+  const next = new Set(prev);
+  for (const id of ids) {
+    if (on) next.add(id);
+    else next.delete(id);
+  }
+  return next;
+};
 
 export function AssignmentHistoryWorkspace() {
   const tenantSlug = useAuthStore((s) => s.tenantSlug);
@@ -45,7 +66,9 @@ export function AssignmentHistoryWorkspace() {
   const qc = useQueryClient();
   const [filters, setFilters] = useState<HistoryFilters>(INITIAL_FILTERS);
   const deferred = useDeferredValue(filters);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [selBatches, setSelBatches] = useState<Set<string>>(new Set());
+  const [selClients, setSelClients] = useState<Set<number>>(new Set());
+  const [openClient, setOpenClient] = useState<OpenClient | null>(null);
   const [preview, setPreview] = useState<PreviewState | null>(null);
   const [status, setStatus] = useState<string | null>(null);
 
@@ -57,13 +80,15 @@ export function AssignmentHistoryWorkspace() {
   });
 
   const data = listQ.data;
-  const rowMode = filters.client_id != null;
+  const byClient = (filters.group ?? "client") === "client";
   const pages = Math.max(1, Math.ceil((data?.total ?? 0) / HISTORY_PAGE_SIZE));
-  const timelineRows: HistoryRow[] = rowMode ? (data?.rows ?? []) : [];
-  const timelineName = timelineRows[0]?.client_name ?? null;
+  const selectedCount = byClient ? selClients.size : selBatches.size;
+  const empty = data != null && !listQ.isFetching && data.total === 0;
+  const dialogFilters: HistoryFilters = { ...deferred, q: undefined, group: undefined };
 
   const resetSelection = () => {
-    setSelected(new Set());
+    setSelBatches(new Set());
+    setSelClients(new Set());
     setPreview(null);
   };
   const patchFilters = (patch: Partial<HistoryFilters>) => {
@@ -71,11 +96,14 @@ export function AssignmentHistoryWorkspace() {
     resetSelection();
   };
 
+  const clientsTarget = (ids: number[]) => clientsRestoreTarget(ids, deferred);
+
   const previewMut = useMutation({
-    mutationFn: (target: RestoreTarget) => restoreAssignmentHistory(tenantSlug!, target, true),
-    onSuccess: (result, target) => {
+    mutationFn: (v: { target: RestoreTarget; inDialog: boolean }) =>
+      restoreAssignmentHistory(tenantSlug!, v.target, true),
+    onSuccess: (result, v) => {
       setStatus(null);
-      setPreview({ target, result });
+      setPreview({ ...v, result });
     },
     onError: (e) => setStatus(`Ошибка: ${getUserFacingError(e, "Не удалось проверить")}`)
   });
@@ -92,56 +120,51 @@ export function AssignmentHistoryWorkspace() {
 
   const busy = previewMut.isPending || restoreMut.isPending;
 
-  const toggleBatch = (batchId: string) =>
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(batchId)) next.delete(batchId);
-      else next.add(batchId);
-      return next;
-    });
+  const panel = preview ? (
+    <AssignmentHistoryRestorePanel
+      key={JSON.stringify(preview.target)}
+      preview={preview.result}
+      pending={restoreMut.isPending}
+      onConfirm={() => restoreMut.mutate(preview.target)}
+      onCancel={() => setPreview(null)}
+    />
+  ) : null;
 
-  const toggleAll = (batchIds: string[], on: boolean) =>
-    setSelected((prev) => {
-      const next = new Set(prev);
-      for (const id of batchIds) {
-        if (on) next.add(id);
-        else next.delete(id);
-      }
-      return next;
+  const previewSelected = () =>
+    previewMut.mutate({
+      target: byClient ? clientsTarget([...selClients]) : { batch_ids: [...selBatches] },
+      inDialog: false
     });
 
   return (
-    <div className="flex flex-col gap-4 p-4">
-      <PageHeader
-        className="border-0 pb-0"
-        title="История изменений клиентов"
-        description="Изменения полей клиента по разделам: команда, территория, категории, долг, склад и касса, лимит, теги и др. Можно вернуть прежнее состояние — одного клиента, нескольких или целое сохранение."
-        meta={
-          status ? (
-            <p
+    <div className="flex flex-col gap-2 p-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h1 className="text-base font-semibold text-slate-900">История изменений клиентов</h1>
+        <AssignmentHistoryCards summary={data?.summary} />
+        <div className="ml-auto flex items-center gap-2">
+          {status ? (
+            <span
               className={cn(
-                "text-sm",
+                "text-xs",
                 status.startsWith("Ошибка") ? "text-red-700" : "text-emerald-700"
               )}
             >
               {status}
-            </p>
-          ) : null
-        }
-        actions={
-          canRestore && !rowMode ? (
+            </span>
+          ) : null}
+          {canRestore ? (
             <Button
               type="button"
               size="sm"
-              disabled={busy || selected.size === 0}
-              onClick={() => previewMut.mutate({ batch_ids: [...selected] })}
+              disabled={busy || selectedCount === 0}
+              onClick={previewSelected}
             >
-              <RotateCcw className="mr-1.5 size-3.5" />
-              {previewMut.isPending ? "Проверка…" : `Проверить восстановление (${selected.size})`}
+              <RotateCcw className="mr-1 size-3.5" />
+              {previewMut.isPending && !preview ? "Проверка…" : `Вернуть (${selectedCount})`}
             </Button>
-          ) : null
-        }
-      />
+          ) : null}
+        </div>
+      </div>
 
       <AssignmentHistoryFilters
         value={filters}
@@ -150,16 +173,7 @@ export function AssignmentHistoryWorkspace() {
         onChange={patchFilters}
       />
 
-      <AssignmentHistoryCards summary={data?.summary} />
-
-      {preview ? (
-        <AssignmentHistoryRestorePanel
-          preview={preview.result}
-          pending={restoreMut.isPending}
-          onConfirm={() => restoreMut.mutate(preview.target)}
-          onCancel={() => setPreview(null)}
-        />
-      ) : null}
+      {preview && !preview.inDialog ? panel : null}
 
       {listQ.isError ? (
         <p className="text-sm text-red-700">
@@ -167,62 +181,87 @@ export function AssignmentHistoryWorkspace() {
         </p>
       ) : null}
 
-      {filters.client_id != null ? (
-        <AssignmentHistoryTimeline
-          clientId={filters.client_id}
-          clientName={timelineName}
-          rows={timelineRows}
+      {byClient ? (
+        <AssignmentHistoryClients
+          items={data?.clients ?? []}
           names={data?.names ?? {}}
-          canRestore={canRestore}
-          busy={busy}
-          onRestorePoint={(row) => previewMut.mutate({ history_ids: [row.id] })}
-          onClose={() => patchFilters({ client_id: undefined })}
+          selected={selClients}
+          selectable={canRestore}
+          onToggle={(id) => setSelClients((p) => toggleIn(p, id))}
+          onToggleAll={(ids, on) => setSelClients((p) => setMany(p, ids, on))}
+          onOpen={(c) => {
+            setPreview(null);
+            setOpenClient({ id: c.client_id, name: c.client_name });
+          }}
         />
       ) : (
-        <>
-          <AssignmentHistoryUnits
-            units={data?.units ?? []}
-            selected={selected}
-            selectable={canRestore}
-            onToggle={toggleBatch}
-            onToggleAll={toggleAll}
-            onOpenClient={(clientId) => patchFilters({ client_id: clientId })}
-          />
-          {data && data.units.length === 0 && !listQ.isFetching ? (
-            <p className="text-sm text-slate-500">За выбранный период изменений нет.</p>
-          ) : null}
-        </>
+        <AssignmentHistoryUnits
+          units={data?.units ?? []}
+          selected={selBatches}
+          selectable={canRestore}
+          onToggle={(id) => setSelBatches((p) => toggleIn(p, id))}
+          onToggleAll={(ids, on) => setSelBatches((p) => setMany(p, ids, on))}
+          onOpenClient={(id, name) => {
+            setPreview(null);
+            setOpenClient({ id, name });
+          }}
+        />
       )}
+      {empty ? <p className="text-sm text-slate-500">За выбранный период изменений нет.</p> : null}
 
-      <div className="flex items-center justify-between text-sm text-slate-600">
-        <span>
-          Изменения, сделанные через мобильное приложение и автоназначение по территории, в историю
-          пока не попадают.
-        </span>
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+        <SourceLegend />
+        <div className="flex items-center gap-1">
           <Button
             type="button"
             variant="outline"
-            size="sm"
+            size="icon-sm"
+            aria-label="Назад"
             disabled={filters.page <= 1}
             onClick={() => patchFilters({ page: filters.page - 1 })}
           >
-            Назад
+            <ChevronLeft className="size-4" />
           </Button>
-          <span className="tabular-nums">
+          <span className="px-1 tabular-nums">
             {filters.page} / {pages}
           </span>
           <Button
             type="button"
             variant="outline"
-            size="sm"
+            size="icon-sm"
+            aria-label="Вперёд"
             disabled={filters.page >= pages}
             onClick={() => patchFilters({ page: filters.page + 1 })}
           >
-            Вперёд
+            <ChevronRight className="size-4" />
           </Button>
         </div>
       </div>
+      <p className="text-[11px] text-slate-400">
+        Изменения из мобильного приложения и автоназначение по территории в историю пока не
+        попадают.
+      </p>
+
+      {tenantSlug ? (
+        <AssignmentHistoryClientDialog
+          tenantSlug={tenantSlug}
+          client={openClient}
+          filters={dialogFilters}
+          canRestore={canRestore}
+          busy={busy}
+          restoreSlot={preview?.inDialog ? panel : null}
+          onRestorePoint={(row) =>
+            previewMut.mutate({ target: { history_ids: [row.id] }, inDialog: true })
+          }
+          onRestorePeriod={(id) =>
+            previewMut.mutate({ target: clientsTarget([id]), inDialog: true })
+          }
+          onClose={() => {
+            setOpenClient(null);
+            if (preview?.inDialog) setPreview(null);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

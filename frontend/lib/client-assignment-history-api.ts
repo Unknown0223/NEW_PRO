@@ -85,6 +85,32 @@ export type HistoryUnit = {
   agents_removed: number;
 };
 
+/** Mijoz qatoridagi bitta saqlash (vaqt chipi). */
+export type HistoryEvent = {
+  batch_id: string;
+  created_at: string;
+  source: HistorySource;
+  actor_user_id: number | null;
+  sections: HistorySection[];
+  rows: number;
+  restorable_rows: number;
+  /** Shu saqlashda nechta mijoz o'zgargan (ommaviy paket > 1). */
+  client_count: number;
+};
+
+/** «По клиентам» rejimi: bitta mijoz — bitta qator. */
+export type HistoryClientItem = {
+  client_id: number;
+  client_name: string | null;
+  last_at: string;
+  sections: HistorySection[];
+  rows: number;
+  restorable_rows: number;
+  /** Eng yangisidan boshlab, cheklangan soni. */
+  events: HistoryEvent[];
+  more_events: number;
+};
+
 export type HistorySummary = {
   changes: number;
   clients: number;
@@ -97,8 +123,9 @@ export type HistorySummary = {
 export type HistoryFacet = { id: number; name: string };
 
 export type HistoryListResponse = {
-  mode: "units" | "rows";
+  mode: "clients" | "units" | "rows";
   total: number;
+  clients: HistoryClientItem[];
   units: HistoryUnit[];
   rows: HistoryRow[];
   summary: HistorySummary;
@@ -117,7 +144,10 @@ export type HistoryFilters = {
   source?: HistorySource | "";
   client_id?: number;
   q?: string;
+  /** `client` — bitta mijoz bitta qatorda (standart), `batch` — saqlashlar bo'yicha. */
+  group?: "client" | "batch";
   page: number;
+  limit?: number;
 };
 
 export type RestoreStatus =
@@ -155,8 +185,37 @@ export type RestoreResponse = {
   };
 };
 
-/** Tiklash maqsadi: tanlangan yozuvlar (nuqta) yoki butun saqlash paketlari. */
-export type RestoreTarget = { history_ids?: number[]; batch_ids?: string[] };
+/** Tiklash maqsadi: tanlangan yozuvlar (nuqta), saqlash paketlari yoki mijozlarning davrdagi o'zgarishlari. */
+export type RestoreTarget = {
+  history_ids?: number[];
+  batch_ids?: string[];
+  clients?: {
+    ids: number[];
+    from: string;
+    to: string;
+    section?: HistorySection;
+    actor_user_id?: number;
+    source?: HistorySource;
+    agent_id?: number;
+    change?: "removed" | "added" | "any";
+  };
+};
+
+/** Mijozlar bo'yicha tiklash — ro'yxatdagi filtrlar bilan bir xil yozuvlar tanlanadi. */
+export function clientsRestoreTarget(ids: number[], f: HistoryFilters): RestoreTarget {
+  return {
+    clients: {
+      ids,
+      from: f.from,
+      to: f.to,
+      ...(f.section ? { section: f.section } : {}),
+      ...(f.actor_user_id ? { actor_user_id: Number(f.actor_user_id) } : {}),
+      ...(f.source ? { source: f.source } : {}),
+      ...(f.agent_id ? { agent_id: Number(f.agent_id) } : {}),
+      ...(f.change && f.change !== "any" ? { change: f.change } : {})
+    }
+  };
+}
 
 export async function fetchAssignmentHistory(
   tenantSlug: string,
@@ -166,8 +225,9 @@ export async function fetchAssignmentHistory(
     from: f.from,
     to: f.to,
     page: f.page,
-    limit: HISTORY_PAGE_SIZE
+    limit: f.limit ?? HISTORY_PAGE_SIZE
   };
+  if (f.group === "batch") params.group = "batch";
   if (f.actor_user_id) params.actor_user_id = f.actor_user_id;
   if (f.agent_id) params.agent_id = f.agent_id;
   if (f.change && f.change !== "any") params.change = f.change;

@@ -18,18 +18,22 @@ const RESTORE = "clients.istoriya.restore";
 const DAY_MS = 86_400_000;
 const MAX_IDS = 2000;
 const MAX_BATCHES = 200;
+const MAX_CLIENTS = 500;
 
 const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const sourceEnum = z.enum(["card", "group_processing", "import", "restore", "other"]);
+const changeEnum = z.enum(["removed", "added", "any"]);
 
 const listQuerySchema = z.object({
   from: ymd,
   to: ymd,
   actor_user_id: z.coerce.number().int().positive().optional(),
   agent_id: z.coerce.number().int().positive().optional(),
-  change: z.enum(["removed", "added", "any"]).optional(),
+  change: changeEnum.optional(),
   section: z.enum(HISTORY_SECTIONS).optional(),
-  source: z.enum(["card", "group_processing", "import", "restore", "other"]).optional(),
+  source: sourceEnum.optional(),
   client_id: z.coerce.number().int().positive().optional(),
+  group: z.enum(["client", "batch"]).default("client"),
   q: z.string().max(200).optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(200).default(50)
@@ -38,11 +42,28 @@ const listQuerySchema = z.object({
 const restoreBodySchema = z
   .object({
     history_ids: z.array(z.number().int().positive()).max(MAX_IDS).optional(),
-    batch_ids: z.array(z.string().min(1).max(64)).max(MAX_BATCHES).optional()
+    batch_ids: z.array(z.string().min(1).max(64)).max(MAX_BATCHES).optional(),
+    /** Mijozlar bo'yicha: ro'yxat filtrlariga mos davrdagi o'zgarishlar bekor qilinadi. */
+    clients: z
+      .object({
+        ids: z.array(z.number().int().positive()).min(1).max(MAX_CLIENTS),
+        from: ymd,
+        to: ymd,
+        section: z.enum(HISTORY_SECTIONS).optional(),
+        actor_user_id: z.number().int().positive().optional(),
+        source: sourceEnum.optional(),
+        agent_id: z.number().int().positive().optional(),
+        change: changeEnum.optional()
+      })
+      .optional()
   })
-  .refine((b) => (b.history_ids?.length ?? 0) > 0 || (b.batch_ids?.length ?? 0) > 0, {
-    message: "history_ids or batch_ids is required"
-  });
+  .refine(
+    (b) =>
+      (b.history_ids?.length ?? 0) > 0 ||
+      (b.batch_ids?.length ?? 0) > 0 ||
+      (b.clients?.ids.length ?? 0) > 0,
+    { message: "history_ids, batch_ids or clients is required" }
+  );
 
 /** Kun chegaralari Toshkent vaqti (UTC+5) bo'yicha. */
 function tashkentDayStart(ymdText: string): Date {
@@ -123,7 +144,22 @@ export async function registerClientAssignmentHistoryRoutes(app: FastifyInstance
         }
         const result = await restoreAssignmentHistory({
           tenantId: request.tenant!.id,
-          scope: { ids: parsed.data.history_ids ?? [], batchIds: parsed.data.batch_ids ?? [] },
+          scope: {
+            ids: parsed.data.history_ids ?? [],
+            batchIds: parsed.data.batch_ids ?? [],
+            clients: parsed.data.clients
+              ? {
+                  ids: parsed.data.clients.ids,
+                  from: tashkentDayStart(parsed.data.clients.from),
+                  to: new Date(tashkentDayStart(parsed.data.clients.to).getTime() + DAY_MS),
+                  section: parsed.data.clients.section,
+                  actorUserId: parsed.data.clients.actor_user_id,
+                  source: parsed.data.clients.source,
+                  agentId: parsed.data.clients.agent_id,
+                  change: parsed.data.clients.change
+                }
+              : undefined
+          },
           visibleIds: await visibleIdsFor(request),
           canEdit: await permissionChecker(request),
           actorUserId: actorUserIdOrNull(request),

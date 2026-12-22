@@ -14,7 +14,48 @@ import {
   type SectionRestorePlan
 } from "./client-history-sections.pure";
 
-export type RestoreScope = { ids: number[]; batchIds: string[] };
+/**
+ * Mijozlar bo'yicha: ro'yxatdagi filtrlar bilan bir xil yozuvlar tanlanadi —
+ * foydalanuvchi ko'rmagan o'zgarishlar tanlovga kirmaydi.
+ */
+export type RestoreClientScope = {
+  ids: number[];
+  from: Date;
+  to: Date;
+  section?: HistorySection;
+  actorUserId?: number;
+  source?: string;
+  agentId?: number;
+  change?: "removed" | "added" | "any";
+};
+
+function agentChangeWhere(c: RestoreClientScope): Prisma.ClientAssignmentHistoryWhereInput | null {
+  const change = c.change ?? "any";
+  if (c.agentId != null) {
+    const removed = { removed_agent_ids: { has: c.agentId } };
+    const added = { added_agent_ids: { has: c.agentId } };
+    if (change === "removed") return removed;
+    if (change === "added") return added;
+    return { OR: [removed, added] };
+  }
+  if (change === "removed") return { NOT: { removed_agent_ids: { isEmpty: true } } };
+  if (change === "added") return { NOT: { added_agent_ids: { isEmpty: true } } };
+  return null;
+}
+
+function clientScopeWhere(c: RestoreClientScope): Prisma.ClientAssignmentHistoryWhereInput {
+  const agent = agentChangeWhere(c);
+  return {
+    client_id: { in: c.ids },
+    created_at: { gte: c.from, lt: c.to },
+    ...(c.section ? { section: c.section } : {}),
+    ...(c.actorUserId != null ? { actor_user_id: c.actorUserId } : {}),
+    ...(c.source ? { source: c.source } : {}),
+    ...(agent ? { AND: [agent] } : {})
+  };
+}
+
+export type RestoreScope = { ids: number[]; batchIds: string[]; clients?: RestoreClientScope };
 
 export type RestoreStatus =
   | "ok"
@@ -129,6 +170,7 @@ export async function restoreAssignmentHistory(args: {
   const orConds: Prisma.ClientAssignmentHistoryWhereInput[] = [];
   if (scope.ids.length) orConds.push({ id: { in: scope.ids } });
   if (scope.batchIds.length) orConds.push({ batch_id: { in: scope.batchIds } });
+  if (scope.clients?.ids.length) orConds.push(clientScopeWhere(scope.clients));
   const rows =
     orConds.length === 0
       ? []

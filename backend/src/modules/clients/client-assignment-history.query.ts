@@ -2,7 +2,9 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
 import type { ScopedReportActor } from "../access/access-staff-scope";
 import { buildClientAccessScopeWhereForActor } from "../access/access-client-scope.resolve";
+import { namesFor } from "./client-assignment-history.names";
 import type { AssignmentHistorySource } from "./client-assignment-history.pure";
+import { listClientItems, type HistoryClientItem } from "./client-assignment-history.query-clients";
 import type { HistorySection } from "./client-history-sections.pure";
 
 export type HistoryFilter = {
@@ -16,6 +18,8 @@ export type HistoryFilter = {
   source?: AssignmentHistorySource;
   /** Berilsa — mijozning vaqt chizig'i (qator rejimi). */
   client_id?: number;
+  /** client — har bir mijoz bitta qatorda; batch — saqlash paketlari. */
+  group?: "client" | "batch";
   q?: string;
   page: number;
   limit: number;
@@ -70,8 +74,9 @@ export type HistorySummary = {
 };
 
 export type HistoryListResult = {
-  mode: "units" | "rows";
+  mode: "clients" | "units" | "rows";
   total: number;
+  clients: HistoryClientItem[];
   units: HistoryUnit[];
   rows: HistoryRow[];
   summary: HistorySummary;
@@ -212,7 +217,10 @@ async function summaryFor(where: Prisma.Sql): Promise<HistorySummary> {
   return s ?? { changes: 0, clients: 0, actors: 0, batches: 0, agents_removed: 0, restorable: 0 };
 }
 
-/** Ro'yxat: `client_id` berilsa — mijoz vaqt chizig'i, aks holda — saqlash birliklari (batch). */
+/**
+ * Ro'yxat: `client_id` berilsa — mijoz vaqt chizig'i (rows);
+ * aks holda `group=batch` — saqlash paketlari (units), standart — mijozlar (clients).
+ */
 export async function listAssignmentHistory(
   tenantId: number,
   f: HistoryFilter,
@@ -220,11 +228,13 @@ export async function listAssignmentHistory(
 ): Promise<HistoryListResult> {
   const where = whereSql(tenantId, f, visibleIds);
   const offset = (f.page - 1) * f.limit;
-  const rowMode = f.client_id != null;
+  const mode: HistoryListResult["mode"] =
+    f.client_id != null ? "rows" : f.group === "batch" ? "units" : "clients";
 
-  const [units, rows, summary, facets] = await Promise.all([
-    rowMode ? Promise.resolve([] as UnitRaw[]) : listUnits(where, f.limit, offset),
-    rowMode ? listRows(where, f.limit, offset) : Promise.resolve([] as RowRaw[]),
+  const [clients, units, rows, summary, facets] = await Promise.all([
+    mode === "clients" ? listClientItems(tenantId, where, f.limit, offset) : Promise.resolve([]),
+    mode === "units" ? listUnits(where, f.limit, offset) : Promise.resolve([] as UnitRaw[]),
+    mode === "rows" ? listRows(where, f.limit, offset) : Promise.resolve([] as RowRaw[]),
     summaryFor(where),
     facetsFor(tenantId, f, visibleIds)
   ]);
@@ -249,13 +259,20 @@ export async function listAssignmentHistory(
     };
   });
 
+  const actorIds = clients.flatMap((c) =>
+    c.events.map((e) => e.actor_user_id).filter((id): id is number => id != null)
+  );
+  const total =
+    mode === "rows" ? summary.changes : mode === "units" ? summary.batches : summary.clients;
+
   return {
-    mode: rowMode ? "rows" : "units",
-    total: rowMode ? summary.changes : summary.batches,
+    mode,
+    total,
+    clients,
     units: unitItems,
     rows: normalized,
     summary,
-    names: await namesFor(tenantId, normalized),
+    names: await namesFor(tenantId, normalized, actorIds),
     facets
   };
 }
@@ -280,81 +297,4 @@ async function facetsFor(
       WHERE ${where} ORDER BY name LIMIT 500`)
   ]);
   return { actors, agents };
-}
-
-type IdSets = {
-  users: Set<number>;
-  tags: Set<number>;
-  warehouses: Set<number>;
-  cashDesks: Set<number>;
-};
-
-function collectIds(rows: readonly HistoryRow[]): IdSets {
-  const ids: IdSets = {
-    users: new Set(),
-    tags: new Set(),
-    warehouses: new Set(),
-    cashDesks: new Set()
-  };
-  for (const r of rows) {
-    for (const state of [r.before, r.after]) {
-      if (state == null) continue;
-      if (r.section === "team" && Array.isArray(state)) {
-        for (const s of state as Array<{
-          agent_id?: number | null;
-          expeditor_user_id?: number | null;
-        }>) {
-          if (s.agent_id) ids.users.add(s.agent_id);
-          if (s.expeditor_user_id) ids.users.add(s.expeditor_user_id);
-        }
-      } else if (r.section === "tags" && Array.isArray(state)) {
-        for (const id of state) if (typeof id === "number") ids.tags.add(id);
-      } else if (r.section === "sklad_kassa" && typeof state === "object") {
-        const o = state as Record<string, unknown>;
-        if (typeof o.warehouse_id === "number") ids.warehouses.add(o.warehouse_id);
-        if (typeof o.cash_desk_id === "number") ids.cashDesks.add(o.cash_desk_id);
-      }
-    }
-  }
-  return ids;
-}
-
-/** Ichki id'larni (xodim, teg, ombor, kassa) inson o'qiydigan nomga o'giradi. */
-async function namesFor(
-  tenantId: number,
-  rows: readonly HistoryRow[]
-): Promise<Record<string, string>> {
-  const ids = collectIds(rows);
-  const [users, tags, warehouses, cashDesks] = await Promise.all([
-    ids.users.size
-      ? prisma.user.findMany({
-          where: { tenant_id: tenantId, id: { in: [...ids.users] } },
-          select: { id: true, name: true }
-        })
-      : [],
-    ids.tags.size
-      ? prisma.clientTag.findMany({
-          where: { tenant_id: tenantId, id: { in: [...ids.tags] } },
-          select: { id: true, name: true }
-        })
-      : [],
-    ids.warehouses.size
-      ? prisma.warehouse.findMany({
-          where: { tenant_id: tenantId, id: { in: [...ids.warehouses] } },
-          select: { id: true, name: true }
-        })
-      : [],
-    ids.cashDesks.size
-      ? prisma.cashDesk.findMany({
-          where: { tenant_id: tenantId, id: { in: [...ids.cashDesks] } },
-          select: { id: true, name: true }
-        })
-      : []
-  ]);
-  const out: Record<string, string> = {};
-  for (const u of users) out[`user:${u.id}`] = u.name ?? "";
-  for (const t of tags) out[`tag:${t.id}`] = t.name;
-  for (const w of warehouses) out[`warehouse:${w.id}`] = w.name;
-  for (const c of cashDesks) out[`cash_desk:${c.id}`] = c.name;
-  return out;
 }

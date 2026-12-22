@@ -240,6 +240,48 @@ describe.skipIf(!dbReady)("clients assignment history", () => {
     expect(cur.category).toBe(original);
   });
 
+  it("по клиентам: mijoz bitta qatorda, voqealar bilan; mijoz bo'yicha tiklash", async () => {
+    const setChannel = (sales_channel: string) =>
+      api().patch("/clients/bulk-items", {
+        items: [{ client_id: clientId, patch: { sales_channel } }]
+      });
+    const original = (
+      await prisma.client.findUniqueOrThrow({
+        where: { id: clientId },
+        select: { sales_channel: true }
+      })
+    ).sales_channel;
+    await setChannel("CH-A-TEST");
+    await setChannel("CH-B-TEST");
+
+    const list = await api().get(
+      `/clients/assignment-history?from=${today()}&to=${today()}&section=channel`
+    );
+    expect(list.body.mode).toBe("clients");
+    const item = list.body.clients.find((c: { client_id: number }) => c.client_id === clientId);
+    expect(item).toMatchObject({ sections: ["channel"], restorable_rows: 2 });
+    expect(item.events).toHaveLength(2);
+    expect(item.events[0].created_at).toMatch(/Z$/);
+
+    const scope = { ids: [clientId], from: today(), to: today(), section: "channel" };
+    for (const extra of [{ actor_user_id: 999_999 }, { source: "import" }]) {
+      const filtered = await api().post("/clients/assignment-history/restore-preview", {
+        clients: { ...scope, ...extra }
+      });
+      expect(filtered.body.summary.total, JSON.stringify(extra)).toBe(0);
+    }
+
+    const restored = await api().post("/clients/assignment-history/restore", {
+      clients: scope
+    });
+    expect(restored.body.summary, JSON.stringify(restored.body)).toMatchObject({ restored: 1 });
+    const cur = await prisma.client.findUniqueOrThrow({
+      where: { id: clientId },
+      select: { sales_channel: true }
+    });
+    expect(cur.sales_channel).toBe(original);
+  });
+
   it("holat o'zgarmasa tarixga yozilmaydi", async () => {
     const before = await prisma.clientAssignmentHistory.count({ where: { client_id: clientId } });
     const cur = await prisma.clientAgentAssignment.findUniqueOrThrow({
