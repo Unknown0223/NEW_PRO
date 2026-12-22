@@ -20,8 +20,23 @@ import {
 } from "@/components/assistant/assistant-errors";
 import { api } from "@/lib/api";
 
+function makeConversationId(): string {
+  const raw =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  return raw.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
+}
+
 function freshConversation(id: number): Conversation {
-  return { id, title: "Yangi suhbat", group: "Bugun", time: "Hozir", messages: [] };
+  return {
+    id,
+    conversationId: makeConversationId(),
+    title: "Yangi suhbat",
+    group: "Bugun",
+    time: "Hozir",
+    messages: []
+  };
 }
 
 export function useAssistantChat(slug: string | null) {
@@ -114,7 +129,10 @@ export function useAssistantChat(slug: string | null) {
       });
 
       try {
-        const res = await api.post<AiAnswer>(`/api/${slug}/ai/ask`, { question: text });
+        const res = await api.post<AiAnswer>(`/api/${slug}/ai/ask`, {
+          question: text,
+          conversationId: activeConversation?.conversationId
+        });
         const data = res.data;
         const fallback = [data.title, ...data.summary, ...data.lines].filter(Boolean).join("\n");
         setConversations((prev) =>
@@ -147,7 +165,7 @@ export function useAssistantChat(slug: string | null) {
         setBusy(false);
       }
     },
-    [slug, busy, hasPendingConfirm, activeConversation?.id, router]
+    [slug, busy, hasPendingConfirm, activeConversation?.id, activeConversation?.conversationId, router]
   );
 
   async function confirmAction(messageId: number, action: AiAction) {

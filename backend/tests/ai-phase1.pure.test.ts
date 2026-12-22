@@ -78,9 +78,9 @@ describe("yangi o'qish tool'lari", () => {
     );
   });
 
-  it("registrda 34 read + 10 write", () => {
-    expect(ALL_TOOLS.filter((t) => t.kind === "read").length).toBe(34);
-    expect(ALL_TOOLS.filter((t) => t.kind === "write").length).toBe(10);
+  it("registrda 36 read + 14 write", () => {
+    expect(ALL_TOOLS.filter((t) => t.kind === "read").length).toBe(36);
+    expect(ALL_TOOLS.filter((t) => t.kind === "write").length).toBe(14);
   });
 });
 

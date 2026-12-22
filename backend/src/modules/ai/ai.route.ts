@@ -31,7 +31,11 @@ import type { AiActor, AiTableResult } from "./ai.types";
 const AskBody = z.object({
   question: z.string().trim().min(1).max(1000).optional(),
   locale: z.enum(["uz", "ru"]).optional(),
-  exportFormat: z.enum(["xlsx", "csv"]).optional()
+  exportFormat: z.enum(["xlsx", "csv"]).optional(),
+  conversationId: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{1,64}$/)
+    .optional()
 });
 
 const ConfirmBody = z.object({ token: z.string().min(1) });
@@ -90,6 +94,7 @@ export async function registerAiRoutes(app: FastifyInstance): Promise<void> {
         question: parsed.data.question ?? "",
         locale: parsed.data.locale,
         exportFormat: parsed.data.exportFormat,
+        conversationId: parsed.data.conversationId,
         bad: (status, code, message) => bad(reply, request, status, code, message)
       });
     }

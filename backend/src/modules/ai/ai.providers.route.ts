@@ -11,6 +11,7 @@ import {
   persistRemappedProviderModels,
   saveAiAssistantSettings
 } from "./ai.providers.store";
+import { loadUserAiSettings, saveUserAiSettings } from "./ai.providers.user.store";
 import { AI_PROVIDER_PRESETS } from "./ai.providers.types";
 
 function bad(reply: FastifyReply, request: FastifyRequest, status: number, code: string, message?: string) {
@@ -100,6 +101,43 @@ export async function registerAiProviderRoutes(app: FastifyInstance): Promise<vo
       return reply.send({
         results,
         settings: toPublicSettings(stored, isEnvLlmConfigured())
+      });
+    }
+  );
+
+  /* Shaxsiy (BYOAI) — har bir foydalanuvchi o‘z AI provayderini ulay oladi. */
+  app.get(
+    "/api/:slug/ai/my-settings",
+    { preHandler: [jwtAccessVerify] },
+    async (request, reply) => {
+      if (!ensureTenantContext(request, reply)) return;
+      const user = getAccessUser(request);
+      const userId = Number(user.sub);
+      if (!Number.isFinite(userId) || userId < 1) return bad(reply, request, 401, "InvalidAccessUser");
+      const stored = await loadUserAiSettings(user.tenantId, userId);
+      return reply.send({
+        settings: toPublicSettings(stored, false),
+        presets: AI_PROVIDER_PRESETS
+      });
+    }
+  );
+
+  app.put(
+    "/api/:slug/ai/my-settings",
+    { preHandler: [jwtAccessVerify] },
+    async (request, reply) => {
+      if (!ensureTenantContext(request, reply)) return;
+      const user = getAccessUser(request);
+      const userId = Number(user.sub);
+      if (!Number.isFinite(userId) || userId < 1) return bad(reply, request, 401, "InvalidAccessUser");
+      const parsed = PutBody.safeParse(request.body);
+      if (!parsed.success) {
+        return bad(reply, request, 400, "ValidationError", "Noto‘g‘ri sozlama");
+      }
+      const saved = await saveUserAiSettings(user.tenantId, userId, parsed.data);
+      return reply.send({
+        settings: toPublicSettings(saved, false),
+        presets: AI_PROVIDER_PRESETS
       });
     }
   );

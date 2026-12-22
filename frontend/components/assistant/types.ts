@@ -26,7 +26,7 @@ export type AiExportLink = {
 
 export type AiDenied = { tool: string; reason: string };
 
-export type AiNluSource = "rules" | "local" | "llm" | "mixed";
+export type AiNluSource = "rules" | "local" | "llm" | "mixed" | "agent";
 
 export type AiAnswer = {
   title: string;
@@ -60,6 +60,7 @@ export type ConversationGroup = "Bugun" | "Kecha" | "Oldingi";
 
 export type Conversation = {
   id: number;
+  conversationId: string;
   title: string;
   group: ConversationGroup;
   time: string;

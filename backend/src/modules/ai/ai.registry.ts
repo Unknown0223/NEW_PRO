@@ -3,13 +3,23 @@ import { READ_TOOLS_FINANCE } from "./ai.tools.read";
 import { READ_TOOLS_OPS } from "./ai.tools.read.ops";
 import { READ_TOOLS_EXTRA } from "./ai.tools.read.extra";
 import { READ_TOOLS_PHASE1 } from "./ai.tools.read.phase1";
+import { READ_TOOLS_ORDER_CREATE } from "./ai.tools.read.order-create";
 import { WRITE_TOOLS } from "./ai.tools.write";
+import { WRITE_TOOLS_OPS } from "./ai.tools.write.ops";
 import { gateTool, gateWrite } from "./ai.guard";
 import type { PermissionState } from "./ai.guard";
 import type { AiActor } from "./ai.types";
 import type { AiToolSpec } from "./ai.tool";
 
-const ALL: AiToolSpec[] = [...READ_TOOLS_FINANCE, ...READ_TOOLS_OPS, ...READ_TOOLS_EXTRA, ...READ_TOOLS_PHASE1, ...WRITE_TOOLS];
+const ALL: AiToolSpec[] = [
+  ...READ_TOOLS_FINANCE,
+  ...READ_TOOLS_OPS,
+  ...READ_TOOLS_EXTRA,
+  ...READ_TOOLS_PHASE1,
+  ...READ_TOOLS_ORDER_CREATE,
+  ...WRITE_TOOLS,
+  ...WRITE_TOOLS_OPS
+];
 
 const BY_ID = new Map<string, AiToolSpec>(ALL.map((tool) => [tool.id, tool]));
 

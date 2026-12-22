@@ -16,6 +16,7 @@ import {
   persistRemappedProviderModels,
   updateProviderHealth
 } from "./ai.providers.store";
+import { loadUserAiSettings } from "./ai.providers.user.store";
 import type { AiProviderRuntime } from "./ai.providers.types";
 import { redactLlmQuestion } from "./ai.security.pure";
 
@@ -162,13 +163,28 @@ export function buildLlmSystemPrompt(intentCatalog: string[], today: string): st
   ].join("\n");
 }
 
-async function orderedProviders(tenantId: number): Promise<AiProviderRuntime[]> {
-  const stored = await loadAiAssistantSettings(tenantId);
-  const list = pickRuntimeProviders(stored);
+export function mergeProviderOrder(
+  userList: AiProviderRuntime[],
+  tenantList: AiProviderRuntime[],
+  envFallback: AiProviderRuntime | null
+): AiProviderRuntime[] {
+  const out = [...userList, ...tenantList];
+  if (envFallback) out.push(envFallback);
+  return out;
+}
+
+export async function orderedProviders(
+  tenantId: number,
+  userId?: number | null
+): Promise<AiProviderRuntime[]> {
+  const [userStored, tenantStored] = await Promise.all([
+    loadUserAiSettings(tenantId, userId),
+    loadAiAssistantSettings(tenantId)
+  ]);
+  const userList = pickRuntimeProviders(userStored);
+  const tenantList = pickRuntimeProviders(tenantStored);
   const env = envFallbackRuntime();
-  if (env && list.length === 0) return [env];
-  if (env) return [...list, env];
-  return list;
+  return mergeProviderOrder(userList, tenantList, env);
 }
 
 /**

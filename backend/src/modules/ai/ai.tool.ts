@@ -26,6 +26,8 @@ export type AiToolSpec = {
   format?: (payload: unknown, params: AiParams) => AiTableResult;
   /** Yozish tool’i uchun preview (bajarilmaydi, faqat ko‘rsatiladi). */
   preview?: (params: AiParams) => AiPreview;
+  /** Agent sikli: LLM ga yuboriladigan qisqartirilgan natija (bo‘lmasa — xom payload). */
+  forLlm?: (payload: unknown) => unknown;
   /** Javobda maksimal qator. */
   maxRows?: number;
 };

@@ -64,6 +64,18 @@ export const AI_CONFIG = {
   get ragPgvector(): boolean {
     return flag(process.env.AI_RAG_PGVECTOR, true);
   },
+  /** Agent sikli (OpenAI tool calling). `AI_AGENT_ENABLED=0` → eski rejim. */
+  get agentEnabled(): boolean {
+    return flag(process.env.AI_AGENT_ENABLED, true);
+  },
+  /** Agent siklida maksimal qadam soni. */
+  get agentMaxSteps(): number {
+    return num(process.env.AI_AGENT_MAX_STEPS, 5);
+  },
+  /** Tool natijasining LLM ga uzatiladigan maksimal uzunligi (belgi). */
+  get agentMaxResultChars(): number {
+    return num(process.env.AI_AGENT_MAX_RESULT_CHARS, 6000);
+  },
   /** Yozish tool’lariga ruxsat etilgan rollar. */
   get writeRoles(): ReadonlySet<string> {
     return new Set<string>([...ADMIN_AND_OPERATOR_LIKE_ROLES]);

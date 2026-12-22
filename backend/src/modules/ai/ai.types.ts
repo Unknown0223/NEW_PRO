@@ -101,7 +101,7 @@ export type AiAnswer = {
     durationMs: number;
     period?: { from?: string; to?: string };
     truncated: boolean;
-    nlu_source?: "rules" | "llm" | "mixed" | "local";
+    nlu_source?: "rules" | "llm" | "mixed" | "local" | "agent";
     rag_source?: "local" | "pgvector";
   };
 };
