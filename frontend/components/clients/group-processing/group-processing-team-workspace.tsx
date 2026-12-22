@@ -2,6 +2,10 @@
 
 import { GROUP_PROCESSING_IDS_STORAGE_KEY, goToClientsKeepingSelection } from "@/components/clients/group-processing/group-processing-actions";
 import { GpMasterApplyButton } from "@/components/clients/group-processing/group-processing-apply-btn";
+import {
+  GpTeamUnmarkedBanner,
+  GpTeamUnmarkedConfirmDialog
+} from "@/components/clients/group-processing/group-processing-team-unmarked";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,6 +13,11 @@ import { api } from "@/lib/api";
 import { useAuthStore } from "@/lib/auth-store";
 import { patchClientsBulkItems } from "@/lib/client-bulk-patch";
 import { buildTeamSlotPatches, type TeamSlotPatch } from "@/lib/group-processing-team-diff.pure";
+import {
+  findUnmarkedTeamIssues,
+  unmarkedCellKey,
+  type UnmarkedTeamIssue
+} from "@/lib/group-processing-team-validation.pure";
 import {
   DUPLICATE_DIRECTION_HINT,
   directionCardTitle,
@@ -536,6 +545,55 @@ export function GroupProcessingTeamWorkspace() {
   };
 
   const savingRef = useRef(false);
+  const [unmarkedIssues, setUnmarkedIssues] = useState<UnmarkedTeamIssue[]>([]);
+  const [unmarkedCells, setUnmarkedCells] = useState<Set<string>>(new Set());
+  const [unmarkedWarned, setUnmarkedWarned] = useState(false);
+  const [confirmUnmarkedOpen, setConfirmUnmarkedOpen] = useState(false);
+
+  const clearUnmarkedState = () => {
+    setUnmarkedIssues([]);
+    setUnmarkedCells(new Set());
+    setUnmarkedWarned(false);
+    setConfirmUnmarkedOpen(false);
+  };
+
+  const runSave = () => {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    saveMut.mutate(undefined, {
+      onSettled: () => {
+        savingRef.current = false;
+      }
+    });
+  };
+
+  const handleSaveClick = () => {
+    if (savingRef.current) return;
+    const targets = targetIds();
+    const rowById = new Map(rows.map((r) => [r.id, r]));
+    const { issues, cellKeys } = findUnmarkedTeamIssues({
+      clients: targets.map((id) => ({
+        id,
+        name: rowById.get(id)?.name ?? `Клиент #${id}`,
+        slots: ensureClientSlots(id)
+      })),
+      teamCount,
+      directionTitle: (idx) => directionCardTitle(columnDirectionTitles[idx], idx + 1)
+    });
+    if (issues.length === 0) {
+      clearUnmarkedState();
+      runSave();
+      return;
+    }
+    setUnmarkedIssues(issues);
+    setUnmarkedCells(cellKeys);
+    if (!unmarkedWarned) {
+      setUnmarkedWarned(true);
+      return;
+    }
+    setConfirmUnmarkedOpen(true);
+  };
+
   const saveMut = useMutation({
     mutationFn: async () => {
       if (!tenantSlug) throw new Error("Организация не выбрана");
@@ -621,7 +679,7 @@ export function GroupProcessingTeamWorkspace() {
   const renderDirectionCells = (
     slots: TeamSlot[],
     onChange: (teamIdx: number, patch: Partial<TeamSlot>) => void,
-    opts?: { master?: boolean }
+    opts?: { master?: boolean; clientId?: number }
   ) => {
     const dirRefs = slots.map((s) => {
       const label = resolveSlotDirection(s);
@@ -640,6 +698,11 @@ export function GroupProcessingTeamWorkspace() {
       const warnCell = warn
         ? "bg-amber-50 ring-1 ring-inset ring-amber-300 dark:bg-amber-950/40"
         : "";
+      const cid = opts?.clientId;
+      const errCell = "bg-red-50 ring-2 ring-inset ring-red-400 dark:bg-red-950/40";
+      const agentErr = cid != null && unmarkedCells.has(unmarkedCellKey(cid, teamIdx, "agent")) ? errCell : "";
+      const expErr = cid != null && unmarkedCells.has(unmarkedCellKey(cid, teamIdx, "expeditor")) ? errCell : "";
+      const wdErr = cid != null && unmarkedCells.has(unmarkedCellKey(cid, teamIdx, "weekdays")) ? errCell : "";
       const toggleDay = (day: number) => {
         const set = new Set(s.weekdays);
         if (set.has(day)) set.delete(day);
@@ -652,8 +715,8 @@ export function GroupProcessingTeamWorkspace() {
       return (
         <Fragment key={teamIdx}>
           <td
-            className={cn("px-2 py-2 align-middle", border, warnCell)}
-            title={warn ? DUPLICATE_DIRECTION_HINT : undefined}
+            className={cn("px-2 py-2 align-middle", border, warnCell, agentErr)}
+            title={warn ? DUPLICATE_DIRECTION_HINT : agentErr ? "Не выбран агент" : undefined}
           >
             <select
               className={selectClass}
@@ -683,8 +746,8 @@ export function GroupProcessingTeamWorkspace() {
             ) : null}
           </td>
           <td
-            className={cn("border-l border-slate-100 px-2 py-2 align-middle", warnCell)}
-            title={warn ? DUPLICATE_DIRECTION_HINT : undefined}
+            className={cn("border-l border-slate-100 px-2 py-2 align-middle", warnCell, expErr)}
+            title={warn ? DUPLICATE_DIRECTION_HINT : expErr ? "Не выбран доставщик" : undefined}
           >
             <select
               className={selectClass}
@@ -713,8 +776,8 @@ export function GroupProcessingTeamWorkspace() {
             ) : null}
           </td>
           <td
-            className={cn("border-l border-slate-100 px-2 py-2 align-middle", warnCell)}
-            title={warn ? DUPLICATE_DIRECTION_HINT : undefined}
+            className={cn("border-l border-slate-100 px-2 py-2 align-middle", warnCell, wdErr)}
+            title={warn ? DUPLICATE_DIRECTION_HINT : wdErr ? "Не выбраны дни визита" : undefined}
           >
             {renderWeekdays(s.weekdays, toggleDay)}
             {opts?.master ? (
@@ -777,15 +840,7 @@ export function GroupProcessingTeamWorkspace() {
               type="button"
               size="sm"
               disabled={saveMut.isPending || !rows.length}
-              onClick={() => {
-                if (savingRef.current) return;
-                savingRef.current = true;
-                saveMut.mutate(undefined, {
-                  onSettled: () => {
-                    savingRef.current = false;
-                  }
-                });
-              }}
+              onClick={handleSaveClick}
             >
               <Save className="mr-1.5 size-3.5" />
               {saveMut.isPending ? "Сохранение… не закрывайте страницу" : "Сохранить"}
@@ -793,6 +848,8 @@ export function GroupProcessingTeamWorkspace() {
           </div>
         }
       />
+
+      <GpTeamUnmarkedBanner issues={unmarkedIssues} onDismiss={clearUnmarkedState} />
 
       {failures.length > 0 ? (
         <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm dark:bg-amber-950/40">
@@ -975,7 +1032,11 @@ export function GroupProcessingTeamWorkspace() {
                     <td className="px-2 py-2 align-middle font-mono text-[12px] text-slate-600">{c.id}</td>
                     <td className="px-2 py-2 align-middle font-medium text-slate-800">{c.name}</td>
                     <td className="px-2 py-2 align-middle text-slate-600">{showValue(c, showField)}</td>
-                    {renderDirectionCells(slots, (teamIdx, patch) => patchClientSlot(c.id, teamIdx, patch))}
+                    {renderDirectionCells(
+                      slots,
+                      (teamIdx, patch) => patchClientSlot(c.id, teamIdx, patch),
+                      { clientId: c.id }
+                    )}
                   </tr>
                 );
               })}
@@ -983,6 +1044,17 @@ export function GroupProcessingTeamWorkspace() {
           </table>
         )}
       </div>
+
+      <GpTeamUnmarkedConfirmDialog
+        open={confirmUnmarkedOpen}
+        issues={unmarkedIssues}
+        pending={saveMut.isPending}
+        onCancel={() => setConfirmUnmarkedOpen(false)}
+        onConfirm={() => {
+          clearUnmarkedState();
+          runSave();
+        }}
+      />
     </div>
   );
 }
