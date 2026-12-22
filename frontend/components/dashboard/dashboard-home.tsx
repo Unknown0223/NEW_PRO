@@ -1,5 +1,6 @@
 "use client";
 
+import { DealersDailyTable } from "@/components/dashboard/dealers-daily/dealers-daily-table";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { PageShell } from "@/components/dashboard/page-shell";
 import { SupervisorProFiltersBar } from "@/components/dashboard/supervisor/pro/supervisor-pro-filters";
@@ -16,6 +17,7 @@ import {
 } from "@/lib/dashboard-supervisor-query";
 import { useAuthStore, useAuthStoreHydrated, useEffectiveRole } from "@/lib/auth-store";
 import { staffDashboardMultiItem } from "@/lib/order-picker-labels";
+import { resolvePaymentMethodDisplayLabel } from "@/lib/payment-method-options";
 import { STALE } from "@/lib/query-stale";
 import { useDashboardMeta } from "@/lib/use-dashboard-meta";
 import { useQuery } from "@tanstack/react-query";
@@ -118,8 +120,8 @@ export function DashboardHome({
   const snapshotQ = useQuery({
     queryKey: ["dashboard-supervisor", "snapshot", tenantSlug, qs],
     enabled: Boolean(tenantSlug) && hydrated,
-    staleTime: STALE.report,
-    refetchOnWindowFocus: false,
+    staleTime: STALE.live,
+    refetchOnWindowFocus: true,
     refetchOnReconnect: false,
     retry: 1,
     queryFn: async () => {
@@ -153,7 +155,8 @@ export function DashboardHome({
     if (fromEntries.length) return fromEntries;
     return (profileRefs?.payment_types ?? []).map((x) => {
       const id = String(x).trim();
-      return { id, title: id, searchText: id };
+      const title = resolvePaymentMethodDisplayLabel(id, profileRefs?.payment_method_entries);
+      return { id, title, searchText: [title, id].filter(Boolean).join(" ") };
     });
   }, [reportFilters?.payment_methods, profileRefs]);
 
@@ -299,6 +302,11 @@ export function DashboardHome({
               />
             }
           />
+          <div className="supervisor-pro">
+            <div className="supervisor-pro-main" style={{ paddingTop: 0 }}>
+              <DealersDailyTable tenantSlug={tenantSlug} date={applied.date} />
+            </div>
+          </div>
         </>
       )}
     </PageShell>

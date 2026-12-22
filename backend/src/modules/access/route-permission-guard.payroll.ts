@@ -58,8 +58,13 @@ export const PAYROLL_ROUTE_PERMISSION_RULES: PayrollRoutePermissionRule[] = [
   r(WRITE, /\/payroll\/bonus-assignments(\/|$)/, "staff.zarplaty.assign"),
   r(DEL, /\/payroll\/bonus-assignments(\/|$)/, "staff.zarplaty.assign"),
   r(READ, /\/payroll\/export(\/|$)/, "staff.zarplaty.copy"),
+  r(READ, /\/payroll\/res-report\/download$/, "staff.zarplaty.view", "staff.zarplaty.copy"),
+  r(READ, /\/payroll\/res-report\/(settings|view)$/, "staff.zarplaty.view"),
+  r(["POST"], /\/payroll\/res-report\/share-link$/, "staff.zarplaty.view"),
+  r(WRITE, /\/payroll\/res-report\/(settings|send|test|revoke-links)$/, "staff.zarplaty.update"),
 
   // Sozlamalar / katalog / formulalar / okladlar / qatorlar
+  r(["POST"], /\/payroll\/employee-configs\/import$/, "staff.zarplaty.update", "staff.zarplaty.import"),
   r(["POST"], /\/payroll\/(items|formulas|role-configs|employee-configs|schemes|presets\/res)$/, "staff.zarplaty.create", "staff.zarplaty.update"),
   r(["POST"], /\/payroll\/schemes\/[^/]+\/version$/, "staff.zarplaty.create", "staff.zarplaty.update"),
   r(WRITE, /\/payroll\/formulas\/(validate|preview)$/, "staff.zarplaty.view"),

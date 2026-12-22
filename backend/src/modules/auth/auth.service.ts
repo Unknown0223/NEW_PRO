@@ -96,8 +96,9 @@ export async function login(app: FastifyInstance, input: LoginInput) {
 
   await assertNotLocked(user);
   const ok = await verifyLoginPassword(user, input.password);
-  if (!user || !user.is_active || !ok) {
-    if (user?.is_active) await recordFailedLogin(user);
+  const { isLoginAccountOpen } = await import("./login-account-open.pure");
+  if (!user || !isLoginAccountOpen(user) || !ok) {
+    if (user && isLoginAccountOpen(user)) await recordFailedLogin(user);
     throw new Error("INVALID_CREDENTIALS");
   }
 
@@ -118,12 +119,17 @@ export async function login(app: FastifyInstance, input: LoginInput) {
     await assertUserOnWorkSlot(tenantId, user.id, user.role);
   }
 
-  /* Face ID (faqat veb): challenge approved bo‘lguncha token bermaymiz.
-     Mobil APK (apk_version bor) o‘z FaceGate (daily_login) dan foydalanadi — bu yerda o‘tkazib yuboriladi. */
-  const isMobileClient = Boolean(input.apk_version?.trim());
-  if (!isMobileClient) {
+  /* Face ID: veb va mobil APK — challenge approved bo‘lguncha token bermaymiz. */
+  {
     const { userNeedsFaceLogin, createFaceLoginChallenge } = await import("./face-login.service");
-    if (await userNeedsFaceLogin(tenantId, user.id)) {
+    const { shouldRunFaceLoginChallenge } = await import("./face-login.pure");
+    const needsFaceLogin = await userNeedsFaceLogin(tenantId, user.id);
+    if (
+      shouldRunFaceLoginChallenge({
+        needsFaceLogin,
+        apkVersion: input.apk_version
+      })
+    ) {
       const apkVersion = input.apk_version?.trim().slice(0, 64) || null;
       return createFaceLoginChallenge({
         tenantId,
@@ -188,7 +194,8 @@ export async function refresh(app: FastifyInstance, input: RefreshInput) {
       throw new Error("REFRESH_REUSE_DETECTED");
     }
 
-    if (!existing.tenant.is_active || !existing.user.is_active) {
+    const { isLoginAccountOpen } = await import("./login-account-open.pure");
+    if (!existing.tenant.is_active || !isLoginAccountOpen(existing.user)) {
       throw new Error("INVALID_REFRESH");
     }
 

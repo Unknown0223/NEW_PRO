@@ -66,6 +66,7 @@ class _AgentReportPageState extends ConsumerState<AgentReportPage> {
       appBar: AgentAppBar(
         title: 'Отчёты',
         useShellDrawer: true,
+        showBack: true,
         actions: [
           AgentIconButton(icon: Icons.filter_alt_outlined, showDot: true, onPressed: () => AgentFilterSheet.show(context)),
         ],
@@ -286,12 +287,6 @@ class _AgentReportPageState extends ConsumerState<AgentReportPage> {
 
   String _fmtQty(double v) {
     if (v == v.truncateToDouble()) return v.truncate().toString();
-    return v.toStringAsFixed(1);
-  }
-
-  String _fmtVolume(double v) {
-    if (v == 0) return '0.0';
-    if (v.abs() < 0.01) return v.toStringAsFixed(3);
     return v.toStringAsFixed(1);
   }
 

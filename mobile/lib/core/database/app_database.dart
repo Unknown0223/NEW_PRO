@@ -18,7 +18,7 @@ class AppDatabase {
     try {
       final dbPath = await getDatabasesPath();
       final path = p.join(dbPath, 'salesdoc.db');
-      return openDatabase(
+      return await openDatabase(
         path,
         version: 20,
         onOpen: (db) async {
@@ -1005,6 +1005,18 @@ class AppDatabase {
       where: 'id = ?',
       whereArgs: [id],
     );
+  }
+
+  Future<bool> pendingPhotoReportRowExists(int id) async {
+    final db = await database;
+    final rows = await db.query(
+      'pending_photo_reports',
+      columns: ['id'],
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    return rows.isNotEmpty;
   }
 
   Future<void> deletePendingPhotoReport(int id) async {

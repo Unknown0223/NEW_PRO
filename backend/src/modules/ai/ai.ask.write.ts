@@ -1,65 +1,47 @@
-/**
- * AI Assistant — yozish (write) so‘rovlari: preview → tasdiqlash tokeni.
- *
- * `handleAiAsk` dan ajratilgan (fayl 400 qatordan oshmasin): preview
- * yasash, aniqlashtirish, ruxsat tekshiruvi va token berish shu yerda.
- */
-import type { FastifyInstance } from "fastify";
+/** AI Assistant — yozish so‘rovi: resolve → preview token. */
+import type { FastifyInstance, FastifyReply } from "fastify";
+import { AI_CONFIG } from "./ai.config";
 import { planFromQuestion, planPeriod } from "./ai.plan";
 import { signToken, newJti, type TokenPayload } from "./ai.token";
 import { auditAi } from "./ai.audit";
 import { getTool } from "./ai.registry";
 import { gateWrite, type PermissionState } from "./ai.guard";
-import { candidateRows, resolveWriteParams } from "./ai.write.resolve";
+import { applyWriteResolve } from "./ai.resolve.apply";
+import { chrome } from "./ai.labels";
 import type { AiActor, AiAnswer, AiDenied } from "./ai.types";
 
 export async function handleWriteAsk(input: {
   app: FastifyInstance;
   actor: AiActor;
-  send: (answer: AiAnswer) => unknown;
+  reply: FastifyReply;
   bad: (status: number, code: string, message?: string) => unknown;
   built: ReturnType<typeof planFromQuestion>;
   denied: AiDenied[];
   startedAt: number;
   permState: PermissionState;
-  question: string;
+  nluSource: "rules" | "llm" | "mixed" | "local";
 }): Promise<unknown> {
-  const { app, actor, send, bad, built, denied, startedAt, permState, question } = input;
+  const { app, actor, reply, bad, built, denied, startedAt, permState, nluSource } = input;
   const plan = built.plan;
+  const ui = chrome();
+  const metaBase = { durationMs: Date.now() - startedAt, period: planPeriod(plan), truncated: false, nlu_source: nluSource };
   if (plan.missing.length) {
     const answer: AiAnswer = {
-      title: "Aniqlashtirish kerak",
+      title: ui.clarifyTitle,
       intent: built.intent,
       summary: plan.missing,
       lines: plan.missing,
       groups: [],
       actions: [],
       denied,
-      clarify: {
-        question: `Aniqlashtirish kerak: ${plan.missing.join(", ")}`,
-        options: [],
-        missing: plan.missing
-      },
-      meta: {
-        tools: [],
-        durationMs: Date.now() - startedAt,
-        period: planPeriod(plan),
-        truncated: false
-      }
+      meta: { tools: [], ...metaBase }
     };
-    void auditAi({
-      actor,
-      action: "ask",
-      question,
-      intent: built.intent,
-      status: "clarify",
-      denied
-    });
-    return send(answer);
+    void auditAi({ actor, action: "ask", intent: built.intent, status: "clarify", denied });
+    return reply.send(answer);
   }
   const call = plan.calls[0];
   if (!call) {
-    return send({
+    return reply.send({
       title: "Buyruq topilmadi",
       intent: built.intent,
       summary: [],
@@ -67,99 +49,53 @@ export async function handleWriteAsk(input: {
       groups: [],
       actions: [],
       denied,
-      meta: { tools: [], durationMs: Date.now() - startedAt, period: {}, truncated: false }
+      meta: { tools: [], durationMs: Date.now() - startedAt, period: {}, truncated: false, nlu_source: nluSource }
     } satisfies AiAnswer);
   }
   const tool = getTool(call.tool);
   if (!tool || tool.kind !== "write") return bad(400, "BadRequest", "Yozish buyruqi topilmadi");
-
-  /**
-   * Obyektni aniqlash: «vazifa ber ... kimga aziz» kabi so‘rovlarda ID raqami
-   * noma’lum. O‘qish tool’i orqali topiladi; bitta mos kelsa — parametrga
-   * qo‘shiladi, bir nechta bo‘lsa — variantlar ko‘rsatiladi.
-   */
-  if (actor.userId == null) return bad(401, "InvalidAccessUser");
-  const resolved = await resolveWriteParams({
-    app,
-    actor,
-    toolId: tool.id,
-    params: call.params,
-    resolve: plan.resolve,
-    staffKind: built.slots.staffKind
-  });
-  if (resolved.status === "none" || resolved.status === "many") {
-    const many = resolved.status === "many";
-    const rows = resolved.status === "many" ? candidateRows(resolved.candidates) : [];
-    const options =
-      resolved.status === "many"
-        ? resolved.candidates.map((item, index) => ({
-            id: `pick-${index}`,
-            label: item.name,
-            question: `${question} — ${item.name}`,
-            kind: "clarify" as const,
-            icon: "users"
-          }))
-        : undefined;
-    const answer: AiAnswer = {
-      title: many ? "Bir nechta mos variant" : "Topilmadi",
-      intent: built.intent,
-      summary: many
-        ? [`«${resolved.query}» bo‘yicha ${rows.length} ta variant topildi — birini tanlang.`]
-        : [`«${resolved.query}» bo‘yicha hech narsa topilmadi.`],
-      lines: [],
-      groups: many
-        ? [
-            {
-              title: "Mos variantlar",
-              summary: `${rows.length} ta`,
-              columns: ["Nomi", "Qo‘shimcha", "ID"],
-              rows
-            }
-          ]
-        : [],
-      actions: [],
-      denied,
-      clarify: options ? { question: "Qaysi birini tanlaysiz?", options } : undefined,
-      meta: {
-        tools: [tool.id],
-        durationMs: Date.now() - startedAt,
-        period: planPeriod(plan),
-        truncated: false
-      }
-    };
-    void auditAi({
-      actor,
-      action: "ask",
-      question,
-      intent: built.intent,
-      status: "clarify",
-      denied
-    });
-    return send(answer);
-  }
-  if (resolved.status === "ok") {
-    call.params = resolved.params;
-  }
   const allowed = gateWrite(tool, actor, permState);
   if (!allowed.allowed) {
     denied.push({ tool: tool.id, reason: allowed.reason ?? "Ruxsat yo‘q" });
-    void auditAi({
-      actor,
-      action: "ask",
-      question,
-      intent: built.intent,
-      status: "denied",
-      denied
-    });
-    return send({
-      title: "Ruxsat yo‘q",
+    void auditAi({ actor, action: "ask", intent: built.intent, status: "denied", denied });
+    return reply.send({
+      title: ui.deniedTitle,
       intent: built.intent,
       summary: [],
-      lines: [allowed.reason ?? ""],
+      lines: [allowed.reason ?? ui.deniedLine],
       groups: [],
       actions: [],
       denied,
-      meta: { tools: [tool.id], durationMs: Date.now() - startedAt, period: {}, truncated: false }
+      meta: { tools: [tool.id], durationMs: Date.now() - startedAt, period: {}, truncated: false, nlu_source: nluSource }
+    } satisfies AiAnswer);
+  }
+  const resolved = await applyWriteResolve(app, actor, tool.id, call.params, plan.resolve);
+  if (!resolved.ok) {
+    const answer: AiAnswer = {
+      title: ui.clarifyTitle,
+      intent: built.intent,
+      summary: resolved.lines,
+      lines: resolved.lines,
+      groups: [],
+      actions: [],
+      denied,
+      meta: { tools: [tool.id], ...metaBase }
+    };
+    void auditAi({ actor, action: "ask", intent: built.intent, status: "clarify", denied });
+    return reply.send(answer);
+  }
+  const params = resolved.params;
+  const schemaOk = tool.schema.safeParse(params);
+  if (!schemaOk.success) {
+    return reply.send({
+      title: ui.clarifyTitle,
+      intent: built.intent,
+      summary: [ui.errorLine],
+      lines: [ui.errorLine],
+      groups: [],
+      actions: [],
+      denied,
+      meta: { tools: [tool.id], ...metaBase }
     } satisfies AiAnswer);
   }
   if (actor.userId == null) return bad(401, "InvalidAccessUser");
@@ -169,26 +105,19 @@ export async function handleWriteAsk(input: {
     sub: actor.userId,
     tid: actor.tenantId,
     tool: tool.id,
-    params: call.params,
+    params,
     iat: Date.now(),
     exp: Date.now() + AI_CONFIG.confirmTtlSec * 1000
   };
   const token = signToken(tokenPayload);
-  const preview = tool.preview ? tool.preview(call.params) : undefined;
+  const preview = tool.preview ? tool.preview(params) : undefined;
   const answer: AiAnswer = {
-    title: preview?.title || "Tasdiqlash kerak",
+    title: preview?.title || ui.clarifyTitle,
     intent: built.intent,
     summary: preview ? [preview.summary] : [],
     lines: preview ? [preview.summary] : [],
     groups: preview
-      ? [
-          {
-            title: preview.title,
-            summary: preview.summary,
-            columns: preview.columns,
-            rows: preview.rows
-          }
-        ]
+      ? [{ title: preview.title, summary: preview.summary, columns: preview.columns, rows: preview.rows }]
       : [],
     actions: [
       {
@@ -203,20 +132,8 @@ export async function handleWriteAsk(input: {
       }
     ],
     denied,
-    meta: {
-      tools: [tool.id],
-      durationMs: Date.now() - startedAt,
-      period: planPeriod(plan),
-      truncated: false
-    }
+    meta: { tools: [tool.id], durationMs: Date.now() - startedAt, period: planPeriod(plan), truncated: false, nlu_source: nluSource }
   };
-  void auditAi({
-    actor,
-    action: "ask",
-    question,
-    intent: built.intent,
-    tools: [tool.id],
-    status: "preview"
-  });
-  return send(answer);
+  void auditAi({ actor, action: "ask", intent: built.intent, tools: [tool.id], status: "preview" });
+  return reply.send(answer);
 }

@@ -13,6 +13,21 @@ import {
   resolvePaymentMethodRefToLabel,
   type PaymentMethodEntryDto
 } from "../tenant-settings/finance-refs";
+import { tradeDirectionDisplayFromRef } from "../sales-directions/trade-direction-display.pure";
+
+function agentTradeDirectionLabel(
+  ag: {
+    trade_direction?: string | null;
+    trade_direction_row?: { name: string; code?: string | null } | null;
+  } | null
+): string | null {
+  return tradeDirectionDisplayFromRef(
+    ag?.trade_direction_row
+      ? { name: ag.trade_direction_row.name, code: ag.trade_direction_row.code ?? null }
+      : null,
+    ag?.trade_direction ?? null
+  );
+}
 
 export function mapClientRow(
   c: {
@@ -49,10 +64,7 @@ export function mapClientRow(
   const balStr = bal.toString();
 
   const ag = c.agent;
-  const td =
-    (ag?.trade_direction && String(ag.trade_direction).trim()) ||
-    ag?.trade_direction_row?.name?.trim() ||
-    null;
+  const td = agentTradeDirectionLabel(ag);
 
   const clock = asOf?.getTime() ?? Date.now();
   const daySpan = (from: Date) => {
@@ -127,10 +139,7 @@ export function mapDeliveryOrderRow(
   asOf?: Date | null
 ): ClientBalanceRow {
   const ag = c.agent;
-  const td =
-    (ag?.trade_direction && String(ag.trade_direction).trim()) ||
-    ag?.trade_direction_row?.name?.trim() ||
-    null;
+  const td = agentTradeDirectionLabel(ag);
   const tags: string[] = [];
   if (ag?.name) tags.push(ag.name);
 

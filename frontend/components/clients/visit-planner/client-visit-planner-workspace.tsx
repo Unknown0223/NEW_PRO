@@ -32,6 +32,7 @@ import { clientVisitWeekdays } from "@/lib/client-map-filters";
 import type { ClientRow } from "@/lib/client-types";
 import { getUserFacingError } from "@/lib/error-utils";
 import { STALE } from "@/lib/query-stale";
+import { staffPickerDisplayName } from "@/lib/person-display";
 import { usePermissions } from "@/lib/use-permissions";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState, startTransition } from "react";
@@ -286,8 +287,7 @@ export function ClientVisitPlannerWorkspace() {
     () =>
       (agentsQ.data ?? []).map((a, i) => ({
         value: String(a.id),
-        label: a.fio?.trim() || a.login || `#${a.id}`,
-        subtitle: a.login || undefined,
+        label: staffPickerDisplayName({ fio: a.fio, login: a.login, id: a.id }),
         color: staffColor(i),
         searchText: a.login
       })),
@@ -297,8 +297,7 @@ export function ClientVisitPlannerWorkspace() {
     () =>
       (expeditorsQ.data ?? []).map((e, i) => ({
         value: String(e.id),
-        label: e.fio?.trim() || e.login || `#${e.id}`,
-        subtitle: e.login || undefined,
+        label: staffPickerDisplayName({ fio: e.fio, login: e.login, id: e.id }),
         color: staffColor(i + 3),
         searchText: e.login
       })),

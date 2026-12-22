@@ -94,7 +94,7 @@ export function MonitoringPerformanceTable({
           />
         </div>
         <Button type="button" variant="outline" size="icon" className="h-10 w-10" onClick={() => setSearch("")}>
-          <RotateCcw className="h-4 w-4 text-teal-600" />
+          <RotateCcw className="h-4 w-4 text-[var(--salec-color-action-primary)]" />
         </Button>
       </div>
       <div className="overflow-x-auto rounded-lg border border-border">
@@ -110,7 +110,7 @@ export function MonitoringPerformanceTable({
           </thead>
           <tbody>
             {visibleRows.map((row) => (
-              <tr key={row.key} className="border-b border-border hover:bg-teal-50/50">
+              <tr key={row.key} className="border-b border-border hover:bg-[var(--salec-color-soft-success)]/50">
                 <td className="px-4 py-3 font-medium text-slate-800">{row.name}</td>
                 <td className="px-4 py-3 text-right tabular-nums text-slate-700">
                   {row.akb != null ? fmtCount(row.akb) : "—"}

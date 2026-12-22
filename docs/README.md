@@ -6,7 +6,10 @@ Bu katalog mavjud hujjatlarga havolalar. Eski reja fayllari (`API-reference.md`,
 
 | Hujjat | Mazmun |
 |--------|--------|
-| [RAILWAY-DEPLOY.md](./RAILWAY-DEPLOY.md) | Railway deploy yo‘riqnomasi |
+| [BACKUP_AND_DR.md](./BACKUP_AND_DR.md) | Backup, Hetzner dump/restore, DR drill |
+| [PRODUCTION_DEPLOY_CHECKLIST.md](./PRODUCTION_DEPLOY_CHECKLIST.md) | Production deploy va rollback |
+| [HETZNER_SERVER_REJA.md](./HETZNER_SERVER_REJA.md) | Hetzner server (tarixiy cutover rejasi) |
+| [RAILWAY-DEPLOY.md](./RAILWAY-DEPLOY.md) | Railway deploy yo‘riqnomasi (eski hosting) |
 | [grafana/IMPORT.md](./grafana/IMPORT.md) | Grafana dashboard import |
 | [DASHBOARD_PERF_COMPLETION_REPORT.md](./DASHBOARD_PERF_COMPLETION_REPORT.md) | Dashboard performance hisobot |
 | [../infrastructure/README.md](../infrastructure/README.md) | Docker Compose (Postgres, Redis) |
@@ -31,12 +34,7 @@ Bu katalog mavjud hujjatlarga havolalar. Eski reja fayllari (`API-reference.md`,
 
 | Hujjat | Mazmun |
 |--------|--------|
-| [AI_ASSISTANT_ARCHITECTURE.md](./AI_ASSISTANT_ARCHITECTURE.md) | To‘liq arxitektura, API, env, 11-bo‘lim: qoidalar |
-| [AI_ASSISTANT_CAPABILITIES.md](./AI_ASSISTANT_CAPABILITIES.md) | Nima qila oladi / olmaydi, yangi tool checklist |
-| [AI_ASSISTANT_VOICE.md](./AI_ASSISTANT_VOICE.md) | Ovozli rejim, buyruqlar, tillar |
-| [AI_ASSISTANT_PROPOSALS.md](./AI_ASSISTANT_PROPOSALS.md) | Takliflar ro‘yxati (P0/P1/P2) |
-| [AI_ASSISTANT_QOIDALAR_SODDA.md](./AI_ASSISTANT_QOIDALAR_SODDA.md) | Qoidalar oddiy tilda, real misollar bilan |
-| [AI_ASSISTANT_ROADMAP.md](./AI_ASSISTANT_ROADMAP.md) | Boshqaruv bo‘yicha to‘liq reja (fazalar, qabul mezonlari) |
+| [AI_ASSISTANT_ROADMAP.md](./AI_ASSISTANT_ROADMAP.md) | AI yordamchi rivojlantirish rejasi (fazalar, chegaralar, tarix, audit) |
 
 ## Perf va skriptlar
 

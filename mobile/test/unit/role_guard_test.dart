@@ -20,6 +20,14 @@ void main() {
       expect(roleGuardLocation('expeditor', '/deliveries/99'), isNull);
     });
 
+    test('expeditor can access share create, detail and handoff', () {
+      expect(roleGuardLocation('expeditor', '/exp-share'), isNull);
+      expect(roleGuardLocation('expeditor', '/exp-share/create'), isNull);
+      expect(roleGuardLocation('expeditor', '/exp-share/12'), isNull);
+      expect(roleGuardLocation('expeditor', '/exp-share/12/handoff'), isNull);
+      expect(roleGuardLocation('agent', '/exp-share/12'), '/home');
+    });
+
     test('expeditor can access debtor client detail', () {
       expect(roleGuardLocation('expeditor', '/exp-debtor-client/123'), isNull);
       expect(roleGuardLocation('expeditor', '/exp-client/123'), isNull);
@@ -43,6 +51,11 @@ void main() {
       expect(roleGuardLocation('agent', '/kpi'), isNull);
       expect(roleGuardLocation('agent', '/kpi/calc'), isNull);
       expect(roleGuardLocation('agent', '/kpi/route'), isNull);
+    });
+
+    test('expeditor and supervisor can open timesheet', () {
+      expect(roleGuardLocation('expeditor', '/tabel'), isNull);
+      expect(roleGuardLocation('supervisor', '/tabel'), isNull);
     });
 
     test('every expeditor menu route passes the role guard', () {

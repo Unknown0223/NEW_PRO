@@ -1,4 +1,5 @@
 import * as XLSX from "xlsx";
+import { sheetFromAoa } from "../../lib/excel-aoa";
 import { listReportBuilderSaved, getReportBuilderSaved } from "../report-builder/report-builder.saved";
 import { reportBuilderDataset, reportBuilderExportXlsx, reportBuilderPreview } from "../report-builder/report-builder.service";
 import { REPORT_BUILDER_DATASET_ROW_CAP } from "../report-builder/report-builder.constants";
@@ -149,7 +150,7 @@ export async function sendReportXlsx(ctx: ChatCtx, id: StaffIdentity, reportId: 
     const b = await build(id, spec);
     const aoa = [b.header, ...b.rows, ...(b.total ? [b.total] : [])];
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), "report");
+    XLSX.utils.book_append_sheet(wb, sheetFromAoa(aoa), "report");
     buffer = Buffer.from(XLSX.write(wb, { type: "buffer", bookType: "xlsx" }));
   }
   const safe = r.name.replace(/[^\p{L}\p{N}_\- ]+/gu, "").trim().slice(0, 60) || "report";

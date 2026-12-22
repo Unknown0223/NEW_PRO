@@ -3,6 +3,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
+import { cleanupLeakedWorkSlotFixtures } from "./work-slots.integration.cleanup";
 
 /** CI / lokal integratsiya run ID — test ma'lumotlari prefiksi uchun. */
 process.env.VITEST_TEST_RUN_ID = process.env.VITEST_TEST_RUN_ID ?? randomUUID().slice(0, 8);
@@ -61,9 +62,21 @@ export default async function globalSetup() {
         where: { tenant_id: tenant.id, login: "agent", role: "agent" },
         data: { app_access: true, is_active: true }
       });
+      await cleanupLeakedWorkSlotFixtures(prisma, tenant.id);
+      const { ensureTest1CashDesks } = await import("../prisma/seed/ensure-test1-cash-desks");
+      await ensureTest1CashDesks(prisma, tenant.id);
       const agentUser = await prisma.user.findFirst({
         where: { tenant_id: tenant.id, login: "agent", role: "agent" }
       });
+      if (agentUser) {
+        await prisma.client.updateMany({
+          where: {
+            tenant_id: tenant.id,
+            name: { in: ["Asosiy mijoz (seed)", "Optom mijoz (seed)"] }
+          },
+          data: { agent_id: agentUser.id }
+        });
+      }
       if (agentUser?.agent_entitlements && typeof agentUser.agent_entitlements === "object") {
         const ent = agentUser.agent_entitlements as Record<string, unknown>;
         const mobile = (ent.mobile_config as Record<string, unknown> | undefined) ?? {};

@@ -101,7 +101,8 @@ export const DEFAULT_WAREHOUSE_GROUP_SETTINGS: WarehouseGroupSettings = {
 };
 
 export const DEFAULT_INVOICE_TEMPLATE_SETTINGS: InvoiceTemplateFieldSettings = {
-  groupBy: DEFAULT_GROUP_BY,
+  /** Накладные bo‘limi — ekspeditor bo‘yicha varaqlar (dizayn default). */
+  groupBy: "expeditor",
   companyName: false,
   contactPerson: false,
   clientBalance: true,
@@ -192,13 +193,18 @@ export function normalizeWarehouseGroupSettings(raw: unknown): WarehouseGroupSet
   return { groupBy: normalizeGroupBy((raw as Record<string, unknown>).groupBy) };
 }
 
+function normalizeInvoiceGroupBy(raw: unknown): NakladnoyGroupBy {
+  if (raw === "territory" || raw === "agent" || raw === "expeditor") return raw;
+  return "expeditor";
+}
+
 export function normalizeInvoiceTemplateSettings(raw: unknown): InvoiceTemplateFieldSettings {
   const d = DEFAULT_INVOICE_TEMPLATE_SETTINGS;
   if (!raw || typeof raw !== "object") return d;
   const o = raw as Record<string, unknown>;
   const pick = (k: keyof InvoiceTemplateFieldSettings) => o[k] === true;
   return {
-    groupBy: normalizeGroupBy(o.groupBy),
+    groupBy: normalizeInvoiceGroupBy(o.groupBy),
     companyName: pick("companyName"),
     contactPerson: pick("contactPerson"),
     clientBalance: o.clientBalance === undefined ? d.clientBalance : pick("clientBalance"),

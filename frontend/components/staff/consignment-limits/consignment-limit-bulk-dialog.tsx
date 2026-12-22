@@ -250,7 +250,6 @@ export function ConsignmentLimitBulkDialog({ open, onClose, tenantSlug, tradeDir
                       </td>
                       <td className={TD}>
                         <span className="font-medium text-foreground">{r.name}</span>
-                        {r.code ? <span className="ml-1.5 text-[11.5px] text-muted-foreground">{r.code}</span> : null}
                         {!r.consignment ? <span className="ml-1.5 rounded bg-muted px-1.5 py-0.5 text-[10.5px] text-muted-foreground">консигнация выкл.</span> : null}
                       </td>
                       <td className={cn(TD, "text-muted-foreground")}>{r.supervisor_name ?? "—"}</td>

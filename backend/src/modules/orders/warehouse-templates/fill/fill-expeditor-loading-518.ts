@@ -38,6 +38,8 @@ function detectListCols(sheet: ExcelJS.Worksheet, headerRow: number): ListCols |
     findHeaderColumn(sheet, headerRow, "наимен");
   const qty =
     findHeaderColumn(sheet, headerRow, "колич") ??
+    findHeaderColumn(sheet, headerRow, "кол-во") ??
+    findHeaderColumn(sheet, headerRow, "кол") ??
     findHeaderColumn(sheet, headerRow, "кг");
   const price = findHeaderColumn(sheet, headerRow, "цен");
   const sum = findHeaderColumn(sheet, headerRow, "сумм");
@@ -223,7 +225,11 @@ export function fillExpeditorLoading518(
     sheet,
     (r) => {
       const t = rowText(sheet, r);
-      return t.includes("продукт") && (t.includes("колич") || t.includes("кг") || t.includes("сумм"));
+      const hasName = t.includes("продукт") || t.includes("наимен");
+      const hasQty =
+        t.includes("колич") || t.includes("кол-во") || t.includes("кол ") || t.includes("кг");
+      const hasSum = t.includes("сумм");
+      return hasName && (hasQty || hasSum);
     },
     1,
     30

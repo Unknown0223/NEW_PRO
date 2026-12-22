@@ -5,28 +5,34 @@ import {
   CheckCircle2,
   ChevronRight,
   LockKeyhole,
-  Mic,
   Package,
   ShieldCheck,
   Sparkles,
   TrendingUp,
   Wallet
 } from "lucide-react";
-import { CAPABILITIES, SECTION_ACCESS, VOICE_EXAMPLES } from "@/components/assistant/prompts";
-import { AssistantGovernancePanel } from "@/components/assistant/governance-panel";
+import { CAPABILITIES, SECTION_ACCESS } from "@/components/assistant/prompts";
+import { filterAssistantPrompts, type CapabilityFlag } from "@/components/assistant/prompt-access";
 import { PROMPT_ICONS } from "@/components/assistant/message-parts";
 import { cn } from "@/lib/utils";
 
 export function AssistantRightRail({
   onAsk,
-  slug
+  caps
 }: {
   onAsk: (text: string) => void;
-  slug: string | null;
+  caps: CapabilityFlag[] | null;
 }) {
+  const sections = filterAssistantPrompts(
+    SECTION_ACCESS.map((s) => ({ ...s, text: s.question })),
+    caps
+  );
+  const cards = filterAssistantPrompts(
+    CAPABILITIES.map((c) => ({ ...c, text: c.question })),
+    caps
+  );
   return (
     <aside className="hidden min-w-0 flex-col gap-4 2xl:flex">
-      <AssistantGovernancePanel slug={slug} />
       <div className="ai-panel p-4">
         <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -34,11 +40,11 @@ export function AssistantRightRail({
             <h3 className="text-[12px] font-bold text-[var(--ai-text)]">Bo‘limlar qamrovi</h3>
           </div>
           <span className="rounded-full bg-[var(--ai-teal-soft)] px-2 py-0.5 text-[9px] font-bold text-[var(--ai-teal)]">
-            {SECTION_ACCESS.length} ta
+            {sections.length} ta
           </span>
         </div>
         <div className="flex flex-wrap gap-1.5">
-          {SECTION_ACCESS.map((section) => {
+          {sections.map((section) => {
             const Icon = PROMPT_ICONS[section.icon] ?? Sparkles;
             return (
               <button
@@ -58,50 +64,13 @@ export function AssistantRightRail({
       <div className="ai-panel p-4">
         <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Mic size={14} className="text-[var(--ai-teal)]" />
-            <h3 className="text-[12px] font-bold text-[var(--ai-text)]">Ovozli buyruqlar</h3>
-          </div>
-          <span className="rounded-full bg-[var(--ai-teal-soft)] px-2 py-0.5 text-[9px] font-bold text-[var(--ai-teal)]">
-            «Salec»
-          </span>
-        </div>
-        <p className="mb-2 text-[9.5px] leading-relaxed text-[var(--ai-faint)]">
-          Mikrofonni bosing va nom bilan ayting — javob jadval, diagramma va ovoz bilan keladi.
-        </p>
-        <div className="space-y-1.5">
-          {VOICE_EXAMPLES.map((item) => (
-            <button
-              key={item.question}
-              type="button"
-              onClick={() => onAsk(item.question)}
-              className="group flex w-full items-center gap-2 rounded-xl border border-transparent p-2 text-left transition hover:border-[var(--ai-line)] hover:bg-[var(--ai-surface-2)]"
-            >
-              <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-[var(--ai-teal-soft)] text-[var(--ai-teal)]">
-                <Mic size={11} />
-              </span>
-              <span className="min-w-0">
-                <span className="block truncate text-[10.5px] font-semibold text-[var(--ai-text)]">
-                  {item.label}
-                </span>
-                <span className="block truncate text-[9px] text-[var(--ai-faint)]">
-                  {item.question}
-                </span>
-              </span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="ai-panel p-4">
-        <div className="mb-3 flex items-center justify-between">
-          <div className="flex items-center gap-2">
             <Boxes size={14} className="text-[var(--ai-teal)]" />
             <h3 className="text-[12px] font-bold text-[var(--ai-text)]">Nima qila oladi</h3>
           </div>
-          <span className="text-[9px] text-[var(--ai-faint)]">9 bo‘lim</span>
+          <span className="text-[9px] text-[var(--ai-faint)]">{cards.length} bo‘lim</span>
         </div>
         <div className="space-y-1.5">
-          {CAPABILITIES.map((c) => {
+          {cards.map((c) => {
             const Icon =
               c.icon === "trend"
                 ? TrendingUp
@@ -132,12 +101,8 @@ export function AssistantRightRail({
                   <Icon size={15} />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[11px] font-semibold text-[var(--ai-text)]">
-                    {c.title}
-                  </span>
-                  <span className="block truncate text-[9.5px] text-[var(--ai-faint)]">
-                    {c.desc}
-                  </span>
+                  <span className="block text-[11px] font-semibold text-[var(--ai-text)]">{c.title}</span>
+                  <span className="block truncate text-[9.5px] text-[var(--ai-faint)]">{c.desc}</span>
                 </span>
                 <ChevronRight
                   size={13}
@@ -175,7 +140,17 @@ export function AssistantRightRail({
   );
 }
 
-export function AssistantMobileSections({ onAsk }: { onAsk: (text: string) => void }) {
+export function AssistantMobileSections({
+  onAsk,
+  caps
+}: {
+  onAsk: (text: string) => void;
+  caps: CapabilityFlag[] | null;
+}) {
+  const sections = filterAssistantPrompts(
+    SECTION_ACCESS.map((s) => ({ ...s, text: s.question })),
+    caps
+  );
   return (
     <section className="ai-panel p-4 2xl:hidden">
       <div className="mb-3 flex items-center justify-between">
@@ -184,11 +159,11 @@ export function AssistantMobileSections({ onAsk }: { onAsk: (text: string) => vo
           <h3 className="text-[12px] font-bold text-[var(--ai-text)]">Bo‘limlar qamrovi</h3>
         </div>
         <span className="rounded-full bg-[var(--ai-teal-soft)] px-2 py-0.5 text-[9px] font-bold text-[var(--ai-teal)]">
-          {SECTION_ACCESS.length} ta
+          {sections.length} ta
         </span>
       </div>
       <div className="ai-no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
-        {SECTION_ACCESS.map((section) => {
+        {sections.map((section) => {
           const Icon = PROMPT_ICONS[section.icon] ?? Sparkles;
           return (
             <button

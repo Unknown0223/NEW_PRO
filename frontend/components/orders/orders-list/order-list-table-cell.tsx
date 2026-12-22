@@ -31,7 +31,7 @@ function CopyBtn({ text, title }: { text: string; title: string }) {
   return (
     <button
       type="button"
-      className="inline-flex rounded p-0.5 text-teal-600 opacity-60 transition-opacity hover:bg-teal-100 hover:opacity-100 dark:text-teal-400 dark:hover:bg-teal-950/50"
+      className="inline-flex rounded p-0.5 text-[var(--salec-color-action-primary)] opacity-60 transition-opacity hover:bg-[var(--salec-color-soft-success)] hover:opacity-100 dark:text-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-soft-success)]/50"
       title={title}
       aria-label={title}
       onClick={(e) => {
@@ -59,7 +59,7 @@ function CopyableText({
       type="button"
       className={cn(
         "inline cursor-copy border-0 bg-transparent p-0 text-inherit transition-colors",
-        "hover:text-teal-700 dark:hover:text-teal-400",
+        "hover:text-[var(--salec-color-status-success)] dark:hover:text-[var(--salec-color-action-primary)]",
         className
       )}
       title={title}
@@ -111,7 +111,7 @@ export function renderOrderListCell({
                 {oid != null ? (
                   <Link
                     href={`/orders/${oid}`}
-                    className="text-teal-700 underline-offset-2 hover:underline dark:text-teal-400"
+                    className="text-[var(--salec-color-status-success)] underline-offset-2 hover:underline dark:text-[var(--salec-color-action-primary)]"
                     onClick={(e) => e.stopPropagation()}
                   >
                     {num}
@@ -219,7 +219,7 @@ export function renderOrderListCell({
         <div className="flex items-center gap-1">
           <Link
             href={`/clients/${order.client_id}`}
-            className="font-mono text-xs text-teal-700 underline-offset-2 hover:underline dark:text-teal-400"
+            className="font-mono text-xs text-[var(--salec-color-status-success)] underline-offset-2 hover:underline dark:text-[var(--salec-color-action-primary)]"
             onClick={(e) => e.stopPropagation()}
           >
             #{order.client_id}
@@ -259,14 +259,14 @@ export function renderOrderListCell({
         const qtyLabel =
           qty === Math.round(qty) ? String(Math.round(qty)) : formatNumberGrouped(qty, { maxFractionDigits: 3 });
         return (
-          <span className="inline-flex items-center justify-end gap-1 tabular-nums text-emerald-800 dark:text-emerald-300">
+          <span className="inline-flex items-center justify-end gap-1 tabular-nums text-[var(--salec-color-soft-on-success)] dark:text-[var(--salec-color-action-primary)]">
             <span title="Бонус (шт.)">+{qtyLabel} шт</span>
           </span>
         );
       }
       if (qty > 0 && sum > 0) {
         return (
-          <span className="inline-flex flex-col items-end gap-0.5 tabular-nums text-emerald-800 dark:text-emerald-300">
+          <span className="inline-flex flex-col items-end gap-0.5 tabular-nums text-[var(--salec-color-soft-on-success)] dark:text-[var(--salec-color-action-primary)]">
             <span>{formatNumberGrouped(sum, { maxFractionDigits: 2 })}</span>
             <span className="text-[10px] font-normal text-muted-foreground">
               +{qty === Math.round(qty) ? Math.round(qty) : formatNumberGrouped(qty, { maxFractionDigits: 3 })} шт
@@ -275,7 +275,7 @@ export function renderOrderListCell({
         );
       }
       return (
-        <span className="inline-flex items-center justify-end gap-1 tabular-nums text-emerald-800 dark:text-emerald-300">
+        <span className="inline-flex items-center justify-end gap-1 tabular-nums text-[var(--salec-color-soft-on-success)] dark:text-[var(--salec-color-action-primary)]">
           <span>{formatNumberGrouped(order.bonus_sum ?? "0", { maxFractionDigits: 2 })}</span>
         </span>
       );

@@ -73,7 +73,7 @@ export function GrantAccessModal({
             placeholder="Срок доступа (мин)"
             value={accessDuration}
             onChange={(e) => setAccessDuration(e.target.value)}
-            className="w-full rounded-lg border border-border px-3 py-2.5 text-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-200"
+            className="w-full rounded-lg border border-border px-3 py-2.5 text-sm focus:border-[var(--salec-color-action-primary)] focus:outline-none focus:ring-1 focus:ring-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)]"
           />
         </div>
 
@@ -97,7 +97,7 @@ export function GrantAccessModal({
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             rows={3}
-            className="w-full resize-none rounded-lg border border-border px-3 py-2.5 text-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-200"
+            className="w-full resize-none rounded-lg border border-border px-3 py-2.5 text-sm focus:border-[var(--salec-color-action-primary)] focus:outline-none focus:ring-1 focus:ring-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)]"
           />
         </div>
 
@@ -110,7 +110,7 @@ export function GrantAccessModal({
             setErr(null);
             createMut.mutate();
           }}
-          className="w-full rounded-lg bg-teal-600 py-2.5 text-sm font-medium text-white transition-colors hover:bg-teal-700 disabled:opacity-60"
+          className="w-full rounded-lg bg-[var(--salec-color-action-primary)] py-2.5 text-sm font-medium text-white transition-colors hover:bg-[var(--salec-color-action-primary-hover)] disabled:opacity-60"
         >
           {createMut.isPending ? "Сохранение…" : "Сохранить"}
         </button>

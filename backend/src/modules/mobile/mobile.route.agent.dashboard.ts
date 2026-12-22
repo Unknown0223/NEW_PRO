@@ -6,7 +6,7 @@ import { getMobileAgentDailySales, getMobileAgentDashboard } from "./mobile.serv
 import { getMobileAgentTimesheet } from "./mobile-agent-timesheet.service";
 import { getMobileAgentKpi } from "./mobile-agent-kpi.service";
 import { workRegionTodayKey } from "./mobile-agent-sync.config.service";
-import { mobileAgentConfigPreHandler } from "./mobile.route.shared";
+import { mobileAgentConfigPreHandler, mobileJwtRoles } from "./mobile.route.shared";
 
 export async function registerMobileAgentDashboardRoutes(app: FastifyInstance) {
 
@@ -47,16 +47,16 @@ export async function registerMobileAgentDashboardRoutes(app: FastifyInstance) {
   );
 
   // -----------------------------------------------------------------------
-  // GET /api/:slug/mobile/agent-timesheet?month=YYYY-MM — agent oylik табель (self)
-  // Web `timesheet` moduli bilan bitta manba; agent faqat o'zini ko'radi.
+  // GET /api/:slug/mobile/agent-timesheet?month=YYYY-MM — oylik табель (self)
+  // Web `timesheet` moduli bilan bitta manba; faqat o'zini ko'radi.
   // -----------------------------------------------------------------------
   app.get(
     "/api/:slug/mobile/agent-timesheet",
-    { preHandler: [...mobileAgentConfigPreHandler] },
+    { preHandler: [...mobileJwtRoles] },
     async (request, reply) => {
       if (!ensureTenantContext(request, reply)) return;
       const viewer = getAccessUser(request);
-      if (viewer.role !== "agent") {
+      if (viewer.role !== "agent" && viewer.role !== "expeditor" && viewer.role !== "supervisor") {
         return sendApiError(reply, request, 403, "ForbiddenRole");
       }
       const userId = Number.parseInt(viewer.sub, 10);

@@ -13,6 +13,7 @@ import {
 import { mergeTerritoryFilterOptions } from "./territory-nodes";
 import type { ClientSales2Filters, ReportActor } from "./client-sales-2.types";
 import { buildScopedAgentExistsSql } from "../access/access-agent-scope";
+import { deliveryDateExpr, shipmentDateExpr } from "../orders/order-milestone-date";
 import { intList, numOr, parseDate, strList } from "./client-sales-2.helpers";
 
 export function productFilterSql(f: ClientSales2Filters): Prisma.Sql {
@@ -37,9 +38,9 @@ export function buildOrderWhereSql(tenantId: number, f: ClientSales2Filters, act
   // SalesDoc DATE_LOAD: otgruzka; lokalda delivering log bo‘lmasa delivered_at fallback.
   const dateExpr =
     f.date_type === "delivered_date"
-      ? Prisma.sql`sl.delivered_at`
+      ? deliveryDateExpr()
       : f.date_type === "shipped_date"
-        ? Prisma.sql`COALESCE(sl.shipped_at, sl.delivered_at)`
+        ? shipmentDateExpr()
         : f.date_type === "created_date"
           ? Prisma.sql`c.created_at`
           : Prisma.sql`o.created_at`;

@@ -49,6 +49,7 @@ import { SidebarGroupedSection } from "@/components/dashboard/sidebar-grouped-se
 import { SidebarNavSearch } from "@/components/dashboard/sidebar-nav-search";
 import { MobileNavDrawer } from "@/components/dashboard/mobile-nav-drawer";
 import { TenantSidebarClock } from "@/components/dashboard/tenant-sidebar-clock";
+import { SkipToMain, SALEC_MAIN_ID } from "@/components/design-system/skip-to-main";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Banknote,
@@ -1417,8 +1418,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex h-dvh w-full overflow-hidden">
+      <SkipToMain />
       <OrderSseListener />
-      <aside className="scrollbar-none hidden min-h-0 w-[15.5rem] shrink-0 flex-col overflow-hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground shadow-[2px_0_12px_rgba(0,0,0,0.06)] md:flex">
+      <aside
+        className="scrollbar-none hidden min-h-0 w-[15.5rem] shrink-0 flex-col overflow-hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground shadow-[2px_0_12px_rgba(0,0,0,0.06)] md:flex"
+        aria-label="Боковая навигация"
+      >
         {sidebarPanel}
       </aside>
       <MobileNavDrawer open={mobileNavOpen} onClose={closeMobileNav}>
@@ -1456,8 +1461,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 className={cn(
                   "inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[12px] font-bold transition-colors",
                   pathname === "/reports/gps/map" || pathname.startsWith("/reports/gps/map/")
-                    ? "border-teal-600/40 bg-teal-50 text-teal-800 shadow-sm"
-                    : "border-border/80 bg-background text-muted-foreground hover:border-teal-600/30 hover:bg-teal-50/60 hover:text-teal-800"
+                    ? "salec-action-soft border-[color-mix(in_srgb,var(--salec-color-action-primary)_35%,var(--salec-color-border-default))] shadow-sm"
+                    : "border-border/80 bg-background text-muted-foreground hover:border-[color-mix(in_srgb,var(--salec-color-action-primary)_30%,var(--salec-color-border-default))] hover:bg-[var(--salec-color-action-primary-soft)] hover:text-[var(--salec-color-action-primary)]"
                 )}
                 title="GPS мониторинг (карта)"
               >
@@ -1510,7 +1515,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   className={cn(
                     "inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold",
                     pathname.startsWith("/reports/gps/map")
-                      ? "border-teal-600/40 bg-teal-50 text-teal-800"
+                      ? "salec-action-soft border-[color-mix(in_srgb,var(--salec-color-action-primary)_35%,var(--salec-color-border-default))]"
                       : "border-border text-muted-foreground"
                   )}
                 >
@@ -1540,9 +1545,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           ) : null}
         </header>
 
-        <div
+        <main
+          id={SALEC_MAIN_ID}
+          tabIndex={-1}
           className={cn(
-            "app-main-canvas flex flex-col",
+            "app-main-canvas flex flex-col outline-none",
             isFullHeightWorkspace
               ? "min-h-0 flex-1 overflow-hidden"
               : "h-auto min-h-0 shrink-0 grow-0"
@@ -1558,7 +1565,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           >
             {children}
           </div>
-        </div>
+        </main>
       </div>
       <Dialog
         open={reportsSettingsOpen}

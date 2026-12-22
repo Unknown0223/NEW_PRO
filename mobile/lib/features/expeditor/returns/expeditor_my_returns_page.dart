@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/config/app_product.dart';
+import '../../../core/navigation/pop_or_go_home.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/generated/salec_tokens.dart';
 import '../../agent/orders/order_create_models.dart' show formatMoneySpaced;
 import '../expeditor_providers.dart';
+import '../shared/tezyuk_expeditor_chrome.dart';
 import '../shell/expeditor_drawer.dart';
 
 /// «Mening qaytarishlarim» — ekspeditor omborga TOPSHIRADIGAN qaytarish
@@ -15,17 +19,20 @@ class ExpeditorMyReturnsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(expeditorMyReturnsProvider);
+    final accent = expeditorChromeAccent();
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: expeditorPageBackground(),
       drawer: const ExpeditorDrawer(),
       appBar: AppBar(
-        title: const Text('Mening qaytarishlarim'),
-        backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.textPrimary,
-        elevation: 0,
+        leading: appBarBackLeading(context),
+        title: Text(
+          expeditorLabel('Мои возвраты', 'Mening qaytarishlarim'),
+        ),
       ),
       body: async.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => Center(
+          child: CircularProgressIndicator(color: accent),
+        ),
         error: (e, _) => _ErrorView(
           message: e.toString(),
           onRetry: () => ref.invalidate(expeditorMyReturnsProvider),
@@ -35,6 +42,7 @@ class ExpeditorMyReturnsPage extends ConsumerWidget {
             return const _EmptyView();
           }
           return RefreshIndicator(
+            color: accent,
             onRefresh: () async => ref.invalidate(expeditorMyReturnsProvider),
             child: ListView.separated(
               padding: const EdgeInsets.all(12),
@@ -71,12 +79,10 @@ class _ReturnCard extends StatelessWidget {
         ? double.tryParse(row['refund_amount'].toString())
         : null;
 
+    final primaryColor =
+        useTezyukExpeditorUi ? SalecTokens.roleTezyukCover : AppColors.primary;
     return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border),
-      ),
+      decoration: expeditorListCardDecoration(),
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
@@ -101,7 +107,7 @@ class _ReturnCard extends StatelessWidget {
                     Text(
                       [
                         if (orderNumber != null && orderNumber.isNotEmpty)
-                          'Zakaz $orderNumber',
+                          '${expeditorLabel('Заказ', 'Zakaz')} $orderNumber',
                         if (clientName != null && clientName.isNotEmpty) clientName,
                       ].join(' · '),
                       style: const TextStyle(
@@ -152,20 +158,22 @@ class _ReturnCard extends StatelessWidget {
                             style: const TextStyle(
                                 fontSize: 13, color: AppColors.textPrimary,),
                           ),
-                          Text(
-                            it['sku']?.toString() ?? '',
-                            style: const TextStyle(
-                                fontSize: 11, color: AppColors.textMuted,),
-                          ),
+                          if ((it['name']?.toString() ?? '').trim().isEmpty &&
+                              (it['sku']?.toString() ?? '').trim().isNotEmpty)
+                            Text(
+                              it['sku']?.toString() ?? '',
+                              style: const TextStyle(
+                                  fontSize: 11, color: AppColors.textMuted,),
+                            ),
                         ],
                       ),
                     ),
                     Text(
                       _fmtQty(double.tryParse(it['qty']?.toString() ?? '0') ?? 0),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.primary,
+                        color: primaryColor,
                       ),
                     ),
                   ],
@@ -178,11 +186,11 @@ class _ReturnCard extends StatelessWidget {
               const SizedBox(height: 6),
               Row(
                 children: [
-                  const Text('Qaytarish summasi',
+                  Text(expeditorLabel('Сумма возврата', 'Qaytarish summasi'),
                       style: TextStyle(fontSize: 12, color: AppColors.textSecondary),),
                   const Spacer(),
                   Text(
-                    "${formatMoneySpaced(refund)} So'm",
+                    "${formatMoneySpaced(refund)}",
                     style: const TextStyle(
                         fontSize: 13, fontWeight: FontWeight.w600,),
                   ),
@@ -197,7 +205,7 @@ class _ReturnCard extends StatelessWidget {
                       size: 14, color: AppColors.success,),
                   const SizedBox(width: 4),
                   Text(
-                    'Zavsklad qabul qildi · $acceptedAt',
+                    '${expeditorLabel('Склад принял', 'Zavsklad qabul qildi')} · $acceptedAt',
                     style: const TextStyle(
                         fontSize: 11, color: AppColors.success,),
                   ),
@@ -268,15 +276,18 @@ class _EmptyView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      children: const [
-        SizedBox(height: 120),
-        Icon(Icons.assignment_return_outlined,
+      children: [
+        const SizedBox(height: 120),
+        const Icon(Icons.assignment_return_outlined,
             size: 56, color: AppColors.textDisabled,),
-        SizedBox(height: 12),
+        const SizedBox(height: 12),
         Center(
           child: Text(
-            'Hozircha qaytarish hujjatlari yo\'q',
-            style: TextStyle(color: AppColors.textSecondary),
+            expeditorLabel(
+              'Пока нет документов возврата',
+              'Hozircha qaytarish hujjatlari yo\'q',
+            ),
+            style: const TextStyle(color: AppColors.textSecondary),
           ),
         ),
       ],
@@ -307,7 +318,10 @@ class _ErrorView extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          OutlinedButton(onPressed: onRetry, child: const Text('Qayta urinish')),
+          OutlinedButton(
+            onPressed: onRetry,
+            child: Text(expeditorLabel('Повторить', 'Qayta urinish')),
+          ),
         ],
       ),
     );

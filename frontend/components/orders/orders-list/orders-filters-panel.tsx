@@ -131,8 +131,13 @@ export function OrdersFiltersPanel(props: OrdersFiltersPanelProps) {
         <CardContent className="space-y-2.5 p-3 sm:p-4">
           {/* Шапка: заголовок + дата + действия */}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border/60 pb-3">
-            <div className="flex min-w-0 shrink-0 items-baseline gap-2">
-              <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">Заявки</h1>
+            <div className="flex min-w-0 shrink-0 items-baseline gap-2" data-slot="page-header">
+              <h1
+                id="orders-page-title"
+                className="scroll-mt-20 text-xl font-semibold tracking-tight text-foreground sm:text-2xl"
+              >
+                Заявки
+              </h1>
               {ordersTotalLoading ? (
                 <span className="text-xs text-muted-foreground sm:text-sm">Найдено: …</span>
               ) : ordersTotal != null ? (
@@ -154,7 +159,7 @@ export function OrdersFiltersPanel(props: OrdersFiltersPanelProps) {
                   <input
                     type="radio"
                     name="orders-filter-date-mode"
-                    className="size-3.5 accent-teal-600 sm:size-4"
+                    className="size-3.5 accent-[var(--salec-color-action-primary)] sm:size-4"
                     checked={filterDraft.date_mode === "order"}
                     onChange={() => patchDraft({ date_mode: "order" })}
                   />
@@ -164,7 +169,7 @@ export function OrdersFiltersPanel(props: OrdersFiltersPanelProps) {
                   <input
                     type="radio"
                     name="orders-filter-date-mode"
-                    className="size-3.5 accent-teal-600 sm:size-4"
+                    className="size-3.5 accent-[var(--salec-color-action-primary)] sm:size-4"
                     checked={filterDraft.date_mode === "ship"}
                     onChange={() => patchDraft({ date_mode: "ship" })}
                   />
@@ -174,7 +179,7 @@ export function OrdersFiltersPanel(props: OrdersFiltersPanelProps) {
                   <input
                     type="radio"
                     name="orders-filter-date-mode"
-                    className="size-3.5 accent-teal-600 sm:size-4"
+                    className="size-3.5 accent-[var(--salec-color-action-primary)] sm:size-4"
                     checked={filterDraft.date_mode === "delivery"}
                     onChange={() => patchDraft({ date_mode: "delivery" })}
                   />
@@ -184,7 +189,7 @@ export function OrdersFiltersPanel(props: OrdersFiltersPanelProps) {
                   <input
                     type="radio"
                     name="orders-filter-date-mode"
-                    className="size-3.5 accent-teal-600 sm:size-4"
+                    className="size-3.5 accent-[var(--salec-color-action-primary)] sm:size-4"
                     checked={filterDraft.date_mode === "created"}
                     onChange={() => patchDraft({ date_mode: "created" })}
                   />
@@ -209,7 +214,7 @@ export function OrdersFiltersPanel(props: OrdersFiltersPanelProps) {
                   className="flex h-9 min-w-[10.5rem] items-center justify-center gap-1.5 px-2.5 text-xs font-medium tabular-nums text-foreground hover:bg-muted/40 sm:min-w-[12rem] sm:text-sm"
                   onClick={() => setOrdersDateRangeOpen((v) => !v)}
                 >
-                  <CalendarDays className="size-3.5 shrink-0 text-teal-700" aria-hidden />
+                  <CalendarDays className="size-3.5 shrink-0 text-[var(--salec-color-status-success)]" aria-hidden />
                   <span className="truncate">{dateRangeLabel}</span>
                 </button>
                 <button
@@ -252,7 +257,7 @@ export function OrdersFiltersPanel(props: OrdersFiltersPanelProps) {
                 <Link
                   className={cn(
                     buttonVariants({ size: "sm" }),
-                    "h-9 shrink-0 border-0 bg-teal-700 px-4 text-sm font-semibold text-white hover:bg-teal-800"
+                    "h-9 shrink-0 border-0 bg-[var(--salec-color-action-primary)] px-4 text-sm font-semibold text-white hover:bg-[var(--salec-color-action-primary-hover)]"
                   )}
                   href="/orders/new"
                 >

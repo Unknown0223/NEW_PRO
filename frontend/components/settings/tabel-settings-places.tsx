@@ -270,7 +270,7 @@ export function TabelSettingsLocationsPanel() {
                 <tr key={loc.id} className={loc.is_active === false ? "opacity-60" : undefined}>
                   <td className="px-2.5 py-2">
                     <div className="flex items-start gap-1.5">
-                      <MapPin className="mt-0.5 size-3.5 shrink-0 text-teal-700" />
+                      <MapPin className="mt-0.5 size-3.5 shrink-0 text-[var(--salec-color-status-success)]" />
                       <div>
                         <div className="font-semibold">{loc.name}</div>
                         {loc.address ? <div className="text-[11px] text-muted-foreground">{loc.address}</div> : null}

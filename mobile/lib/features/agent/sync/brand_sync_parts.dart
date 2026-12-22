@@ -137,11 +137,12 @@ class BrandSyncSuccessBadge extends StatelessWidget {
             height: 22,
             alignment: Alignment.center,
             decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
-            child: const Icon(Icons.check_rounded, size: 14, color: Colors.white),
+            child:
+                const Icon(Icons.check_rounded, size: 14, color: Colors.white),
           ),
           const SizedBox(width: 8),
           Text(
-            'Muvaffaqiyatli sinxronlandi',
+            'Синхронизация выполнена',
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w800,

@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
-import { getRedisForApp } from "../../lib/redis-cache";
+import { getRedisForApp, tenantRedisKey } from "../../lib/redis-cache";
 import {
   priceTypeEntriesFromUnknown,
   priceTypeKey,
@@ -73,7 +73,8 @@ export async function listDistinctPriceTypesForTenant(
   kind?: "sale" | "purchase"
 ): Promise<string[]> {
   const suffix = kind === "sale" ? "sale" : kind === "purchase" ? "purchase" : "all";
-  const cacheKey = `tenant:${tenantId}:price_types:${suffix}`;
+  // `invalidatePriceTypesCache` bilan bir xil kalit: t:{id}:price_types:{suffix}
+  const cacheKey = tenantRedisKey(tenantId, "price_types", suffix);
   try {
     const redis = await getRedisForApp();
     const hit = await redis.get(cacheKey);

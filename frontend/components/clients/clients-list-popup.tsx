@@ -125,7 +125,7 @@ function ClientsListPopover({
             role="option"
             aria-selected={false}
             className={cn(
-              "cursor-default px-3 py-2 text-xs text-gray-700 transition-colors hover:bg-emerald-50 hover:text-emerald-700",
+              "cursor-default px-3 py-2 text-xs text-gray-700 transition-colors hover:bg-[var(--salec-color-soft-success)] hover:text-[var(--salec-color-status-success)]",
               i < items.length - 1 && "border-b border-gray-50"
             )}
           >

@@ -189,12 +189,12 @@ export function BalanceDetailOverallModal({
         <div className="space-y-5 p-5">
           <div className="flex items-center justify-between rounded-lg bg-[#113B3B] p-5 text-white">
             <div>
-              <div className="mb-1 text-[12px] text-teal-200/70">Итоговый баланс клиента (все агенты)</div>
+              <div className="mb-1 text-[12px] text-[var(--salec-color-action-primary)]/70">Итоговый баланс клиента (все агенты)</div>
               <div className={`text-[28px] font-bold tabular-nums ${total < 0 ? "text-red-400" : "text-white"}`}>
                 {fmtMoney(total)} сум
               </div>
             </div>
-            <div className="text-right text-[12px] text-teal-200/70">
+            <div className="text-right text-[12px] text-[var(--salec-color-action-primary)]/70">
               Территория: <span className="text-white">{territory || "—"}</span>
               <br />
               Агентов: <span className="text-white">{agentCount}</span>

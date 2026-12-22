@@ -9,6 +9,7 @@ import {
   shouldRetryIdempotentRequestOnce
 } from "@/lib/api-retry-policy";
 import { isErrorCode } from "@/components/errors/error-data";
+import { isPublicCapabilityPath } from "@/lib/public-capability-path";
 import { loginUrlWithReturn } from "@/lib/session-idle";
 
 const fromEnv = process.env.NEXT_PUBLIC_API_URL?.trim();
@@ -158,6 +159,7 @@ export async function restoreSessionFromCookie(): Promise<string | null> {
 function redirectToLoginIfBrowser(reason?: "session_ended" | "app_access_denied" | "user_not_on_slot" | "web_access_denied") {
   if (typeof window === "undefined") return;
   if (window.location.pathname.startsWith("/login")) return;
+  if (isPublicCapabilityPath(window.location.pathname)) return;
   const base = loginUrlWithReturn(window.location.pathname, window.location.search);
   const url = new URL(base, window.location.origin);
   if (reason) url.searchParams.set("reason", reason);
@@ -170,6 +172,7 @@ function redirectToDayOffIfBrowser() {
   if (typeof window === "undefined") return;
   const path = window.location.pathname;
   if (path.startsWith(DAY_OFF_PATH) || path.startsWith("/login")) return;
+  if (isPublicCapabilityPath(path)) return;
   window.location.assign(DAY_OFF_PATH);
 }
 
@@ -239,6 +242,7 @@ api.interceptors.request.use(async (config) => {
     }
   }
   if (typeof window !== "undefined") {
+    if (isPublicCapabilityPath(window.location.pathname)) return config;
     const fromStore = useAuthStore.getState().accessToken;
     const fromDisk = readPersistedAuth().accessToken;
     let accessToken = fromStore ?? fromDisk;
@@ -294,6 +298,9 @@ api.interceptors.response.use(
         details: (body as { details?: unknown }).details,
         url: original?.url
       });
+    }
+    if (typeof window !== "undefined" && isPublicCapabilityPath(window.location.pathname)) {
+      return Promise.reject(error);
     }
     if (
       (status === 404 && body.error === "TenantNotFound") ||

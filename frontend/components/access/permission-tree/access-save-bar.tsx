@@ -36,7 +36,7 @@ export function AccessUnsavedBar({
         <Button type="button" size="sm" variant="outline" disabled={pending} onClick={onCancel}>
           Отменить изменения
         </Button>
-        <Button type="button" size="sm" className="bg-teal-700 text-white hover:bg-teal-800" disabled={pending} onClick={onSave}>
+        <Button type="button" size="sm" className="salec-action-fill" disabled={pending} onClick={onSave}>
           {pending ? "Сохранение…" : "Сохранить изменения"}
         </Button>
       </div>
@@ -63,7 +63,7 @@ export function useAccessToast() {
       className={cn(
         "fixed bottom-4 right-4 z-[80] max-w-sm rounded-lg border px-4 py-3 text-sm shadow-lg",
         toast.tone === "ok"
-          ? "border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-100"
+          ? "border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] bg-[var(--salec-color-soft-success)] text-[var(--salec-color-soft-on-success)]"
           : "border-red-300 bg-red-50 text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-100"
       )}
     >

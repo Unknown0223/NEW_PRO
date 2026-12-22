@@ -23,6 +23,7 @@ import {
   resolveAutoPeresortWarehouse,
   type PolkiAllocationMode
 } from "./returns-bonus-reverse.peresort";
+import { orderUsesSnapshotBonusReturn } from "./returns-snapshot-bonus";
 
 export type PolkiAutoBonusPreviewLineInput = {
   product_id: number;
@@ -171,8 +172,15 @@ export async function previewPolkiAutoBonusReverse(
     { shrinkLineQtyAfterReturns: true }
   );
 
+  /** Nofaol (merged/eski) mahsulotlar ham qaytariladi — savdo shu id da bo‘lishi mumkin. */
+  const lineProductIds = [
+    ...new Set(input.lines.map((l) => l.product_id).filter((id) => Number.isFinite(id) && id > 0))
+  ];
   const products = await prisma.product.findMany({
-    where: { tenant_id: tenantId, is_active: true },
+    where: {
+      tenant_id: tenantId,
+      OR: [{ is_active: true }, ...(lineProductIds.length ? [{ id: { in: lineProductIds } }] : [])]
+    },
     select: { id: true, sku: true, name: true, unit: true, category_id: true, volume_m3: true }
   });
   const pmap = new Map(products.map((p) => [p.id, p]));
@@ -193,6 +201,8 @@ export async function previewPolkiAutoBonusReverse(
   }
 
   const orderScoped = orderId != null;
+  const snapshotBonus =
+    orderScoped && orderId != null ? await orderUsesSnapshotBonusReturn(tenantId, orderId) : false;
   let orderRemainingPaid = 0;
   let orderRemainingBonus = 0;
   if (orderScoped) {
@@ -254,7 +264,7 @@ export async function previewPolkiAutoBonusReverse(
   }
 
   let orderBonusByProduct = new Map<number, number>();
-  if (orderScoped && drafts.length > 0) {
+  if (orderScoped && !snapshotBonus && drafts.length > 0) {
     const paidReturnTotal = drafts.reduce((a, d) => a + d.paidReturn, 0);
     if (paidReturnTotal > orderRemainingPaid + 1e-9) {
       warnings.push(
@@ -284,7 +294,9 @@ export async function previewPolkiAutoBonusReverse(
   for (const d of drafts) {
     const { p, pool, returnQty, paidReturn, ruleMeta } = d;
     let bonusTheoretical = 0;
-    if (orderScoped) {
+    if (orderScoped && snapshotBonus) {
+      bonusTheoretical = Math.min(Math.max(0, returnQty - paidReturn), pool.max_bonus);
+    } else if (orderScoped) {
       // Po zakaz: bonus — qoldiq pullikka qarab qoidaviy haqdan kelib chiqadi va
       // savdodan ALOHIDA hisoblanadi. `return_qty` faqat pullik (savdo) miqdorini
       // bildiradi; qaytariladigan bonus uning USTIGA qo'shiladi, shuning uchun
@@ -319,11 +331,10 @@ export async function previewPolkiAutoBonusReverse(
       // Savdo va bonusni ALOHIDA belgilaymiz:
       //  - savdo = kiritilgan miqdor (pullik qoldiqdan oshmaydi);
       //  - bonus = qoidaviy haq (mijozdagi bonus qoldig'idan oshmaydi), real qaytariladi.
-      // «Долг бонус» faqat mijozda bonus dona fizik yetmaganda yuzaga keladi
-      // (odatda 0 — chunki bonus qoldiq bilan cheklangan).
+      // Shartsiz (snapshot) zakazda qoida yo‘q: bonus = return_qty dan qolgan dona.
       split.paid_qty = paidReturn;
       split.bonus_qty = Math.min(bonusTheoretical, pool.max_bonus);
-      split.bonus_debt_qty = Math.max(0, bonusTheoretical - split.bonus_qty);
+      split.bonus_debt_qty = snapshotBonus ? 0 : Math.max(0, bonusTheoretical - split.bonus_qty);
       const unitBonus = pool.unit_price_bonus > 0 ? pool.unit_price_bonus : pool.unit_price_paid;
       split.bonus_debt_amount = split.bonus_debt_qty * unitBonus;
     }

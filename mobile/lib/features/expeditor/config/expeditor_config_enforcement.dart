@@ -1,4 +1,5 @@
 import '../../../core/config/mobile_config.dart';
+import '../shared/tezyuk_expeditor_chrome.dart';
 
 class ExpeditorConfigPolicy {
   final ExpeditorConfig? config;
@@ -27,6 +28,8 @@ class ExpeditorConfigPolicy {
   bool get returnReasonRequired => orders?.returnReasonRequired ?? false;
   bool get canChangeClientLocation => client?.canChangeClientLocation ?? false;
   bool get fingerprintRequired => config?.fingerprintRequiredForShipmentConfirm ?? false;
+  bool get photoRequiredForShipmentConfirm =>
+      config?.photoRequiredForShipmentConfirm ?? false;
   bool get requirePhotoReportBeforeVisit =>
       config?.requirePhotoReportBeforeVisit ?? false;
   String get currencySymbol => config?.currencySymbol ?? "so'm";
@@ -35,13 +38,22 @@ class ExpeditorConfigPolicy {
 
   String blockPaymentMessage() {
     if (!acceptPaymentForOrder) {
-      return 'Buyurtma uchun to\'lov qabul qilish admin panelda o\'chirilgan';
+      return expeditorLabel(
+        'Приём оплаты по заказу отключён в админ-панели',
+        'Buyurtma uchun to\'lov qabul qilish admin panelda o\'chirilgan',
+      );
     }
     if (!paymentsEnabled) {
-      return 'Yetkazishda to\'lov qabul qilish admin panelda o\'chirilgan';
+      return expeditorLabel(
+        'Приём оплаты при доставке отключён в админ-панели',
+        'Yetkazishda to\'lov qabul qilish admin panelda o\'chirilgan',
+      );
     }
     if (!acceptPaymentOnDelivery) {
-      return 'Faqat qarzdor mijozlardan to\'lov qabul qilish ruxsat etilgan';
+      return expeditorLabel(
+        'Разрешена оплата только от должников',
+        'Faqat qarzdor mijozlardan to\'lov qabul qilish ruxsat etilgan',
+      );
     }
     return '';
   }

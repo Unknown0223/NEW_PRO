@@ -605,8 +605,8 @@ function toSelectOptions(values: string[], currentValue: string): RefSelectOptio
  * Kaskad tanlash: Зона -> Область -> Город.
  * Zona tanlanganda region/city faqat shu zona ostidagi daraxt + mos refs/live.
  *
- * Agar `territory_nodes` bor bo‘lsa — **faqat daraxt** (refs.zones aralashmasin:
- * FV vs Andijon chalkashligi).
+ * Agar `territory_nodes` bor bo‘lsa — daraxt asos; `live` berilsa (has-data)
+ * daraxt ∩ live (bo‘sh oblastlar chiqmasin). `live` yo‘q — editorlar uchun to‘liq daraxt.
  */
 export function buildZoneRegionCityCascadeOptions(
   refs: ClientRefsTerritoryBundle | undefined,
@@ -618,10 +618,11 @@ export function buildZoneRegionCityCascadeOptions(
   const regionList = splitFilterCodes(current.region);
   const hasTerritoryTree = (territoryNodes?.length ?? 0) > 0;
   if (hasTerritoryTree) {
-    return buildTerritoryTreeOnlyCascade(territoryNodes, {
+    const treeOnly = buildTerritoryTreeOnlyCascade(territoryNodes, {
       zones: zoneList,
       regions: regionList
     });
+    return live ? intersectCascadeOptionsWithLive(treeOnly, live) : treeOnly;
   }
 
   const tree = collectTreeZoneRegionCity(territoryNodes, current.zone, current.region);
@@ -675,6 +676,33 @@ export function buildZoneRegionCityCascadeOptions(
   }));
 
   return { zones, regions, cities };
+}
+
+function optionInLiveSet(
+  opt: RefSelectOption,
+  allowed: Set<string>
+): boolean {
+  if (allowed.size === 0) return false;
+  const v = trimText(opt.value);
+  const l = trimText(opt.label) || v;
+  if (v && allowed.has(normKeyTerritoryMatch(v))) return true;
+  if (l && allowed.has(normKeyTerritoryMatch(l))) return true;
+  return false;
+}
+
+/** Data-screen: daraxt variantlarini faqat live (has-data) to‘plami bilan kesish. */
+export function intersectCascadeOptionsWithLive(
+  cascade: { zones: RefSelectOption[]; regions: RefSelectOption[]; cities: RefSelectOption[] },
+  live: ClientBalanceTerritoryOptions
+): { zones: RefSelectOption[]; regions: RefSelectOption[]; cities: RefSelectOption[] } {
+  const zoneKeys = allowedNormKeys(live.zones ?? []);
+  const regionKeys = allowedNormKeys(live.regions ?? []);
+  const cityKeys = allowedNormKeys(live.cities ?? []);
+  return {
+    zones: cascade.zones.filter((o) => optionInLiveSet(o, zoneKeys)),
+    regions: cascade.regions.filter((o) => optionInLiveSet(o, regionKeys)),
+    cities: cascade.cities.filter((o) => optionInLiveSet(o, cityKeys))
+  };
 }
 
 /**

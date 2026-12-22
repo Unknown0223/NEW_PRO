@@ -2,8 +2,9 @@ import type { FastifyInstance } from "fastify";
 import { sendApiError, zodValidationExtras } from "../../lib/api-error";
 import { ensureTenantContext } from "../../lib/tenant-context";
 import { actorUserIdOrNull } from "../../lib/request-actor";
-import { jwtAccessVerify, requireRoles } from "../auth/auth.prehandlers";
-import { adminRoles, catalogRoles } from "./reference.route.shared";
+import { jwtAccessVerify, requireAnyPermission, requireRoles } from "../auth/auth.prehandlers";
+import { adminRoles } from "./reference.route.shared";
+import { CATALOG_PICKER_VIEW_KEYS } from "../access/route-permission-guard";
 import { createCategoryBody, patchCategoryBody } from "./reference.route.schemas";
 import {
   createProductCategoryRow,
@@ -17,7 +18,12 @@ import {
 export async function registerReferenceCategoryRoutes(app: FastifyInstance) {
   app.get(
     "/api/:slug/product-categories",
-    { preHandler: [jwtAccessVerify, requireRoles(...catalogRoles)] },
+    {
+      preHandler: [
+        jwtAccessVerify,
+        requireAnyPermission(["settings.kategoriya_tovara.view", ...CATALOG_PICKER_VIEW_KEYS])
+      ]
+    },
     async (request, reply) => {
       if (!ensureTenantContext(request, reply)) return;
       const q = request.query as Record<string, string | undefined>;

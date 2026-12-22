@@ -3,16 +3,20 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_exceptions.dart';
+import '../../../core/api/mobile_api.dart';
 import '../../../core/api/orders_api.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/errors/error_reporter.dart';
 import '../../../core/notifications/mobile_local_notification_service.dart';
+import '../../../core/sync/photo_report_queue.dart';
 import '../../../core/sync/sync_data_refresh.dart';
 import '../visits/visit_stats_helper.dart';
 import '../home/last_created_order_banner.dart';
 import 'held_order_model.dart';
+import 'held_order_price_type.dart';
 import 'held_order_repository.dart';
+import 'held_order_retry.dart';
 import 'held_order_timing.dart';
 import 'order_create_models.dart';
 import 'orders_providers.dart';
@@ -117,12 +121,24 @@ class HeldOrderScheduler {
     }
 
     try {
+      // Oflayn foto avval serverga chiqsin — aks holda PhotoReportRequired + 30s loop.
+      final session = _ref.read(sessionProvider);
+      try {
+        await PhotoReportQueue.flush(
+          api: _ref.read(mobileApiProvider),
+          slug: slug,
+          photoConfig: session.mobileConfig?.photo,
+          clientId: order.clientId,
+        );
+      } catch (_) {
+        // createOrder o‘zi PhotoReportRequired qaytaradi.
+      }
       final row = await _ref.read(ordersApiProvider).createOrder(
             slug,
             clientId: order.clientId,
             warehouseId: order.warehouseId,
             items: order.items,
-            priceType: order.priceType,
+            priceType: normalizeHeldOrderPriceType(order.priceType),
             applyBonus: order.applyBonus,
             applyDiscount: order.applyDiscount,
             giftOverrides: order.giftOverrides,
@@ -176,32 +192,17 @@ class HeldOrderScheduler {
         code: 'HeldOrderSubmitFailed',
         message: 'Отложенный заказ: отправка на сервер не удалась',
         path: '/mobile/orders',
-        payload: {'held_order_id': heldOrderId, 'client_id': order.clientId},
+        payload: {
+          'held_order_id': heldOrderId,
+          'client_id': order.clientId,
+          'api_code': e.code,
+          'status': e.statusCode,
+        },
       );
-      final retryAt = DateTime.now().add(const Duration(seconds: 30));
-      await repo.update(HeldOrder(
-        id: order.id,
-        clientId: order.clientId,
-        clientName: order.clientName,
-        warehouseId: order.warehouseId,
-        priceType: order.priceType,
-        comment: order.comment,
-        items: order.items,
-        applyBonus: order.applyBonus,
-        applyDiscount: order.applyDiscount,
-        giftOverrides: order.giftOverrides,
-        giftLines: order.giftLines,
-        isConsignment: order.isConsignment,
-        consignmentDueDate: order.consignmentDueDate,
-        shipmentDate: order.shipmentDate,
-        estimatedTotal: order.estimatedTotal,
-        itemCount: order.itemCount,
-        bonusQty: order.bonusQty,
-        discountPct: order.discountPct,
-        createdAt: order.createdAt,
-        submitAt: retryAt,
-        captureDeadline: order.captureDeadline,
-      ));
+      final retryAt = DateTime.now().add(
+        heldOrderRetryDelay(apiCode: e.code, statusCode: e.statusCode),
+      );
+      await repo.update(order.copyWith(submitAt: retryAt));
       _schedule(await repo.getById(heldOrderId) ?? order, DateTime.now());
       _ref.invalidate(heldOrdersProvider);
       if (reportFailure) rethrow;
@@ -216,7 +217,7 @@ class HeldOrderScheduler {
         path: '/mobile/orders',
         payload: {'held_order_id': heldOrderId},
       );
-      final retryAt = DateTime.now().add(const Duration(seconds: 30));
+      final retryAt = DateTime.now().add(heldOrderRetryDelay());
       await AppDatabase().updateHeldOrder(heldOrderId, {'submit_at': retryAt.toIso8601String()});
       final refreshed = await repo.getById(heldOrderId);
       if (refreshed != null) _schedule(refreshed, DateTime.now());

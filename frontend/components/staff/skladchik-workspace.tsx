@@ -29,14 +29,18 @@ import {
 import Link from "next/link";
 import { WorkplaceMovedNotice } from "@/components/staff/workplace-moved-notice";
 import { StaffFaceReferencePanel } from "@/components/staff/staff-face-reference-panel";
+import {
+  StaffCreateFaceField,
+  useStaffCreateFaceRequired
+} from "@/components/staff/staff-create-face-field";
 import { TableColumnSettingsDialog } from "@/components/data-table/table-column-settings-dialog";
 import { messageFromStaffCreateError } from "@/lib/staff-api-errors";
 import { useUserTablePrefs } from "@/hooks/use-user-table-prefs";
 import { DEFAULT_TABLE_PAGE_SIZES } from "@/lib/table-page-sizes";
 import { AgentIconButton, AgentTemplateConfirmDialog } from "@/components/staff/agent-workspace-template-ui";
 import { StaffBulkFloatingBar } from "@/components/staff/staff-bulk-floating-bar";
+import { StaffListFiltersRow } from "@/components/staff/staff-list-filters-row";
 import {
-  StaffFilterSelect,
   StaffWorkspaceFilterPanel,
   StaffWorkspaceHeader,
   StaffWorkspaceLayout,
@@ -46,7 +50,8 @@ import { StaffImportDialog } from "@/components/staff/staff-import-dialog";
 import { useStaffExcelImport } from "@/components/staff/use-staff-excel-import";
 import { useStaffKomandaBulk } from "@/hooks/use-staff-komanda-bulk";
 import { useStaffFilterVisible } from "@/hooks/use-staff-filter-visible";
-import { formatPersonDisplayName } from "@/lib/person-display";
+import { StaffPasswordChangeDialog } from "@/components/staff/staff-password-change-dialog";
+import { formatPersonDisplayName, staffPickerDisplayName } from "@/lib/person-display";
 import {
   StaffKomandaBranchCell,
   StaffKomandaFioCell,
@@ -64,7 +69,7 @@ function FieldHint({ name, errors }: { name: string; errors: Record<string, stri
 }
 
 const tealPrimary =
-  "bg-teal-600 text-white shadow-sm hover:bg-teal-700 focus-visible:ring-teal-600/40 disabled:opacity-60";
+  "bg-[var(--salec-color-action-primary)] text-white shadow-sm hover:bg-[var(--salec-color-action-primary-hover)] focus-visible:ring-[color-mix(in_srgb,var(--salec-color-action-primary)_40%,transparent)] disabled:opacity-60";
 
 type WebStaffRow = {
   id: number;
@@ -390,40 +395,22 @@ export function SkladchikWorkspace({ tenantSlug }: Props) {
       />
 
       <StaffWorkspaceFilterPanel
+        filtersLayout="clients-row"
         filters={
-          <>
-            <StaffFilterSelect
-              label="Филиал"
-              value={filterBranch}
-              onChange={(v) => {
-                setFilterBranch(v);
-                setFilterWarehouseId("");
-              }}
-              emptyLabel="Все филиалы"
-            >
-              {(filterOptsQ.data?.branches ?? []).map((b) => (
-                <option key={b} value={b}>
-                  {b}
-                </option>
-              ))}
-            </StaffFilterSelect>
-            <StaffFilterSelect
-              label="Склад"
-              value={filterWarehouseId}
-              onChange={setFilterWarehouseId}
-              emptyLabel="Все склады"
-            >
-              {warehouseFilterOptions.map((w) => (
-                <option key={w.id} value={String(w.id)}>
-                  {w.name}
-                </option>
-              ))}
-            </StaffFilterSelect>
-          </>
+          <StaffListFiltersRow
+            draftBranch={filterBranch}
+            onDraftBranch={(v) => {
+              setFilterBranch(v);
+              setFilterWarehouseId("");
+            }}
+            branchOptions={filterOptsQ.data?.branches ?? []}
+            draftWarehouseId={filterWarehouseId}
+            onDraftWarehouseId={setFilterWarehouseId}
+            warehouseOptions={warehouseFilterOptions}
+          />
         }
         onReset={resetFilters}
-        onApply={applyFilters}
-        tab={tab}
+        onApply={applyFilters}        tab={tab}
         onTabChange={setTab}
         pageSize={pageSize}
         onPageSizeChange={(n) => tablePrefs.setPageSize(n)}
@@ -527,7 +514,7 @@ export function SkladchikWorkspace({ tenantSlug }: Props) {
               ) : null}
               {tab === "inactive" && perms.canActivate ? (
                 <AgentIconButton title="Активировать" onClick={() => deactivateMut.mutate(r)}>
-                  <UserRoundCheck className="h-4 w-4 text-teal-600" />
+                  <UserRoundCheck className="h-4 w-4 text-[var(--salec-color-action-primary)]" />
                 </AgentIconButton>
               ) : null}
             </div>
@@ -590,13 +577,16 @@ export function SkladchikWorkspace({ tenantSlug }: Props) {
         }}
       />
 
-      <WebStaffPasswordDialog
-        row={passwordRow}
+      <StaffPasswordChangeDialog
+        open={passwordRow != null}
         tenantSlug={tenantSlug}
+        apiSegment="skladchik"
+        userId={passwordRow?.id ?? null}
+        login={passwordRow?.login ?? ""}
         onClose={() => setPasswordRow(null)}
-        onDone={async () => {
-          await qc.invalidateQueries({ queryKey: ["skladchik", tenantSlug] });
+        onDone={() => {
           setPasswordRow(null);
+          void qc.invalidateQueries({ queryKey: ["skladchik", tenantSlug] });
         }}
       />
 
@@ -662,9 +652,12 @@ function SkladchikCreateModal({
   const [warehouseIds, setWarehouseIds] = useState<number[]>([]);
   const [localError, setLocalError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [faceImage, setFaceImage] = useState<string | null>(null);
+  const faceRequired = useStaffCreateFaceRequired(tenantSlug);
 
   useEffect(() => {
     if (!open) return;
+    setFaceImage(null);
     setLocalError(null);
     setFieldErrors({});
     setForm({
@@ -693,7 +686,8 @@ function SkladchikCreateModal({
         email: form.email.trim() || null,
         pinfl: form.pinfl.trim() || null,
         can_authorize: form.can_authorize,
-        is_active: true
+        is_active: true,
+        ...(faceImage ? { face_image_base64: faceImage } : {})
       };
       await api.post(`/api/${tenantSlug}/skladchik`, body);
     },
@@ -718,14 +712,14 @@ function SkladchikCreateModal({
   });
 
   const tealPrimaryLocal =
-    "bg-teal-600 text-white shadow-sm hover:bg-teal-700 focus-visible:ring-teal-600/40 disabled:opacity-60";
+    "bg-[var(--salec-color-action-primary)] text-white shadow-sm hover:bg-[var(--salec-color-action-primary-hover)] focus-visible:ring-[color-mix(in_srgb,var(--salec-color-action-primary)_40%,transparent)] disabled:opacity-60";
 
   void filterOptions;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="scrollbar-none max-h-[90vh] max-w-lg overflow-y-auto border border-teal-800/25 shadow-xl sm:max-w-lg"
+        className="scrollbar-none max-h-[90vh] max-w-lg overflow-y-auto border border-[color-mix(in_srgb,var(--salec-color-action-primary)_25%,transparent)] shadow-xl sm:max-w-lg"
         showCloseButton
       >
         <DialogHeader>
@@ -783,6 +777,7 @@ function SkladchikCreateModal({
             <Input value={form.pinfl} onChange={(e) => setForm((f) => ({ ...f, pinfl: e.target.value }))} />
             <FieldHint name="pinfl" errors={fieldErrors} />
           </label>
+          <StaffCreateFaceField tenantSlug={tenantSlug} value={faceImage} onChange={setFaceImage} />
           <WorkplaceMovedNotice />
           <label className="flex items-center gap-2 text-xs">
             <input
@@ -803,90 +798,14 @@ function SkladchikCreateModal({
             disabled={createMut.isPending || !form.first_name.trim() || !form.login.trim() || form.password.length < 6}
             onClick={() => {
               setLocalError(null);
+              if (faceRequired && !faceImage) {
+                setLocalError("Без эталонного лица карточку нельзя сохранить.");
+                return;
+              }
               createMut.mutate();
             }}
           >
             {createMut.isPending ? "…" : "Добавить"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function WebStaffPasswordDialog({
-  row,
-  onClose,
-  tenantSlug,
-  onDone
-}: {
-  row: WebStaffRow | null;
-  onClose: () => void;
-  tenantSlug: string;
-  onDone: () => void;
-}) {
-  const [password, setPassword] = useState("");
-  const [passErr, setPassErr] = useState<string | null>(null);
-
-  useEffect(() => {
-    setPassword("");
-    setPassErr(null);
-  }, [row?.id]);
-
-  const mut = useMutation({
-    mutationFn: async () => {
-      if (!row) return;
-      await api.patch(`/api/${tenantSlug}/skladchik/${row.id}`, { password });
-    },
-    onMutate: () => {
-      setPassErr(null);
-    },
-    onSuccess: () => void onDone(),
-    onError: (e: unknown) => {
-      const ax = e as AxiosError<{ error?: string; message?: string }>;
-      const flat = getZodFlattenFromApiErrorBody(ax.response?.data);
-      if (flat) {
-        const per = firstMessagePerField(flat);
-        const under = per.password ?? per.new_password;
-        if (under) setPassErr(under);
-        else {
-          const hint = firstValidationUserHint(flat);
-          setPassErr(hint ? withApiSupportLine(hint, e) : withApiSupportLine("Проверьте пароль.", e));
-        }
-        return;
-      }
-      setPassErr(getUserFacingError(e, "Не удалось сохранить пароль."));
-    }
-  });
-
-  if (!row) return null;
-
-  return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-sm border border-teal-800/20 shadow-lg" showCloseButton>
-        <DialogHeader>
-          <DialogTitle>Смена пароля — {row.login}</DialogTitle>
-        </DialogHeader>
-        {passErr ? (
-          <p className="text-sm text-destructive" role="alert">
-            {passErr}
-          </p>
-        ) : null}
-        <label className="grid gap-1 text-sm">
-          <span className="text-xs text-muted-foreground">Новый пароль (мин. 6)</span>
-          <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
-        </label>
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
-            Отмена
-          </Button>
-          <Button
-            type="button"
-            className={tealPrimary}
-            disabled={mut.isPending || password.trim().length < 6}
-            onClick={() => mut.mutate()}
-          >
-            {mut.isPending ? "…" : "Сохранить"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -991,11 +910,11 @@ function WebStaffEditDialog({
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent
-        className="scrollbar-none max-h-[90vh] max-w-md overflow-y-auto border border-teal-800/20 shadow-lg sm:max-w-lg"
+        className="scrollbar-none max-h-[90vh] max-w-md overflow-y-auto border border-[color-mix(in_srgb,var(--salec-color-action-primary)_20%,transparent)] shadow-lg sm:max-w-lg"
         showCloseButton
       >
         <DialogHeader>
-          <DialogTitle>Редактирование — {row.login}</DialogTitle>
+          <DialogTitle>Редактирование — {staffPickerDisplayName(row)}</DialogTitle>
         </DialogHeader>
         {patchBannerError ? (
           <p className="text-sm text-destructive" role="alert">

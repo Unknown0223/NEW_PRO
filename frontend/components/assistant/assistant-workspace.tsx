@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Check,
@@ -18,16 +18,15 @@ import { BrandLockup, AiSpark, SalecAiIcon } from "@/components/assistant/brand"
 import { AssistantComposer } from "@/components/assistant/composer";
 import { ConversationList } from "@/components/assistant/conversation-list";
 import { PromptCard, TypingIndicator } from "@/components/assistant/message-parts";
+import { nluBadgeLabel } from "@/components/assistant/nlu-badge";
 import { QUICK_PROMPTS } from "@/components/assistant/prompts";
+import { filterAssistantPrompts } from "@/components/assistant/prompt-access";
 import { AssistantMobileSections, AssistantRightRail } from "@/components/assistant/right-rail";
-import { AssistantGovernancePanel } from "@/components/assistant/governance-panel";
+import { useAssistantCapabilities } from "@/components/assistant/use-assistant-capabilities";
 import { useAssistantChat } from "@/components/assistant/use-assistant-chat";
-import type { AiAction, ChatMessage } from "@/components/assistant/types";
-import { VoiceBar } from "@/components/assistant/voice/voice-bar";
-import {
-  useVoiceAssistant,
-  type VoiceAssistantApi
-} from "@/components/assistant/voice/use-voice-assistant";
+import { useAssistantVoice } from "@/components/assistant/use-assistant-voice";
+import { speakableAnswerText } from "@/lib/asr";
+import { PageHeader } from "@/components/dashboard/page-header";
 import { PageShell } from "@/components/dashboard/page-shell";
 import { useAuthStore, useEffectiveRole } from "@/lib/auth-store";
 import { usePermissions } from "@/lib/use-permissions";
@@ -44,87 +43,29 @@ export function AssistantWorkspace() {
   const { has, isLoading: permsLoading } = usePermissions();
   const canChat = role === "admin" || has("assistant.chat.view");
   const chat = useAssistantChat(slug);
+  const voice = useAssistantVoice(chat.input, chat.setInput);
+  const caps = useAssistantCapabilities(slug);
+  const [speakingId, setSpeakingId] = useState<number | null>(null);
+  const haltVoice = () => {
+    voice.stopSpeaking();
+    voice.stopListening();
+    setSpeakingId(null);
+  };
+  const ask = (text: string) => {
+    haltVoice();
+    void chat.ask(text);
+  };
+  const startNewChat = () => {
+    haltVoice();
+    chat.newChat();
+  };
+  const visiblePrompts = filterAssistantPrompts(QUICK_PROMPTS, caps);
   const initials = roleInitials(role);
-
-  /* Oxirgi javobning ovozli matni (takrorlash va avtomatik o‘qish uchun). */
-  function speechOf(message: ChatMessage | undefined): string | null {
-    if (!message) return null;
-    if (message.answer?.speech) return message.answer.speech;
-    if (message.answer) {
-      return [message.answer.title, ...message.answer.summary]
-        .filter(Boolean)
-        .join(". ")
-        .slice(0, 700);
-    }
-    return message.text || null;
-  }
-
-  /** Ochiq tasdiqlash kartasi (ovozli «tasdiqlayman» shu uchun ishlaydi). */
-  const pendingAction = (() => {
-    for (let index = chat.messages.length - 1; index >= 0; index -= 1) {
-      const message = chat.messages[index];
-      const action: AiAction | undefined = message?.answer?.actions?.[0];
-      if (!action) continue;
-      if (chat.resolved[message!.id]) continue;
-      return { messageId: message!.id, action };
-    }
-    return null;
-  })();
-
-  const voiceLocale = (lang?: string) =>
-    lang === "ru" ? "ru-RU" : lang === "en" ? "en-US" : "uz-UZ";
-
-  /* Ovozli tasdiqlash natijasini o‘qish uchun hook’ga ref orqali murojaat. */
-  const voiceRef = useRef<VoiceAssistantApi | null>(null);
-
-  const voice = useVoiceAssistant({
-    busy: chat.busy,
-    enabled: canChat,
-    onCommand: (text) => void chat.ask(text, { voice: true }),
-    onNewChat: chat.newChat,
-    getLastAnswer: () => speechOf(chat.messages[chat.messages.length - 1]),
-    hasPendingConfirm: Boolean(pendingAction),
-    /* Ovozli tasdiqlash: natija ham ovoz bilan aytiladi. */
-    onConfirmVoice: () => {
-      if (!pendingAction) return;
-      const lang =
-        chat.messages.find((m) => m.id === pendingAction.messageId)?.answer?.lang ?? "uz";
-      /* `lang` beriladi → natija ovozli meta bilan qaytadi va avtomatik
-         o‘qiladi (ikki marta gapirmaslik uchun bu yerda qo‘shimcha speak yo‘q). */
-      void chat
-        .confirmAction(pendingAction.messageId, pendingAction.action, lang)
-        .then((result) => {
-          if (!result) voiceRef.current?.speak("Tasdiqlash bajarilmadi. Qaytadan urinib ko‘ring.");
-        });
-    },
-    onCancelVoice: () => {
-      if (pendingAction) chat.cancelPendingAction(pendingAction.messageId);
-      voiceRef.current?.speak("Amal bekor qilindi. Hech narsa saqlanmadi.");
-    }
-  });
-
-  useEffect(() => {
-    voiceRef.current = voice;
-  }, [voice]);
-
-  /* Yangi javob kelganda — avtomatik ovoz bilan o‘qish.
-     Faqat so‘rov tugagach (busy: true → false), suhbat almashtirilganda emas. */
-  const spokenIdRef = useRef<number | null>(null);
-  const wasBusyRef = useRef(false);
-  useEffect(() => {
-    const wasBusy = wasBusyRef.current;
-    wasBusyRef.current = chat.busy;
-    if (!wasBusy || chat.busy) return;
-    const last = chat.messages[chat.messages.length - 1];
-    if (!last || last.role !== "assistant" || !last.answer) return;
-    /* Ovozli so‘rov → ovozli javob; yozma so‘rov → faqat `autoSpeak` yoqilganda. */
-    if (!voice.autoSpeak && !last.answer.voice) return;
-    if (spokenIdRef.current === last.id) return;
-    spokenIdRef.current = last.id;
-    const text = speechOf(last);
-    if (text) voice.speak(text, voiceLocale(last.answer.lang));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chat.busy, chat.messages, voice.autoSpeak, voice.speak]);
+  const lastNlu = [...chat.messages]
+    .reverse()
+    .map((m) => m.answer?.meta?.nlu_source)
+    .find((src) => src);
+  const nluBadge = nluBadgeLabel(lastNlu);
 
   if (!permsLoading && !canChat) {
     return (
@@ -139,47 +80,50 @@ export function AssistantWorkspace() {
 
   return (
     <PageShell className="assistant-workspace space-y-4">
-      <section className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="relative shrink-0">
-            <div className="absolute -inset-1 rounded-[18px] bg-[#35c8ae]/20 blur-md" />
-            <SalecAiIcon size={42} className="relative" />
-          </div>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-[21px] font-extrabold tracking-[-0.03em] text-[var(--ai-text)] sm:text-[23px]">
-                AI Yordamchi
-              </h1>
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#bfe4dc] bg-[var(--ai-teal-soft)] px-2 py-0.5 text-[9px] font-bold text-[var(--ai-teal)]">
-                <span className="size-1.5 rounded-full bg-[var(--ai-teal)]" /> Lokal
-              </span>
-            </div>
-            <p className="mt-0.5 max-w-[560px] text-[11.5px] leading-relaxed text-[var(--ai-muted)]">
-              Savdo, qarz, kassa va ombor bo‘yicha savol bering — javob faqat sizning ruxsatingiz
-              doirasidagi ma&apos;lumotdan olinadi.
-            </p>
-          </div>
+      <section className="flex flex-wrap items-start gap-3">
+        <div className="relative shrink-0 pt-1">
+          <div className="absolute -inset-1 rounded-[18px] bg-[#35c8ae]/20 blur-md" />
+          <SalecAiIcon size={42} className="relative" />
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          {[
-            { icon: LockKeyhole, label: "Tenant izolyatsiya" },
-            { icon: ShieldCheck, label: "RBAC" },
-            { icon: History, label: "Audit" }
-          ].map((b) => (
-            <span
-              key={b.label}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--ai-line)] bg-[var(--ai-surface)] px-2.5 py-1.5 text-[10px] font-semibold text-[var(--ai-muted)]"
-            >
-              <b.icon size={11} className="text-[var(--ai-teal)]" /> {b.label}
-            </span>
-          ))}
-          <button
-            type="button"
-            onClick={chat.newChat}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#16233f] px-3 py-2 text-[10.5px] font-semibold text-white transition hover:bg-[#1e63c9]"
-          >
-            <Plus size={13} /> Yangi suhbat
-          </button>
+        <div className="min-w-0 flex-1">
+          <PageHeader
+            headingId="assistant-workspace-title"
+            className="border-0 pb-0"
+            title={
+              <span className="inline-flex flex-wrap items-center gap-2 text-[var(--ai-text)]">
+                AI Yordamchi
+                {nluBadge ? (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[#bfe4dc] bg-[var(--ai-teal-soft)] px-2 py-0.5 text-[9px] font-bold text-[var(--ai-teal)]">
+                    <span className="size-1.5 rounded-full bg-[var(--ai-teal)]" /> {nluBadge}
+                  </span>
+                ) : null}
+              </span>
+            }
+            description="Savdo, qarz, kassa va ombor bo‘yicha savol bering — javob faqat sizning ruxsatingiz doirasidagi ma'lumotdan olinadi."
+            actions={
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[
+                  { icon: LockKeyhole, label: "Tenant izolyatsiya" },
+                  { icon: ShieldCheck, label: "RBAC" },
+                  { icon: History, label: "Audit" }
+                ].map((b) => (
+                  <span
+                    key={b.label}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--ai-line)] bg-[var(--ai-surface)] px-2.5 py-1.5 text-[10px] font-semibold text-[var(--ai-muted)]"
+                  >
+                    <b.icon size={11} className="text-[var(--ai-teal)]" /> {b.label}
+                  </span>
+                ))}
+                <button
+                  type="button"
+                  onClick={startNewChat}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#16233f] px-3 py-2 text-[10.5px] font-semibold text-white transition hover:bg-[#1e63c9]"
+                >
+                  <Plus size={13} /> Yangi suhbat
+                </button>
+              </div>
+            }
+          />
         </div>
       </section>
 
@@ -194,7 +138,7 @@ export function AssistantWorkspace() {
               chat.setActiveId(id);
             }}
             onDelete={chat.deleteConversation}
-            onNew={chat.newChat}
+            onNew={startNewChat}
             onClear={chat.clearConversations}
           />
         </aside>
@@ -211,7 +155,9 @@ export function AssistantWorkspace() {
               <p className="truncate text-[9.5px] text-[var(--ai-faint)]">
                 {chat.messages.length
                   ? `${chat.messages.length} xabar · ${chat.activeConversation?.time}`
-                  : "Savolingizni yozing yoki tayyor shablondan tanlang"}
+                  : voice.asrSupported
+                    ? "Savolingizni yozing, gapiring yoki tayyor shablondan tanlang"
+                    : "Savolingizni yozing yoki tayyor shablondan tanlang"}
               </p>
             </div>
             <div className="ml-auto flex items-center gap-1.5">
@@ -224,7 +170,7 @@ export function AssistantWorkspace() {
               </button>
               <button
                 type="button"
-                onClick={chat.newChat}
+                onClick={startNewChat}
                 className="flex items-center gap-1.5 rounded-xl bg-[#16233f] px-3 py-2 text-[10.5px] font-semibold text-white transition hover:bg-[#1e63c9]"
               >
                 <Plus size={13} /> <span className="hidden sm:inline">Yangi</span>
@@ -252,13 +198,12 @@ export function AssistantWorkspace() {
                     Yangi suhbat
                   </h3>
                   <p className="mx-auto mt-1.5 max-w-[400px] text-[11.5px] leading-relaxed text-[var(--ai-muted)]">
-                    Savdo, qarz, kassa yoki ombor bo‘yicha savol bering. Mikrofonni bosing va «
-                    {voice.wakeWord}, bugun savdo qancha?» deb ayting — yoki quyidagi shablonlardan
-                    tanlang.
+                    Savdo, qarz, kassa yoki ombor bo‘yicha savol bering. Quyidagi tayyor
+                    shablonlardan ham foydalanishingiz mumkin.
                   </p>
                   <div className="mt-5 grid grid-cols-1 gap-2 text-left sm:grid-cols-2">
-                    {QUICK_PROMPTS.slice(0, 6).map((p) => (
-                      <PromptCard key={p.text} prompt={p} onClick={(t) => void chat.ask(t)} />
+                    {visiblePrompts.slice(0, 6).map((p) => (
+                      <PromptCard key={p.text} prompt={p} onClick={(t) => ask(t)} />
                     ))}
                   </div>
                   <div className="mt-4 flex items-center justify-center gap-1.5 text-[10px] text-[var(--ai-faint)]">
@@ -282,8 +227,25 @@ export function AssistantWorkspace() {
                   busy={chat.busy}
                   onCopy={() => chat.handleCopy(m)}
                   onRegenerate={() =>
-                    void chat.ask(chat.lastQuestion || chat.activeConversation?.title || "")
+                    ask(chat.lastQuestion || chat.activeConversation?.title || "")
                   }
+                  canSpeak={voice.ttsSupported}
+                  speaking={voice.speaking && speakingId === m.id}
+                  onSpeak={() => {
+                    setSpeakingId(m.id);
+                    voice.speakText(
+                      speakableAnswerText({
+                        title: m.answer?.title,
+                        summary: m.answer?.summary,
+                        lines: m.answer?.lines,
+                        text: m.text
+                      })
+                    );
+                  }}
+                  onStopSpeak={() => {
+                    setSpeakingId(null);
+                    voice.stopSpeaking();
+                  }}
                   onLike={(v) => {
                     chat.setLikes((prev) => ({ ...prev, [m.id]: v }));
                     chat.setToast(
@@ -293,16 +255,11 @@ export function AssistantWorkspace() {
                     );
                   }}
                   onTableCopy={chat.handleTableCopy}
-                  onAsk={(question) => void chat.ask(question)}
-                  onSpeak={() => {
-                    const text = speechOf(m);
-                    if (text) voice.speak(text, voiceLocale(m.answer?.lang));
+                  onConfirm={(action) => void chat.confirmAction(m.id, action)}
+                  onCancel={() => {
+                    chat.setResolved((prev) => ({ ...prev, [m.id]: "cancelled" }));
+                    chat.setToast("Amal bekor qilindi — hech narsa o‘zgarmadi");
                   }}
-                  onStopSpeak={voice.stopSpeaking}
-                  speaking={voice.speaking}
-                  ttsAvailable={voice.ttsSupported}
-                  onConfirm={(action) => void chat.confirmAction(m.id, action, m.answer?.lang)}
-                  onCancel={() => chat.cancelPendingAction(m.id)}
                 />
               )
             )}
@@ -324,8 +281,6 @@ export function AssistantWorkspace() {
             </p>
           ) : null}
 
-          <VoiceBar voice={voice} disabled={!canChat} confirmPending={Boolean(pendingAction)} />
-
           <AssistantComposer
             input={chat.input}
             setInput={chat.setInput}
@@ -334,21 +289,20 @@ export function AssistantWorkspace() {
             busy={chat.busy}
             confirmPending={chat.hasPendingConfirm}
             inputRef={chat.inputRef}
-            onSend={(t) => void chat.ask(t)}
-            onVoiceToggle={voice.toggleListening}
-            voiceListening={voice.listening}
-            voiceSupported={voice.supported}
+            onSend={(t) => ask(t)}
+            prompts={visiblePrompts}
+            asrSupported={voice.asrSupported}
+            listening={voice.listening}
+            voiceError={voice.voiceError}
+            onMicStart={voice.startListening}
+            onMicStop={voice.stopListening}
           />
         </section>
 
-        <AssistantRightRail onAsk={(t) => void chat.ask(t)} slug={slug} />
+        <AssistantRightRail caps={caps} onAsk={(t) => ask(t)} />
       </div>
 
-      <AssistantMobileSections onAsk={(t) => void chat.ask(t)} />
-
-      <div className="2xl:hidden">
-        <AssistantGovernancePanel slug={slug} />
-      </div>
+      <AssistantMobileSections caps={caps} onAsk={(t) => ask(t)} />
 
       {chat.convOpen ? (
         <>
@@ -379,7 +333,7 @@ export function AssistantWorkspace() {
                 chat.setConvOpen(false);
               }}
               onDelete={chat.deleteConversation}
-              onNew={chat.newChat}
+              onNew={startNewChat}
               onClear={chat.clearConversations}
             />
           </aside>

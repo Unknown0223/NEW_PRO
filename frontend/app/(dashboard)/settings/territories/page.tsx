@@ -156,7 +156,7 @@ function TerritoryTreeRow({
       <div
         className={cn(
           "group flex min-h-8 items-stretch rounded-md py-0.5 pr-1",
-          "hover:bg-teal-500/[0.08] dark:hover:bg-teal-500/10"
+          "hover:bg-[var(--salec-color-action-primary)]/[0.08] dark:hover:bg-[var(--salec-color-action-primary-hover)]/10"
         )}
       >
         <TerritoryTreeGuides depth={depth} verticalMask={verticalMask} isLastChild={isLastChild} />
@@ -195,7 +195,7 @@ function TerritoryTreeRow({
                   type="button"
                   size="icon-sm"
                   variant="ghost"
-                  className="text-teal-600 hover:text-teal-700 dark:text-teal-400"
+                  className="text-[var(--salec-color-action-primary)] hover:text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]"
                   title="Добавить (вложенный)"
                   disabled={busy}
                   onClick={() => onAddChild(node.id)}
@@ -547,13 +547,13 @@ export default function TerritoriesSettingsPage() {
           </div>
 
           {activeTab === "tree" ? (
-            <div className="rounded-lg border border-teal-500/20 bg-background/50 p-3 dark:bg-card/40">
+            <div className="rounded-lg border border-[color-mix(in_srgb,var(--salec-color-soft-success)_20%,transparent)] bg-background/50 p-3 dark:bg-card/40">
               <div className="mb-2 flex items-center gap-2">
                 {isAdmin ? (
                   <Button
                     type="button"
                     size="icon-sm"
-                    className="bg-teal-600 text-white hover:bg-teal-700 dark:bg-teal-600 dark:hover:bg-teal-500"
+                    className="bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)] dark:bg-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-action-primary-hover)]"
                     title="Добавить (корень)"
                     disabled={saveMut.isPending}
                     onClick={() => {
@@ -628,7 +628,7 @@ export default function TerritoriesSettingsPage() {
                 <div className="grid max-w-xl gap-2">
                   {levels.map((lvl, idx) => (
                     <div key={`lvl-${idx}-${lvl.slice(0, 8)}`} className="flex items-center gap-2">
-                      <span className="flex size-7 shrink-0 items-center justify-center rounded bg-teal-600/90 text-xs font-bold text-white">
+                      <span className="flex size-7 shrink-0 items-center justify-center rounded bg-[var(--salec-color-action-primary)]/90 text-xs font-bold text-white">
                         {idx + 1}
                       </span>
                       <Input

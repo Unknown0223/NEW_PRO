@@ -4,7 +4,8 @@ import { buildCityTerritoryHints } from "../tenant-settings/tenant-settings.terr
 import type { ClientAddressTerritoryInput } from "./linkage.types";
 import {
   staffTerritoriesMatchAddress,
-  territoryTokensMatch
+  territoryTokensMatch,
+  type StaffTerritoryMatchOpts
 } from "./linkage.territory-match.pure";
 
 async function resolveTerritoryIdsForClient(
@@ -125,8 +126,12 @@ async function expandAddressMatchVariants(
   return variants;
 }
 
-function addressVariantsMatch(blobs: string[], variants: AddrParts[]): boolean {
-  return variants.some((v) => staffTerritoriesMatchAddress(blobs, v));
+function addressVariantsMatch(
+  blobs: string[],
+  variants: AddrParts[],
+  opts?: StaffTerritoryMatchOpts
+): boolean {
+  return variants.some((v) => staffTerritoriesMatchAddress(blobs, v, opts));
 }
 
 /**
@@ -182,7 +187,8 @@ async function listStaffUserIdsByAddressTerritoryStrings(
       ...(typeof slot.territory === "string" && slot.territory.trim() ? [slot.territory.trim()] : []),
       ...((slot.territories ?? []).filter((t): t is string => typeof t === "string" && t.trim().length > 0))
     ];
-    if (!addressVariantsMatch(blobs, variants)) continue;
+    // Picker: bir xil zona+viloyat (shahar farqi) — dastavchik/agent chiqsin.
+    if (!addressVariantsMatch(blobs, variants, { sameOblastFallback: true })) continue;
     for (const link of slot.user_links) {
       if (Number.isInteger(link.user_id) && link.user_id > 0) fromSlots.add(link.user_id);
     }
@@ -190,7 +196,9 @@ async function listStaffUserIdsByAddressTerritoryStrings(
 
   const fromUsers = new Set<number>();
   for (const u of usersByField) {
-    if (addressVariantsMatch([u.territory ?? ""], variants)) fromUsers.add(u.id);
+    if (addressVariantsMatch([u.territory ?? ""], variants, { sameOblastFallback: true })) {
+      fromUsers.add(u.id);
+    }
   }
 
   const ids = [...new Set([...fromSlots, ...fromUsers])];

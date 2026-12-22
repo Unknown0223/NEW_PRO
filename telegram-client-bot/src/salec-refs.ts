@@ -1,4 +1,5 @@
 import { getPool } from "./db.js";
+import { mergeLeftoverRefOpts } from "./ref-leftover.pure.js";
 import type { ClientDraft, RefOption, WizardField } from "./types.js";
 
 export type CityHint = {
@@ -507,19 +508,16 @@ export async function loadCatalog(
     const value = (s.code?.trim() || s.name.trim()).trim();
     pushOpt(salesMap, value, s.name.trim() || value);
   }
-  for (const x of [...strArr(ref, "sales_channels"), ...dbSales]) pushOpt(salesMap, x, x);
+  const salesOpts = mergeLeftoverRefOpts([...salesMap.values()], [...strArr(ref, "sales_channels"), ...dbSales]);
 
   const cat = entriesToOpts(ref.client_category_entries, ref.client_categories);
-  const catMap = new Map(cat.map((o) => [o.value, o]));
-  for (const x of dbCat) pushOpt(catMap, x, x);
+  const catOpts = mergeLeftoverRefOpts(cat, dbCat);
 
   const types = entriesToOpts(ref.client_type_entries, ref.client_type_codes);
-  const typeMap = new Map(types.map((o) => [o.value, o]));
-  for (const x of dbType) pushOpt(typeMap, x, x);
+  const typeOpts = mergeLeftoverRefOpts(types, dbType);
 
   const fmts = entriesToOpts(ref.client_format_entries, ref.client_formats);
-  const fmtMap = new Map(fmts.map((o) => [o.value, o]));
-  for (const x of dbFmt) pushOpt(fmtMap, x, x);
+  const fmtOpts = mergeLeftoverRefOpts(fmts, dbFmt);
 
   const inferredRegions: string[] = [];
   for (const cityStored of dbCity) {
@@ -540,10 +538,10 @@ export async function loadCatalog(
   const cityExtra = [...strArr(ref, "client_cities"), ...dbCity];
 
   const data: TenantRefs = {
-    sales_channel: sortOpts(salesMap),
-    category: sortOpts(catMap),
-    client_type: sortOpts(typeMap),
-    client_format: sortOpts(fmtMap),
+    sales_channel: sortOpts(new Map(salesOpts.map((o) => [o.value, o]))),
+    category: sortOpts(new Map(catOpts.map((o) => [o.value, o]))),
+    client_type: sortOpts(new Map(typeOpts.map((o) => [o.value, o]))),
+    client_format: sortOpts(new Map(fmtOpts.map((o) => [o.value, o]))),
     region: mergePairs(regionPairs, regionExtra),
     city: mergePairs(cityPairs, cityExtra, cityHints).map((o) => decorateCity(o, cityHints)),
     cityHints

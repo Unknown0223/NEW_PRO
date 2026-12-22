@@ -18,7 +18,7 @@ import '../../../core/utils/external_actions.dart';
 import '../../../core/format/money_display.dart';
 import '../../agent/orders/order_create_models.dart' show formatMoneySpaced;
 import '../expeditor_providers.dart';
-import '../shared/balance_by_agent_sheet.dart';
+import '../shared/expeditor_client_scope.dart';
 
 /// Должники → mijoz kartasi: sarlavha (manzil/mo'ljal/balans) +
 /// «Оплата» / «Возвращенные заказы» tablari + 3-nuqta «Действия клиента» +
@@ -193,7 +193,7 @@ class _ExpeditorDebtorClientPageState
                                   style: AppTypography.caption
                                       .copyWith(color: AppColors.textMuted),),
                             ],
-                            if (code != null && code.isNotEmpty) ...[
+                            if (name.trim().isEmpty && code != null && code.isNotEmpty) ...[
                               const SizedBox(height: 2),
                               Text(code,
                                   style: AppTypography.caption
@@ -212,7 +212,7 @@ class _ExpeditorDebtorClientPageState
                     _infoRow('Ориентир:', landmark),
                   ],
                   const SizedBox(height: 6),
-                  _balanceRow(client, balance),
+                  _balanceRow(balance),
                 ],
               ),
             ),
@@ -258,40 +258,28 @@ class _ExpeditorDebtorClientPageState
     );
   }
 
-  Widget _balanceRow(Map<String, dynamic> client, double balance) {
-    final isDebt = balance < -0.01;
-    return InkWell(
-      borderRadius: BorderRadius.circular(8),
-      onTap: () => showBalanceByAgentSheet(
-        context,
-        clientId: widget.clientId,
-        fallbackTotal: balance,
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 110,
-              child: Text('Общий баланс:',
-                  style: AppTypography.bodyMedium
-                      .copyWith(color: AppColors.textMuted),),
-            ),
-            Expanded(
-              child: Text(
-                "${formatMoneySpaced(balance)} So'm",
-                textAlign: TextAlign.right,
-                style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  color: colorForClientBalance(balance),
-                ),
+  Widget _balanceRow(double balance) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 110,
+            child: Text('Общий баланс:',
+                style: AppTypography.bodyMedium
+                    .copyWith(color: AppColors.textMuted),),
+          ),
+          Expanded(
+            child: Text(
+              formatMoneySpaced(balance),
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                color: colorForClientBalance(balance),
               ),
             ),
-            const SizedBox(width: 4),
-            const Icon(Icons.keyboard_arrow_down,
-                size: 18, color: AppColors.textMuted,),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -477,7 +465,8 @@ class _ExpeditorDebtorClientPageState
                 child: SizedBox(
                   height: 52,
                   child: OutlinedButton(
-                    onPressed: () => context.push('/exp-return-by-order'),
+                    onPressed: () =>
+                        context.push(expeditorVisitReturnsPath(widget.clientId)),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.error,
                       side: const BorderSide(color: AppColors.error),
@@ -494,7 +483,8 @@ class _ExpeditorDebtorClientPageState
                 child: SizedBox(
                   height: 52,
                   child: ElevatedButton(
-                    onPressed: () => context.push('/payments'),
+                    onPressed: () =>
+                        context.push(expeditorVisitPaymentsPath(widget.clientId)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.expeditorAccent,
                       foregroundColor: Colors.white,
@@ -853,7 +843,7 @@ class _PaymentGroupCard extends StatelessWidget {
                       style: AppTypography.bodyMedium
                           .copyWith(color: AppColors.textMuted),),
                   Expanded(
-                    child: Text('${formatMoneySpaced(byMethod[m]!)} UZS',
+                    child: Text('${formatMoneySpaced(byMethod[m]!)}',
                         textAlign: TextAlign.right,
                         style: const TextStyle(
                             fontWeight: FontWeight.w800,
@@ -871,7 +861,7 @@ class _PaymentGroupCard extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                       color: AppColors.textHeadline,),),
               Expanded(
-                child: Text('${formatMoneySpaced(total)} UZS',
+                child: Text('${formatMoneySpaced(total)}',
                     textAlign: TextAlign.right,
                     style: const TextStyle(
                         fontWeight: FontWeight.w800,
@@ -984,7 +974,7 @@ class _PaymentCard extends StatelessWidget {
                   style: AppTypography.bodyMedium
                       .copyWith(color: AppColors.textMuted),),
               Expanded(
-                child: Text('${formatMoneySpaced(amount)} UZS',
+                child: Text('${formatMoneySpaced(amount)}',
                     textAlign: TextAlign.right,
                     style: const TextStyle(
                         fontWeight: FontWeight.w800,
@@ -1095,7 +1085,7 @@ class _ReturnCard extends StatelessWidget {
                   style: AppTypography.bodyMedium
                       .copyWith(color: AppColors.textMuted),),
               Expanded(
-                child: Text("${formatMoneySpaced(sum)} So'm",
+                child: Text("${formatMoneySpaced(sum)}",
                     textAlign: TextAlign.right,
                     style: const TextStyle(
                         fontWeight: FontWeight.w800,

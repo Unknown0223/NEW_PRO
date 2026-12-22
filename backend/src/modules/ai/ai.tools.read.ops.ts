@@ -193,10 +193,9 @@ export const READ_TOOLS_OPS: AiToolSpec[] = [
       return rawTable({
         title: STAFF_TITLES[kind] ?? "Xodimlar",
         summary: `${filtered.length} ta xodim`,
-        columns: ["F.I.SH", "Login", "Telefon", "Rol", "Holat"],
+        columns: ["F.I.SH", "Telefon", "Rol", "Holat"],
         rows: filtered.map((row) => [
           truncate(String(row.name ?? row.fio ?? "—"), 40),
-          String(row.login ?? "—"),
           String(row.phone ?? "—"),
           String(row.role ?? kind),
           row.is_active === false ? "Nofaol" : "Faol"

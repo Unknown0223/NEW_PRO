@@ -25,7 +25,7 @@ export async function getOrderDetail(
       userId: viewerUserId ?? null,
       role: viewerRole
     });
-    if (!isOrderAgentAllowedForActor(o.agent_id, actor)) {
+    if (!isOrderAgentAllowedForActor(o.agent_id, actor, o.warehouse_id)) {
       throw new Error("NOT_FOUND");
     }
   }
@@ -59,7 +59,7 @@ export async function getOrdersDetailBulk(
   for (const id of ids) {
     const o = byId.get(id);
     if (!o) continue;
-    if (actor && !isOrderAgentAllowedForActor(o.agent_id, actor)) continue;
+    if (actor && !isOrderAgentAllowedForActor(o.agent_id, actor, o.warehouse_id)) continue;
     out.push(await enrichOrderDetailRow(tenantId, o as unknown as OrderDetailLoaded, viewerRole));
   }
   return out;

@@ -119,7 +119,7 @@ class _AgentSearchPageState extends ConsumerState<AgentSearchPage> {
                             padding: const EdgeInsets.only(bottom: 12),
                             child: AgentOutletCard(
                               name: '${c['name'] ?? '—'}',
-                              subtitle: '${c['owner_name'] ?? c['contact_name'] ?? c['client_code'] ?? ''}',
+                              subtitle: '${c['owner_name'] ?? c['contact_name'] ?? c['phone'] ?? ''}',
                               grade: '${c['grade'] ?? 'B'}',
                               trailing: balance != null ? formatClientBalanceAmount(balance) : '',
                               trailingColor: debtColor,

@@ -331,9 +331,6 @@ export function OutcomeMatrix({
                                 style={{ paddingLeft: 12 + 2 * 18 }}
                               >
                                 <span className="font-medium">{agent.name}</span>
-                                <span className="ml-1.5 text-[9px] text-[#a0aba4]">
-                                  {agent.code}
-                                </span>
                               </td>
                               {visibleKpiIds.map((id) =>
                                 expandedKpi === id ? (

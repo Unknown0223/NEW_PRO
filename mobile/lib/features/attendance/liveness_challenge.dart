@@ -41,8 +41,9 @@ enum HeadDirection {
   }
 
   static HeadDirection? tryParse(String raw) {
+    final normalized = raw.trim().toLowerCase().replaceAll('-', '_');
     for (final d in values) {
-      if (d.apiName == raw) return d;
+      if (d.apiName == normalized) return d;
     }
     return null;
   }
@@ -172,6 +173,16 @@ class LivenessChallenge {
 
   DateTime? get phaseStartedAt => _phaseStartedAt;
   List<String> get apiSteps => steps.map((s) => s.apiName).toList();
+
+  /// Faqat AVD: ML Kit yuzni ko‘rmasa — serverga to‘liq 4 yo‘nalish yuboriladi.
+  void forceCompleteForEmulator() {
+    steps
+      ..clear()
+      ..addAll(HeadDirection.cardinal);
+    phase = LivenessPhase.done;
+    index = steps.length;
+    failReason = null;
+  }
 
   void feed(HeadPose? pose, {required int faces, int? trackingId, DateTime? now}) {
     final t = now ?? DateTime.now();

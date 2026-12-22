@@ -35,7 +35,7 @@ export function FinanceBalanceSection({ data }: { data: FinanceDashboardSnapshot
               <div className="flex w-full items-center gap-3">
                 <span
                   className={`h-3 w-3 shrink-0 rounded-full ${
-                    negative ? "bg-rose-500" : "bg-emerald-500"
+                    negative ? "bg-rose-500" : "bg-[var(--salec-color-status-success)]"
                   }`}
                 />
                 <div className="min-w-0 flex-1">
@@ -43,7 +43,7 @@ export function FinanceBalanceSection({ data }: { data: FinanceDashboardSnapshot
                   <p className="text-xs text-slate-500">{item.hint}</p>
                   <p
                     className={`mt-0.5 truncate text-[clamp(1.05rem,1.2vw,1.35rem)] font-black tracking-tight ${
-                      negative ? "text-rose-700" : "text-emerald-700"
+                      negative ? "text-rose-700" : "text-[var(--salec-color-status-success)]"
                     }`}
                   >
                     {fmtFinanceMoney(item.value)}

@@ -15,7 +15,7 @@ import {
 } from "./client-balances.delivery";
 
 /** O‘qish kindi (UI report tab emas). */
-export type ClientBalanceViewMode = "card_net" | "ledger_merged";
+export type ClientBalanceViewMode = "card_net" | "ledger_merged" | "stored_card";
 
 /** @deprecated ADR-006: `ClientBalanceViewMode` ishlating. */
 export type ClientBalanceViewKind = ClientBalanceViewMode;
@@ -23,7 +23,7 @@ export type ClientBalanceViewKind = ClientBalanceViewMode;
 export type LoadClientBalanceViewOpts = {
   /**
    * Shu vaqtgacha hisob. Berilmasa — cheksiz / joriy holat
-   * (`card_net`: barcha tarix; `ledger_merged`: joriy `client_balances` qatori).
+   * (`card_net`: barcha tarix; `stored_card` / `ledger_merged`: joriy `client_balances`).
    */
   asOfEnd?: Date | null;
 };
@@ -71,7 +71,8 @@ async function loadLedgerMergedByClient(
 /**
  * Mijozlar uchun tanlangan mode bo‘yicha balans Map.
  * - `card_net` → `loadLedgerCardNetByClient` (asOfEnd null = cheksiz)
- * - `ledger_merged` → ledger + unpaid delivered merge
+ * - `stored_card` → faqat `client_balances` / asOf (SD karta, unpaid blend yo‘q)
+ * - `ledger_merged` → stored_card + unpaid delivered merge
  */
 export async function loadClientBalanceView(
   tenantId: number,
@@ -83,6 +84,12 @@ export async function loadClientBalanceView(
 
   if (mode === "card_net") {
     return loadLedgerCardNetByClient(tenantId, clientIds, asOfEnd);
+  }
+  if (mode === "stored_card") {
+    if (clientIds.length === 0) return new Map();
+    return asOfEnd != null
+      ? loadBalancesAsOf(tenantId, clientIds, asOfEnd)
+      : loadCurrentLedgerBalances(tenantId, clientIds);
   }
   if (mode === "ledger_merged") {
     return loadLedgerMergedByClient(tenantId, clientIds, asOfEnd);

@@ -15,6 +15,7 @@ typedef ProviderInvalidator = void Function(ProviderOrFamily provider);
 
 void _invalidateAll(ProviderInvalidator invalidate) {
   invalidate(homeStatsProvider);
+  invalidate(localTodayOrdersSumProvider);
   invalidate(syncCountTodayProvider);
   invalidate(pendingPhotoCountProvider);
   invalidate(agentDashboardProvider);
@@ -36,6 +37,7 @@ void invalidateSyncedData(ProviderInvalidator invalidate) => _invalidateAll(inva
 /// Bitta zakaz yuborilgach — katalog/full-sync emas, faqat zakaz va vizit ko‘rsatkichlari.
 void invalidateAfterOrderSubmit(ProviderInvalidator invalidate) {
   invalidate(homeStatsProvider);
+  invalidate(localTodayOrdersSumProvider);
   invalidate(pendingPhotoCountProvider);
   invalidate(agentDashboardProvider);
   invalidate(homeVisitMetricsProvider);

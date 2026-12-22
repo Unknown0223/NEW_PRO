@@ -15,6 +15,8 @@ import {
   type ProfilePaymentMethodEntry
 } from "@/lib/payment-method-options";
 import { STALE } from "@/lib/query-stale";
+import { tradeDirectionVisibleName } from "@/lib/catalog-filter-options";
+import { useActiveTradeDirectionsCatalog } from "@/hooks/use-active-trade-directions-catalog";
 import { monthToDateRange } from "@/components/dashboard/shared/date-ranges";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, ChevronDown, ChevronRight, Download, Filter, RotateCcw } from "lucide-react";
@@ -69,7 +71,7 @@ type ReportFilters = {
 const fmt = (n: number | string) => formatNumberGrouped(n, { minFractionDigits: 0, maxFractionDigits: 0 });
 const SUMMARY_CARD_TONES = [
   "border-rose-300 bg-rose-50/40",
-  "border-emerald-300 bg-emerald-50/40",
+  "border-[color-mix(in_srgb,var(--salec-color-status-success)_40%,white)] bg-[var(--salec-color-soft-success)]/40",
   "border-amber-300 bg-amber-50/40",
   "border-border bg-muted/40",
   "border-indigo-300 bg-indigo-50/40",
@@ -95,6 +97,7 @@ export function IncomeReportWorkspace() {
   const tenantSlug = useAuthStore((s) => s.tenantSlug);
   const hydrated = useAuthStoreHydrated();
   const enabled = Boolean(tenantSlug && hydrated);
+  const tradeDirectionsCatalog = useActiveTradeDirectionsCatalog(tenantSlug, "income-report");
   const defaultFilters: ReportFilters = useMemo(() => {
     const range = monthToDateRange();
     return {
@@ -423,7 +426,10 @@ export function IncomeReportWorkspace() {
                 emptyLabel="Направление торговли"
                 value={draft.tradeDirection}
                 onValueChange={(value) => setDraft((prev) => ({ ...prev, tradeDirection: value }))}
-                options={(optionsQ.data?.tradeDirections ?? []).map((x) => ({ value: x, label: x }))}
+                options={(optionsQ.data?.tradeDirections ?? []).map((x) => {
+                  const label = tradeDirectionVisibleName(x, tradeDirectionsCatalog.rows) || x;
+                  return { value: x, label, searchText: [label, x].filter(Boolean).join(" ") };
+                })}
                 searchable
                 className="h-9 rounded-md px-2 text-sm"
               />
@@ -527,7 +533,7 @@ export function IncomeReportWorkspace() {
               "border-border bg-muted/40",
               "border-cyan-300 bg-cyan-50/30",
               "border-violet-300 bg-violet-50/30",
-              "border-emerald-300 bg-emerald-50/30"
+              "border-[color-mix(in_srgb,var(--salec-color-status-success)_40%,white)] bg-[var(--salec-color-soft-success)]/30"
             ][idx] ?? "border-muted";
             return (
               <Card key={section.key} className="overflow-hidden border">

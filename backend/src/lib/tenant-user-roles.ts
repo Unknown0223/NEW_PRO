@@ -30,6 +30,9 @@ export const WEB_PANEL_STAFF_ROLES = [...OPERATOR_LIKE_WEB_ROLES, "skladchik"] a
 /** Marshrutlarda `["admin","operator"]` o‘rniga — hozircha ruxsatsiz kengaytirish. */
 export const ADMIN_AND_OPERATOR_LIKE_ROLES = ["admin", ...OPERATOR_LIKE_WEB_ROLES] as const;
 
+/** To‘lov / kassa veb API: operator-like + kassir (veb panelga kira oladi). */
+export const PAYMENT_WEB_ROLES = [...ADMIN_AND_OPERATOR_LIKE_ROLES, "cashier"] as const;
+
 /** Buyurtma tasdiqlash zanjirida ishtirok etuvchi rollar (API preHandler). */
 export const ORDER_APPROVAL_ROUTE_ROLES = [
   ...ADMIN_AND_OPERATOR_LIKE_ROLES,

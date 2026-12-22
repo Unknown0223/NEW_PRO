@@ -31,7 +31,7 @@ function FxButton({ active, onClick, title }: { active: boolean; onClick?: () =>
       title={title ?? (active ? "Формула назначена — изменить" : "Назначить формулу")}
       aria-label="Назначить формулу"
       className={cn(
-        "flex size-[22px] shrink-0 items-center justify-center rounded-[7px] border leading-none text-white transition-all duration-150 disabled:cursor-default",
+        "flex size-[22px] shrink-0 items-center justify-center rounded-[7px] border leading-none text-white transition-colors duration-150 disabled:cursor-default",
         active
           ? "border-[#198b89] bg-gradient-to-br from-[#39b9b5] to-[#218f8e] shadow-[0_0_0_3px_rgba(45,156,155,0.13),0_4px_9px_rgba(28,131,129,0.28)]"
           : "border-[#c5ced9] bg-[#d2d8e1] shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] dark:border-border dark:bg-muted-foreground/40"

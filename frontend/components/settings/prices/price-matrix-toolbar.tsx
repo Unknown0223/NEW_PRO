@@ -93,7 +93,7 @@ export function PriceMatrixToolbar({
             disabled={!canImportExcel || disabled}
             onClick={() => fileRef.current?.click()}
           >
-            <FileSpreadsheet className="size-4 text-emerald-600" aria-hidden />
+            <FileSpreadsheet className="size-4 text-[var(--salec-color-action-primary)]" aria-hidden />
             Импорт Excel
           </Button>
         </ExcelDropTarget>

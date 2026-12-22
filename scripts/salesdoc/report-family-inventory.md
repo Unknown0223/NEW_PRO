@@ -37,9 +37,9 @@ Qiymatlar: `ha` | `yoq` | `qisman` | `—` (Custom / Virtual / skip).
 | `client-reconciliation` | akt workspace | — | — | — | — |
 | `order-debts` | OrderDebtsWorkspace | — | — | — | — |
 | `settings` | menyu prefs | — | — | — | — |
-| `soon/feedback` | deferred stub | — | — | — | — |
-| `soon/nr` | deferred stub | — | — | — | — |
-| `soon/tare` | deferred stub | — | — | — | — |
+| `feedback` | FlatReport — empty domain shell | ha | ha | — | ha |
+| `nr` | FlatReport — empty domain shell | ha | ha | — | ha |
+| `tare` | FlatReport — client_equipment × Тара | ha | ha | — | ha |
 
 ## FlatReport
 
@@ -58,7 +58,7 @@ Qiymatlar: `ha` | `yoq` | `qisman` | `—` (Custom / Virtual / skip).
 | `sku-3` | wave-3; matrix→flat product cols; dual header/banner yo‘q | ha | qisman | — | qisman |
 | `order-qty` | FlatReportPage wave-3 | ha | ha | — | ha |
 | `inventory` | FlatReportPage wave-3 | ha | ha | — | ha |
-| `photo` | FlatReportPage wave-3 | ha | ha | — | ha |
+| `photo` | PhotoReportWorkspace table + agent gallery (2026-11-25) | ha | qisman | — | ha |
 | `tasks` | FlatReportPage wave-3 | ha | ha | — | ha |
 | `sales-compare` | wave-3; dual dateRange A/B | ha | ha | — | ha |
 | `expeditor-share` | FlatReportPage wave-4 | ha | ha | — | ha |

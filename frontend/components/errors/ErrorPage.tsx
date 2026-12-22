@@ -205,7 +205,13 @@ export function ErrorPage({
   const help = code === 403 ? onRequestAccess : code >= 500 ? onSupport : undefined;
 
   return (
-    <section className={`error-page ${className}`} data-code={code} data-motion={animated ? "on" : "off"} aria-labelledby={headingId}>
+    <section
+      className={`error-page ${className}`}
+      data-code={code}
+      data-state={code === 403 ? "forbidden" : undefined}
+      data-motion={animated ? "on" : "off"}
+      aria-labelledby={headingId}
+    >
       <div className="error-composition">
         <div className="error-kicker"><span>HTTP {code}</span><span className="kicker-divider" />{definition.name}</div>
         <div className="error-art" ref={artRef} onPointerMove={moveScene} onPointerLeave={resetScene}>

@@ -66,8 +66,8 @@ export function mapAiHistoryRows(rows: ReadonlyArray<AiHistoryRow>): AiHistoryIt
     const question = str(payload.question);
     return {
       id: row.id,
-      action: ACTION_LABELS[row.action] ? action : "other",
-      label: ACTION_LABELS[row.action] ?? row.action ?? "Amal",
+      action: ACTION_LABELS[row.action ?? ""] ? action : "other",
+      label: ACTION_LABELS[row.action ?? ""] ?? row.action ?? "Amal",
       status: str(payload.status),
       intent: str(payload.intent),
       tools,

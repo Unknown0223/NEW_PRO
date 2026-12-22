@@ -743,7 +743,7 @@ export function TimesheetWorkspace() {
             <option key={s} value={s}>{s}</option>
           ))}
         </select>
-        <Button variant="outline" size="sm" className={cn("border-emerald-300 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-700 dark:text-emerald-400", !perms.has("staff.tabel.export") && "hidden")} onClick={() => setExportOpen(true)}>
+        <Button variant="outline" size="sm" className={cn("border-[color-mix(in_srgb,var(--salec-color-status-success)_40%,white)] text-[var(--salec-color-status-success)] hover:bg-[var(--salec-color-soft-success)] dark:border-[var(--salec-color-action-primary)] dark:text-[var(--salec-color-action-primary)]", !perms.has("staff.tabel.export") && "hidden")} onClick={() => setExportOpen(true)}>
           <FileSpreadsheet className="mr-1 size-3.5" /> Excel
         </Button>
         <Button variant="ghost" size="icon-sm" onClick={() => void matrixQ.refetch()} title="Обновить" aria-label="Обновить">
@@ -904,7 +904,7 @@ export function TimesheetWorkspace() {
 
       {toast ? (
         <div className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-xl bg-foreground px-4 py-2.5 text-sm font-semibold text-background shadow-2xl">
-          <Check className="size-4 shrink-0 text-emerald-400" /> {toast}
+          <Check className="size-4 shrink-0 text-[var(--salec-color-action-primary)]" /> {toast}
         </div>
       ) : null}
     </div>

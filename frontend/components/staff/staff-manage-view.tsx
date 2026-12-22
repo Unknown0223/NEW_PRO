@@ -7,7 +7,7 @@ import { STALE } from "@/lib/query-stale";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { formatPersonDisplayName } from "@/lib/person-display";
+import { formatPersonDisplayName, staffPickerDisplayName } from "@/lib/person-display";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { Input } from "@/components/ui/input";
 import Link from "next/link";
@@ -224,7 +224,7 @@ export function StaffManageView({ kind, tenantSlug }: Props) {
                       >
                         {(supervisorsQ.data ?? []).filter((u) => u.is_active).map((u) => (
                           <option key={u.id} value={String(u.id)}>
-                            {u.fio} ({u.login})
+                            {staffPickerDisplayName({ fio: u.fio, login: u.login, id: u.id })}
                           </option>
                         ))}
                       </FilterSelect>

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:geolocator/geolocator.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../api/api_base_url.dart';
 import '../time/server_clock.dart';
 
 /// Fake GPS (Mock Location), aniqlik va ServerClock farqini tekshiruvchi guard.
@@ -13,6 +14,8 @@ class LocationIntegrityGuard {
   final double maxAllowedAccuracyMeters;
   final DateTime clientUtc;
   final int maxClockSkewSeconds;
+  /// AVD geo fix — `isMocked=true`; haqiqiy telefonda false.
+  final bool allowMockLocation;
 
   const LocationIntegrityGuard({
     required this.isMocked,
@@ -20,10 +23,11 @@ class LocationIntegrityGuard {
     this.maxAllowedAccuracyMeters = 100,
     required this.clientUtc,
     this.maxClockSkewSeconds = 300,
+    this.allowMockLocation = false,
   });
 
   String? validate() {
-    if (isMocked) {
+    if (isMocked && !allowMockLocation) {
       return 'Обнаружен Fake GPS (Mock Location). Отключите подмену геолокации.';
     }
     if (accuracyMeters > maxAllowedAccuracyMeters) {
@@ -80,9 +84,24 @@ class LocationGuard {
       : const LocationSettings(accuracy: LocationAccuracy.best, distanceFilter: 0);
 
   static bool _fresh(Position p) {
+    // AVD: geo/test provider timestamplari ko‘pincha eski — 30s filtri namuna ololmaydi.
+    if (isAndroidEmulatorConfigured()) return true;
     final now = ServerClock.instance.bestEffortNowUtc();
     final ts = p.timestamp.toUtc();
     return now.difference(ts).abs() <= _maxFixAge;
+  }
+
+  static LocationSettings _gpsSettingsForAcquire() {
+    if (isAndroidEmulatorConfigured() && Platform.isAndroid) {
+      // forceLocationManager faqat eski gps provider — test/fused ni o‘tkazmaydi.
+      return AndroidSettings(
+        accuracy: LocationAccuracy.high,
+        distanceFilter: 0,
+        forceLocationManager: false,
+        intervalDuration: const Duration(seconds: 1),
+      );
+    }
+    return _gpsSettings();
   }
 
   /// Punch oldidan GPS ni isitish (home / resume).
@@ -159,7 +178,7 @@ class LocationGuard {
       add(p);
     }
 
-    final sub = Geolocator.getPositionStream(locationSettings: _gpsSettings()).listen(
+    final sub = Geolocator.getPositionStream(locationSettings: _gpsSettingsForAcquire()).listen(
       (p) {
         _remember(p);
         add(p);
@@ -187,6 +206,11 @@ class LocationGuard {
                 timeLimit: remaining,
               ),
       ).then(add, onError: (Object _) {});
+      if (isAndroidEmulatorConfigured()) {
+        Geolocator.getLastKnownPosition().then((p) {
+          if (p != null) add(p);
+        }, onError: (Object _) {});
+      }
     });
     try {
       await done.future.timeout(timeout, onTimeout: () {});
@@ -194,6 +218,11 @@ class LocationGuard {
       settle.cancel();
       fusedTimer.cancel();
       await sub.cancel();
+    }
+
+    if (samples.isEmpty && isAndroidEmulatorConfigured()) {
+      final last = await Geolocator.getLastKnownPosition();
+      if (last != null) samples.add(last);
     }
 
     if (samples.isEmpty) {
@@ -227,8 +256,20 @@ class LocationGuard {
       accuracyMeters: fix.accuracy,
       maxAllowedAccuracyMeters: maxAllowedAccuracyMeters,
       clientUtc: DateTime.now().toUtc(),
+      allowMockLocation: isAndroidEmulatorConfigured(),
     ).validate();
     if (err != null) throw LocationGuardException(err);
+
+    // Emulyator: server `blockMockGps` uchun mock bayroqni yubormaymiz.
+    if (isAndroidEmulatorConfigured() && fix.isMocked) {
+      return PreciseFix(
+        latitude: fix.latitude,
+        longitude: fix.longitude,
+        accuracy: fix.accuracy,
+        samples: fix.samples,
+        isMocked: false,
+      );
+    }
 
     return fix;
   }

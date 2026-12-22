@@ -1,5 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { parseBonusesReportQuery } from "../src/modules/reports/bonuses-report.parse";
+import { bonusesDateExpr } from "../src/modules/reports/bonuses.dates";
+
+describe("bonusesDateExpr", () => {
+  it("shipped_date uses only the shipment journal", () => {
+    const s = bonusesDateExpr("shipped_date").strings.join("");
+    expect(s).toBe("sl.shipped_at");
+  });
+
+  it("created_at uses o.created_at", () => {
+    const s = bonusesDateExpr("created_at").strings.join("");
+    expect(s).toMatch(/created_at/);
+    expect(s).not.toMatch(/COALESCE/i);
+  });
+});
 
 describe("bonuses-report parseBonusesReportQuery", () => {
   it("defaults empty filters, product group, created_at date", () => {

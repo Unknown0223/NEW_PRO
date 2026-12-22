@@ -35,6 +35,7 @@ import {
   type DailyKpiGroupSummary
 } from "./plans.daily-kpi.groups";
 import { loadActiveBranchNames } from "../tenant-settings/tenant-settings.refs";
+import { loadPlansBranchLookup, plansBranchLabel } from "./plans.branch-display";
 
 function num(v: Prisma.Decimal | number | null | undefined): number {
   if (v == null) return 0;
@@ -250,6 +251,10 @@ export async function getDailyKpiOverview(
   );
   for (const [id, meta] of agentMeta) {
     if (!meta.branch && slotBranch.has(id)) meta.branch = slotBranch.get(id)!;
+  }
+  const branchLookup = await loadPlansBranchLookup(tenantId);
+  for (const meta of agentMeta.values()) {
+    meta.branch = plansBranchLabel(meta.branch, branchLookup);
   }
 
   // Prefixed so empty-branch agents from setup («Без филиала») appear in filter.

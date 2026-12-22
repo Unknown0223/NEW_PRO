@@ -3,11 +3,16 @@
  * PolkiReturnPolicy — rows / qty / filters / totals / auto-bonus (ADR-008 M1.3).
  */
 import type { ProductRow } from "@/lib/product-types";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PolkiClientItem, PolkiOrderGroup, PolkiPairRowModel } from "../types";
 import { usePolkiAutoBonus } from "../hooks/use-polki-auto-bonus";
+import { usePolkiSnapshotBonus } from "../hooks/use-polki-snapshot-bonus";
 import { usePolkiPeresort } from "../hooks/use-polki-peresort";
 import { computePolkiGridDerived } from "./polki-return-policy.derived";
+import {
+  buildPolkiReturnCategories,
+  polkiRowMatchesSelectedCategory
+} from "./polki-return-categories.pure";
 import {
   buildPolkiRows,
   canShowPolkiGrid as canShowPolkiGridPure,
@@ -36,6 +41,7 @@ export type UsePolkiReturnPolicyCompositionArgs = {
   polkiContextItems: PolkiClientItem[] | undefined;
   polkiContextLoading: boolean;
   polkiContextSuccess: boolean;
+  polkiSnapshotBonus?: boolean;
   polkiOrderDateById: Map<number, string>;
   polkiAutoCategoriesOrderRef: React.MutableRefObject<number | null>;
 };
@@ -62,6 +68,7 @@ export function usePolkiReturnPolicyComposition(args: UsePolkiReturnPolicyCompos
     polkiContextItems,
     polkiContextLoading,
     polkiContextSuccess,
+    polkiSnapshotBonus = false,
     polkiOrderDateById,
     polkiAutoCategoriesOrderRef
   } = args;
@@ -77,6 +84,7 @@ export function usePolkiReturnPolicyComposition(args: UsePolkiReturnPolicyCompos
   const [polkiExpandedOrderId, setPolkiExpandedOrderId] = useState<number | null>(null);
   const [polkiBonusCalcMode, setPolkiBonusCalcMode] = useState<"manual" | "auto">("auto");
   const [polkiPeresortByPairKey, setPolkiPeresortByPairKey] = useState<Record<string, number>>({});
+  const snapshotBonus = usePolkiSnapshotBonus();
 
   const clearLineMaps = useCallback(() => {
     setPolkiTotalQty({});
@@ -85,7 +93,8 @@ export function usePolkiReturnPolicyComposition(args: UsePolkiReturnPolicyCompos
     setPolkiBonusCash({});
     setPolkiBonusGoodsQty({});
     setPolkiBonusCashQty({});
-  }, []);
+    snapshotBonus.clearSnapshotMaps();
+  }, [snapshotBonus.clearSnapshotMaps]);
 
   useEffect(() => {
     if (!isPolkiSheet) return;
@@ -125,14 +134,7 @@ export function usePolkiReturnPolicyComposition(args: UsePolkiReturnPolicyCompos
     if (!isPolkiSheet) return null;
     if (polkiContextLoading) return null;
     if (!polkiContextSuccess) return [];
-    if (polkiRowsAll.length === 0) return [];
-    const ids = new Set<number>();
-    for (const r of polkiRowsAll) {
-      if (r.category_id != null && Number.isFinite(r.category_id)) ids.add(r.category_id);
-    }
-    return categories
-      .filter((c) => ids.has(c.id))
-      .sort((a, b) => a.name.localeCompare(b.name, "ru"));
+    return buildPolkiReturnCategories(polkiRowsAll, categories);
   }, [isPolkiSheet, polkiContextLoading, polkiContextSuccess, polkiRowsAll, categories]);
 
   useEffect(() => {
@@ -162,18 +164,33 @@ export function usePolkiReturnPolicyComposition(args: UsePolkiReturnPolicyCompos
     setActiveCatalogCategoryId
   ]);
 
+  // Free polki: agent katalogi bo‘sh bo‘lsa ham savdo kategoriyalarini avtomatik tanla.
+  const polkiAutoCategoriesFreeRef = useRef<string>("");
+  useEffect(() => {
+    if (!isPolkiFree || !polkiReturnCategories?.length) return;
+    const key = `${clientId}|${polkiRowsAll.length}|${polkiReturnCategories.map((c) => c.id).join(",")}`;
+    if (polkiAutoCategoriesFreeRef.current === key) return;
+    polkiAutoCategoriesFreeRef.current = key;
+    const ids = polkiReturnCategories.map((c) => c.id);
+    setSelectedCategoryIds(ids);
+    setActiveCatalogCategoryId(ids[0] ?? null);
+  }, [
+    isPolkiFree,
+    clientId,
+    polkiRowsAll.length,
+    polkiReturnCategories,
+    setSelectedCategoryIds,
+    setActiveCatalogCategoryId
+  ]);
+
   const categoryFilterActive = selectedCategoryIds.length > 0;
 
   const polkiRowsFiltered = useMemo((): PolkiPairRowModel[] => {
     if (!isPolkiSheet || !categoryFilterActive) return [];
     const activeId = activeCatalogCategoryId ?? selectedCategoryIds[0];
     if (activeId == null) return [];
-    return polkiRowsAll.filter((r) => {
-      const cid = r.category_id;
-      if (cid == null || !Number.isFinite(cid)) return false;
-      if (!selectedCategoryIds.includes(cid)) return false;
-      return cid === activeId;
-    });
+    if (!selectedCategoryIds.includes(activeId)) return [];
+    return polkiRowsAll.filter((r) => polkiRowMatchesSelectedCategory(r, activeId));
   }, [isPolkiSheet, polkiRowsAll, categoryFilterActive, activeCatalogCategoryId, selectedCategoryIds]);
 
   const polkiDisplayRows = useMemo((): PolkiPairRowModel[] => {
@@ -204,8 +221,8 @@ export function usePolkiReturnPolicyComposition(args: UsePolkiReturnPolicyCompos
     polkiAutoBonusPreviewPending
   } = usePolkiAutoBonus({
     tenantSlug: tenantSlug ?? null,
-    isPolkiFree,
-    isPolkiByOrder,
+    isPolkiFree: isPolkiFree && !polkiSnapshotBonus,
+    isPolkiByOrder: isPolkiByOrder && !polkiSnapshotBonus,
     polkiOrderId: isPolkiByOrder ? (polkiOrderIds[0] ?? null) : null,
     polkiDateFrom,
     polkiDateTo,
@@ -213,12 +230,11 @@ export function usePolkiReturnPolicyComposition(args: UsePolkiReturnPolicyCompos
     canShowPolkiGrid,
     clientId,
     priceType,
-    selectedCategoryIds,
-    polkiDisplayRows,
+    polkiRowsAll,
     polkiTotalQty
   });
 
-  const polkiUsesAutoBonus = isPolkiFree || isPolkiByOrder;
+  const polkiUsesAutoBonus = (isPolkiFree || isPolkiByOrder) && !polkiSnapshotBonus;
 
   const polkiAutoBonusPreviewLinesByProductId = useMemo(() => {
     const m = new Map<number, import("../hooks/use-polki-auto-bonus").PolkiAutoBonusPreviewLine>();
@@ -265,6 +281,9 @@ export function usePolkiReturnPolicyComposition(args: UsePolkiReturnPolicyCompos
       computePolkiGridDerived({
         isPolkiSheet,
         polkiUsesAutoBonus,
+        polkiSnapshotBonus,
+        polkiPaidQty: snapshotBonus.polkiPaidQty,
+        polkiBonusQty: snapshotBonus.polkiBonusQty,
         polkiRowsAll,
         polkiTotalQty,
         polkiBonusToBalance,
@@ -278,6 +297,9 @@ export function usePolkiReturnPolicyComposition(args: UsePolkiReturnPolicyCompos
     [
       isPolkiSheet,
       polkiUsesAutoBonus,
+      polkiSnapshotBonus,
+      snapshotBonus.polkiPaidQty,
+      snapshotBonus.polkiBonusQty,
       polkiRowsAll,
       polkiTotalQty,
       polkiBonusToBalance,
@@ -340,6 +362,11 @@ export function usePolkiReturnPolicyComposition(args: UsePolkiReturnPolicyCompos
     polkiDisplayRows,
     canShowPolkiGrid,
     polkiUsesAutoBonus,
+    polkiSnapshotBonus,
+    polkiPaidQty: snapshotBonus.polkiPaidQty,
+    setPolkiPaidQty: snapshotBonus.setPolkiPaidQty,
+    polkiBonusQty: snapshotBonus.polkiBonusQty,
+    setPolkiBonusQty: snapshotBonus.setPolkiBonusQty,
     polkiAutoBonusPreviewQ,
     polkiAutoBonusExplicitByPairKey,
     polkiAutoBonusPeresortByPairKey,

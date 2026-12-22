@@ -56,7 +56,7 @@ export function OrdersBulkUploadPanel({
           <button
             type="button"
             onClick={onBack}
-            className="flex size-9 shrink-0 items-center justify-center rounded-lg text-gray-600 transition-colors hover:bg-teal-50 hover:text-teal-700 dark:text-muted-foreground dark:hover:bg-teal-950/40"
+            className="flex size-9 shrink-0 items-center justify-center rounded-lg text-gray-600 transition-colors hover:bg-[var(--salec-color-soft-success)] hover:text-[var(--salec-color-status-success)] dark:text-muted-foreground dark:hover:bg-[var(--salec-color-soft-success)]/40"
             title="Назад"
           >
             <ArrowLeft className="size-4" aria-hidden />
@@ -70,7 +70,7 @@ export function OrdersBulkUploadPanel({
           >
             <input
               type="checkbox"
-              className="size-4 rounded border-input accent-teal-600"
+              className="size-4 rounded border-input accent-[var(--salec-color-action-primary)]"
               checked={separateSheets}
               disabled={disabled || !canBulkCatalog}
               onChange={(e) => onSeparateSheetsChange(e.target.checked)}
@@ -82,7 +82,7 @@ export function OrdersBulkUploadPanel({
             <button
               type="button"
               disabled={disabled || !canBulkCatalog}
-              className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-teal-700 disabled:opacity-50"
+              className="rounded-lg bg-[var(--salec-color-action-primary)] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[var(--salec-color-action-primary-hover)] disabled:opacity-50"
               onClick={onDownloadOneFile}
             >
               Загрузить одним файлом

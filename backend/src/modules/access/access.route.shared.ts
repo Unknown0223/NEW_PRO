@@ -60,6 +60,7 @@ import {
 } from "../tenant-settings/tenant-settings.service";
 import type { PaymentMethodEntryDto } from "../tenant-settings/finance-refs";
 import { paymentMethodStorageKey } from "../tenant-settings/finance-refs";
+import { branchMatchKey } from "../tenant-settings/branch-display.pure";
 
 export const adminOrAccessManager = [jwtAccessVerify, requireAccessWorkspaceView()] as const;
 
@@ -99,11 +100,11 @@ function normBranchToken(s: string): string {
   return s.trim().toLocaleUpperCase("en-US");
 }
 
-/** Katalog filialining barcha mumkin alias kalitlari (id, code, storage). */
-export function branchAliasKeys(b: Pick<BranchDto, "id" | "code">): string[] {
+/** Katalog filialining barcha mumkin alias kalitlari (id, code, storage, nom). */
+export function branchAliasKeys(b: Pick<BranchDto, "id" | "code" | "name">): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
-  for (const raw of [b.id, b.code, branchStorageKey(b)]) {
+  for (const raw of [b.id, b.code, branchStorageKey(b), b.name]) {
     const t = raw?.trim();
     if (!t) continue;
     for (const k of [t, normBranchToken(t)]) {
@@ -122,7 +123,10 @@ function branchLinkMatchesRef(b: BranchDto, linkCode: string): boolean {
   if (normBranchToken(b.id) === kn) return true;
   const code = b.code?.trim();
   if (code && normBranchToken(code) === kn) return true;
-  return normBranchToken(branchStorageKey(b)) === kn;
+  if (normBranchToken(branchStorageKey(b)) === kn) return true;
+  const name = b.name?.trim();
+  if (!name) return false;
+  return branchMatchKey(name) === branchMatchKey(k);
 }
 
 export function pickBranchDimensionKey(b: BranchDto, countBy: Map<string, number>): string {

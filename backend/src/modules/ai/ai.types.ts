@@ -63,7 +63,7 @@ export type AiPlan = {
   calls: AiToolCall[];
   /** Foydalanuvchiga ko‘rsatiladigan tushuntirish (masalan, aniqlashtirish). */
   note?: string;
-  source: "rules" | "llm";
+  source: "rules" | "llm" | "local";
 };
 
 export type AiDenied = { tool: string; reason: string };
@@ -86,75 +86,6 @@ export type AiExportLink = {
   truncated: boolean;
 };
 
-/** Grafik turi — frontend shu turdagi diagrammani chizadi. */
-export type AiChartKind = "bar" | "line" | "area" | "pie" | "donut";
-
-export type AiChartSeries = {
-  name: string;
-  values: number[];
-};
-
-/** Jadvaldan avtomatik yasalgan diagramma spetsifikatsiyasi. */
-export type AiChart = {
-  id: string;
-  kind: AiChartKind;
-  title: string;
-  subtitle?: string;
-  /** X o‘qi / bo‘laklar nomlari. */
-  labels: string[];
-  series: AiChartSeries[];
-  /** Qiymat formati: pul yoki oddiy son. */
-  format: "money" | "number";
-};
-
-export type AiInsightTone = "good" | "bad" | "warn" | "neutral";
-
-/** Javobdan chiqarilgan aniq fakt (KPI kartochka sifatida ko‘rsatiladi). */
-export type AiInsight = {
-  label: string;
-  value: string;
-  hint?: string;
-  tone: AiInsightTone;
-};
-
-/** Javob ostidagi tayyor keyingi savol. */
-export type AiFollowUp = {
-  id: string;
-  label: string;
-  question: string;
-  kind: "drilldown" | "export" | "action" | "clarify";
-  icon?: string;
-};
-
-/** Savol noaniq bo‘lganda beriladigan aniqlashtiruvchi variantlar. */
-export type AiClarify = {
-  question: string;
-  options: AiFollowUp[];
-  missing?: string[];
-};
-
-/** Til kodi — javob va TTS shu tilda beriladi. */
-export type AiLangCode = "uz" | "ru" | "en";
-
-/** Ovozli so‘rov meta-ma’lumoti (audit va UI uchun). */
-export type AiVoiceMeta = {
-  transcript: string;
-  normalized: string;
-  wakeWord?: string;
-  /** Brauzer locale, masalan `uz-UZ`. */
-  lang?: string;
-  /** Qisqa til kodi (`uz` / `ru` / `en`). */
-  langCode?: AiLangCode;
-};
-
-/** Javob ostidagi sahifa havolasi (masalan `/tasks`). */
-export type AiAnswerLink = {
-  label: string;
-  href: string;
-  /** Nima uchun bu havola (UI hint). */
-  hint?: string;
-};
-
 export type AiAnswer = {
   title: string;
   intent: AiIntentName;
@@ -165,27 +96,13 @@ export type AiAnswer = {
   actions: AiAction[];
   denied: AiDenied[];
   export?: AiExportLink;
-  /** Avtomatik diagrammalar (jadvaldan yasaladi). */
-  charts?: AiChart[];
-  /** Aniq faktlar / KPI kartochkalar. */
-  insights?: AiInsight[];
-  /** Keyingi mantiqiy savollar. */
-  followUps?: AiFollowUp[];
-  /** Savol noaniq bo‘lsa — aniqlashtiruvchi variantlar. */
-  clarify?: AiClarify;
-  /** Ovozli javob uchun tayyor matn (TTS). */
-  speech?: string;
-  /** Ovozli so‘rov bo‘lsa — meta. */
-  voice?: AiVoiceMeta;
-  /** Javob tili (ovozli javob va tasdiqlash matnlari uchun). */
-  lang?: AiLangCode;
-  /** Javobga bog‘langan sahifa havolalari (masalan, «Vazifalar»). */
-  links?: AiAnswerLink[];
   meta: {
     tools: string[];
     durationMs: number;
     period?: { from?: string; to?: string };
     truncated: boolean;
+    nlu_source?: "rules" | "llm" | "mixed" | "local";
+    rag_source?: "local" | "pgvector";
   };
 };
 

@@ -204,6 +204,7 @@ export async function createWarehouseBlock(
   const sortOrder =
     input.sort_order != null && Number.isFinite(input.sort_order) ? Math.trunc(input.sort_order) : 0;
 
+  const isActive = input.is_active ?? true;
   const block = await prisma.warehouseBlock.create({
     data: {
       tenant_id: tenantId,
@@ -211,7 +212,7 @@ export async function createWarehouseBlock(
       name,
       code,
       sort_order: sortOrder,
-      is_active: input.is_active ?? true,
+      is_active: isActive,
       comment,
       gruzchik_user_id: gruzchikUserId,
       expeditors: {
@@ -220,7 +221,26 @@ export async function createWarehouseBlock(
     },
     select: { id: true }
   });
+  await maybeGatherOrdersOntoBlock(tenantId, block.id, input.warehouse_id, expIds, isActive);
   return { id: block.id };
+}
+
+async function maybeGatherOrdersOntoBlock(
+  tenantId: number,
+  blockId: number,
+  warehouseId: number,
+  expIds: number[],
+  isActive: boolean
+): Promise<void> {
+  if (expIds.length !== 1) return;
+  const { gatherOrdersOntoWarehouseBlock } = await import("./warehouse-block-assign.lookup");
+  await gatherOrdersOntoWarehouseBlock({
+    tenantId,
+    blockId,
+    warehouseId,
+    expeditorUserId: expIds[0]!,
+    isActive
+  });
 }
 
 export async function updateWarehouseBlock(
@@ -268,6 +288,8 @@ export async function updateWarehouseBlock(
       }
     })
   ]);
+
+  await maybeGatherOrdersOntoBlock(tenantId, id, input.warehouse_id, expIds, isActive);
 }
 
 export async function deleteWarehouseBlock(

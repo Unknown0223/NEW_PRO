@@ -34,7 +34,12 @@ export function gateTool(tool: AiToolSpec, state: PermissionState): ToolGate {
   if (state.unrestricted) return { allowed: true };
   if (tool.anyOf.length === 0) return { allowed: true };
   if (tool.anyOf.some((key) => state.keys.has(key))) return { allowed: true };
-  return { allowed: false, reason: `Ruxsat yo‘q: ${tool.anyOf.join(", ")}` };
+  const topic = tool.title.trim() || "Bu mavzu";
+  const reason =
+    tool.kind === "write"
+      ? `«${topic}» amalini bajarishga ruxsat yo‘q`
+      : `«${topic}» mavzusini ko‘rishga ruxsat yo‘q`;
+  return { allowed: false, reason };
 }
 
 /** Yozish tool’i uchun qo‘shimcha rol tekshiruvi. */

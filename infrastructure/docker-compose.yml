@@ -1,6 +1,7 @@
 services:
   postgres:
-    image: postgres:16
+    # Diskdagi ma'lumot PostgreSQL 18 (SALES/postgres-data/18/docker).
+    image: postgres:18
     container_name: savdo_postgres
     env_file:
       - path: .env.local
@@ -19,8 +20,8 @@ services:
       timeout: 5s
       retries: 10
     volumes:
-      # Loyiha ildizidagi SALES/postgres-data (infrastructure dan ../SALES)
-      - ../SALES/postgres-data:/var/lib/postgresql/data
+      # PG 18+: mount /var/lib/postgresql (ichida 18/docker), eski /data emas.
+      - ../SALES/postgres-data:/var/lib/postgresql
 
   redis:
     image: redis:7

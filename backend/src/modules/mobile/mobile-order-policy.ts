@@ -1,14 +1,6 @@
 import { prisma } from "../../config/database";
 import type { AgentMobileConfigV1 } from "../staff/agent-mobile-config.types";
-
-function todayRange(): { start: Date; end: Date } {
-  const now = new Date();
-  const start = new Date(now);
-  start.setHours(0, 0, 0, 0);
-  const end = new Date(now);
-  end.setHours(23, 59, 59, 999);
-  return { start, end };
-}
+import { localTodayRange } from "./mobile-agent-sync.config.service";
 
 export function validateShipmentDateRequired(
   cfg: AgentMobileConfigV1,
@@ -27,7 +19,8 @@ export async function assertStockSnapshotToday(
   cfg: AgentMobileConfigV1
 ): Promise<void> {
   if (!cfg.misc?.require_stock_snapshot_for_order) return;
-  const { start, end } = todayRange();
+  // Server UTC `setHours` emas — foto/order bilan bir xil UTC+5 ish kuni.
+  const { start, end } = localTodayRange();
   const hit = await prisma.userActivityEvent.findFirst({
     where: {
       tenant_id: tenantId,

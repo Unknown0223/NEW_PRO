@@ -6,7 +6,10 @@
 import { decryptApiKey } from "./ai.providers.crypto";
 import {
   envFallbackRuntime,
-  pickRuntimeProviders
+  isPlaceholderProviderUrl,
+  pickRuntimeProviders,
+  placeholderProviderError,
+  remapProviderModel
 } from "./ai.providers.pure";
 import {
   loadAiAssistantSettings,
@@ -14,7 +17,7 @@ import {
   updateProviderHealth
 } from "./ai.providers.store";
 import type { AiProviderRuntime } from "./ai.providers.types";
-import { remapProviderModel } from "./ai.providers.pure";
+import { redactLlmQuestion } from "./ai.security.pure";
 
 export type LlmPlanProposal = {
   intent: string;
@@ -60,11 +63,14 @@ async function chatCompletion(
   opts: ChatOpts = {}
 ): Promise<{ ok: true; text: string } | { ok: false; error: string; retryable: boolean }> {
   const url = `${provider.baseUrl.replace(/\/+$/, "")}/chat/completions`;
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), timeoutMs());
   const jsonMode = opts.jsonMode !== false;
   const tokens = opts.maxTokens ?? maxTokens();
   const model = remapProviderModel(provider.baseUrl, provider.model);
+  if (isPlaceholderProviderUrl(provider.baseUrl)) {
+    return { ok: false, error: placeholderProviderError(), retryable: false };
+  }
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs());
   try {
     const body: Record<string, unknown> = {
       model,
@@ -84,10 +90,9 @@ async function chatCompletion(
     });
     if (!res.ok) {
       const errBody = await res.text().catch(() => "");
-      const snippet = errBody.slice(0, 200).replace(/\s+/g, " ");
       return {
         ok: false,
-        error: `HTTP ${res.status}${snippet ? `: ${snippet}` : ""}`,
+        error: compactProviderHttpError(res.status, errBody),
         retryable: isRetryableStatus(res.status)
       };
     }
@@ -105,6 +110,25 @@ async function chatCompletion(
   } finally {
     clearTimeout(timer);
   }
+}
+
+function compactProviderHttpError(status: number, body: string): string {
+  const trimmed = body.trim();
+  if (!trimmed) return `HTTP ${status}`;
+  if (/^<!doctype html/i.test(trimmed) || /^<html[\s>]/i.test(trimmed)) {
+    return `HTTP ${status}: javob HTML, OpenAI-compatible API emas`;
+  }
+  try {
+    const json = JSON.parse(trimmed) as { error?: { message?: unknown }; message?: unknown };
+    const msg =
+      (typeof json.error?.message === "string" && json.error.message) ||
+      (typeof json.message === "string" && json.message) ||
+      "";
+    if (msg.trim()) return `HTTP ${status}: ${msg.trim().slice(0, 180)}`;
+  } catch {
+    /* JSON emas — qisqa matn. */
+  }
+  return `HTTP ${status}: ${trimmed.slice(0, 180).replace(/\s+/g, " ")}`;
 }
 
 function parseProposal(text: string): { intent: string; params: Record<string, unknown> } | null {
@@ -162,7 +186,7 @@ export async function proposePlanFromLlm(input: {
 
   const messages: ChatMessage[] = [
     { role: "system", content: buildLlmSystemPrompt(input.intentCatalog, input.today) },
-    { role: "user", content: input.question.slice(0, 1000) }
+    { role: "user", content: redactLlmQuestion(input.question).slice(0, 1000) }
   ];
 
   for (const provider of providers) {
@@ -222,6 +246,24 @@ export async function probeProviders(input: {
           }
         ];
       }
+    }
+  } else {
+    for (const row of stored.providers) {
+      if (!row.enabled || !row.baseUrl || !row.model) continue;
+      if (!isPlaceholderProviderUrl(row.baseUrl)) continue;
+      if (list.some((p) => p.id === row.id)) continue;
+      const baseUrl = row.baseUrl.replace(/\/+$/, "");
+      list = [
+        ...list,
+        {
+          id: row.id,
+          name: row.name,
+          baseUrl,
+          model: remapProviderModel(baseUrl, row.model),
+          apiKey: decryptApiKey(row.apiKeyEnc) || "no-key",
+          priority: row.priority
+        }
+      ];
     }
   }
 

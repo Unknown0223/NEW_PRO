@@ -30,6 +30,9 @@ export type WorkSlotRow = {
   active_user_app_access: boolean | null;
   active_user_max_sessions: number | null;
   active_user_require_face_login: boolean | null;
+  /** Occupant login qulfi (ACCOUNT_LOCKED). */
+  active_user_login_locked: boolean;
+  active_user_locked_until: string | null;
   /** Faol (revoked emas, muddati o‘tmagan) refresh-tokenlar soni. */
   active_user_active_session_count: number;
   active_territory_zone: string | null;

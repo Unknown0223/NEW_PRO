@@ -19,6 +19,7 @@ export type TenantAuditEventRow = {
   payload: unknown;
   actor_user_id: number | null;
   actor_login: string | null;
+  actor_name: string | null;
   created_at: string;
 };
 
@@ -69,7 +70,7 @@ function mapRow(r: {
   payload: unknown;
   actor_user_id: number | null;
   created_at: Date;
-  actor: { login: string } | null;
+  actor: { login: string; name: string } | null;
 }): TenantAuditEventRow {
   return {
     id: r.id,
@@ -79,6 +80,7 @@ function mapRow(r: {
     payload: r.payload,
     actor_user_id: r.actor_user_id,
     actor_login: r.actor?.login ?? null,
+    actor_name: r.actor?.name?.trim() || null,
     created_at: r.created_at.toISOString()
   };
 }
@@ -94,7 +96,7 @@ export async function listTenantAuditEvents(tenantId: number, q: ListTenantAudit
       skip: (q.page - 1) * q.limit,
       take: q.limit,
       include: {
-        actor: { select: { login: true } }
+        actor: { select: { login: true, name: true } }
       }
     })
   ]);
@@ -120,7 +122,7 @@ export async function listTenantAuditEventsForExport(
     where,
     orderBy: { created_at: "desc" },
     take: EXPORT_MAX,
-    include: { actor: { select: { login: true } } }
+    include: { actor: { select: { login: true, name: true } } }
   });
   return {
     data: rows.map(mapRow),
@@ -157,7 +159,7 @@ export async function buildTenantAuditXlsxBuffer(rows: TenantAuditEventRow[]): P
     }
     ws.addRow({
       date: formatAuditDateRu(r.created_at),
-      actor: r.actor_login ?? (r.actor_user_id != null ? String(r.actor_user_id) : ""),
+      actor: r.actor_name?.trim() || r.actor_login || (r.actor_user_id != null ? String(r.actor_user_id) : ""),
       entity_type: r.entity_type,
       entity_id: r.entity_id,
       action: r.action,

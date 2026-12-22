@@ -1,6 +1,6 @@
 # AI Assistant — LLM ulash va mukammallashtirish rejasi
 
-> **Holat (2026-12-21):** rules MVP + **LLM plan** (ko‘p provayder, AES kalit, failover) + **enrich** (diagramma/fakt/keyingi savol) + **ovoz**.
+> **Holat (2026-11-12):** rules MVP + **web sozlama** `/settings/ai-assistant` (ko‘p provayder, AES kalit, failover).  
 > **LLM client** `ai.llm.ts` — OpenAI-compatible; birinchi muvaffaqiyatsizlikda keyingi kalitga o‘tadi.  
 > Env `ASSISTANT_API_*` — ixtiyoriy fallback (UI yo‘q bo‘lsa ham).
 
@@ -11,26 +11,15 @@
 | Qism | Holat |
 |------|--------|
 | Backend `backend/src/modules/ai/*` | ✅ |
-| HTTP: `/ai/ask`, `/ai/confirm`, `/ai/capabilities`, `/ai/examples`, `/ai/exports/:token`, `/ai/voice` | ✅ |
+| HTTP: `/ai/ask`, `/ai/confirm`, `/ai/capabilities`, `/ai/examples`, `/ai/exports/:token` | ✅ |
 | Rules intent + dates + plan + guard + inject | ✅ |
 | ~31 read + ~10 write tool (preview→confirm) | ✅ |
 | Web UI `/assistant` | ✅ |
 | Docs: `AI_ASSISTANT_ARCHITECTURE.md`, `AI_ASSISTANT_CAPABILITIES.md` | ✅ |
 | Pure testlar `backend/tests/ai-*.pure.test.ts` | ✅ |
-| **LLM client** — `ai.llm.ts` (`proposePlanFromLlm`, `probeProviders`), web sozlama + AES kalit + failover | ✅ |
-| Enrich — `ai.enrich.ts` (`charts`, `insights`, `followUps`, `clarify`, `speech`) | ✅ |
-| Ovoz — `ai.voice.ts` + `/ai/voice` (wake word, boshqaruv, TTS matni) | ✅ |
+| **LLM client (`ASSISTANT_API_KEY` / LM Studio / UI provayderlar)** | ✅ `ai.llm.ts` yozilgan; `ai.ask.ts` da `proposePlanFromLlm` → `planFromLlmProposal`. Kalit yo‘q bo‘lsa rules qoladi. |
 
 **Muhim:** API key qo‘yilsa ham, LLM **faqat JSON plan** taklif qiladi. DB/SQL/ixtiyoriy URL yo‘q. Registrga mos kelmasa — rules fallback.
-
-Amaldagi oqim (`ai.ask.ts`):
-
-```ts
-let built = planFromQuestion(q, today);            // rules — doim tayyor
-const llm = await proposePlanFromLlm({...});       // ixtiyoriy, xato → null
-if (llm) built = planFromLlmProposal(q, llm, today) ?? built;  // registr validatsiyasi
-// audit: detail.nlu_source = "llm" | "rules", nlu_provider
-```
 
 ---
 
@@ -73,7 +62,7 @@ LM Studio: Server → Start → OpenAI-compatible endpoint.
 
 ## 4. Implementatsiya bosqichlari (uyda)
 
-### Bosqich A — `ai.llm.ts` ✅ (yozilgan, 250 loc)
+### Bosqich A — `ai.llm.ts` (yangi fayl, ≤400 loc)
 1. `isLlmConfigured()` — `ASSISTANT_API_BASE` + key/model
 2. `proposePlanFromLlm(question, catalog)` → `Promise<{ intent, params } | null>`
 3. OpenAI Chat Completions (`/chat/completions`), `response_format: json_object` (qo‘llab-quvvatlansa)
@@ -81,7 +70,7 @@ LM Studio: Server → Start → OpenAI-compatible endpoint.
 5. Timeout + xato → `null` (rules’ga qaytish)
 6. Hech qachon user JWT / parol / PINFL ni LLM’ga yubormang
 
-### Bosqich B — `ai.plan.ts` / `ai.ask.ts` ulash ✅
+### Bosqich B — `ai.plan.ts` / `ai.route.ts` ulash
 1. `planFromQuestion` oldidan yoki ichida:
    - rules plan = fallback
    - agar LLM configured → LLM plan
@@ -89,12 +78,12 @@ LM Studio: Server → Start → OpenAI-compatible endpoint.
 2. `BuiltPlan.source = "llm" | "rules"`
 3. Audit: `detail.nlu_source`
 
-### Bosqich C — System prompt katalogi ✅
+### Bosqich C — System prompt katalogi
 1. Intent + qisqa tavsif + majburiy/ixtiyoriy params (registrdan generate)
 2. Bugungi sana (Asia/Tashkent) promptga
 3. Misollar: 5–10 ta few-shot (savdo, qarz, ombor, narx preview)
 
-### Bosqich D — Testlar ✅ (qismiy: JSON parse/validatsiya pure testlar; LLM HTTP mock keyingi qadam)
+### Bosqich D — Testlar
 1. `ai-llm.pure.test.ts` — JSON parse, reject unknown intent, timeout mock
 2. Integration (ixtiyoriy): LM Studio yoqilganda smoke
 
@@ -141,9 +130,7 @@ LM Studio: Server → Start → OpenAI-compatible endpoint.
 
 ## 7. Keyingi (LLM’dan keyin, ixtiyoriy)
 
-- LLM HTTP mock testlari (`fetch` stub: timeout, 429, noto‘g‘ri JSON)
-- Enrich qoidalarini LLM bilan kengaytirish (chart turini tanlash, izoh matni) — hozir deterministik
-- Mobil chat ekrani (ovoz — web only, `docs/AI_ASSISTANT_VOICE.md`)
+- Mobil chat ekrani  
 - Qo‘shimcha tool’lar (to‘lov yozish, plan setup ko‘rish, …) — alohida checklist  
 - `write.order_status` path: realda `PATCH /orders/:id/status` ekanini smoke qilish  
 - Intent chalkashligi: `tabel.list` vs `tabel.marks` tozalash  
@@ -166,13 +153,13 @@ LM Studio: Server → Start → OpenAI-compatible endpoint.
 
 ## 9. Muvaffaqiyat mezonlari
 
-- [x] Key **yo‘q**: hozirgi MVP o‘zgarmagan holda ishlaydi
-- [x] Key **bor**: murakkabroq savollar to‘g‘ri tool’ga tushadi
-- [x] Noma’lum intent LLM’dan kelsa — bajarilmaydi
-- [x] Write confirmsiz bajarilmaydi
-- [x] Agent scope buzilmaydi
-- [x] Auditda `nlu_source: llm|rules` ko‘rinadi
+- [ ] Key **yo‘q**: hozirgi MVP o‘zgarmagan holda ishlaydi  
+- [ ] Key **bor**: murakkabroq savollar to‘g‘ri tool’ga tushadi  
+- [ ] Noma’lum intent LLM’dan kelsa — bajarilmaydi  
+- [ ] Write confirmsiz bajarilmaydi  
+- [ ] Agent scope buzilmaydi  
+- [ ] Auditda `nlu_source: llm|rules` ko‘rinadi  
 
 ---
 
-*Bu hujjat LLM ulash uchun asosiy reja. LLM qatlami yozilgan; keyingi ishlar — testlar va enrich sifatini oshirish. Yangi “AI engine” uydirmang.*
+*Bu hujjat uy kompyuterida LLM ulash uchun asosiy reja. Kodni shu tartibda yozing; parallel yangi “AI engine” uydirmang.*

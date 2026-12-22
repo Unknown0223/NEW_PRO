@@ -52,7 +52,7 @@ function ReportDcCell({ value, variant }: { value: string; variant: "plain" | "s
     n < 0
       ? "text-red-600 dark:text-red-400"
       : n > 0
-        ? "text-teal-600 dark:text-teal-400"
+        ? "text-[var(--salec-color-action-primary)] dark:text-[var(--salec-color-action-primary)]"
         : "text-muted-foreground";
   return <span className={cn("tabular-nums font-medium", cls)}>{formatted}</span>;
 }

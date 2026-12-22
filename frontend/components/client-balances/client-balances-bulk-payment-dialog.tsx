@@ -23,6 +23,10 @@ import { formatNumberGrouped } from "@/lib/format-numbers";
 import { STALE } from "@/lib/query-stale";
 import { cn } from "@/lib/utils";
 import { commonBulkBooleanColumn, commonBulkColumnValue } from "@/lib/bulk-table-column";
+import {
+  tradeDirectionVisibleName,
+  type TradeDirectionCatalogRow
+} from "@/lib/catalog-filter-options";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -86,6 +90,7 @@ type Props = {
   clients: ClientBalanceRow[];
   paymentColumnLabels: string[];
   tradeDirections: string[];
+  tradeDirectionRows?: TradeDirectionCatalogRow[];
   /** Muvaffaqiyatli saqlangandan keyin (masalan, tanlovni tozalash) */
   onSaved?: () => void;
 };
@@ -97,6 +102,7 @@ export function ClientBalancesBulkPaymentDialog({
   clients,
   paymentColumnLabels,
   tradeDirections,
+  tradeDirectionRows,
   onSaved
 }: Props) {
   const hydrated = useAuthStoreHydrated();
@@ -126,7 +132,7 @@ export function ClientBalancesBulkPaymentDialog({
     setRowDrafts(
       clients.map((c) => ({
         client_id: c.client_id,
-        trade_direction: (c.trade_direction ?? "").trim(),
+        trade_direction: tradeDirectionVisibleName(c.trade_direction, tradeDirectionRows),
         consignment: false,
         amounts: Object.fromEntries(paymentColumnLabels.map((l) => [l, ""])),
         note: ""
@@ -137,7 +143,7 @@ export function ClientBalancesBulkPaymentDialog({
     setFormErr(null);
     setBulkAmountDrafts({});
     setBulkNoteDraft("");
-  }, [open, clients, paymentColumnLabels]);
+  }, [open, clients, paymentColumnLabels, tradeDirectionRows]);
 
   const clientById = useMemo(() => new Map(clients.map((c) => [c.client_id, c])), [clients]);
 
@@ -286,6 +292,7 @@ export function ClientBalancesBulkPaymentDialog({
           const note = isDiscount
             ? buildNote(d.trade_direction, d.consignment, null)
             : buildNote(d.trade_direction, d.consignment, d.note.trim() || null);
+          // trade_direction_id yuborilmaydi → server ledger agent yo‘nalishini oladi.
           const body: Body = {
             client_id: d.client_id,
             order_id: null,
@@ -435,7 +442,7 @@ export function ClientBalancesBulkPaymentDialog({
                     >
                       {tradeDirectionOptions.map((td) => (
                         <option key={td} value={td}>
-                          {td}
+                          {tradeDirectionVisibleName(td, tradeDirectionRows) || td}
                         </option>
                       ))}
                     </FilterSelect>
@@ -524,7 +531,7 @@ export function ClientBalancesBulkPaymentDialog({
                         >
                           {tradeDirectionOptions.map((td) => (
                             <option key={td} value={td}>
-                              {td}
+                              {tradeDirectionVisibleName(td, tradeDirectionRows) || td}
                             </option>
                           ))}
                         </FilterSelect>
@@ -600,7 +607,7 @@ export function ClientBalancesBulkPaymentDialog({
             </button>
             <Button
               type="button"
-              className="bg-teal-600 text-white hover:bg-teal-700"
+              className="bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)]"
               disabled={submitMut.isPending || rowDrafts.length === 0}
               onClick={() => {
                 setFormErr(null);

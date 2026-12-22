@@ -47,8 +47,15 @@ export function parseAmount(text: string): number | undefined {
   const m = q.match(/(\d[\d\s.,]*\d|\d)\s*(mlrd|milliard|миллиард|mln|million|миллион|ming|тыс|тысяч|k)?/);
   if (!m) return undefined;
   const raw = (m[1] ?? "").replace(/\s/g, "");
-  // «150,000» yoki «150.000» — ming ajratgich; «1.5» — kasr.
-  const normalized = /^\d{1,3}([.,]\d{3})+$/.test(raw) ? raw.replace(/[.,]/g, "") : raw.replace(/,/g, ".");
+  // «150,000» / «150.000» — ming; «1,250.50» — US; «1.5» — kasr.
+  let normalized = raw;
+  if (/^\d{1,3}([.,]\d{3})+$/.test(raw)) {
+    normalized = raw.replace(/[.,]/g, "");
+  } else if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(raw)) {
+    normalized = raw.replace(/,/g, "");
+  } else {
+    normalized = raw.replace(/,/g, ".");
+  }
   const base = Number(normalized);
   if (!Number.isFinite(base)) return undefined;
   const unit = (m[2] ?? "").toLowerCase();
@@ -66,7 +73,7 @@ export function parseAmount(text: string): number | undefined {
 
 /** Qo‘shtirnoq yoki «ismli» konstruksiyasidan matn ajratish. */
 export function extractQuoted(text: string): string | undefined {
-  const m = text.match(/[«"“']([^»"”']{2,120})[»"”']/);
+  const m = text.match(/[«"“']([^»"'”]{2,120})[»"'”]/);
   return m?.[1]?.trim() || undefined;
 }
 

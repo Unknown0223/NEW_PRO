@@ -5,6 +5,7 @@
  * yon ta’sir yo‘q.
  */
 import { z } from "zod";
+import { previewColumns, priceTypeLabel, priorityLabel, staffKindLabel } from "./ai.answer.ux";
 import { rawTable } from "./ai.format";
 import { money, truncate } from "./ai.text";
 import { pNum, pStr, stripInternal, type AiPreview, type AiToolSpec } from "./ai.tool";
@@ -49,7 +50,7 @@ function previewRow(label: string, value: string): [string, string] {
 }
 
 function previewTable(title: string, summary: string, rows: Array<[string, string]>): AiPreview {
-  return { title, summary, columns: ["Maydon", "Qiymat"], rows: rows.map(([a, b]) => [a, b]) };
+  return { title, summary, columns: previewColumns(), rows: rows.map(([a, b]) => [a, b]) };
 }
 
 function labelOf(params: Record<string, unknown>, key: string, fallback: string): string {
@@ -87,8 +88,8 @@ export const WRITE_TOOLS: AiToolSpec[] = [
       };
     },
     preview: (p) =>
-      previewTable("Yangi xodim", `${pStr(p, "staffKind") ?? "agent"} yaratiladi`, [
-        previewRow("Lavozim", pStr(p, "staffKind") ?? "agent"),
+      previewTable("Yangi xodim", `${staffKindLabel(pStr(p, "staffKind"))} yaratiladi`, [
+        previewRow("Lavozim", staffKindLabel(pStr(p, "staffKind"))),
         previewRow("F.I.SH", `${pStr(p, "first_name") ?? ""} ${pStr(p, "last_name") ?? ""}`.trim()),
         previewRow("Login", pStr(p, "login") ?? ""),
         previewRow("Parol", "••••••••"),
@@ -167,7 +168,7 @@ export const WRITE_TOOLS: AiToolSpec[] = [
     preview: (p) =>
       previewTable("Narx o‘zgaradi", "Tasdiqlangach yangi narx saqlanadi", [
         previewRow("Mahsulot", labelOf(p, "_product_name", `#${pNum(p, "product_id") ?? "?"}`)),
-        previewRow("Narx turi", pStr(p, "price_type") ?? "retail"),
+        previewRow("Narx turi", priceTypeLabel(pStr(p, "price_type"))),
         previewRow("Eski narx", pStr(p, "_current_price") ? money(pStr(p, "_current_price")) : "—"),
         previewRow("Yangi narx", money(pNum(p, "price")))
       ]),
@@ -263,7 +264,7 @@ export const WRITE_TOOLS: AiToolSpec[] = [
       previewTable("Yangi mahsulot", "Tasdiqlangach mahsulot yaratiladi", [
         previewRow("SKU", pStr(p, "sku") ?? ""),
         previewRow("Nomi", pStr(p, "name") ?? ""),
-        previewRow("Kategoriya", `#${pNum(p, "category_id") ?? "?"}`),
+        previewRow("Kategoriya", pStr(p, "_category_name") ?? pStr(p, "category_name") ?? "Tanlangan kategoriya"),
         previewRow("O‘lchov", pStr(p, "unit") ?? "dona")
       ]),
     format: () =>
@@ -326,7 +327,7 @@ export const WRITE_TOOLS: AiToolSpec[] = [
       previewTable("Yangi vazifa", "Tasdiqlangach topshiriq yuboriladi", [
         previewRow("Sarlavha", pStr(p, "title") ?? ""),
         previewRow("Kimga", labelOf(p, "_assignee_name", `#${pNum(p, "assignee_user_id") ?? "?"}`)),
-        previewRow("Muhimlik", pStr(p, "priority") ?? "normal"),
+        previewRow("Muhimlik", priorityLabel(pStr(p, "priority"))),
         previewRow("Muddat", pStr(p, "due_at") ?? "—")
       ]),
     format: () =>
@@ -376,12 +377,8 @@ export const WRITE_TOOLS: AiToolSpec[] = [
       order_id: z.coerce.number().int().positive(),
       status: z.string().trim().min(1).max(40)
     }),
-    path: (p) => `/orders/${pNum(p, "order_id")}`,
-    body: (p) => {
-      const clean = stripInternal(p);
-      delete clean.order_id;
-      return clean;
-    },
+    path: (p) => `/orders/${pNum(p, "order_id")}/status`,
+    body: (p) => ({ status: pStr(p, "status") ?? "" }),
     preview: (p) => {
       const rows: Array<[string, string]> = [previewRow("Buyurtma", labelOf(p, "_order_name", `#${pNum(p, "order_id") ?? "?"}`))];
       if (p.status !== undefined) rows.push(previewRow("Yangi holat", String(p.status)));

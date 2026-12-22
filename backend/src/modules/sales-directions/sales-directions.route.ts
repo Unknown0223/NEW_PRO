@@ -8,7 +8,8 @@ import {
   mergeDirectoryAllowedIds,
   resolveActorTradeDirectionDirectoryIds
 } from "../access/access-directory-scope";
-import { getAccessUser, jwtAccessVerify, requireRoles } from "../auth/auth.prehandlers";
+import { getAccessUser, jwtAccessVerify, requireAnyPermission, requireRoles } from "../auth/auth.prehandlers";
+import { TRADE_DIRECTION_PICKER_VIEW_KEYS } from "../access/route-permission-guard";
 import { KpiProductConflictError } from "./sales-directions.kpi-conflict";
 import {
   createKpiGroup,
@@ -23,6 +24,7 @@ import {
   patchSalesChannelRef,
   patchTradeDirection
 } from "./sales-directions.service";
+import { bulkPatchKpiGroups } from "./sales-directions.kpi-bulk";
 
 const catalogRoles = ADMIN_AND_OPERATOR_LIKE_ROLES;
 
@@ -40,6 +42,7 @@ function mapSalesDirError(err: unknown, reply: FastifyReply, request: FastifyReq
   if (msg === "DUPLICATE_CODE") return sendApiError(reply, request, 409, "DuplicateCode");
   if (msg === "BAD_PRODUCT_IDS") return sendApiError(reply, request, 400, "BadProductIds");
   if (msg === "BAD_AGENT_IDS") return sendApiError(reply, request, 400, "BadAgentIds");
+  if (msg === "BAD_BRANCH_KEYS") return sendApiError(reply, request, 400, "BadBranchKeys");
   throw err;
 }
 
@@ -71,15 +74,33 @@ const kpiCreateBody = z.object({
   comment: z.string().max(8000).nullable().optional(),
   is_active: z.boolean().optional(),
   product_ids: z.array(z.number().int().positive()).optional(),
-  agent_user_ids: z.array(z.number().int().positive()).optional()
+  agent_user_ids: z.array(z.number().int().positive()).optional(),
+  branch_keys: z.array(z.string().min(1).max(120)).max(200).optional()
 });
 
 const kpiPatchBody = kpiCreateBody.partial().refine((o) => Object.keys(o).length > 0, { message: "empty" });
 
+const kpiBulkBody = z
+  .object({
+    ids: z.array(z.number().int().positive()).min(1).max(200),
+    is_active: z.boolean().optional(),
+    add_agent_user_ids: z.array(z.number().int().positive()).max(500).optional(),
+    add_product_ids: z.array(z.number().int().positive()).max(2000).optional(),
+    add_branch_keys: z.array(z.string().min(1).max(120)).max(200).optional()
+  })
+  .refine(
+    (o) =>
+      o.is_active !== undefined ||
+      (o.add_agent_user_ids?.length ?? 0) > 0 ||
+      (o.add_product_ids?.length ?? 0) > 0 ||
+      (o.add_branch_keys?.length ?? 0) > 0,
+    { message: "empty" }
+  );
+
 export async function registerSalesDirectionRoutes(app: FastifyInstance) {
   app.get(
     "/api/:slug/trade-directions",
-    { preHandler: [jwtAccessVerify, requireRoles(...catalogRoles)] },
+    { preHandler: [jwtAccessVerify, requireAnyPermission([...TRADE_DIRECTION_PICKER_VIEW_KEYS])] },
     async (request, reply) => {
       if (!ensureTenantContext(request, reply)) return;
       const tenantId = request.tenant!.id;
@@ -149,7 +170,17 @@ export async function registerSalesDirectionRoutes(app: FastifyInstance) {
 
   app.get(
     "/api/:slug/sales-channels",
-    { preHandler: [jwtAccessVerify, requireRoles(...catalogRoles)] },
+    {
+      preHandler: [
+        jwtAccessVerify,
+        requireAnyPermission([
+          "settings.kanal_sbyta.view",
+          "orders.zakaz.view",
+          "settings.tovar.view",
+          "settings.initial_setup.view"
+        ])
+      ]
+    },
     async (request, reply) => {
       if (!ensureTenantContext(request, reply)) return;
       const q = request.query as Record<string, string | undefined>;
@@ -228,6 +259,24 @@ export async function registerSalesDirectionRoutes(app: FastifyInstance) {
       if (!ensureTenantContext(request, reply)) return;
       const data = await listKpiMemberOptions(request.tenant!.id);
       return reply.send({ data });
+    }
+  );
+
+  app.post(
+    "/api/:slug/kpi-groups/bulk",
+    { preHandler: [jwtAccessVerify, requireRoles(...catalogRoles)] },
+    async (request, reply) => {
+      if (!ensureTenantContext(request, reply)) return;
+      const parsed = kpiBulkBody.safeParse(request.body);
+      if (!parsed.success) {
+        return sendApiError(reply, request, 400, "ValidationError", undefined, zodValidationExtras(parsed.error));
+      }
+      try {
+        const data = await bulkPatchKpiGroups(request.tenant!.id, parsed.data, actorUserIdOrNull(request));
+        return reply.send({ data });
+      } catch (e) {
+        return mapSalesDirError(e, reply, request);
+      }
     }
   );
 

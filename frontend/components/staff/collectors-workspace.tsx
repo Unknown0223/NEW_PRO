@@ -19,12 +19,17 @@ import { DEFAULT_TABLE_PAGE_SIZES } from "@/lib/table-page-sizes";
 import { Pencil, KeyRound, UserMinus } from "lucide-react";
 import { WorkplaceMovedNotice } from "@/components/staff/workplace-moved-notice";
 import { StaffFaceReferencePanel } from "@/components/staff/staff-face-reference-panel";
+import {
+  StaffCreateFaceField,
+  useStaffCreateFaceRequired
+} from "@/components/staff/staff-create-face-field";
 import { StaffPasswordChangeDialog } from "@/components/staff/staff-password-change-dialog";
 import { messageFromStaffCreateError } from "@/lib/staff-api-errors";
 import { AgentIconButton, AgentTemplateConfirmDialog } from "@/components/staff/agent-workspace-template-ui";
 import { StaffBulkFloatingBar } from "@/components/staff/staff-bulk-floating-bar";
+import { activeBranchNamesFromProfile } from "@/lib/branch-options";
+import { StaffListFiltersRow } from "@/components/staff/staff-list-filters-row";
 import {
-  StaffFilterSelect,
   StaffWorkspaceFilterPanel,
   StaffWorkspaceHeader,
   StaffWorkspaceLayout,
@@ -115,11 +120,12 @@ export function CollectorsWorkspace({ tenantSlug }: Props) {
   const qc = useQueryClient();
   const [tab, setTab] = useState<"active" | "inactive">("active");
   const [search, setSearch] = useState("");
+  const [draftBranch, setDraftBranch] = useState("");
   const [draftOblast, setDraftOblast] = useState("");
   const [draftCity, setDraftCity] = useState("");
+  const [appliedBranch, setAppliedBranch] = useState("");
   const [appliedOblast, setAppliedOblast] = useState("");
-  const [appliedCity, setAppliedCity] = useState("");
-  const [page, setPage] = useState(1);
+  const [appliedCity, setAppliedCity] = useState("");  const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [columnDialogOpen, setColumnDialogOpen] = useState(false);
   const [editRow, setEditRow] = useState<CollectorRow | null>(null);
@@ -165,14 +171,21 @@ export function CollectorsWorkspace({ tenantSlug }: Props) {
     staleTime: STALE.profile,
     queryFn: async () => {
       const { data } = await api.get<{
-        references: { territory_nodes?: TerritoryNode[] };
+        references: {
+          territory_nodes?: TerritoryNode[];
+          branches?: Array<{ id: string; name: string; active?: boolean }>;
+        };
       }>(`/api/${tenantSlug}/settings/profile`);
       return data;
     }
   });
 
-  const territoryNodes = profileQ.data?.references?.territory_nodes;
-  const hasTerritoryTree = (territoryNodes?.length ?? 0) > 0;
+  const branchOptions = useMemo(
+    () => activeBranchNamesFromProfile(profileQ.data?.references.branches),
+    [profileQ.data]
+  );
+
+  const territoryNodes = profileQ.data?.references?.territory_nodes;  const hasTerritoryTree = (territoryNodes?.length ?? 0) > 0;
 
   const oblastOptions = useMemo(() => {
     if (hasTerritoryTree) {
@@ -204,20 +217,19 @@ export function CollectorsWorkspace({ tenantSlug }: Props) {
   }, [cityOptions, draftCity]);
 
   const listQ = useQuery({
-    queryKey: ["collectors", tenantSlug, tab, appliedOblast, appliedCity],
+    queryKey: ["collectors", tenantSlug, tab, appliedBranch, appliedOblast, appliedCity],
     enabled: Boolean(tenantSlug),
     staleTime: STALE.list,
     queryFn: async () => {
       const p = new URLSearchParams();
       p.set("is_active", tab === "active" ? "true" : "false");
+      if (appliedBranch.trim()) p.set("branch", appliedBranch.trim());
       if (appliedOblast.trim()) p.set("territory_oblast", appliedOblast.trim());
       if (appliedCity.trim()) p.set("territory_city", appliedCity.trim());
       const { data } = await api.get<{ data: CollectorRow[] }>(`/api/${tenantSlug}/collectors?${p.toString()}`);
       return data.data;
     }
-  });
-
-  const patchMut = useMutation({
+  });  const patchMut = useMutation({
     mutationFn: async (vars: { id: number; body: Record<string, unknown> }) => {
       const { data } = await api.patch<CollectorRow>(`/api/${tenantSlug}/collectors/${vars.id}`, vars.body);
       return data;
@@ -294,26 +306,27 @@ export function CollectorsWorkspace({ tenantSlug }: Props) {
 
   useEffect(() => {
     setPage(1);
-  }, [tab, appliedOblast, appliedCity, search, pageSize]);
+  }, [tab, appliedBranch, appliedOblast, appliedCity, search, pageSize]);
 
   useEffect(() => {
     setSelected(new Set());
-  }, [tab, appliedOblast, appliedCity, safePage, pageSize]);
+  }, [tab, appliedBranch, appliedOblast, appliedCity, safePage, pageSize]);
 
   const applyFilters = () => {
+    setAppliedBranch(draftBranch);
     setAppliedOblast(draftOblast);
     setAppliedCity(draftCity);
   };
 
   const resetFilters = () => {
+    setDraftBranch("");
     setDraftOblast("");
     setDraftCity("");
+    setAppliedBranch("");
     setAppliedOblast("");
     setAppliedCity("");
     setPage(1);
-  };
-
-  const toggleSelection = (id: number, checked: boolean) => {
+  };  const toggleSelection = (id: number, checked: boolean) => {
     setSelected((prev) => {
       const next = new Set(prev);
       if (checked) next.add(id);
@@ -434,40 +447,22 @@ export function CollectorsWorkspace({ tenantSlug }: Props) {
       />
 
       <StaffWorkspaceFilterPanel
+        filtersLayout="clients-row"
         filters={
-          <>
-            <StaffFilterSelect
-              label="Область"
-              value={draftOblast}
-              onChange={(v) => {
-                setDraftOblast(v);
-                setDraftCity("");
-              }}
-              emptyLabel="Все области"
-            >
-              {oblastOptions.map((x) => (
-                <option key={`obl-${x}`} value={x}>
-                  {x}
-                </option>
-              ))}
-            </StaffFilterSelect>
-            <StaffFilterSelect
-              label="Город"
-              value={draftCity}
-              onChange={setDraftCity}
-              emptyLabel="Все города"
-            >
-              {cityOptions.map((x) => (
-                <option key={`city-${x}`} value={x}>
-                  {x}
-                </option>
-              ))}
-            </StaffFilterSelect>
-          </>
+          <StaffListFiltersRow
+            draftBranch={draftBranch}
+            onDraftBranch={setDraftBranch}
+            branchOptions={branchOptions}
+            draftOblast={draftOblast}
+            onDraftOblast={setDraftOblast}
+            oblastOptions={oblastOptions}
+            draftCity={draftCity}
+            onDraftCity={setDraftCity}
+            cityOptions={cityOptions}
+          />
         }
         onReset={resetFilters}
-        onApply={applyFilters}
-        tab={tab}
+        onApply={applyFilters}        tab={tab}
         onTabChange={setTab}
         pageSize={pageSize}
         onPageSizeChange={(n) => tablePrefs.setPageSize(n)}
@@ -783,6 +778,8 @@ function CollectorAddDialog({
   const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
   const [can_authorize, setCanAuthorize] = useState(true);
+  const [faceImage, setFaceImage] = useState<string | null>(null);
+  const faceRequired = useStaffCreateFaceRequired(tenantSlug);
 
   return (
     <Dialog
@@ -798,6 +795,7 @@ function CollectorAddDialog({
           setLogin("");
           setPassword("");
           setCanAuthorize(true);
+          setFaceImage(null);
         }
       }}
     >
@@ -818,6 +816,7 @@ function CollectorAddDialog({
             <input type="checkbox" checked={can_authorize} onChange={(e) => setCanAuthorize(e.target.checked)} />
             Авторизация включена
           </label>
+          <StaffCreateFaceField tenantSlug={tenantSlug} value={faceImage} onChange={setFaceImage} />
         </div>
         {submitError ? <p className="text-sm text-destructive">{submitError}</p> : null}
         <DialogFooter>
@@ -826,7 +825,8 @@ function CollectorAddDialog({
           </Button>
           <Button
             disabled={loading || !first_name.trim() || !login.trim() || password.trim().length < 6}
-            onClick={() =>
+            onClick={() => {
+              if (faceRequired && !faceImage) return;
               onSubmit({
                 first_name: first_name.trim(),
                 last_name: last_name.trim() || null,
@@ -835,9 +835,10 @@ function CollectorAddDialog({
                 pinfl: pinfl.trim() || null,
                 login: login.trim(),
                 password,
-                can_authorize
-              })
-            }
+                can_authorize,
+                ...(faceImage ? { face_image_base64: faceImage } : {})
+              });
+            }}
           >
             {loading ? "Сохранение..." : "Сохранить"}
           </Button>

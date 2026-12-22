@@ -1,25 +1,11 @@
-/** SalesDoc «Отчёты» leftovers without a SALEC domain — permanently deferred. */
+/**
+ * SalesDoc «Отчёты» intentional leftovers — cleared 2026-12-03.
+ * feedback / nr / tare ship as real `/reports/...` pages (empty domain OK for feedback/nr).
+ */
 export type ReportMenuStub = { slug: string; label: string; reason: string };
 
-export const REPORT_MENU_STUBS: ReportMenuStub[] = [
-  {
-    slug: "feedback",
-    label: "Отчёт обратной связи (бот акт сверки)",
-    reason:
-      "В SALEC нет домена рейтингов/обратной связи бота акта сверки (SalesDoc /report/feedbackReport)."
-  },
-  {
-    slug: "nr",
-    label: "НР отчёты",
-    reason: "В SalesDoc меню соответствующий отчёт не найден."
-  },
-  {
-    slug: "tare",
-    label: "По тарам",
-    reason:
-      "Нужен модуль тары (SalesDoc /clients/taradoc). В SALEC есть только справочник оборудования «Тара»."
-  }
-];
+/** Must stay empty: nav must not inject `/reports/soon/...` stubs. */
+export const REPORT_MENU_STUBS: ReportMenuStub[] = [];
 
 export const REPORT_STUB_FALLBACK_REASON =
   "Раздел пока недоступен. Функции появятся после появления домена.";

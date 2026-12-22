@@ -5,7 +5,7 @@ import { z } from "zod";
 import { sendApiError, zodValidationExtras } from "../../lib/api-error";
 import { writeApiRateLimitRouteOpts } from "../../lib/rate-limit-config";
 import { ensureTenantContext } from "../../lib/tenant-context";
-import { jwtAccessVerify, requireRoles, getAccessUser } from "../auth/auth.prehandlers";
+import { jwtAccessVerify, requireRoles, requireAnyPermission, getAccessUser } from "../auth/auth.prehandlers";
 import { actorUserIdOrNull } from "../../lib/request-actor";
 import { enrichScopedReportActor } from "../access/access-agent-scope";
 import {
@@ -49,7 +49,7 @@ export async function registerClientListRoutes(app: FastifyInstance) {
 
   app.get(
     "/api/:slug/clients/duplicate-candidates",
-    { preHandler: [jwtAccessVerify, requireRoles(...catalogRoles)] },
+    { preHandler: [jwtAccessVerify, requireAnyPermission(["clients.obedinenie.view"])] },
     async (request, reply) => {
       if (!ensureTenantContext(request, reply)) return;
       const q = request.query as Record<string, string | undefined>;

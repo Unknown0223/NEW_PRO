@@ -50,6 +50,7 @@ export type CreateExpenseInput = {
   warehouse_id?: number | null;
   note?: string | null;
   expense_date?: Date;
+  cash_desk_id?: number | null;
 };
 
 export type ExpenseSummaryItem = {

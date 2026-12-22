@@ -263,7 +263,7 @@ export function AccessUserScopeSummary({
           <Button
             type="button"
             size="sm"
-            className="h-8 gap-1 bg-teal-700 text-xs text-white hover:bg-teal-800"
+            className="h-8 gap-1 salec-action-fill text-xs"
             disabled={listDirty}
             title={listDirty ? "Сначала сохраните или отмените изменения" : undefined}
             onClick={() => vm.openModal(meta.modal)}

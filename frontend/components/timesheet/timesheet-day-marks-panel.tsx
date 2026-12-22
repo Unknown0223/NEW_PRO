@@ -97,7 +97,7 @@ export function TimesheetDayMarksPanel({
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1 font-medium">
                   {row.direction === "IN" ? (
-                    <LogIn className="size-3 text-teal-700" />
+                    <LogIn className="size-3 text-[var(--salec-color-status-success)]" />
                   ) : (
                     <LogOut className="size-3 text-amber-700" />
                   )}

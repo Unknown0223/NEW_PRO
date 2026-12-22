@@ -7,10 +7,10 @@ import { cn } from "@/lib/utils";
 import { usePermissions } from "@/lib/use-permissions";
 
 export const enterpriseSelectClass =
-  "h-10 rounded-xl border border-border bg-muted/50 px-3 text-sm focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-border dark:bg-muted/50";
+  "h-10 rounded-xl border border-border bg-muted/50 px-3 text-sm focus:border-[var(--salec-color-action-primary)] focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--salec-color-soft-success)_20%,transparent)] dark:border-border dark:bg-muted/50";
 
 export const enterpriseInputClass =
-  "h-10 rounded-xl border border-border bg-muted/50 pl-10 text-sm focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-border dark:bg-muted/50";
+  "h-10 rounded-xl border border-border bg-muted/50 pl-10 text-sm focus:border-[var(--salec-color-action-primary)] focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--salec-color-soft-success)_20%,transparent)] dark:border-border dark:bg-muted/50";
 
 export function SupervisorEnterpriseSegmentTabs({
   tabs,
@@ -31,9 +31,9 @@ export function SupervisorEnterpriseSegmentTabs({
           type="button"
           onClick={() => onChange(t.key)}
           className={cn(
-            "rounded-lg px-4 py-2 text-sm font-medium transition-all",
+            "rounded-lg px-4 py-2 text-sm font-medium transition-colors",
             value === t.key
-              ? "bg-card text-teal-700 shadow-sm dark:bg-card dark:text-teal-300"
+              ? "bg-card text-[var(--salec-color-status-success)] shadow-sm dark:bg-card dark:text-[var(--salec-color-action-primary)]"
               : "text-muted-foreground hover:text-foreground"
           )}
         >
@@ -105,7 +105,7 @@ export function SupervisorEnterpriseToolbar({
             onClick={onExcel}
             className="inline-flex h-10 items-center gap-2 rounded-xl border border-border px-4 text-sm font-medium hover:bg-muted dark:border-border"
           >
-            <FileSpreadsheet className="h-4 w-4 text-emerald-600" aria-hidden />
+            <FileSpreadsheet className="h-4 w-4 text-[var(--salec-color-action-primary)]" aria-hidden />
             Excel
           </button>
         ) : null}

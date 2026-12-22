@@ -1,4 +1,5 @@
 import * as XLSX from "xlsx";
+import { sheetFromAoa } from "../../lib/excel-aoa";
 import type { ReportActor } from "./client-sales-4-report.service";
 import { parseCumulativeBonusQuery } from "./cumulative-bonus.parse";
 import { getCumulativeBonusReport } from "./cumulative-bonus.report";
@@ -41,7 +42,7 @@ export async function exportCumulativeBonusXlsx(
   ]);
 
   const wb = XLSX.utils.book_new();
-  const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+  const ws = sheetFromAoa([headers, ...rows]);
   ws["!cols"] = headers.map(() => ({ wch: 14 }));
   XLSX.utils.book_append_sheet(wb, ws, "Накопительный бонус");
   const buffer = XLSX.write(wb, { type: "buffer", bookType: "xlsx" }) as Buffer;

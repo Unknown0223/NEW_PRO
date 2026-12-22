@@ -144,7 +144,7 @@ export function PriceMatrixImportPreviewDialog({
             . После подтверждения цены будут записаны в систему.
           </DialogDescription>
           <div className="flex flex-wrap gap-2 pt-1">
-            <span className="inline-flex rounded-md bg-emerald-100 px-2.5 py-1 text-xs font-medium text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
+            <span className="inline-flex rounded-md bg-[var(--salec-color-soft-success)] px-2.5 py-1 text-xs font-medium text-[var(--salec-color-soft-on-success)] dark:bg-[var(--salec-color-soft-success)]/50 dark:text-[var(--salec-color-action-primary)]">
               OK: {okCount}
             </span>
             <span className="inline-flex rounded-md bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
@@ -210,7 +210,7 @@ export function PriceMatrixImportPreviewDialog({
                         <span
                           className={cn(
                             "inline-flex rounded px-2 py-0.5 text-xs font-medium",
-                            r.status === "ok" && "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300",
+                            r.status === "ok" && "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-soft-on-success)] dark:bg-[var(--salec-color-soft-success)]/40 dark:text-[var(--salec-color-action-primary)]",
                             r.status === "warning" &&
                               "bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300",
                             r.status === "error" && "bg-red-100 text-red-800 dark:bg-red-950/40 dark:text-red-300"
@@ -255,7 +255,7 @@ export function PriceMatrixImportPreviewDialog({
             <Button
               type="button"
               disabled={!canConfirm}
-              className="h-10 min-w-[9rem] bg-emerald-600 text-white hover:bg-emerald-500 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+              className="h-10 min-w-[9rem] bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-status-success)] dark:bg-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-status-success)]"
               onClick={() => void handleConfirm()}
             >
               {saving ? <Loader2 className="mr-1.5 size-4 animate-spin" /> : null}

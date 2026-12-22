@@ -32,16 +32,15 @@ export const ASSISTANT_PERMISSION_SECTIONS: PermissionSectionDef[] = [
     actions: VIEW_CREATE
   },
   {
-    /** Jamoa tarixini ko‘rish (o‘z tarixi har doim `assistant.chat.view` bilan). */
     module: "assistant",
     section: "history",
-    labelRu: "Помощник — история всех сотрудников",
+    labelRu: "Помощник — история команды",
     actions: VIEW_ONLY
   }
 ];
 
 export const ASSISTANT_CHAT_VIEW = "assistant.chat.view";
+export const ASSISTANT_HISTORY_VIEW = "assistant.history.view";
 export const ASSISTANT_REPORTS_VIEW = "assistant.reports.view";
 export const ASSISTANT_TASKS_VIEW = "assistant.tasks.view";
 export const ASSISTANT_TASKS_CREATE = "assistant.tasks.create";
-export const ASSISTANT_HISTORY_VIEW = "assistant.history.view";

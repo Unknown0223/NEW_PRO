@@ -20,6 +20,31 @@ export function isUnsetOrderPriceType(raw: string | null | undefined): boolean {
 }
 
 /**
+ * Tenant `price_type_entries` dan faol sale kalitlari (product_prices.price_type).
+ * Kod bo‘lsa kod, aks holda nom — `priceTypeKey` bilan bir xil.
+ */
+export function saleCatalogPriceTypeKeys(
+  entries: readonly {
+    kind?: string | null;
+    active?: boolean | null;
+    name?: string | null;
+    code?: string | null;
+  }[]
+): string[] {
+  const out: string[] = [];
+  for (const e of entries) {
+    if (e.kind != null && e.kind !== "sale") continue;
+    if (e.active === false) continue;
+    const code = (e.code ?? "").trim();
+    const name = (e.name ?? "").trim();
+    const key = code || name;
+    if (!key || isUnsetOrderPriceType(key)) continue;
+    if (!out.includes(key)) out.push(key);
+  }
+  return out;
+}
+
+/**
  * 1) so‘ralgan haqiqiy kalit
  * 2) mijozning price_type
  * 3) katalogdagi birinchi sale turi
@@ -31,15 +56,24 @@ export function resolveEffectiveOrderPriceType(input: {
   catalogPriceTypes?: readonly string[] | null;
   fallback?: string;
 }): string {
+  const catalog = (input.catalogPriceTypes ?? [])
+    .map((s) => s.trim())
+    .filter((s) => !isUnsetOrderPriceType(s));
+  const catalogLower = new Set(catalog.map((s) => s.toLowerCase()));
+
   const requested = (input.requested ?? "").trim();
-  if (!isUnsetOrderPriceType(requested)) return requested;
+  // Eski mobil `default` → `retail` qilib yuborgan; katalogda retail yo‘q (aksit 1/2/3).
+  const requestedMissingFromCatalog =
+    requested.toLowerCase() === "retail" &&
+    catalog.length > 0 &&
+    !catalogLower.has("retail");
+  if (!isUnsetOrderPriceType(requested) && !requestedMissingFromCatalog) {
+    return requested;
+  }
 
   const client = (input.clientPriceType ?? "").trim();
   if (!isUnsetOrderPriceType(client)) return client;
 
-  const catalog = (input.catalogPriceTypes ?? [])
-    .map((s) => s.trim())
-    .filter((s) => !isUnsetOrderPriceType(s));
   if (catalog.length > 0) return catalog[0]!;
 
   const fallback = (input.fallback ?? "retail").trim();

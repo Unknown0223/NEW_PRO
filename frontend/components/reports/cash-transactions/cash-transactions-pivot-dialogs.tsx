@@ -1,0 +1,1 @@
+export { UniversalDiscountsPivotDialogs as CashTransactionsPivotDialogs } from "../universal-discounts/universal-discounts-pivot-dialogs";

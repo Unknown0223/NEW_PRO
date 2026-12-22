@@ -36,7 +36,9 @@ export function buildApp() {
     /** Standart JSON body; foto marshrutlari alohida kattaroq limit oladi. */
     bodyLimit: GLOBAL_HTTP_BODY_LIMIT_BYTES,
     pluginTimeout: 120_000,
-    trustProxy: resolveTrustProxy()
+    trustProxy: resolveTrustProxy(),
+    /** HMAC ulashish tokeni (`v1.<body>.<sig>`) 100 belgidan uzun. */
+    maxParamLength: 512
   });
 
   app.register(cors, { origin: buildCorsOrigin(), credentials: true });

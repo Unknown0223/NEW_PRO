@@ -123,7 +123,7 @@ export function TimesheetNormDialog({
               >
                 <span
                   className={cn(
-                    "absolute top-0.5 size-5 rounded-full bg-white shadow transition-all",
+                    "absolute top-0.5 size-5 rounded-full bg-white shadow transition-colors",
                     d.enabled ? "left-[22px]" : "left-0.5"
                   )}
                 />
@@ -155,7 +155,7 @@ export function TimesheetNormDialog({
               <div className="grid gap-3 sm:grid-cols-2">
                 {(
                   [
-                    ["open", "Консигнация открыта", LockOpen, "text-emerald-600"],
+                    ["open", "Консигнация открыта", LockOpen, "text-[var(--salec-color-action-primary)]"],
                     ["closed", "Консигнация закрыта", Lock, "text-amber-600"]
                   ] as const
                 ).map(([key, label, Icon, color]) => (
@@ -190,7 +190,7 @@ export function TimesheetNormDialog({
                   закрыта — <b className="text-foreground">{fmtSum(closedAmount)}</b> сум. С лимитом обнуления агента не связана.
                 </li>
                 <li>
-                  Сумма ≥ нормы — день <b className="text-emerald-600">засчитан («1»)</b>. Меньше —{" "}
+                  Сумма ≥ нормы — день <b className="text-[var(--salec-color-action-primary)]">засчитан («1»)</b>. Меньше —{" "}
                   <b className="text-rose-600">не засчитан («0»)</b>, фикса за день не начисляется.
                 </li>
                 <li>Выходной с выполненной нормой засчитывается, пока не набраны рабочие дни месяца.</li>

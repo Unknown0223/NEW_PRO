@@ -5,6 +5,7 @@ import {
 } from "@/components/dashboard/finance/table-columns";
 import { fmtFinanceCount, fmtFinanceMoney } from "@/components/dashboard/finance/format";
 import type { FinanceDashboardSnapshot, FinanceFilterDraft } from "@/components/dashboard/finance/types";
+import { coerceExcelAoa } from "@/lib/excel-cell-value.pure";
 
 function fileToken(value: string): string {
   return value.replace(/[^a-zA-Z0-9_-]+/g, "-");
@@ -21,7 +22,7 @@ async function exportSheetsToXlsx(
   const XLSX = await import("xlsx");
   const wb = XLSX.utils.book_new();
   for (const s of sheets) {
-    const ws = XLSX.utils.aoa_to_sheet(s.rows);
+    const ws = XLSX.utils.aoa_to_sheet(coerceExcelAoa(s.rows));
     XLSX.utils.book_append_sheet(wb, ws, s.name.slice(0, 31));
   }
   XLSX.writeFile(wb, `${fileName}.xlsx`, { bookType: "xlsx", compression: true });

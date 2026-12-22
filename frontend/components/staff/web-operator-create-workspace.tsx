@@ -18,6 +18,10 @@ import { buttonVariants } from "@/components/ui/button-variants";
 import { messageFromStaffCreateError } from "@/lib/staff-api-errors";
 import { WEB_PANEL_ACCESS_ROLE_OPTIONS } from "@/lib/distribution-roles";
 import { WorkplaceMovedNotice } from "@/components/staff/workplace-moved-notice";
+import {
+  StaffCreateFaceField,
+  useStaffCreateFaceRequired
+} from "@/components/staff/staff-create-face-field";
 
 function FieldHint({ name, errors }: { name: string; errors: Record<string, string> }) {
   const t = errors[name];
@@ -57,6 +61,8 @@ export function WebOperatorCreateWorkspace({
   });
   const [localError, setLocalError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [faceImage, setFaceImage] = useState<string | null>(null);
+  const faceRequired = useStaffCreateFaceRequired(tenantSlug);
 
   const createMut = useMutation({
     mutationFn: async () => {
@@ -70,7 +76,8 @@ export function WebOperatorCreateWorkspace({
         email: form.email.trim() || null,
         pinfl: form.pinfl.trim() || null,
         can_authorize: form.can_authorize,
-        is_active: true
+        is_active: true,
+        ...(faceImage ? { face_image_base64: faceImage } : {})
       };
       if (form.web_access_role !== "operator") {
         body.web_access_role = form.web_access_role;
@@ -103,6 +110,10 @@ export function WebOperatorCreateWorkspace({
   const submitCreate = () => {
     setLocalError(null);
     setFieldErrors({});
+    if (faceRequired && !faceImage) {
+      setLocalError("Без эталонного лица карточку нельзя сохранить.");
+      return;
+    }
     createMut.mutate();
   };
 
@@ -189,6 +200,7 @@ export function WebOperatorCreateWorkspace({
             />
             Разрешить вход в систему
           </label>
+          <StaffCreateFaceField tenantSlug={tenantSlug} value={faceImage} onChange={setFaceImage} />
         </div>
   );
 

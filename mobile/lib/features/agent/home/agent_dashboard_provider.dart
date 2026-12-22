@@ -4,7 +4,7 @@ import '../../../core/api/mobile_api.dart';
 import '../../../core/auth/session.dart';
 
 final agentDashboardProvider = FutureProvider<AgentDashboardResult>((ref) async {
-  final slug = ref.watch(sessionProvider).tenantSlug ?? '';
+  final slug = watchSessionTenantSlug(ref);
   if (slug.isEmpty) {
     return AgentDashboardResult(
       clientsCount: 0,

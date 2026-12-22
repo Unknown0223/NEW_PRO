@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { sendApiError, zodValidationExtras } from "../../lib/api-error";
 import { ensureTenantContext } from "../../lib/tenant-context";
 import { jwtAccessVerify } from "../auth/auth.prehandlers";
+import { ensureAnyPermission } from "../access/ensure-any-permission";
 import { fetchBonusRuleFull, previewQtyBonus } from "./bonus-rules.service";
 import { previewQtyBodySchema } from "./bonus-rules.route.schemas";
 
@@ -29,6 +30,7 @@ export async function registerBonusRuleReadRoutes(app: FastifyInstance) {
     { preHandler: [jwtAccessVerify] },
     async (request, reply) => {
       if (!ensureTenantContext(request, reply)) return;
+      if (!(await ensureAnyPermission(request, reply, ["settings.bonusy.view", "settings.skidki.view"]))) return;
       const id = Number.parseInt((request.params as { id: string }).id, 10);
       if (Number.isNaN(id)) {
         return sendApiError(reply, request, 400, "InvalidId");

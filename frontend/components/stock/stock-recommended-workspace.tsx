@@ -106,7 +106,7 @@ function coverageClass(r: RecommendedRow): string {
   if (r.risk_level === "low") return "text-destructive font-semibold";
   if (r.risk_level === "overstock") return "text-amber-700 dark:text-amber-400 font-semibold";
   if (r.risk_level === "medium") return "text-yellow-700 dark:text-yellow-400 font-semibold";
-  return "text-emerald-700 dark:text-emerald-400 font-semibold";
+  return "text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)] font-semibold";
 }
 
 export function StockRecommendedWorkspace({ tenantSlug }: { tenantSlug: string }) {
@@ -439,7 +439,7 @@ export function StockRecommendedWorkspace({ tenantSlug }: { tenantSlug: string }
                   </Button>
                   <Button
                     type="button"
-                    className="h-8 min-w-[6.75rem] bg-teal-600 px-3 text-xs text-white hover:bg-teal-700"
+                    className="h-8 min-w-[6.75rem] bg-[var(--salec-color-action-primary)] px-3 text-xs text-white hover:bg-[var(--salec-color-action-primary-hover)]"
                     onClick={applyFilters}
                   >
                     Применить

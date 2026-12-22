@@ -233,6 +233,11 @@ export const mobileExpeditorPaymentBodySchema = z.object({
   note: z.string().trim().max(1000).nullable().optional()
 });
 
+/** POST `/api/:slug/mobile/expeditor/client/:clientId/payments` */
+export const mobileExpeditorClientPaymentBodySchema = mobileExpeditorPaymentBodySchema.extend({
+  order_id: z.number().int().positive().nullable().optional()
+});
+
 /** POST `/api/:slug/mobile/expeditor/orders/:id/partial-return` */
 export const mobileExpeditorPartialReturnBodySchema = z.object({
   reason: z.string().trim().min(1).max(255),

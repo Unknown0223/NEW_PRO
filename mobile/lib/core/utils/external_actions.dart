@@ -176,7 +176,7 @@ Future<bool> _launchExternal(Uri uri) async {
   try {
     final ok = await canLaunchUrl(uri);
     if (!ok) return false;
-    return launchUrl(uri, mode: LaunchMode.externalApplication);
+    return await launchUrl(uri, mode: LaunchMode.externalApplication);
   } catch (_) {
     return false;
   }

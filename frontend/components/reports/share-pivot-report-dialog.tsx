@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import type { ReportBuilderShareCandidate } from "@/lib/pivot-bridge";
+import { staffPickerDisplayName } from "@/lib/person-display";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -135,11 +136,12 @@ export function SharePivotReportDialog({
                         onChange={() => toggle(c.id)}
                       />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-medium text-foreground">{c.name}</span>
-                        <span className="block truncate text-[10px] text-muted-foreground">
-                          {c.login}
-                          {c.role ? ` · ${c.role}` : ""}
+                        <span className="block truncate font-medium text-foreground">
+                          {staffPickerDisplayName({ name: c.name, login: c.login, id: c.id })}
                         </span>
+                        {c.role ? (
+                          <span className="block truncate text-[10px] text-muted-foreground">{c.role}</span>
+                        ) : null}
                       </span>
                     </label>
                   </li>

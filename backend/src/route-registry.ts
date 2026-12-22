@@ -61,6 +61,7 @@ import { registerWorkSlotRoutes } from "./modules/work-slots/work-slots.route";
 import { registerPayrollRoutes } from "./modules/payroll/payroll.route";
 import { registerLocalAssistantRoutes } from "./modules/assistant/local-assistant.route";
 import { registerAiRoutes } from "./modules/ai/ai.route";
+import { registerDailyReportRoutes } from "./modules/daily-reports/daily-report.route";
 
 type RouteRegistrar = (app: FastifyInstance) => void | Promise<void>;
 
@@ -91,6 +92,7 @@ export const routeRegistrars: RouteRegistrar[] = [
   registerSalesReturnRoutes,
   registerReferenceRoutes,
   registerTenantSettingsRoutes,
+  registerDailyReportRoutes,
   registerDocumentEditLockRoutes,
   registerAuditEventRoutes,
   registerActivityRoutes,

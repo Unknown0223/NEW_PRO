@@ -155,7 +155,7 @@ export const MatrixTable = memo(function MatrixTable({ c, rows, onInspect, capti
                       {r.employee.name}
                     </span>
                     <span className="mt-0.5 block truncate text-[9px] text-[#99a49d]">
-                      {r.employee.code} · {r.employee.supervisor}
+                      {r.employee.supervisor}
                     </span>
                   </button>
                 </td>

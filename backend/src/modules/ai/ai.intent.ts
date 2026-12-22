@@ -7,109 +7,8 @@
 import { parsePeriod, tashkentToday } from "./ai.dates";
 import { escapeRegExp, extractQuoted, has, normalizeText, parseAmount, truncate } from "./ai.text";
 import type { AiIntentName, AiKind, AiSlots } from "./ai.types";
-import { WRITE_INTENTS } from "./ai.intent.write";
 
-export type IntentSpec = { name: AiIntentName; kind: AiKind; keywords: string[] };
-
-const READ_INTENTS: IntentSpec[] = [
-  {
-    name: "overview",
-    kind: "read",
-    keywords: [
-      "umumiy holat", "umumiy ma'lumot", "hamma narsa", "hammasi", "barchasi", "boshlang'ich holat",
-      "сводка", "обзор", "общая картина", "всё", "все данные", "что происходит"
-    ]
-  },
-  {
-    name: "dashboard.stats",
-    kind: "read",
-    keywords: ["dashboard", "bugungi holat", "asosiy ko'rsatkich", "kpi", "статистика", "показатели"]
-  },
-  { name: "sales.by_agent", kind: "read", keywords: ["agent savdo", "agentlar savdo", "agent bo'yicha", "agentlar bo'yicha", "по агентам", "агенты продажи"] },
-  { name: "sales.by_product", kind: "read", keywords: ["top mahsulot", "mahsulot savdosi", "mahsulotlar savdosi", "tovar savdosi", "продажи товаров", "топ товар", "по товарам"] },
-  { name: "sales.by_client", kind: "read", keywords: ["mijoz savdosi", "mijozlar savdosi", "mijoz bo'yicha", "по клиентам", "продажи клиентов"] },
-  {
-    name: "sales.trend",
-    kind: "read",
-    keywords: ["dinamika", "trend", "kunlik savdo", "grafik", "diagramma", "chart", "динамика", "по дням", "график", "диаграмма"]
-  },
-  { name: "sales.summary", kind: "read", keywords: ["savdo", "продаж", "оборот", "выручка", "tushum", "sotuv", "revenue"] },
-  { name: "returns.list", kind: "read", keywords: ["vozvrat", "qaytim", "возврат", "возвраты"] },
-  { name: "orders.detail", kind: "read", keywords: ["buyurtma tafsilot", "buyurtma haqida", "заказ деталь", "buyurtma raqami"] },
-  { name: "returns.detail", kind: "read", keywords: ["qaytirish tafsilot", "vozvrat tafsilot", "возврат деталь"] },
-  { name: "consignment.list", kind: "read", keywords: ["konsignatsiya", "консигнация", "konsignatsiya qarz", "qarz omborda"] },
-  { name: "branch.stats", kind: "read", keywords: ["filial statistika", "filial bo'yicha", "филиал статистика", "branch"] },
-  { name: "tabel.list", kind: "read", keywords: ["tabel", "табель", "ish kunlari", "ish kun"] },
-  { name: "kpi.plan", kind: "read", keywords: ["kpi", "plan-rasto", "plan vs", "кпи", "planni bajarish"] },
-  { name: "price.matrix", kind: "read", keywords: ["narx matritsa", "narxlar ro'yxati", "цена матрица", "price matrix"] },
-  {
-    name: "access.users",
-    kind: "read",
-    keywords: [
-      "dostup ro'yxati", "dostup", "ruxsatlar ro'yxati", "kim qanday ruxsat", "foydalanuvchilar ruxsati",
-      "rol bo'yicha", "доступ список", "у кого какие права", "права пользователей", "access users"
-    ]
-  },
-  { name: "bonus.rules", kind: "read", keywords: ["bonus qoidalari", "bonuslar", "bonus ro'yxati", "бонус правила", "bonus rules"] },
-  { name: "inventory.turnover", kind: "read", keywords: ["ombor aylanishi", "sotuv aylanishi", "склад оборот", "turnover"] },
-  { name: "price.as-of", kind: "read", keywords: ["narx bo'yicha sana", "narx as_of", "narx sana bo'yicha", "цена на дату", "price as of"] },
-  { name: "finance.receivables", kind: "read", keywords: ["qarz", "qarzdor", "долг", "должник", "дебитор", "задолженность", "receivable", "nasiya"] },
-  {
-    name: "finance.cashflow",
-    kind: "read",
-    keywords: [
-      "pul oqimi",
-      "kassa oqimi",
-      "kassa oqimi hisoboti",
-      "cash flow",
-      "движение денег",
-      "денежный поток",
-      "дДС",
-      "dds"
-    ]
-  },
-  { name: "finance.pnl", kind: "read", keywords: ["foyda", "zarar", "прибыль", "убыток", "pnl", "rentabellik", "рентабельность"] },
-  { name: "finance.expenses_summary", kind: "read", keywords: ["rasxod jami", "xarajat jami", "расходы итог", "сумма расходов"] },
-  { name: "finance.expenses", kind: "read", keywords: ["rasxod", "xarajat", "расход", "затрат", "expense"] },
-  { name: "finance.cash_desks", kind: "read", keywords: ["kassa", "касса", "кассы", "cash desk", "naqd qoldiq"] },
-  { name: "orders.list", kind: "read", keywords: ["buyurtma", "заказ", "заказы", "order"] },
-  {
-    name: "payments.list",
-    kind: "read",
-    keywords: ["to'lov", "tolov", "tulov", "to'lovlar", "tolovlar", "платеж", "платёж", "оплата", "payment", "payments"]
-  },
-  { name: "clients.list", kind: "read", keywords: ["mijoz", "клиент", "клиенты", "client", "kontragent"] },
-  { name: "products.list", kind: "read", keywords: ["mahsulot", "tovar", "товар", "nomenklatura", "product", "skular"] },
-  { name: "stock.balances", kind: "read", keywords: ["ombor", "qoldiq", "склад", "остаток", "остатки", "stock", "zapas"] },
-  { name: "staff.list", kind: "read", keywords: ["xodim", "сотрудник", "персонал", "foydalanuvchi", "пользовател", "staff", "ishchi"] },
-  { name: "tasks.list", kind: "read", keywords: ["vazifa", "topshiriq", "задача", "задачи", "task"] },
-  { name: "payroll.list", kind: "read", keywords: ["ish haqi", "maosh", "зарплата", "payroll", "avans", "аванс"] },
-  {
-    name: "help.capabilities",
-    kind: "read",
-    keywords: [
-      "nima qila olasan",
-      "yordam",
-      "help",
-      "imkoniyat",
-      "что ты умеешь",
-      "помощь",
-      "qanday savol",
-      "ovozli",
-      "mikrofon",
-      "qanday gapirsam",
-      "ovoz bilan",
-      "salom",
-      "assalomu",
-      "assalom",
-      "hello",
-      "привет",
-      "здравствуй",
-      "добрый день"
-    ]
-  }
-];
-
+import { READ_INTENTS, WRITE_INTENTS, type IntentSpec } from "./ai.intent.catalog";
 
 const ALL_INTENTS: IntentSpec[] = [...WRITE_INTENTS, ...READ_INTENTS];
 
@@ -162,6 +61,7 @@ const STAFF_KINDS: Array<{ kind: string; words: string[] }> = [
 const PRICE_TYPES: Array<{ value: string; words: string[] }> = [
   { value: "retail", words: ["chakana", "розниц", "retail"] },
   { value: "wholesale", words: ["ulgurji", "оптов", "wholesale"] },
+  { value: "gros", words: ["gros", "gross"] },
   { value: "optom", words: ["optom", "оптом"] },
   { value: "cost", words: ["tannarx", "себестоим", "cost"] }
 ];
@@ -171,9 +71,8 @@ function extractSearch(q: string): string | undefined {
   if (quoted) return quoted;
   const named = q.match(/(?:nomli|ismli|deb nomlangan|названием|имени)\s+([\p{L}\p{N} '-]{2,60})/u);
   if (named?.[1]) return named[1].trim();
-  /* Vazifa: «kimga aziz», «mas'ul: aziz» — ijrochini ajratish. */
-  const assignee = q.match(/(?:kimga|mas'ul|ijrochi|исполнител\p{L}*)\s*[:：-]?\s*([\p{L}\p{N} '-]{2,40})/u);
-  if (assignee?.[1]) return assignee[1].trim();
+  const afterMijoz = q.match(/\b(?:mijoz|клиент|client)\s+([\p{L}][\p{L}'-]{1,40})\b/u);
+  if (afterMijoz?.[1]) return afterMijoz[1].trim();
   const sku = q.match(/\b([A-Za-z]{2,6}-?\d{2,10})\b/);
   if (sku?.[1] && /\d/.test(sku[1])) return sku[1];
   const phone = q.match(/(\+?\d{9,13})/);
@@ -239,6 +138,17 @@ function extractBranchId(q: string): number | undefined {
   return extractNumberAfter(q, ["filial", "branch", "филиал"]);
 }
 
+/** SKU, sana, telefon va #id ni olib tashlab, pul summasini ajratadi. */
+function extractMoneyAmount(question: string): number | undefined {
+  const cleaned = question
+    .replace(/\b[A-Za-z]{2,6}-?\d{2,10}\b/g, " ")
+    .replace(/\b\d{4}-\d{2}-\d{2}\b/g, " ")
+    .replace(/\b\d{4}-\d{2}\b/g, " ")
+    .replace(/#\d+/g, " ")
+    .replace(/\+?\d{9,13}/g, " ");
+  return parseAmount(cleaned);
+}
+
 function extractYearMonth(q: string, today: string): { year?: number; month?: number } {
   const m = q.match(/(\d{4})[-/](\d{1,2})/);
   if (m) return { year: Number(m[1]), month: Number(m[2]) };
@@ -247,6 +157,23 @@ function extractYearMonth(q: string, today: string): { year?: number; month?: nu
     return { year: y, month: mo };
   }
   return {};
+}
+
+const ORDER_STATUS_WORDS = [
+  "tasdiqlandi",
+  "yuborildi",
+  "yetkazildi",
+  "bekor qilindi",
+  "bekor",
+  "kutilmoqda",
+  "confirmed",
+  "shipped",
+  "cancelled",
+  "pending"
+] as const;
+
+function extractOrderStatus(q: string): string | undefined {
+  return ORDER_STATUS_WORDS.find((word) => q.includes(word));
 }
 
 /** Savoldan barcha slotlarni ajratadi. */
@@ -259,14 +186,18 @@ export function extractSlots(question: string, today: string = tashkentToday()):
     has(q, "excel", "exsel", "fayl", "csv", "yuklab", "скачат", "скачать", "в excel", "выгруз", "otchot fayl") ||
     /\b(xlsx|csv|pdf)\b/.test(q);
 
+  const money = extractMoneyAmount(question);
   const slots: AiSlots = {
     raw: q,
     from: period?.from,
     to: period?.to,
     search: extractSearch(question),
     limit: extractLimit(q),
+    amount: money,
+    price: money,
     priceType,
     staffKind,
+    status: extractOrderStatus(q),
     login: extractLogin(q),
     password: extractPassword(q),
     phone: extractPhone(q),

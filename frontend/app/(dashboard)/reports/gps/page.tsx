@@ -130,7 +130,7 @@ function MultiFilter({
   searchPlaceholder
 }: {
   placeholder: string;
-  items: Array<{ id: string; title: string }>;
+  items: Array<{ id: string; title: string; searchText?: string }>;
   selectedValues: string[];
   onChange: (next: string[]) => void;
   searchPlaceholder: string;
@@ -222,7 +222,11 @@ export default function ReportGpsPage() {
       list = list.filter((e) => e.branch && set.has(e.branch));
     }
     if (draft.app_users_only) list = list.filter((e) => e.app_access);
-    return list.map((e) => ({ id: String(e.id), title: e.label }));
+    return list.map((e) => ({
+      id: String(e.id),
+      title: e.label,
+      searchText: [e.name, e.code].filter(Boolean).join(" ")
+    }));
   }, [optsQ.data, draft.branch_names, draft.app_users_only]);
 
   const totalPages = Math.max(1, Math.ceil((reportQ.data?.total ?? 0) / applied.limit));
@@ -339,7 +343,7 @@ export default function ReportGpsPage() {
           <Button
             type="button"
             size="sm"
-            className="h-8 bg-teal-700 px-4 text-xs font-semibold hover:bg-teal-800"
+            className="h-8 bg-[var(--salec-color-action-primary)] px-4 text-xs font-semibold hover:bg-[var(--salec-color-action-primary-hover)]"
             onClick={() => setApplied({ ...draft, page: 1 })}
           >
             Применить
@@ -382,7 +386,7 @@ export default function ReportGpsPage() {
               <Button
                 type="button"
                 size="sm"
-                className="h-8 gap-1.5 bg-emerald-600 text-xs font-semibold hover:bg-emerald-700"
+                className="h-8 gap-1.5 bg-[var(--salec-color-action-primary)] text-xs font-semibold hover:bg-[var(--salec-color-action-primary-hover)]"
                 disabled={exporting || reportQ.isFetching}
                 onClick={() => void exportExcel()}
               >

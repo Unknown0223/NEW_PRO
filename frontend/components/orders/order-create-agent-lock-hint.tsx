@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ClientAgentAssignmentRow } from "@/lib/client-types";
 import { LockStatusBadge } from "@/components/work-slots/slot-badge";
+import { catalogPickerTitle } from "@/lib/person-display";
 import { cn } from "@/lib/utils";
 
 function slot1Assignment(rows: ClientAgentAssignmentRow[] | undefined) {
@@ -59,8 +60,10 @@ export function OrderCreateAgentLockHint({
             {slot1.lock_reason ? <span className="block text-muted-foreground">{slot1.lock_reason}</span> : null}
           </>
         ) : null}
-        {slot1.work_slot_code ? (
-          <span className="mt-1 block font-mono text-muted-foreground">Место: {slot1.work_slot_code}</span>
+        {catalogPickerTitle(slot1.work_slot_label) || slot1.work_slot_code ? (
+          <span className="mt-1 block text-muted-foreground">
+            Место: {catalogPickerTitle(slot1.work_slot_label) || slot1.work_slot_code}
+          </span>
         ) : null}
         <Link href="/work-slots" className="mt-1 inline-block text-primary underline">
           Рабочие места

@@ -80,8 +80,8 @@ export function SearchableSelect({
           "flex h-9 w-full items-center justify-between gap-1 rounded-lg border px-2.5 text-xs outline-none transition-colors",
           "disabled:cursor-not-allowed disabled:bg-muted/40 disabled:text-muted-foreground",
           hasValue
-            ? "border-teal-500/70 bg-teal-50 text-teal-700 dark:bg-teal-500/10 dark:text-teal-300"
-            : "border-dashed border-muted-foreground/40 text-muted-foreground hover:border-teal-500/60",
+            ? "border-[color-mix(in_srgb,var(--salec-color-soft-success)_70%,transparent)] bg-[var(--salec-color-soft-success)] text-[var(--salec-color-status-success)] dark:bg-[var(--salec-color-action-primary)]/10 dark:text-[var(--salec-color-action-primary)]"
+            : "border-dashed border-muted-foreground/40 text-muted-foreground hover:border-[color-mix(in_srgb,var(--salec-color-soft-success)_60%,transparent)]",
           triggerClassName
         )}
         title={hasValue ? label : undefined}
@@ -125,7 +125,7 @@ export function SearchableSelect({
                     className={cn(
                       "block w-full truncate rounded-md px-2.5 py-1.5 text-left text-xs transition-colors",
                       selected
-                        ? "bg-teal-50 font-semibold text-teal-700 dark:bg-teal-500/15 dark:text-teal-300"
+                        ? "bg-[var(--salec-color-soft-success)] font-semibold text-[var(--salec-color-status-success)] dark:bg-[var(--salec-color-action-primary)]/15 dark:text-[var(--salec-color-action-primary)]"
                         : "text-foreground hover:bg-accent"
                     )}
                     title={o.name}

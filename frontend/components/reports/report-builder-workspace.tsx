@@ -21,6 +21,7 @@ import { api } from "@/lib/api";
 import { getUserFacingError } from "@/lib/error-utils";
 import { STALE } from "@/lib/query-stale";
 import { useAuthStore, useAuthStoreHydrated } from "@/lib/auth-store";
+import { PageHeader } from "@/components/dashboard/page-header";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -339,46 +340,48 @@ export function ReportBuilderWorkspace() {
       onDragEnd={onDragEnd}
     >
       <div className="space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-lg font-semibold">Конструктор отчетов</h1>
-            <p className="text-xs text-muted-foreground">Динамический отчёт по строкам заказа</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href="/reports/builder"
-              className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-9 text-xs")}
-            >
-              Новая версия (WebDataRocks)
-            </Link>
-            <select
-              className={cn(filterSelectClassName, "h-9 max-w-[14rem] text-xs")}
-              value={DATASET_ID}
-              disabled
-              title="В следующих версиях — другие наборы данных"
-            >
-              {(metaQ.data?.datasets ?? [{ id: DATASET_ID, label: "Продажи (строки заказа)" }]).map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.label}
-                </option>
-              ))}
-            </select>
-            <button
-              ref={dateAnchorRef}
-              type="button"
-              className={cn(
-                buttonVariants({ variant: "outline", size: "sm" }),
-                "h-9 shrink-0 gap-2 font-normal",
-                dateOpen && "border-primary/60 bg-primary/5"
-              )}
-              onClick={() => setDateOpen((o) => !o)}
-            >
-              <CalendarDays className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <span className="text-xs font-medium text-muted-foreground">Дата</span>
-              <span className="text-sm font-medium tabular-nums">{periodBtn}</span>
-            </button>
-          </div>
-        </div>
+        <PageHeader
+          headingId="reports-builder-title"
+          className="border-0 pb-0"
+          title="Конструктор отчетов"
+          description="Динамический отчёт по строкам заказа"
+          actions={
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href="/reports/builder"
+                className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-9 text-xs")}
+              >
+                Новая версия (WebDataRocks)
+              </Link>
+              <select
+                className={cn(filterSelectClassName, "h-9 max-w-[14rem] text-xs")}
+                value={DATASET_ID}
+                disabled
+                title="В следующих версиях — другие наборы данных"
+              >
+                {(metaQ.data?.datasets ?? [{ id: DATASET_ID, label: "Продажи (строки заказа)" }]).map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.label}
+                  </option>
+                ))}
+              </select>
+              <button
+                ref={dateAnchorRef}
+                type="button"
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "sm" }),
+                  "h-9 shrink-0 gap-2 font-normal",
+                  dateOpen && "border-primary/60 bg-primary/5"
+                )}
+                onClick={() => setDateOpen((o) => !o)}
+              >
+                <CalendarDays className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <span className="text-xs font-medium text-muted-foreground">Дата</span>
+                <span className="text-sm font-medium tabular-nums">{periodBtn}</span>
+              </button>
+            </div>
+          }
+        />
 
         <DateRangePopover
           open={dateOpen}

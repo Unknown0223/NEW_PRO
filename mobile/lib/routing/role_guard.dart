@@ -24,10 +24,12 @@ class _RoleRoutes {
     '/notifications',
     '/tabel',
     '/attendance',
+    '/cover',
     '/kpi',
     '/kpi/calc',
     '/orders/create',
     '/client-location',
+    '/assistant',
   };
   static const expeditor = {
     '/home',
@@ -47,6 +49,9 @@ class _RoleRoutes {
     '/exp-manual-sync',
     '/my-returns',
     '/attendance',
+    '/tabel',
+    '/exp-queue',
+    '/exp-share',
   };
   static const supervisor = {
     '/home',
@@ -63,6 +68,9 @@ class _RoleRoutes {
     '/sv-clients',
     '/sv-notifications',
     '/agents',
+    '/cover',
+    '/tabel',
+    '/assistant',
   };
   static const cashier = {
     '/home',
@@ -89,6 +97,10 @@ class _RoleRoutes {
     final allowed = forRole(role);
     if (location == '/home' || location == '/profile') return null;
     if (location.startsWith('/attendance')) return null;
+    if ((role == 'agent' || role == 'supervisor') &&
+        location.startsWith('/cover')) {
+      return null;
+    }
     if (role == 'agent' && location.startsWith('/clients/')) return null;
     if (role == 'agent' && location.startsWith('/visits/')) return null;
     if (role == 'agent' && location.startsWith('/orders/')) return null;
@@ -101,6 +113,7 @@ class _RoleRoutes {
     if (role == 'expeditor' && location.startsWith('/exp-client-ledger/')) return null;
     if (role == 'expeditor' && location.startsWith('/exp-return-by-order/')) return null;
     if (role == 'expeditor' && location.startsWith('/my-returns')) return null;
+    if (role == 'expeditor' && location.startsWith('/exp-share')) return null;
     if ((role == 'cashier' || role == 'operator') &&
         location.startsWith('/bank-transfers/')) {
       return null;

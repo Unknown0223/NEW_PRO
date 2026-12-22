@@ -27,7 +27,7 @@ export function buildPaymentMethodOptions(
   const legacy = (profileRefs?.payment_types ?? [])
     .map((x) => String(x).trim())
     .filter(Boolean)
-    .map((x) => ({ value: x, label: x }));
+    .map((x) => ({ value: x, label: resolvePaymentMethodDisplayLabel(x) }));
   return legacy;
 }
 

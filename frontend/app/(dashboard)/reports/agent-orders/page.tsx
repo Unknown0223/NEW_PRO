@@ -125,7 +125,7 @@ function kpiCardTone(status: string): { head: string; body: string } {
     case "delivering":
       return { head: "bg-amber-100/90 text-amber-800", body: "bg-amber-50/50" };
     case "delivered":
-      return { head: "bg-emerald-100/90 text-emerald-800", body: "bg-emerald-50/50" };
+      return { head: "bg-[var(--salec-color-soft-success)]/90 text-[var(--salec-color-soft-on-success)]", body: "bg-[var(--salec-color-soft-success)]/50" };
     case "return_processing":
       return { head: "bg-fuchsia-100/90 text-fuchsia-800", body: "bg-fuchsia-50/50" };
     case "returned":

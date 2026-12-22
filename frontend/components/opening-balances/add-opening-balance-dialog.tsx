@@ -542,7 +542,7 @@ export function AddOpeningBalanceDialog({ open, onOpenChange, tenantSlug, onCrea
         <div className="shrink-0 border-t border-border bg-muted/20 px-5 py-4">
           <Button
             type="button"
-            className="h-10 w-full bg-teal-600 text-sm font-medium text-white hover:bg-teal-700 dark:bg-teal-600 dark:hover:bg-teal-500"
+            className="h-10 w-full bg-[var(--salec-color-action-primary)] text-sm font-medium text-white hover:bg-[var(--salec-color-action-primary-hover)] dark:bg-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-action-primary-hover)]"
             disabled={submitMut.isPending}
             onClick={() => submitMut.mutate()}
           >

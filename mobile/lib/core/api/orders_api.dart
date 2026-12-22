@@ -40,7 +40,7 @@ class OrdersApi {
       }
       // Katta katalog — UI threadni muzlatmaslik uchun isolate da parse.
       if (raw.length > 80 * 1024) {
-        return compute(_parseOrderCreateContextJson, raw);
+        return await compute(_parseOrderCreateContextJson, raw);
       }
       return _parseOrderCreateContextJson(raw);
     } on DioException catch (e) {

@@ -1,4 +1,4 @@
-# AI yordamchi — boshqaruv (governance) bo‘yicha to‘liq reja
+﻿# AI yordamchi — boshqaruv (governance) bo‘yicha to‘liq reja
 
 Bu hujjat **nima allaqachon qilingan** va **keyingi ishlar qanday tartibda
 bajariladi** — fayllar, API, DB, UI, testlar va qabul mezonlari bilan.
@@ -6,6 +6,15 @@ bajariladi** — fayllar, API, DB, UI, testlar va qabul mezonlari bilan.
 Manba hujjatlar: `AI_ASSISTANT_ARCHITECTURE.md` (texnik), `AI_ASSISTANT_CAPABILITIES.md`
 (imkoniyatlar), `AI_ASSISTANT_QOIDALAR_SODDA.md` (oddiy tilda), `AI_ASSISTANT_PROPOSALS.md`
 (takliflar ro‘yxati).
+
+> **Eslatma (loyihaga moslashtirish, `feat/ai-limits-roadmap`):** quyidagilar bu
+> repoda haqiqatan amalga oshirildi — tenant kunlik chegaralari (`ai.limits.ts`,
+> `ai.limits.store.ts`, `ai.quota.ts`, `ai.quota.gate.ts`), `/ai/settings` da `limits`
+> bloki, «Kunlik chegaralar» kartasi, `GET /ai/history` + `assistant.history.view`
+> kaliti, 429 (`AiQuotaExceeded`) va audit yozuvi. **Ovoz chegarasi (`voice`)** hozircha
+> faqat sozlanadi: bu repoda `/ai/voice` marshruti yo‘q, shuning uchun hisob olinmaydi.
+> Quyidagi «Faza 0 (bajarildi)» ro‘yxati — Arena branchidagi holat; bu repoda
+> ovoz, grafik va follow-up qismlari kiritilmagan.
 
 ---
 

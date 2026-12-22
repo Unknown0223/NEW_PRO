@@ -38,7 +38,7 @@ void resetOutletFilters(WidgetRef ref) {
 
 /// Joriy agent bo‘yicha mijozlar umumiy balansi (veb kartochka «Общий» per agent).
 final clientAgentLedgerBalancesProvider = FutureProvider<Map<int, double>>((ref) async {
-  final slug = ref.watch(sessionProvider).tenantSlug ?? '';
+  final slug = watchSessionTenantSlug(ref);
   if (slug.isEmpty) return {};
   return ref.read(mobileApiProvider).getClientLedgerBalances(slug);
 });

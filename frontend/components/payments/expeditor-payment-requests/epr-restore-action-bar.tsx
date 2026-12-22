@@ -44,13 +44,13 @@ export function EprRestoreActionBar({
       role="toolbar"
       aria-label="Действия с удалёнными заявками"
       className={cn(
-        "fixed inset-x-0 bottom-4 z-[200] flex justify-center px-3 transition-all duration-200",
+        "fixed inset-x-0 bottom-4 z-[200] flex justify-center px-3 transition-colors duration-200",
         !visible && "pointer-events-none translate-y-24 opacity-0"
       )}
     >
-      <div className="flex max-w-full flex-wrap items-center justify-center gap-2 rounded-full border border-teal-600/40 bg-card px-2 py-2 shadow-[0_8px_40px_rgba(6,59,54,0.28)]">
+      <div className="flex max-w-full flex-wrap items-center justify-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--salec-color-action-primary)_40%,transparent)] bg-card px-2 py-2 shadow-[0_8px_40px_rgba(6,59,54,0.28)]">
         <span className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold text-slate-700">
-          Выбрано: <span className="text-teal-700">{selectedCount}</span>
+          Выбрано: <span className="text-[var(--salec-color-status-success)]">{selectedCount}</span>
           {total > 0 ? (
             <span className="font-normal text-slate-500"> (на стр. / фильтр: {total})</span>
           ) : null}
@@ -61,7 +61,7 @@ export function EprRestoreActionBar({
           onClick={onRestore}
           disabled={restoreDisabled}
           title={restoreHint ?? "Восстановить выбранные оплаты"}
-          className="inline-flex items-center gap-1.5 rounded-full bg-teal-700 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-45"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[var(--salec-color-action-primary)] px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[var(--salec-color-action-primary-hover)] disabled:cursor-not-allowed disabled:opacity-45"
         >
           <RotateCcw className="size-4" />
           Восстановить

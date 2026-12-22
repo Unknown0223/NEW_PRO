@@ -6,10 +6,14 @@ import 'package:intl/intl.dart';
 import '../../../core/format/money_display.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/theme/generated/salec_tokens.dart';
+import '../../../core/theme/salec_role_accent.dart';
 import '../../auth/auth_provider.dart';
 import '../shared/supervisor_api_parse.dart';
 import '../shared/supervisor_ui.dart';
 import '../supervisor_providers.dart';
+import '../../cover/cover_active_banner.dart';
+import '../../ai/ai_entry_button.dart';
 
 /// CACTUS «Главная» — KPI + kategoriyalar (mavjud API).
 class SupervisorHomePage extends ConsumerStatefulWidget {
@@ -49,7 +53,8 @@ class _SupervisorHomePageState extends ConsumerState<SupervisorHomePage> with Si
 
   @override
   Widget build(BuildContext context) {
-    final accent = AppColors.supervisorAccent;
+    final accent = Theme.of(context).extension<SalecThemeExtension>()?.roleAccent ??
+        SalecTokens.roleSupervisor;
     final kpiAsync = ref.watch(supervisorSummaryProvider);
     final productsAsync = ref.watch(supervisorProductsProvider);
     final teamKpiAsync = ref.watch(supervisorTeamKpiProvider);
@@ -61,6 +66,7 @@ class _SupervisorHomePageState extends ConsumerState<SupervisorHomePage> with Si
         context,
         title: 'Главная',
         actions: [
+          const AiEntryButton(),
           IconButton(
             icon: const Icon(Icons.insights_outlined),
             tooltip: 'KPI',
@@ -138,6 +144,7 @@ class _SupervisorHomePageState extends ConsumerState<SupervisorHomePage> with Si
             return ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
               children: [
+                const CoverActiveBanner(),
                 SvCard(
                   child: Row(
                     children: [

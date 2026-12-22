@@ -10,17 +10,15 @@ import type {
   ChatMessage,
   Conversation
 } from "@/components/assistant/types";
-import { formatChatTime, notifyUsageChanged, shortTitle } from "@/components/assistant/types";
+import { formatChatTime, shortTitle } from "@/components/assistant/types";
+import {
+  assistantAskError,
+  assistantConfirmError,
+  confirmAnswerErrorText,
+  confirmAnswerFailed,
+  hintFromUnknown
+} from "@/components/assistant/assistant-errors";
 import { api } from "@/lib/api";
-
-/** Serverdan kelgan xato matni (429 — kunlik chegara). */
-function apiMessage(err: unknown, fallback: string): string {
-  if (isAxiosError(err)) {
-    const data = err.response?.data as { message?: unknown } | undefined;
-    if (typeof data?.message === "string" && data.message.trim()) return data.message.trim();
-  }
-  return fallback;
-}
 
 function freshConversation(id: number): Conversation {
   return { id, title: "Yangi suhbat", group: "Bugun", time: "Hozir", messages: [] };
@@ -78,17 +76,9 @@ export function useAssistantChat(slug: string | null) {
   }, []);
 
   const ask = useCallback(
-    async (raw: string, opts?: { voice?: boolean }) => {
+    async (raw: string) => {
       const text = raw.trim();
-      if (!slug || !text) return;
-      if (busy) {
-        setToast("Yordamchi javob tayyorlayapti — biroz kuting");
-        return;
-      }
-      if (hasPendingConfirm) {
-        setToast("Avval tasdiqlashni yakunlang yoki bekor qiling");
-        return;
-      }
+      if (!slug || !text || busy || hasPendingConfirm) return;
       const convId = activeConversation?.id;
       if (!convId) return;
 
@@ -124,10 +114,7 @@ export function useAssistantChat(slug: string | null) {
       });
 
       try {
-        const res = await api.post<AiAnswer>(`/api/${slug}/ai/ask`, {
-          question: text,
-          ...(opts?.voice ? { voice: true } : {})
-        });
+        const res = await api.post<AiAnswer>(`/api/${slug}/ai/ask`, { question: text });
         const data = res.data;
         const fallback = [data.title, ...data.summary, ...data.lines].filter(Boolean).join("\n");
         setConversations((prev) =>
@@ -155,37 +142,26 @@ export function useAssistantChat(slug: string | null) {
           router.replace(`/forbidden?from=${encodeURIComponent("AI Yordamchi")}`);
           return;
         }
-        if (isAxiosError(err) && err.response?.status === 429) {
-          /* Kunlik chegara tugadi — server matni rolga mos tilda keladi. */
-          setError(apiMessage(err, "Bugungi chegara tugadi. Ertaga 00:00 da yangilanadi."));
-          notifyUsageChanged();
-          return;
-        }
-        setError("Javob olinmadi. Server va AI sozlamalarini tekshiring.");
+        setError(assistantAskError(hintFromUnknown(err)));
       } finally {
         setBusy(false);
-        notifyUsageChanged();
       }
     },
     [slug, busy, hasPendingConfirm, activeConversation?.id, router]
   );
 
-  /** Tasdiqlashni bajaradi va natija javobini qaytaradi (ovoz uchun). */
-  async function confirmAction(
-    messageId: number,
-    action: AiAction,
-    lang?: "uz" | "ru" | "en"
-  ): Promise<AiAnswer | null> {
-    if (!slug || busy || !activeConversation) return null;
+  async function confirmAction(messageId: number, action: AiAction) {
+    if (!slug || busy || !activeConversation) return;
     setBusy(true);
     setError("");
     try {
-      const res = await api.post<AiAnswer>(`/api/${slug}/ai/confirm`, {
-        token: action.token,
-        lang
-      });
+      const res = await api.post<AiAnswer>(`/api/${slug}/ai/confirm`, { token: action.token });
       const data = res.data;
-      const body = [data.title, ...data.summary, ...data.lines].filter(Boolean).join("\n");
+      if (confirmAnswerFailed(data)) {
+        setError(confirmAnswerErrorText(data));
+        return;
+      }
+      const body = [data.title, ...(data.summary ?? []), ...(data.lines ?? [])].filter(Boolean).join("\n");
       setResolved((prev) => ({ ...prev, [messageId]: "done" }));
       setConversations((prev) =>
         prev.map((c) =>
@@ -208,25 +184,11 @@ export function useAssistantChat(slug: string | null) {
         )
       );
       setToast("Amal bajarildi · audit jurnaliga yozildi");
-      notifyUsageChanged();
-      return data;
     } catch (err) {
-      if (isAxiosError(err) && err.response?.status === 429) {
-        setError(apiMessage(err, "Bugungi amal chegarasi tugadi. Ertaga 00:00 da yangilanadi."));
-        notifyUsageChanged();
-        return null;
-      }
-      setError("Tasdiqlash bajarilmadi. Qaytadan urinib ko‘ring.");
-      return null;
+      setError(assistantConfirmError(hintFromUnknown(err)));
     } finally {
       setBusy(false);
     }
-  }
-
-  /** Ochiq tasdiqlash kartasini yopadi — hech narsa bajarilmaydi. */
-  function cancelPendingAction(messageId: number) {
-    setResolved((prev) => ({ ...prev, [messageId]: "cancelled" }));
-    setToast("Amal bekor qilindi — hech narsa saqlanmadi");
   }
 
   function newChat() {
@@ -332,7 +294,6 @@ export function useAssistantChat(slug: string | null) {
     hasPendingConfirm,
     ask,
     confirmAction,
-    cancelPendingAction,
     newChat,
     deleteConversation,
     clearConversations,

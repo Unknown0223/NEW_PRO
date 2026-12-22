@@ -69,23 +69,12 @@ export function resolveNakladnoyPrintLayout(
     };
   }
 
-  if (template.id.startsWith("inv-2.1")) {
+  if (template.id === "inv-2.1.7" || template.id.startsWith("inv-2.1")) {
     return {
-      id: "invoice-21",
-      label: "Накладные 2.1.x",
+      id: "invoice-217",
+      label: "Накладные 2.1.7",
       orientation: "portrait",
       tableFontPx: cols > 14 ? 6 : 7,
-      fitTableToPage: true,
-      pageBreakPerSheet: preview.pages.length > 1
-    };
-  }
-
-  if (template.id === "inv-vat" || template.id === "inv-macro") {
-    return {
-      id: "invoice-formal",
-      label: template.label,
-      orientation: cols > 10 ? "landscape" : "portrait",
-      tableFontPx: 8,
       fitTableToPage: true,
       pageBreakPerSheet: preview.pages.length > 1
     };

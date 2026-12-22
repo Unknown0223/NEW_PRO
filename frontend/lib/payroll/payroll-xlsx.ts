@@ -1,5 +1,7 @@
 "use client";
 
+import { coerceExcelAoa } from "@/lib/excel-cell-value.pure";
+
 /** Excel faylning birinchi varag'i → obyektlar (sarlavha qatori bo'yicha). */
 export async function readXlsxRows(file: File): Promise<Array<Record<string, unknown>>> {
   const XLSX = await import("xlsx");
@@ -11,7 +13,15 @@ export async function readXlsxRows(file: File): Promise<Array<Record<string, unk
 
 export async function downloadXlsx(filename: string, header: string[], rows: unknown[][], sheetName = "Лист1") {
   const XLSX = await import("xlsx");
-  const ws = XLSX.utils.aoa_to_sheet([header, ...rows]);
+  const aoa = coerceExcelAoa([
+    header,
+    ...rows.map((line) =>
+      line.map((c) =>
+        c == null || typeof c === "string" || typeof c === "number" || typeof c === "boolean" ? c : String(c)
+      )
+    )
+  ]);
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
   ws["!cols"] = header.map((h) => ({ wch: Math.max(10, Math.min(40, h.length + 4)) }));
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, sheetName.slice(0, 31));

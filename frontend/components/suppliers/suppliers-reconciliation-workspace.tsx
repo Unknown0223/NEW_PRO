@@ -353,7 +353,7 @@ export function SuppliersReconciliationWorkspace() {
                 <Button type="button" variant="outline" size="icon" className="h-9 w-9 shrink-0" title="Сброс" onClick={resetFilters}>
                   <RotateCcw className="size-4" />
                 </Button>
-                <Button type="button" size="sm" className="h-9 min-w-[7rem] bg-teal-600 px-4 hover:bg-teal-700" onClick={applyFilters}>
+                <Button type="button" size="sm" className="h-9 min-w-[7rem] bg-[var(--salec-color-action-primary)] px-4 hover:bg-[var(--salec-color-action-primary-hover)]" onClick={applyFilters}>
                   Применить
                 </Button>
               </div>

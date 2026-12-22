@@ -42,9 +42,9 @@ export function OrderPaymentFilterBar({
   return (
     <div className="space-y-4">
       <div className="rounded-lg border border-border bg-card p-4">
-        <div className="relative flex h-9 w-full items-center justify-center overflow-hidden rounded-md border border-teal-200/80 bg-gradient-to-r from-emerald-50 to-teal-50 text-sm font-medium text-teal-800 dark:border-teal-900 dark:from-emerald-950/40 dark:to-teal-950/40 dark:text-teal-200">
+        <div className="relative flex h-9 w-full items-center justify-center overflow-hidden rounded-md border border-[color-mix(in_srgb,var(--salec-color-action-primary)_80%,transparent)] bg-gradient-to-r from-[var(--salec-color-soft-success)] to-[var(--salec-color-soft-success)] text-sm font-medium text-[var(--salec-color-soft-on-success)] dark:from-[var(--salec-color-soft-success)]/40 dark:text-[var(--salec-color-action-primary)]">
           <div
-            className="absolute inset-y-0 left-0 rounded-md bg-gradient-to-r from-emerald-400 to-teal-500 transition-all"
+            className="absolute inset-y-0 left-0 rounded-md bg-gradient-to-r from-[var(--salec-color-status-success)] to-[var(--salec-color-action-primary)] transition-colors"
             style={{ width: `${progress}%` }}
           />
           <span className="relative z-10">

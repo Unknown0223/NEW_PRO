@@ -509,7 +509,7 @@ export function SuppliersPaymentsWorkspace() {
         title="Оплаты поставщикам"
         description="Списание с кассы, уменьшение долга перед поставщиком; сторно вместо удаления."
         actions={
-          <Button size="sm" className="bg-teal-600 hover:bg-teal-700" disabled={!isAdmin} onClick={() => setOpen(true)}>
+          <Button size="sm" className="bg-[var(--salec-color-action-primary)] hover:bg-[var(--salec-color-action-primary-hover)]" disabled={!isAdmin} onClick={() => setOpen(true)}>
             Добавить
           </Button>
         }
@@ -578,7 +578,7 @@ export function SuppliersPaymentsWorkspace() {
           <Button type="button" variant="outline" size="icon" className="h-9 w-9 shrink-0" title="Сброс фильтров" onClick={resetFilters}>
             <RotateCcw className="size-4" />
           </Button>
-          <Button type="button" size="sm" className="h-9 min-w-[7rem] bg-teal-600 px-4 hover:bg-teal-700" onClick={applyFilters}>
+          <Button type="button" size="sm" className="h-9 min-w-[7rem] bg-[var(--salec-color-action-primary)] px-4 hover:bg-[var(--salec-color-action-primary-hover)]" onClick={applyFilters}>
             Применить
           </Button>
         </div>

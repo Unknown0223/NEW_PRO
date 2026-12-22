@@ -124,7 +124,7 @@ function InlineOverflowCell({
           trigger={
             <button
               type="button"
-              className="shrink-0 cursor-pointer text-emerald-600 underline-offset-2 hover:underline"
+              className="shrink-0 cursor-pointer text-[var(--salec-color-action-primary)] underline-offset-2 hover:underline"
             >
               ещё {rest.length}
             </button>
@@ -156,7 +156,7 @@ function WeekdayTags({ days }: { days: number[] }) {
           trigger={
             <button
               type="button"
-              className="shrink-0 cursor-pointer text-emerald-600 underline-offset-2 hover:underline"
+              className="shrink-0 cursor-pointer text-[var(--salec-color-action-primary)] underline-offset-2 hover:underline"
             >
               ещё {rest.length}
             </button>
@@ -205,14 +205,35 @@ function cellContent(row: ClientRow, colId: ClientColumnId, maps?: ClientRefDisp
       const labels: string[] = [];
       for (const a of sorted) {
         const name = a.agent_name?.trim();
-        if (!name) continue;
-        labels.push(name);
+        if (name) labels.push(name);
       }
       if (labels.length === 0) {
         const legacy = row.agent_name?.trim();
         if (legacy) labels.push(legacy);
       }
       return <AgentAssignCell labels={labels} />;
+    }
+    case "trade_direction_badge": {
+      const sorted = [...(row.agent_assignments ?? [])].sort((a, b) => {
+        const ka = (a.agent_trade_direction ?? "").trim().toLocaleLowerCase("ru");
+        const kb = (b.agent_trade_direction ?? "").trim().toLocaleLowerCase("ru");
+        const aEmpty = !ka;
+        const bEmpty = !kb;
+        if (aEmpty !== bEmpty) return aEmpty ? 1 : -1;
+        const cmp = ka.localeCompare(kb, "ru");
+        return cmp !== 0 ? cmp : a.slot - b.slot;
+      });
+      const labels: string[] = [];
+      const seen = new Set<string>();
+      for (const a of sorted) {
+        const dir = a.agent_trade_direction?.trim();
+        if (!dir) continue;
+        const key = dir.toLocaleLowerCase("ru");
+        if (seen.has(key)) continue;
+        seen.add(key);
+        labels.push(dir);
+      }
+      return labels.length ? <AgentAssignCell labels={labels} /> : null;
     }
     case "visit_weekdays_badge": {
       const wdays = getAllVisitWeekdaysForClient(row);
@@ -385,7 +406,7 @@ export function ClientsDataTable({
                 <input
                   ref={headerCbRef}
                   type="checkbox"
-                  className="h-4 w-4 cursor-pointer rounded border-border text-emerald-600 focus:ring-emerald-500"
+                  className="h-4 w-4 cursor-pointer rounded border-border text-[var(--salec-color-action-primary)] focus:ring-[var(--salec-color-status-success)]"
                   checked={allOnPage}
                   onChange={(e) => onTogglePage?.(e.target.checked)}
                   aria-label="Выбрать страницу"
@@ -410,9 +431,9 @@ export function ClientsDataTable({
                       <span>{c.label}</span>
                       {sortField === sortKey ? (
                         sortOrder === "asc" ? (
-                          <ArrowUp className="size-3 shrink-0 text-emerald-600" strokeWidth={2.5} aria-hidden />
+                          <ArrowUp className="size-3 shrink-0 text-[var(--salec-color-action-primary)]" strokeWidth={2.5} aria-hidden />
                         ) : (
-                          <ArrowDown className="size-3 shrink-0 text-emerald-600" strokeWidth={2.5} aria-hidden />
+                          <ArrowDown className="size-3 shrink-0 text-[var(--salec-color-action-primary)]" strokeWidth={2.5} aria-hidden />
                         )
                       ) : (
                         <ArrowUpDown className="size-3 shrink-0 opacity-40" aria-hidden />
@@ -442,8 +463,8 @@ export function ClientsDataTable({
               <tr
                 key={row.id}
                 className={cn(
-                  "group border-b border-border transition-colors hover:bg-emerald-50/30",
-                  sel.has(row.id) && "bg-emerald-50/50",
+                  "group border-b border-border transition-colors hover:bg-[var(--salec-color-soft-success)]/30",
+                  sel.has(row.id) && "bg-[var(--salec-color-soft-success)]/50",
                   idx % 2 === 1 && !sel.has(row.id) && "bg-muted/40"
                 )}
               >
@@ -451,7 +472,7 @@ export function ClientsDataTable({
                   <td className="px-3 py-2.5 text-center align-middle">
                     <input
                       type="checkbox"
-                      className="h-4 w-4 cursor-pointer rounded border-border text-emerald-600 focus:ring-emerald-500"
+                      className="h-4 w-4 cursor-pointer rounded border-border text-[var(--salec-color-action-primary)] focus:ring-[var(--salec-color-status-success)]"
                       checked={sel.has(row.id)}
                       onChange={(e) => onToggleRow?.(row.id, e.target.checked)}
                       aria-label={`Клиент №${row.id}`}
@@ -483,7 +504,7 @@ export function ClientsDataTable({
                           href={`/clients/${row.id}/balances`}
                           className={cn(
                             buttonVariants({ variant: "ghost", size: "icon-sm" }),
-                            "text-emerald-600 opacity-0 transition-opacity hover:bg-emerald-50 hover:text-emerald-700 group-hover:opacity-100"
+                            "text-[var(--salec-color-action-primary)] opacity-0 transition-opacity hover:bg-[var(--salec-color-soft-success)] hover:text-[var(--salec-color-status-success)] group-hover:opacity-100"
                           )}
                           title="Карточка"
                           aria-label="Карточка"

@@ -71,6 +71,9 @@ export type DetailResponse = {
     status: "active" | "inactive";
     branch: string | null;
     supervisor_user_id: number | null;
+    failed_login_count?: number;
+    locked_until?: string | null;
+    login_locked?: boolean;
   };
   matrix: MatrixRow[];
   /** Operatsiya kalitlari — foydalanuvchi boshqalarga berishi mumkin (mustaqil ro‘yxat). */
@@ -396,16 +399,8 @@ export function territoryLeafNameOnly(r: TerritoryApiRow): string {
 }
 
 export function formatTerritoryAssigneeSubtitle(u: DetailResponse["user"]): string {
-  const name = (u.full_name || u.login || "").trim();
-  const code = u.code?.trim();
-  const branch = u.branch?.trim();
-  if (code) {
-    let s = `[${code}]- ${name}`;
-    if (branch) s += ` - [${branch}]`;
-    return s;
-  }
-  if (branch) return `${name} - [${branch}]`;
-  return name;
+  const name = formatPersonDisplayName({ fio: u.full_name, name: u.full_name });
+  return name || u.login || `#${u.id}`;
 }
 
 

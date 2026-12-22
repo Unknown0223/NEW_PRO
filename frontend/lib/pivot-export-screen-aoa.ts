@@ -8,6 +8,7 @@ import type {
   PivotRow,
   PivotTotalRow
 } from "@salec/pivot-engine";
+import { coerceExcelAoa } from "@/lib/excel-cell-value.pure";
 import { resolveLayoutForm } from "@/lib/pivot-layout-form";
 import {
   blankRepeatedParentLabels,
@@ -50,11 +51,12 @@ export function resolveClassicLabelsForExport(
 }
 
 function cellDisplay(cell: PivotCell, useFormatted: boolean): string | number {
+  // Excel: avvalo xom son — formatlangan "1 234" text tipida qolmasin.
+  if (cell.rawValue != null && Number.isFinite(cell.rawValue)) return cell.rawValue;
+  if (typeof cell.value === "number" && Number.isFinite(cell.value)) return cell.value;
   if (useFormatted) {
     return cell.formatted || (cell.value == null ? "" : String(cell.value));
   }
-  if (cell.rawValue != null && Number.isFinite(cell.rawValue)) return cell.rawValue;
-  if (typeof cell.value === "number" && Number.isFinite(cell.value)) return cell.value;
   return cell.formatted || (cell.value == null ? "" : String(cell.value));
 }
 
@@ -308,20 +310,7 @@ export function writePivotAoAToExcel(
   aoa: (string | number)[][],
   options: { filename?: string; sheetName?: string } = {}
 ): void {
-  const numericAoA = aoa.map((row) =>
-    row.map((cell) => {
-      if (typeof cell === "number" && Number.isFinite(cell)) return cell;
-      if (typeof cell !== "string") return cell;
-      const trimmed = cell.trim();
-      if (!trimmed) return cell;
-      // "550 000" / "1 234,56" → number (Excel qiymat formati)
-      if (/[a-zA-Zа-яА-Я]/.test(trimmed)) return cell;
-      const normalized = trimmed.replace(/\s/g, "").replace(",", ".");
-      if (!/^-?\d+(\.\d+)?$/.test(normalized)) return cell;
-      const n = Number(normalized);
-      return Number.isFinite(n) ? n : cell;
-    })
-  );
+  const numericAoA = coerceExcelAoa(aoa);
   const worksheet = XLSX.utils.aoa_to_sheet(numericAoA);
   const workbook = XLSX.utils.book_new();
   const sheetName =

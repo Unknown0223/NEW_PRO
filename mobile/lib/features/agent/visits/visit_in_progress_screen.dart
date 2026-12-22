@@ -12,13 +12,16 @@ import '../../../core/config/tenant_refs_provider.dart';
 import '../../../core/config/mobile_order_guards.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/errors/error_reporter.dart';
+import '../../../core/errors/user_facing_error.dart';
 import '../../../core/gps/gps_tracker.dart';
 import '../../../core/l10n/app_strings_ru.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/ui/agent_ui_extended.dart';
 import '../../../core/ui/agent_visit_ui.dart';
+import '../../../core/ui/visit_outlet_label.dart';
 import '../../../core/ui/client_photo_thumb.dart';
+import '../clients/client_photo_card_state.dart';
 import '../clients/client_photo_report_flow.dart';
 import '../orders/held_order_model.dart';
 import '../orders/held_orders_provider.dart';
@@ -34,7 +37,8 @@ class VisitInProgressScreen extends ConsumerStatefulWidget {
   const VisitInProgressScreen({super.key, required this.clientId});
 
   @override
-  ConsumerState<VisitInProgressScreen> createState() => _VisitInProgressScreenState();
+  ConsumerState<VisitInProgressScreen> createState() =>
+      _VisitInProgressScreenState();
 }
 
 class _VisitInProgressScreenState extends ConsumerState<VisitInProgressScreen> {
@@ -84,20 +88,27 @@ class _VisitInProgressScreenState extends ConsumerState<VisitInProgressScreen> {
       await ref.read(heldOrderSchedulerProvider).submitNow(heldId);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Заказ отправлен'), backgroundColor: AppColors.success),
+        const SnackBar(
+            content: Text('Заказ отправлен'),
+            backgroundColor: AppColors.success),
       );
       await _load();
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
+      final msg = UserFacingError.from(
+        e,
+        context: 'Не удалось отправить заказ',
+      ).snackbarText;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Не удалось отправить заказ'), backgroundColor: AppColors.error),
+        SnackBar(content: Text(msg), backgroundColor: AppColors.error),
       );
     } finally {
       if (mounted) setState(() => _sendingHeld = false);
     }
   }
 
-  Future<void> _completeVisit({required bool refused, String? reasonRef}) async {
+  Future<void> _completeVisit(
+      {required bool refused, String? reasonRef}) async {
     final visit = _visit;
     if (visit == null) return;
 
@@ -116,8 +127,12 @@ class _VisitInProgressScreenState extends ConsumerState<VisitInProgressScreen> {
                 : 'Отправить ${held.length} заказа на сервер перед завершением визита?',
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Позже')),
-            TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Отправить')),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Позже')),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Отправить')),
           ],
         ),
       );
@@ -155,32 +170,48 @@ class _VisitInProgressScreenState extends ConsumerState<VisitInProgressScreen> {
     );
     if (row != null && mounted && !isPendingLocalPhotoReport(row.id)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Фотоотчет сохранён'), backgroundColor: AppColors.success),
+        const SnackBar(
+            content: Text('Фотоотчет сохранён'),
+            backgroundColor: AppColors.success),
       );
     }
   }
 
   Future<void> _pickRefusal() async {
     // Foto otchot majburiy bo'lsa — avval foto talab qilinadi.
-    final photoRequired = ref.read(sessionProvider).mobileConfig?.photo.requiredForOrder ?? false;
+    final photoRequired =
+        ref.read(sessionProvider).mobileConfig?.photo.requiredForOrder ?? false;
     if (photoRequired) {
       final slug = ref.read(sessionProvider).tenantSlug ?? '';
       if (slug.isNotEmpty && _visit?.clientId != null) {
-        try {
-          final photos = await ref.read(mobileApiProvider).getClientPhotoReports(slug, _visit!.clientId!);
-          if (!hasPhotoReportToday(photos)) {
-            if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Сначала добавьте фотоотчет перед отказом'),
-                  backgroundColor: AppColors.warning,
-                ),
-              );
-            }
-            return;
+        final clientId = _visit!.clientId!;
+        final pendingRows = await AppDatabase().getPendingPhotoReports();
+        final pending =
+            pendingPhotoReportsForClient(pendingRows, clientId: clientId);
+        var hasToday =
+            requiredPhotoPresentToday(pending: pending, server: const []);
+        if (!hasToday) {
+          try {
+            final photos = await ref
+                .read(mobileApiProvider)
+                .getClientPhotoReports(slug, clientId);
+            hasToday =
+                requiredPhotoPresentToday(pending: pending, server: photos);
+          } catch (_) {
+            // Network xato — offline da davom etiladi.
+            hasToday = true;
           }
-        } catch (_) {
-          // Network xato — offline da davom etiladi.
+        }
+        if (!hasToday) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Сначала добавьте фотоотчет перед отказом'),
+                backgroundColor: AppColors.warning,
+              ),
+            );
+          }
+          return;
         }
       }
     }
@@ -223,7 +254,9 @@ class _VisitInProgressScreenState extends ConsumerState<VisitInProgressScreen> {
         );
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Rad saqlanmadi: ${e.message}'), backgroundColor: AppColors.error),
+            SnackBar(
+                content: Text('Rad saqlanmadi: ${e.message}'),
+                backgroundColor: AppColors.error),
           );
         }
       } catch (e, st) {
@@ -242,7 +275,8 @@ class _VisitInProgressScreenState extends ConsumerState<VisitInProgressScreen> {
   }
 
   bool get _supervisionEnabled {
-    return supervisionChecklistEnabled(ref.read(sessionProvider).mobileConfig?.supervision);
+    return supervisionChecklistEnabled(
+        ref.read(sessionProvider).mobileConfig?.supervision);
   }
 
   @override
@@ -250,7 +284,8 @@ class _VisitInProgressScreenState extends ConsumerState<VisitInProgressScreen> {
     if (_loading) {
       return const Scaffold(
         backgroundColor: AppColors.background,
-        body: Center(child: CircularProgressIndicator(color: AppColors.primary)),
+        body:
+            Center(child: CircularProgressIndicator(color: AppColors.primary)),
       );
     }
 
@@ -259,7 +294,8 @@ class _VisitInProgressScreenState extends ConsumerState<VisitInProgressScreen> {
     if (client == null || visit == null) {
       return Scaffold(
         backgroundColor: AppColors.background,
-        appBar: const AgentAppBar(title: S.visitInProgressTitle, showBack: true),
+        appBar:
+            const AgentAppBar(title: S.visitInProgressTitle, showBack: true),
         body: AgentEmptyState.fill(message: 'Активный визит не найден'),
       );
     }
@@ -267,15 +303,18 @@ class _VisitInProgressScreenState extends ConsumerState<VisitInProgressScreen> {
     final name = client['name']?.toString() ?? visit.clientName;
     final code = client['client_code']?.toString().trim() ?? '';
     final category = client['category']?.toString().trim() ?? 'B';
-    final showBalance = ref.watch(sessionProvider).mobileConfig?.client.showBalance ?? true;
-    final agentBalances = ref.watch(clientAgentLedgerBalancesProvider).valueOrNull;
+    final showBalance =
+        ref.watch(sessionProvider).mobileConfig?.client.showBalance ?? true;
+    final agentBalances =
+        ref.watch(clientAgentLedgerBalancesProvider).valueOrNull;
     final balanceAmount = showBalance
         ? clientAgentLedgerBalance(agentBalances, widget.clientId)
         : null;
     final drafts = ref.watch(orderDraftsProvider).valueOrNull;
     final hasDraft = drafts?[widget.clientId] != null;
     HeldOrder? heldOrder;
-    for (final h in ref.watch(heldOrdersProvider).valueOrNull ?? const <HeldOrder>[]) {
+    for (final h
+        in ref.watch(heldOrdersProvider).valueOrNull ?? const <HeldOrder>[]) {
       if (h.clientId == widget.clientId) {
         heldOrder = h;
         break;
@@ -297,7 +336,8 @@ class _VisitInProgressScreenState extends ConsumerState<VisitInProgressScreen> {
         showBack: true,
         belowTitle: Text(
           name,
-          style: AppTypography.bodyMedium.copyWith(fontSize: 13, color: AppColors.textMuted),
+          style: AppTypography.bodyMedium
+              .copyWith(fontSize: 13, color: AppColors.textMuted),
         ),
       ),
       body: Stack(
@@ -305,7 +345,8 @@ class _VisitInProgressScreenState extends ConsumerState<VisitInProgressScreen> {
           ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 360),
             children: [
-              AgentLiveStopwatch(startSeconds: visitElapsedSeconds(visit.startTime)),
+              AgentLiveStopwatch(
+                  startSeconds: visitElapsedSeconds(visit.startTime)),
               const SizedBox(height: 12),
               AgentVisitOutletCard(
                 name: name,
@@ -321,11 +362,14 @@ class _VisitInProgressScreenState extends ConsumerState<VisitInProgressScreen> {
                   Container(
                     width: 8,
                     height: 8,
-                    decoration: const BoxDecoration(color: AppColors.success, shape: BoxShape.circle),
+                    decoration: const BoxDecoration(
+                        color: AppColors.success, shape: BoxShape.circle),
                   ),
                   const SizedBox(width: 6),
                   Expanded(
-                    child: Text(gpsLine, style: AppTypography.captionSmall.copyWith(color: AppColors.textMuted)),
+                    child: Text(gpsLine,
+                        style: AppTypography.captionSmall
+                            .copyWith(color: AppColors.textMuted)),
                   ),
                 ],
               ),
@@ -335,8 +379,9 @@ class _VisitInProgressScreenState extends ConsumerState<VisitInProgressScreen> {
             alignment: Alignment.bottomCenter,
             child: AgentVisitActionsSheet(
               clientName: name,
-              subtitle: [code, category.isNotEmpty ? 'Категория $category' : null].whereType<String>().where((s) => s.isNotEmpty).join(' · '),
-              createOrderEnabled: ref.watch(sessionProvider).permissions.canCreateOrders,
+              subtitle: visitActionSubtitle(code: code, category: category),
+              createOrderEnabled:
+                  ref.watch(sessionProvider).permissions.canCreateOrders,
               supervisionEnabled: _supervisionEnabled,
               onPhotoReport: _addPhotoReport,
               onCreateOrder: () {
@@ -346,19 +391,25 @@ class _VisitInProgressScreenState extends ConsumerState<VisitInProgressScreen> {
                   extra: clientExtra,
                 );
               },
-              onSendHeldOrder: held == null ? null : () => _sendHeldOrderNow(held.id),
+              onSendHeldOrder:
+                  held == null ? null : () => _sendHeldOrderNow(held.id),
               heldOrderHint: held == null
                   ? null
                   : 'Ожидает · ${formatHeldCountdown(held.remaining())}',
               sendHeldBusy: _sendingHeld,
               onRefusal: _pickRefusal,
               onSupervision: () async {
-                final supervision = ref.read(sessionProvider).mobileConfig?.supervision;
-                if (supervision == null || !supervisionChecklistEnabled(supervision)) return;
-                final result = await VisitSupervisionSheet.show(context, supervision);
+                final supervision =
+                    ref.read(sessionProvider).mobileConfig?.supervision;
+                if (supervision == null ||
+                    !supervisionChecklistEnabled(supervision)) return;
+                final result =
+                    await VisitSupervisionSheet.show(context, supervision);
                 if (result != null && mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Checklist saqlandi'), backgroundColor: AppColors.success),
+                    const SnackBar(
+                        content: Text('Checklist saqlandi'),
+                        backgroundColor: AppColors.success),
                   );
                 }
               },

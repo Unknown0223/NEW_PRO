@@ -1,5 +1,6 @@
 import type { MonitoringSnapshot } from "@/components/dashboard/monitoring/types";
 import { api } from "@/lib/api";
+import { coerceExcelAoa } from "@/lib/excel-cell-value.pure";
 
 export async function fetchMonitoringSummary(tenantSlug: string, qs: string) {
   const { data } = await api.get(`/api/${tenantSlug}/dashboard/sales-monitoring/summary?${qs}`);
@@ -37,7 +38,7 @@ export async function exportSheetsToXlsx(
   const XLSX = await import("xlsx");
   const wb = XLSX.utils.book_new();
   for (const s of sheets) {
-    const ws = XLSX.utils.aoa_to_sheet(s.rows);
+    const ws = XLSX.utils.aoa_to_sheet(coerceExcelAoa(s.rows));
     XLSX.utils.book_append_sheet(wb, ws, s.name);
   }
   XLSX.writeFile(wb, `${fileName}.xlsx`, { bookType: "xlsx", compression: true });

@@ -184,7 +184,7 @@ export function capPolkiQtyToRow(
 }
 
 export function polkiProductMaxReturnPool(
-  rows: PolkiPairRowModel[],
+  rows: ReadonlyArray<PolkiPairRowModel>,
   productId: number
 ): number {
   let s = 0;

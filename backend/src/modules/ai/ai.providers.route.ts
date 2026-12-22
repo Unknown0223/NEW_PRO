@@ -15,13 +15,7 @@ import { AI_PROVIDER_PRESETS } from "./ai.providers.types";
 import { DEFAULT_LIMITS, LIMIT_MAX, LIMIT_MIN, resolveLimits } from "./ai.limits";
 import { loadTenantLimits, saveTenantLimits } from "./ai.limits.store";
 
-function bad(
-  reply: FastifyReply,
-  request: FastifyRequest,
-  status: number,
-  code: string,
-  message?: string
-) {
+function bad(reply: FastifyReply, request: FastifyRequest, status: number, code: string, message?: string) {
   return sendApiError(reply, request, status, code, message);
 }
 
@@ -84,37 +78,46 @@ async function limitsPayload(tenantId: number) {
 }
 
 export async function registerAiProviderRoutes(app: FastifyInstance): Promise<void> {
-  app.get("/api/:slug/ai/settings", { preHandler: [jwtAccessVerify] }, async (request, reply) => {
-    if (!ensureTenantContext(request, reply)) return;
-    if (!requireAdmin(request, reply)) return;
-    const user = getAccessUser(request);
-    const stored = await persistRemappedProviderModels(user.tenantId);
-    return reply.send({
-      settings: toPublicSettings(stored, isEnvLlmConfigured()),
-      presets: AI_PROVIDER_PRESETS,
-      limits: await limitsPayload(user.tenantId)
-    });
-  });
+  app.get(
+    "/api/:slug/ai/settings",
+    { preHandler: [jwtAccessVerify] },
+    async (request, reply) => {
+      if (!ensureTenantContext(request, reply)) return;
+      if (!requireAdmin(request, reply)) return;
+      const user = getAccessUser(request);
+      const stored = await persistRemappedProviderModels(user.tenantId);
+      return reply.send({
+        settings: toPublicSettings(stored, isEnvLlmConfigured()),
+        presets: AI_PROVIDER_PRESETS,
+        limits: await limitsPayload(user.tenantId)
+      });
+    }
+  );
 
-  app.put("/api/:slug/ai/settings", { preHandler: [jwtAccessVerify] }, async (request, reply) => {
-    if (!ensureTenantContext(request, reply)) return;
-    if (!requireAdmin(request, reply)) return;
-    const parsed = PutBody.safeParse(request.body);
-    if (!parsed.success) {
-      return bad(reply, request, 400, "ValidationError", "Noto‘g‘ri sozlama");
+  app.put(
+    "/api/:slug/ai/settings",
+    { preHandler: [jwtAccessVerify] },
+    async (request, reply) => {
+      if (!ensureTenantContext(request, reply)) return;
+      if (!requireAdmin(request, reply)) return;
+      const parsed = PutBody.safeParse(request.body);
+      if (!parsed.success) {
+        return bad(reply, request, 400, "ValidationError", "Noto‘g‘ri sozlama");
+      }
+      const user = getAccessUser(request);
+      const { limits, ...providerInput } = parsed.data;
+      const saved = await saveAiAssistantSettings(user.tenantId, providerInput);
+      /* `limits` alohida kalit ostida saqlanadi (provayderlar tegilmaydi). */
+      if (limits !== undefined) {
+        await saveTenantLimits(user.tenantId, limits);
+      }
+      return reply.send({
+        settings: toPublicSettings(saved, isEnvLlmConfigured()),
+        presets: AI_PROVIDER_PRESETS,
+        limits: await limitsPayload(user.tenantId)
+      });
     }
-    const user = getAccessUser(request);
-    const saved = await saveAiAssistantSettings(user.tenantId, parsed.data);
-    /* `limits` alohida kalit ostida saqlanadi (provayderlar tegilmaydi). */
-    if (parsed.data.limits !== undefined) {
-      await saveTenantLimits(user.tenantId, parsed.data.limits);
-    }
-    return reply.send({
-      settings: toPublicSettings(saved, isEnvLlmConfigured()),
-      presets: AI_PROVIDER_PRESETS,
-      limits: await limitsPayload(user.tenantId)
-    });
-  });
+  );
 
   app.post(
     "/api/:slug/ai/settings/probe",

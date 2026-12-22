@@ -3,7 +3,7 @@ param(
   [string]$Api = "https://api.salesarena.sale",
   [string]$Slug = "aksit",
   [string]$AdminLogin = "admin",
-  [string]$AdminPassword = "secret123",
+  [string]$AdminPassword = "",
   [string]$ApkPath = "",
   [string]$LatestVersion = "",
   [switch]$ForceUpdate,
@@ -30,6 +30,10 @@ if (-not $ApkPath) {
 }
 if (-not (Test-Path $ApkPath)) {
   throw "APK not found: $ApkPath - build the release APK first"
+}
+
+if (-not $AdminPassword) {
+  throw "AdminPassword berilmagan"
 }
 
 if (-not $LatestVersion) { $LatestVersion = Get-PubspecVersion }

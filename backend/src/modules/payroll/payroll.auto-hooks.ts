@@ -3,6 +3,8 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
 import { subscribeOrderEvents } from "../../lib/order-event-bus";
 import { currentPayrollMonth, enabledCached, markPayrollDirty, prevYm, ymOfInstant, type DirtyTarget } from "./payroll.dirty";
+import { markPaymentAgentsDirty } from "./payroll-payment";
+import { paymentIdsFromRequest } from "./payroll-payment.pure";
 
 const ORDER_DEBOUNCE_MS = 3000;
 const pendingOrders = new Map<string, ReturnType<typeof setTimeout>>();
@@ -133,6 +135,11 @@ export function registerPayrollMutationHook(app: FastifyInstance): void {
     const cells = timesheetCells(path, request);
     if (cells?.length) {
       void recalcTimesheet(tenantId, cells);
+      return;
+    }
+    const paymentIds = paymentIdsFromRequest(path, request.body);
+    if (paymentIds.length) {
+      void markPaymentAgentsDirty(tenantId, paymentIds);
       return;
     }
     for (const rule of RULES) {

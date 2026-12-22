@@ -27,7 +27,7 @@ export function StaffFloatingToast({
         className={cn(
           "flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-white shadow-lg",
           tone === "success"
-            ? "bg-emerald-600 ring-1 ring-emerald-700/20"
+            ? "bg-[var(--salec-color-action-primary)] ring-1 ring-[color-mix(in_srgb,var(--salec-color-action-primary)_20%,transparent)]"
             : "bg-rose-600 ring-1 ring-rose-700/20"
         )}
       >

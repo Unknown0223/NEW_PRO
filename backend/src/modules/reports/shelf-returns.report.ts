@@ -6,12 +6,19 @@ import {
   priceTypeEntriesFromUnknown,
   resolveCurrencyEntries,
   resolvePaymentMethodEntries,
-  resolvePaymentMethodRefToLabel,
   resolvePriceTypeKeyToLabel
 } from "../tenant-settings/finance-refs";
+import { clientRefEntriesFromUnknown } from "../tenant-settings/tenant-settings.refs";
 import type { ReportActor } from "./client-sales-4-report.service";
+import { deliveryDateExpr, shipmentDateExpr } from "../orders/order-milestone-date";
 import { ORDER_STATUS_LABEL_RU, STATUS_CTE } from "./expeditor-returns.helpers";
+import {
+  clientRefDisplayLabel,
+  resolvePivotPaymentMethodLabel
+} from "./pivot-display-labels.pure";
 import type { ShelfReturnsFilters, ShelfReturnsLineRow } from "./shelf-returns.types";
+import { tradeDirectionLabelFromStored } from "./report-display-labels.pure";
+import { listTradeDirections } from "../sales-directions/sales-directions.trade";
 
 function parseDate(v?: string): Date | null {
   if (!v) return null;
@@ -33,13 +40,8 @@ function sqlInStrings(values: string[]): Prisma.Sql {
 }
 
 function dateExpr(f: ShelfReturnsFilters): Prisma.Sql {
-  // SalesDoc bydate DATE_LOAD/DATE_DELIVERED: bo‘sh shipped → delivered fallback.
-  if (f.date_type === "delivered_date") {
-    return Prisma.sql`COALESCE(sl.delivered_at, sl.shipped_at)`;
-  }
-  if (f.date_type === "shipped_date") {
-    return Prisma.sql`COALESCE(sl.shipped_at, sl.delivered_at)`;
-  }
+  if (f.date_type === "delivered_date") return deliveryDateExpr();
+  if (f.date_type === "shipped_date") return shipmentDateExpr();
   return Prisma.sql`o.created_at`;
 }
 
@@ -138,9 +140,14 @@ export async function getShelfReturnsReport(tenantId: number, f: ShelfReturnsFil
   const currencyEntries = resolveCurrencyEntries(refs);
   const paymentEntries = resolvePaymentMethodEntries(refs, currencyEntries);
   const priceEntries = priceTypeEntriesFromUnknown(refs.price_type_entries);
+  const requestTypeEntries = clientRefEntriesFromUnknown(refs.request_type_entries);
   const paymentLabelByKey = new Map(
     paymentEntries.map((e) => [paymentMethodStorageKey(e), e.name.trim()] as const)
   );
+  const tradeDirectionCatalog = (await listTradeDirections(tenantId, {})).map((d) => ({
+    name: d.name,
+    code: d.code
+  }));
 
   type Raw = {
     client_id: number;
@@ -200,7 +207,7 @@ export async function getShelfReturnsReport(tenantId: number, f: ShelfReturnsFil
         o.created_at AS order_date,
         sl.shipped_at,
         o.status,
-        COALESCE(NULLIF(ag.trade_direction, ''), NULLIF(td.name, ''), '') AS trade_direction,
+        COALESCE(NULLIF(td.name, ''), NULLIF(ag.trade_direction, ''), '') AS trade_direction,
         (oi.qty * COALESCE(p.volume_m3, 0))::numeric(18,6) AS volume,
         oi.total AS amount,
         COALESCE(ag.name, '') AS agent_name,
@@ -245,9 +252,12 @@ export async function getShelfReturnsReport(tenantId: number, f: ShelfReturnsFil
     const pmRaw = (r.payment_method_ref ?? "").split(",")[0]?.trim() ?? "";
     const payment_method =
       paymentLabelByKey.get(pmRaw) ||
-      resolvePaymentMethodRefToLabel(pmRaw, paymentEntries) ||
-      pmRaw;
-    const price_type = resolvePriceTypeKeyToLabel(r.price_type, priceEntries) || r.price_type || "";
+      resolvePivotPaymentMethodLabel(pmRaw, paymentEntries);
+    const ptRaw = (r.price_type ?? "").trim();
+    const price_type =
+      resolvePriceTypeKeyToLabel(ptRaw, priceEntries) ||
+      resolvePivotPaymentMethodLabel(ptRaw, paymentEntries) ||
+      (/^\d+$/.test(ptRaw) ? "" : ptRaw);
     return {
       row_number: offset + idx + 1,
       client_id: r.client_id,
@@ -267,7 +277,7 @@ export async function getShelfReturnsReport(tenantId: number, f: ShelfReturnsFil
       shipped_at: r.shipped_at ? r.shipped_at.toISOString() : null,
       status: r.status,
       status_label: ORDER_STATUS_LABEL_RU[r.status] ?? r.status,
-      trade_direction: r.trade_direction ?? "",
+      trade_direction: tradeDirectionLabelFromStored(r.trade_direction, tradeDirectionCatalog),
       volume: decStr(r.volume),
       amount: moneyStr(r.amount),
       agent_name: r.agent_name ?? "",
@@ -281,7 +291,7 @@ export async function getShelfReturnsReport(tenantId: number, f: ShelfReturnsFil
       product_category: r.product_category ?? "",
       pack_qty: String(r.pack_qty ?? 0),
       product_volume: decStr(r.product_volume),
-      return_reason: r.return_reason ?? ""
+      return_reason: clientRefDisplayLabel(r.return_reason ?? "", requestTypeEntries)
     };
   });
 

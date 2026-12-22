@@ -51,9 +51,29 @@ export const RES_KPI_FORMULA_BY_ROLE: Record<string, string> = {
   supervisor: "KPI по группе (СВР)"
 };
 
-/** Rol bo'yicha standart summalar (Excel AVGUST_2026: ТП / СВР); KPI summalari hudud bo'yicha — xodimda. */
+/** Rol bo'yicha standart summalar (Excel РЕС_2026_09 ЗП: ТП / СВР tipik qator). */
 export const RES_ROLE_DEFAULTS: Record<string, { base: number; parts: Record<string, number> }> = {
-  agent: { base: 2_000_000, parts: { road: 1_000_000, nollash: 600_000 } },
-  supervisor: { base: 3_000_000, parts: { road: 2_000_000, nollash: 1_000_000 } }
+  agent: {
+    base: 2_000_000,
+    parts: {
+      road: 1_000_000,
+      nollash: 600_000,
+      kpi1: 2_000_000,
+      kpi2: 2_400_000,
+      kpi3: 2_000_000,
+      kpi4: 0
+    }
+  },
+  supervisor: {
+    base: 3_000_000,
+    parts: {
+      road: 2_000_000,
+      nollash: 1_000_000,
+      kpi1: 2_200_000,
+      kpi2: 2_200_000,
+      kpi3: 1_800_000,
+      kpi4: 1_800_000
+    }
+  }
 };
 export const RES_ROLE_COLUMNS = ["road", "nollash", "kpi1", "kpi2", "kpi3", "kpi4", "total", "dop", "uchr"];

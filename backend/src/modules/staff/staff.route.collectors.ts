@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { sendApiError, zodValidationExtras } from "../../lib/api-error";
 import { ensureTenantContext } from "../../lib/tenant-context";
 import { actorUserIdOrNull } from "../../lib/request-actor";
+import { replyStaffCreateFaceError } from "./staff-create-face-error";
 import { DIRECTORY_READ_ROLES, jwtAccessVerify, requireRoles } from "../auth/auth.prehandlers";
 import type { BulkAgentsInput, ListStaffFilters } from "./staff.service";
 import {
@@ -201,6 +202,7 @@ export async function registerStaffCollectorRoutes(app: FastifyInstance) {
         if (msg === "BAD_PASSWORD") return sendApiError(reply, request, 400, "BadPassword");
         if (msg === "BAD_LOGIN") return sendApiError(reply, request, 400, "BadLogin");
         if (msg === "LOGIN_EXISTS") return sendApiError(reply, request, 409, "LoginExists");
+        if (replyStaffCreateFaceError(reply, request, msg)) return;
         if (msg === "BAD_MAX_SESSIONS") return sendApiError(reply, request, 400, "BadMaxSessions");
         if (msg === "BAD_ENTITLEMENT_CATEGORY" || msg === "BAD_ENTITLEMENT_PRODUCT") {
           return sendApiError(reply, request, 400, "BadEntitlements");
@@ -229,6 +231,7 @@ export async function registerStaffCollectorRoutes(app: FastifyInstance) {
         if (msg === "BAD_PASSWORD") return sendApiError(reply, request, 400, "BadPassword");
         if (msg === "BAD_FIRST_NAME") return sendApiError(reply, request, 400, "BadFirstName");
         if (msg === "LOGIN_EXISTS") return sendApiError(reply, request, 409, "LoginExists");
+        if (replyStaffCreateFaceError(reply, request, msg)) return;
         if (msg === "BAD_WAREHOUSE") return sendApiError(reply, request, 400, "BadWarehouse");
         if (msg === "WORKPLACE_ON_SLOT") {
           return sendApiError(

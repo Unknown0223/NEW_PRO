@@ -4,8 +4,14 @@ set -e
 # Default: Asia/Tashkent (UTC+5) — Railway/container UTC bo‘lsa ham
 export TZ="${TZ:-Asia/Tashkent}"
 
-echo "[start] prisma migrate deploy..."
-npx prisma migrate deploy
+# Deploy paytida migrate oldindan qilinadi (SKIP_PRISMA_MIGRATE=1) —
+# recreate oynasida API tezroq ochiladi (502 qisqaradi).
+if [ "${SKIP_PRISMA_MIGRATE:-0}" = "1" ]; then
+  echo "[start] prisma migrate skipped (SKIP_PRISMA_MIGRATE=1)"
+else
+  echo "[start] prisma migrate deploy..."
+  npx prisma migrate deploy
+fi
 
 echo "[start] background worker..."
 node dist/src/worker/index.js &

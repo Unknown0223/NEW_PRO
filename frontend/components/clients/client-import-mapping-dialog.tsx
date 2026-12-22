@@ -25,8 +25,8 @@ import {
   teamUpdateApplyFieldKeys
 } from "@/lib/client-import-masks";
 import {
-  headerToAgentImportKey,
   mergeAutoClientImportColumns,
+  suggestHeaderRowOneBased,
   rowToHeaderLabels,
   suggestColumnMapping
 } from "@/lib/client-import-header-match";
@@ -59,7 +59,26 @@ type Props = {
 
 type XlsxNs = typeof import("xlsx");
 
+function expandWorksheetRefToUsedRange(XLSX: XlsxNs, ws: WorkSheet): void {
+  const keys = Object.keys(ws).filter((k) => k[0] !== "!");
+  if (keys.length === 0) return;
+  let maxR = 0;
+  let maxC = 0;
+  for (const k of keys) {
+    const { r, c } = XLSX.utils.decode_cell(k);
+    if (r > maxR) maxR = r;
+    if (c > maxC) maxC = c;
+  }
+  if (ws["!ref"]) {
+    const cur = XLSX.utils.decode_range(ws["!ref"]);
+    if (cur.e.r > maxR) maxR = cur.e.r;
+    if (cur.e.c > maxC) maxC = cur.e.c;
+  }
+  ws["!ref"] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: maxR, c: maxC } });
+}
+
 function sheetToMatrix(XLSX: XlsxNs, ws: WorkSheet): unknown[][] {
+  expandWorksheetRefToUsedRange(XLSX, ws);
   return XLSX.utils.sheet_to_json(ws, {
     header: 1,
     defval: null,
@@ -170,8 +189,15 @@ export function ClientImportMappingDialog({
             return;
           }
           setWorkbook(wb);
-          setSheetName(wb.SheetNames[0] ?? "");
-          setHeaderRowOneBased(1);
+          const firstSheet = wb.SheetNames[0] ?? "";
+          setSheetName(firstSheet);
+          const ws0 = firstSheet ? wb.Sheets[firstSheet] : undefined;
+          if (ws0) {
+            const preview = sheetToMatrix(XLSX, ws0);
+            setHeaderRowOneBased(suggestHeaderRowOneBased(preview));
+          } else {
+            setHeaderRowOneBased(1);
+          }
         } catch {
           setParseError("Не удалось прочитать файл Excel.");
           setWorkbook(null);
@@ -202,32 +228,27 @@ export function ClientImportMappingDialog({
   const detectedTeamKeysFromFile = useMemo(() => {
     const row = matrix[headerRowIdx];
     if (!Array.isArray(row)) return [] as string[];
-    const keys: string[] = [];
-    const seen = new Set<string>();
-    row.forEach((c) => {
-      const raw = c == null ? "" : String(c);
-      const key = headerToAgentImportKey(raw);
-      if (!key || seen.has(key)) return;
-      seen.add(key);
-      keys.push(key);
-    });
-    return keys;
+    const headers = row.map((c) => (c == null ? "" : String(c)));
+    const mapped = suggestColumnMapping(headers);
+    return Object.keys(mapped).filter(
+      (k) => k.startsWith("import_agent_") || k.startsWith("import_expeditor_")
+    );
   }, [matrix, headerRowIdx]);
 
   const detectedTeamFromFile = useMemo(() => {
     const row = matrix[headerRowIdx];
     if (!Array.isArray(row)) return [] as string[];
-    const labels: string[] = [];
-    row.forEach((c) => {
-      const raw = c == null ? "" : String(c);
-      const key = headerToAgentImportKey(raw);
-      if (!key) return;
-      labels.push(raw.trim() || key);
-    });
-    return labels;
+    const headers = row.map((c) => (c == null ? "" : String(c)));
+    const mapped = suggestColumnMapping(headers);
+    return Object.entries(mapped)
+      .filter(([k]) => k.startsWith("import_agent_") || k.startsWith("import_expeditor_"))
+      .map(([key, idx]) => {
+        const raw = headers[idx]?.trim();
+        return raw || key;
+      });
   }, [matrix, headerRowIdx]);
 
-  /** Faylda agent/kun ustunlari bo‘lsa — yangilashda «Команда»ni avtomatik yoqamiz (kunlar o‘tkazib yuborilmasin). */
+  /** Faylda agent/kun ustunlari bo‘lsa — yangilashda «Направление»ni avtomatik yoqamiz (kunlar o‘tkazib yuborilmasin). */
   useEffect(() => {
     if (!open || importMode !== "update") return;
     if (detectedTeamKeysFromFile.length === 0) return;
@@ -305,7 +326,7 @@ export function ClientImportMappingDialog({
         !restrictUpdate || mappedTeamKeys.some((k) => updateApplySet.has(k));
       if (teamDaysMapped && !teamApplyOn) {
         setLocalErr(
-          "В файле есть столбцы дней визита, но блок «Команда» не отмечен — нажмите «Вкл. команду», иначе дни (в т.ч. суббота) не обновятся."
+          "В файле есть столбцы дней визита, но блок «Направление» не отмечен — нажмите «Вкл. направление», иначе дни (в т.ч. суббота) не обновятся."
         );
         return;
       }
@@ -342,8 +363,8 @@ export function ClientImportMappingDialog({
                 <span className="break-all">
                   Файл: <strong>{file.name}</strong>
                   {importMode === "update"
-                    ? " — строки с «ИД»; пустые ячейки в обычных полях очищают значение. Команда (агент / дни / экспедитор): пустая ячейка сохраняет текущее назначение; чтобы снять — напишите «очистить». Отметьте нужные поля ниже, включая блок «Команда»."
-                    : " — сопоставьте столбцы. «Команда» (Агент / день / Экспедитор) читается из файла полностью (авто или вручную). ИД необязателен."}
+                    ? " — строки с «ИД»; пустые ячейки в обычных полях очищают значение. Направление (агент / дни / доставщик): пустая ячейка сохраняет текущее назначение; чтобы снять — напишите «очистить». Отметьте нужные поля ниже, включая блок «Направление»."
+                    : " — сопоставьте столбцы. «Направление» (Агент / день / Доставщик) читается из файла полностью (авто или вручную). ИД необязателен."}
                 </span>
               ) : (
                 "Файл не выбран."
@@ -480,7 +501,7 @@ export function ClientImportMappingDialog({
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <p className="text-muted-foreground text-xs">
                               Отметьте только то, что нужно изменить. Если в файле есть столбцы
-                              «Агент / день / Экспедитор», блок «Команда» включается автоматически —
+                              «Агент / день / Доставщик», блок «Направление» включается автоматически —
                               иначе дни визита (Пн…Вс / 1…7) не обновятся.
                             </p>
                             <div className="flex shrink-0 flex-wrap items-center gap-1">
@@ -539,7 +560,7 @@ export function ClientImportMappingDialog({
                             <div className="border-t border-border/50 pt-2">
                               <div className="mb-1 flex flex-wrap items-center justify-between gap-1">
                                 <p className="text-muted-foreground text-[11px] font-semibold uppercase tracking-wide">
-                                  Команда (агент · дни · экспедитор)
+                                  Направление (агент · дни · доставщик)
                                 </p>
                                 <div className="flex gap-1">
                                   <Button
@@ -550,7 +571,7 @@ export function ClientImportMappingDialog({
                                     disabled={isSubmitting || allTeamSelected}
                                     onClick={() => selectTeamUpdateFields()}
                                   >
-                                    Вкл. команду
+                                    Вкл. направление
                                   </Button>
                                   <Button
                                     type="button"
@@ -560,7 +581,7 @@ export function ClientImportMappingDialog({
                                     disabled={isSubmitting || noTeamSelected}
                                     onClick={() => deselectTeamUpdateFields()}
                                   >
-                                    Выкл. команду
+                                    Выкл. направление
                                   </Button>
                                 </div>
                               </div>
@@ -602,7 +623,15 @@ export function ClientImportMappingDialog({
                     className={selectClass}
                     value={sheetName}
                     disabled={isSubmitting}
-                    onChange={(e) => setSheetName(e.target.value)}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setSheetName(next);
+                      const XLSX = xlsxModRef.current;
+                      const ws = workbook?.Sheets[next];
+                      if (XLSX && ws) {
+                        setHeaderRowOneBased(suggestHeaderRowOneBased(sheetToMatrix(XLSX, ws)));
+                      }
+                    }}
                   >
                     {workbook.SheetNames.map((n) => (
                       <option key={n} value={n}>
@@ -645,14 +674,14 @@ export function ClientImportMappingDialog({
               ) : (
                 <>
                   {detectedTeamFromFile.length > 0 ? (
-                    <div className="rounded-md border border-emerald-200/80 bg-emerald-50/60 px-3 py-2 text-xs text-emerald-950 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-100">
-                      <strong>Команда в файле:</strong> {detectedTeamFromFile.slice(0, 12).join(", ")}
+                    <div className="rounded-md border border-[color-mix(in_srgb,var(--salec-color-status-success)_80%,transparent)] bg-[var(--salec-color-soft-success)]/60 px-3 py-2 text-xs text-[var(--salec-color-soft-on-success)] dark:bg-[var(--salec-color-soft-success)]/30 dark:text-[var(--salec-color-action-primary)]">
+                      <strong>Направление в файле:</strong> {detectedTeamFromFile.slice(0, 12).join(", ")}
                       {detectedTeamFromFile.length > 12
                         ? ` … (+${detectedTeamFromFile.length - 12})`
                         : ""}
                       {importMode === "create"
                         ? " — при импорте новых клиентов эти столбцы читаются полностью."
-                        : " — в обновлении отметьте блок «Команда» выше, если нужно менять назначения."}
+                        : " — в обновлении отметьте блок «Направление» выше, если нужно менять назначения."}
                     </div>
                   ) : null}
                   <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:gap-x-4">

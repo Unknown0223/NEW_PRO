@@ -31,6 +31,7 @@ import { getUserFacingError, withApiSupportLine } from "@/lib/error-utils";
 import { STALE } from "@/lib/query-stale";
 import { useAuthStore, useAuthStoreHydrated } from "@/lib/auth-store";
 import { usePermissions } from "@/lib/use-permissions";
+import { staffPickerDisplayName } from "@/lib/person-display";
 import { cn } from "@/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
@@ -879,7 +880,7 @@ export default function BranchesSettingsPage() {
                         const checked = usersSelected[group.role]?.has(u.id) ?? false;
                         return (
                           <label key={u.id} className="flex items-center justify-between gap-2 rounded px-2 py-1.5 hover:bg-muted/50">
-                            <span className="text-sm">{u.name} <span className="text-xs text-muted-foreground">({u.login})</span></span>
+                            <span className="text-sm">{staffPickerDisplayName({ name: u.name, login: u.login, id: u.id })}</span>
                             <input
                               type="checkbox"
                               checked={checked}

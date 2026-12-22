@@ -38,31 +38,31 @@ export function OrderSummaryTiles({
     },
     {
       icon: DollarSign,
-      iconBg: "bg-teal-500",
-      value: formatNumberGrouped(totalSum, { maxFractionDigits: 2 }),
+      iconBg: "bg-slate-500",
+      value: formatNumberGrouped(totalSum, { maxFractionDigits: 0 }),
       unit: "сум",
       label: "Общая сумма"
     }
   ];
 
   return (
-    <div className="grid grid-cols-2 gap-4">
+    <div className="grid grid-cols-2 gap-2.5">
       {items.map((item) => (
         <div
           key={item.label}
-          className="flex flex-col items-center justify-center rounded-xl border border-border bg-card p-4"
+          className="flex flex-col items-center justify-center rounded-xl border border-border bg-card px-2 py-3"
         >
           <div
-            className={`mb-3 flex size-12 items-center justify-center rounded-xl ${item.iconBg}`}
+            className={`mb-2 flex size-9 items-center justify-center rounded-lg ${item.iconBg}`}
           >
-            <item.icon className="size-6 text-white" aria-hidden />
+            <item.icon className="size-4 text-white" aria-hidden />
           </div>
           <div className="text-center">
-            <p className="text-2xl font-bold tabular-nums text-foreground">
+            <p className="text-base font-bold tabular-nums text-foreground">
               {item.value}
-              <span className="ml-1 text-sm font-normal text-muted-foreground">{item.unit}</span>
+              <span className="ml-1 text-xs font-normal text-muted-foreground">{item.unit}</span>
             </p>
-            <p className="mt-1 text-sm text-muted-foreground">{item.label}</p>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">{item.label}</p>
           </div>
         </div>
       ))}

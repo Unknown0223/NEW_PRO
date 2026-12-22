@@ -13,6 +13,7 @@ import {
   sortCandidatesLegacyFirst,
   type AllocationCandidateOrder
 } from "./payment-allocations.open";
+import { noneModeAllocationIds } from "../mobile/expeditor-client-scope.pure";
 import { maybeArchiveAgentsIfDebtCleared } from "../work-slots/work-slots.archive-agent";
 
 export type AllocatePaymentOptions = {
@@ -23,6 +24,12 @@ export type AllocatePaymentOptions = {
   priority?: "default" | "legacy_first";
   /** legacy_first uchun joriy agent (odatda clients.agent_id). */
   current_agent_id?: number | null;
+  /**
+   * Snapshot direction filtri. `undefined` — filtr yo‘q (legacy).
+   * `null` — faqat Без направления; `number` — shu direction.
+   * Explicit `order_ids` bo‘lsa odatda e’tiborsiz qoldiriladi.
+   */
+  trade_direction_id?: number | null;
 };
 
 /** FIFO allocation — must run inside caller's transaction when confirming payments. */
@@ -81,6 +88,15 @@ export async function allocatePaymentInTransaction(
     currentAgentId = client?.agent_id ?? payment.ledger_agent_id ?? null;
   }
 
+  // Explicit order_ids: direction filter yo‘q (legacy). Aks holda options, else payment snapshot.
+  const directionFilter: number | null | undefined =
+    explicitOrderIds.length > 0
+      ? undefined
+      : options != null && "trade_direction_id" in options
+        ? options.trade_direction_id
+        : ((payment as { trade_direction_id?: number | null }).trade_direction_id ??
+          undefined);
+
   const orders: AllocationCandidateOrder[] =
     explicitOrderIds.length > 0
       ? await getCandidateOrdersForAllocation(tx, tenantId, {
@@ -90,22 +106,32 @@ export async function allocatePaymentInTransaction(
           order_ids: explicitOrderIds
         })
       : mode === "none"
-        ? [
-            ...(await getCandidateOrdersForAllocation(tx, tenantId, {
+        ? await (async () => {
+            const cash = await getCandidateOrdersForAllocation(tx, tenantId, {
               client_id: payment.client_id,
               agent_id: agentId,
-              mode: "cash"
-            })),
-            ...(await getCandidateOrdersForAllocation(tx, tenantId, {
+              mode: "cash",
+              trade_direction_id: directionFilter
+            });
+            const consignment = await getCandidateOrdersForAllocation(tx, tenantId, {
               client_id: payment.client_id,
               agent_id: agentId,
-              mode: "consignment"
-            }))
-          ]
+              mode: "consignment",
+              trade_direction_id: directionFilter
+            });
+            const byId = new Map([...cash, ...consignment].map((o) => [o.id, o]));
+            return noneModeAllocationIds(
+              cash.map((o) => o.id),
+              consignment.map((o) => o.id)
+            )
+              .map((id) => byId.get(id))
+              .filter((o): o is AllocationCandidateOrder => o != null);
+          })()
         : await getCandidateOrdersForAllocation(tx, tenantId, {
             client_id: payment.client_id,
             agent_id: agentId,
-            mode
+            mode,
+            trade_direction_id: directionFilter
           });
 
   const uniqOrders: AllocationCandidateOrder[] = [];

@@ -84,7 +84,7 @@ export function AccessOpsFilterCard({
           >
             <FilterX className="h-3.5 w-3.5" aria-hidden />
           </Button>
-          <Button type="submit" size="sm" className="h-8 min-w-[7.5rem] bg-teal-700 text-white hover:bg-teal-800" disabled={!dirty}>
+          <Button type="submit" size="sm" className="h-8 min-w-[7.5rem] salec-action-fill" disabled={!dirty}>
             Применить
           </Button>
         </div>

@@ -88,7 +88,11 @@ describe("web staff (kassir/operator/SVR/skladchik) — Dostup cheklovlari", () 
   });
 
   it("Dostup deny — kassir to‘lovlarini yopadi", () => {
-    const keys = applyDeny(buildRoleDefaultKeys("cashier"), ["cash.oplaty_klientov.view"]);
+    const keys = applyDeny(buildRoleDefaultKeys("cashier"), [
+      "cash.oplaty_klientov.view",
+      "cash.rashody_klienta.view",
+      "cash.zayavki_na_oplatu.view"
+    ]);
     expect(keys.has("cash.oplaty_klientov.view")).toBe(false);
     expect(can(keys, "GET", "/api/:slug/payments")).toBe(false);
     expect(can(new Set(buildRoleDefaultKeys("cashier")), "GET", "/api/:slug/payments")).toBe(true);
@@ -109,6 +113,16 @@ describe("web staff (kassir/operator/SVR/skladchik) — Dostup cheklovlari", () 
     const keys = applyDeny(buildRoleDefaultKeys("supervisor"), ["work_slots.raboche_mesto.view"]);
     expect(can(keys, "GET", "/api/:slug/work-slots")).toBe(false);
     expect(can(new Set(buildRoleDefaultKeys("supervisor")), "GET", "/api/:slug/work-slots")).toBe(true);
+  });
+
+  it("SVR slot biriktirish uchun xodim ro‘yxatini o‘qiydi, kartani emas", () => {
+    const svr = new Set(buildRoleDefaultKeys("supervisor"));
+    expect(can(svr, "GET", "/api/:slug/expeditors")).toBe(true);
+    expect(can(svr, "GET", "/api/:slug/collectors")).toBe(true);
+    expect(can(svr, "GET", "/api/:slug/skladchik")).toBe(true);
+    expect(can(svr, "GET", "/api/:slug/operators")).toBe(true);
+    expect(can(svr, "GET", "/api/:slug/collectors/1")).toBe(false);
+    expect(can(svr, "GET", "/api/:slug/skladchik/1")).toBe(false);
   });
 
   it("Dostup deny — skladchik kirimni yopadi", () => {
@@ -136,18 +150,42 @@ describe("web staff (kassir/operator/SVR/skladchik) — Dostup cheklovlari", () 
 
   it("operator — staff/kassa/sklad defaultda yopiq; grant ochadi, deny yopadi", () => {
     const op = new Set(buildRoleDefaultKeys("operator"));
-    expect(can(op, "GET", "/api/:slug/agents")).toBe(false);
-    expect(can(op, "GET", "/api/:slug/cash-desks")).toBe(false);
-    expect(can(op, "GET", "/api/:slug/warehouses")).toBe(false);
+    expect(can(op, "GET", "/api/:slug/agents")).toBe(true);
+    expect(can(op, "GET", "/api/:slug/agents/1")).toBe(false);
+    expect(can(op, "GET", "/api/:slug/agents/1/sessions")).toBe(false);
+    expect(can(op, "GET", "/api/:slug/cash-desks")).toBe(true);
+    expect(can(op, "GET", "/api/:slug/warehouses")).toBe(true);
     expect(can(op, "GET", "/api/:slug/orders")).toBe(true);
 
     const withAgents = new Set([...op, "staff.agent.view"]);
     expect(can(withAgents, "GET", "/api/:slug/agents")).toBe(true);
-    expect(can(applyDeny([...withAgents], ["staff.agent.view"]), "GET", "/api/:slug/agents")).toBe(false);
+    expect(can(applyDeny([...withAgents], ["staff.agent.view"]), "GET", "/api/:slug/agents")).toBe(true);
+    expect(
+      can(
+        applyDeny([...op], [
+          "orders.zakaz.view",
+          "clients.klient.view",
+          "clients.karta.view",
+          "work_slots.raboche_mesto.view",
+          "staff.konsignatsiya.view"
+        ]),
+        "GET",
+        "/api/:slug/agents"
+      )
+    ).toBe(false);
 
     const withCash = new Set([...op, "cash.kassa.view"]);
     expect(can(withCash, "GET", "/api/:slug/cash-desks")).toBe(true);
-    expect(can(applyDeny([...withCash], ["cash.kassa.view"]), "GET", "/api/:slug/cash-desks")).toBe(false);
+    expect(
+      can(
+        applyDeny([...withCash], [
+          "cash.kassa.view",
+          "work_slots.raboche_mesto.view"
+        ]),
+        "GET",
+        "/api/:slug/cash-desks"
+      )
+    ).toBe(false);
   });
 
   it("manager — hisobot bor, dostup yo‘q; deny hisobotni yopadi", () => {
@@ -178,9 +216,15 @@ describe("web staff (kassir/operator/SVR/skladchik) — Dostup cheklovlari", () 
   it("kassir — kassa ochiq; grant omborni ochadi, olib tashlash yopadi", () => {
     const k = buildRoleDefaultKeys("cashier");
     expect(can(new Set(k), "GET", "/api/:slug/payments")).toBe(true);
-    expect(can(new Set(k), "GET", "/api/:slug/warehouses")).toBe(false);
+    expect(can(new Set(k), "GET", "/api/:slug/warehouses")).toBe(true);
     const withWh = new Set([...k, "warehouse.sklady.view"]);
     expect(can(withWh, "GET", "/api/:slug/warehouses")).toBe(true);
-    expect(can(applyDeny([...withWh], ["warehouse.sklady.view"]), "GET", "/api/:slug/warehouses")).toBe(false);
+    expect(
+      can(
+        applyDeny([...withWh], ["warehouse.sklady.view", "orders.zakaz.view", "orders.sozdanie.create"]),
+        "GET",
+        "/api/:slug/warehouses"
+      )
+    ).toBe(false);
   });
 });

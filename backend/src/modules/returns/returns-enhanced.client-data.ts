@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
+import { snapshotFlagFromOrderRow } from "./returns-snapshot-bonus.pure";
 import type { ClientReturnsData, OrderItemSummary } from "./returns-enhanced.types";
 import { adjustOrderItemsQtyAfterPriorReturns } from "./returns-enhanced.helpers";
 import {
@@ -41,21 +42,23 @@ async function getClientReturnsDataMultipleOrders(
       number: true,
       status: true,
       total_sum: true,
-      bonus_sum: true,
-      created_at: true,
-      items: {
-        select: {
-          product_id: true,
-          qty: true,
-          price: true,
-          total: true,
-          is_bonus: true,
-          product: { select: { sku: true, name: true, unit: true, category_id: true } }
+        bonus_sum: true,
+        created_at: true,
+        applied_auto_bonus_rule_ids: true,
+        applied_bonus_rules_snapshot: true,
+        items: {
+          select: {
+            product_id: true,
+            qty: true,
+            price: true,
+            total: true,
+            is_bonus: true,
+            product: { select: { sku: true, name: true, unit: true, category_id: true } }
+          }
         }
       }
-    }
-  });
-  if (orders.length === 0) throw new Error("BAD_ORDER");
+    });
+    if (orders.length === 0) throw new Error("BAD_ORDER");
   if (orders.length !== uniqueSorted.length) throw new Error("ORDER_NOT_DELIVERED");
 
   const loadedOrderIds = orders.map((o) => o.id);
@@ -125,8 +128,10 @@ async function getClientReturnsDataMultipleOrders(
       status: o.status,
       total_sum: o.total_sum.toString(),
       bonus_sum: o.bonus_sum.toString(),
-      created_at: o.created_at.toISOString()
+      created_at: o.created_at.toISOString(),
+      bonus_return_snapshot: snapshotFlagFromOrderRow(o)
     })),
+    bonus_return_snapshot: orders.every((o) => snapshotFlagFromOrderRow(o)),
     items: itemsAdjusted,
     order_balance: orderBalances.length === 1 ? orderBalances[0]! : null,
     order_balances: orderBalances,
@@ -185,6 +190,8 @@ export async function getClientReturnsData(
         total_sum: true,
         bonus_sum: true,
         created_at: true,
+        applied_auto_bonus_rule_ids: true,
+        applied_bonus_rules_snapshot: true,
         items: {
           select: {
             product_id: true,
@@ -262,9 +269,11 @@ export async function getClientReturnsData(
           status: order.status,
           total_sum: order.total_sum.toString(),
           bonus_sum: order.bonus_sum.toString(),
-          created_at: order.created_at.toISOString()
+          created_at: order.created_at.toISOString(),
+          bonus_return_snapshot: snapshotFlagFromOrderRow(order)
         }
       ],
+      bonus_return_snapshot: snapshotFlagFromOrderRow(order),
       items: itemsOut,
       order_balance: orderBalance,
       order_balances: [orderBalance],

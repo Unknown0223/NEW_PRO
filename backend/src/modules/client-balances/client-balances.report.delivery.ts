@@ -2,7 +2,12 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
 import type { ClientBalanceListResponse, ClientBalanceRow } from "./client-balances.types";
 import { agentInclude } from "./client-balances.constants";
-import { loadTenantPaymentRefs } from "./client-balances.payments.data";
+import {
+  loadPaymentNetNormByClient,
+  loadTenantPaymentRefs,
+  loadUnpaidOrderBalanceRawByPaymentRef,
+  processUnpaidPayRefRows
+} from "./client-balances.payments.data";
 import {
   buildSummaryOverpaymentsByType,
   compareNumForSort,
@@ -47,12 +52,11 @@ export async function listClientBalancesReportDelivery(
   const pageSlice = orderRows.slice((page - 1) * limit, page * limit);
   const sliceClientIds = [...new Set(pageSlice.map((r) => r.client_id))];
 
-  const deliveryClientIds = [...new Set(orderRows.map((r) => r.client_id))];
-  const cardNetByClient = await loadClientBalanceView(tenantId, deliveryClientIds, "card_net", {
+  const cardNetByClient = await loadClientBalanceView(tenantId, ids, "card_net", {
     asOfEnd
   });
   let cardNetSum = new Prisma.Decimal(0);
-  for (const id of deliveryClientIds) {
+  for (const id of ids) {
     cardNetSum = cardNetSum.add(cardNetByClient.get(id) ?? new Prisma.Decimal(0));
   }
   const totalBalanceStr = cardNetSum.toString();
@@ -85,9 +89,22 @@ export async function listClientBalancesReportDelivery(
     pageSlice: pageSlice.length,
     distinctClients: sliceClientIds.length
   });
+  const [payNormAll, rawUnpaidAll] = await Promise.all([
+    loadPaymentNetNormByClient(tenantId, ids, asOfEnd, pmEntriesDelivery),
+    loadUnpaidOrderBalanceRawByPaymentRef(tenantId, ids, odFrom, odTo)
+  ]);
+  const { byClient: unpaidByClient } = processUnpaidPayRefRows(
+    rawUnpaidAll,
+    pmEntriesDelivery,
+    sprDelivery
+  );
   const paymentByTypeDelivery = buildSummaryOverpaymentsByType(
     sprDelivery,
-    orderRows.map((r) => ({ balance: r.unpaid.neg() }))
+    ids.map((id) => ({
+      balance: cardNetByClient.get(id) ?? new Prisma.Decimal(0),
+      payNorm: payNormAll.get(id),
+      unpaidNorm: unpaidByClient.get(id)
+    }))
   );
   const clientById = new Map(clients.map((c) => [c.id, c]));
 

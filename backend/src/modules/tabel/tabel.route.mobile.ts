@@ -7,17 +7,12 @@ import { env } from "../../config/env";
 import { sendApiError } from "../../lib/api-error";
 import { ensureTenantContext } from "../../lib/tenant-context";
 import { getAccessUser, jwtAccessVerify } from "../auth/auth.prehandlers";
+import { actorHasAnyTabelPermission } from "./tabel-actor-access";
+import { loadTenantTabelContext } from "./tabel-punch-core.service";
+import { resolvePunchModesForRole } from "./tabel-settings.pure";
 import { toFio } from "../staff/staff.shared.helpers";
 import { listTimesheetMatrix } from "../timesheet/timesheet.service";
 import { createTabelAbsenceRequest, listTabelAbsenceRequests } from "./tabel-hub-requests";
-import { parseTerminalIngest, parseTerminalIngestBuffer, type TerminalIngestEvent } from "./hikvision-ingest.pure";
-import { requestTabelDeviceLink } from "./tabel-clearance-devices.service";
-import {
-  extractDeviceIngestToken,
-  hashDeviceToken,
-  terminalEmployeeWhere
-} from "./device-ingest-auth.pure";
-import { detectFileKind } from "../../lib/file-signature.pure";
 import { loadTenantBranchesForAccess } from "../tenant-settings/tenant-settings.profile.read";
 import {
   getMobileAttendanceState,
@@ -65,32 +60,6 @@ async function punchInputFromRequest(request: FastifyRequest): Promise<PunchBody
     }
   }
   return input;
-}
-
-/** JSON yoki multipart (JSON + JPEG) Hikvision hodisasi. */
-async function readTerminalIngest(request: FastifyRequest): Promise<TerminalIngestEvent> {
-  if (Buffer.isBuffer(request.body)) return parseTerminalIngestBuffer(request.body);
-  if (!request.isMultipart()) return parseTerminalIngest(request.body);
-  let parsed = parseTerminalIngest(null);
-  let photo: string | null = null;
-  for await (const part of request.parts()) {
-    if (part.type === "file") {
-      const buf = await part.toBuffer();
-      if (buf.length > 500 && detectFileKind(buf) === "jpeg") {
-        photo = buf.toString("base64");
-        continue;
-      }
-      const fromFile = parseTerminalIngest(buf.toString("utf8"));
-      if (fromFile.employeeNo || fromFile.photoBase64) parsed = { ...parsed, ...fromFile, photoBase64: fromFile.photoBase64 ?? parsed.photoBase64 };
-      continue;
-    }
-    const fromField = parseTerminalIngest(String(part.value ?? ""));
-    if (fromField.employeeNo || fromField.photoBase64) {
-      parsed = { ...parsed, ...fromField, photoBase64: fromField.photoBase64 ?? parsed.photoBase64 };
-    }
-  }
-  if (photo && !parsed.photoBase64) parsed = { ...parsed, photoBase64: photo };
-  return parsed;
 }
 
 export async function registerTabelMobileRoutes(app: FastifyInstance) {
@@ -156,7 +125,19 @@ export async function registerTabelMobileRoutes(app: FastifyInstance) {
   app.get("/api/:slug/mobile/attendance/kiosk-team", { preHandler: [jwtAccessVerify] }, async (request, reply) => {
     if (!ensureTenantContext(request, reply)) return;
     const u = getAccessUser(request);
+    if (!(await actorHasAnyTabelPermission(request, ["tabel.ustroystva.assign"]))) {
+      return sendApiError(reply, request, 403, "ForbiddenPermission");
+    }
     const leaderId = Number(u.sub);
+    const ctx = await loadTenantTabelContext(request.tenant!.id);
+    const leaderModes = resolvePunchModesForRole(ctx.tabelSettings.punchModes, u.role, {
+      userId: leaderId,
+      kioskLeaderIds: ctx.tabelSettings.faceAntifraud.kioskLeaderIds,
+      applyKioskLeaderGate: true
+    });
+    if (!leaderModes.kiosk) {
+      return sendApiError(reply, request, 403, "METHOD_NOT_ALLOWED", "Для вашей роли этот способ отметки отключён");
+    }
     const staff = await prisma.user.findMany({
       where: {
         tenant_id: request.tenant!.id,
@@ -248,99 +229,19 @@ export async function registerTabelMobileRoutes(app: FastifyInstance) {
       config: {
         rateLimit: {
           max: env.DEVICE_INGEST_RATE_MAX,
-          timeWindow: env.DEVICE_INGEST_RATE_WINDOW_MS,
-          keyGenerator: (req: FastifyRequest) => {
-            const token = extractDeviceIngestToken({
-              headers: req.headers as Record<string, string | string[] | undefined>,
-              query: (req.query ?? {}) as Record<string, unknown>
-            });
-            const tenantKey = req.tenant?.id ?? "na";
-            if (token) return `ingest|${tenantKey}|${hashDeviceToken(token).slice(0, 16)}`;
-            return `ingest|${tenantKey}|${req.ip}`;
-          }
+          timeWindow: env.DEVICE_INGEST_RATE_WINDOW_MS
         }
       }
     },
     async (request, reply) => {
       if (!request.tenant) return sendApiError(reply, request, 404, "TenantNotFound");
-      const token = extractDeviceIngestToken({
-        headers: request.headers as Record<string, string | string[] | undefined>,
-        query: (request.query ?? {}) as Record<string, unknown>
-      });
-      const event = await readTerminalIngest(request);
-      if (!token) {
-        return sendApiError(reply, request, 401, "UnauthorizedDevice", "Терминал не авторизован");
-      }
-      const device = await prisma.attendanceDevice.findFirst({
-        where: {
-          tenant_id: request.tenant.id,
-          device_token_hash: hashDeviceToken(token)
-        }
-      });
-      if (!device || device.status === "revoked") {
-        return sendApiError(reply, request, 401, "UnauthorizedDevice", "Терминал не авторизован");
-      }
-      const pending = device.status === "pending_confirm";
-      await prisma.attendanceDevice.update({
-        where: { id: device.id },
-        data: pending
-          ? { last_seen_at: new Date() }
-          : { last_seen_at: new Date(), status: "online", is_confirmed: true }
-      });
-      const employeeNo = event.employeeNo;
-      let userId = 0;
-      if (employeeNo) {
-        const staff = await prisma.user.findFirst({
-          where: terminalEmployeeWhere(request.tenant.id, employeeNo),
-          select: { id: true }
-        });
-        userId = staff?.id ?? 0;
-      }
-      if (!userId) {
-        return reply.send({
-          data: { ok: true, device_id: device.id, status: employeeNo ? "unknown_employee" : "heartbeat" }
-        });
-      }
-
-      try {
-        const data = await submitAttendancePunch(request.tenant.id, userId, {
-          source: "terminal",
-          device_id: device.id,
-          direction: event.direction,
-          photo_front_base64: event.photoBase64 ?? null
-        });
-        return reply.send({ data });
-      } catch (e) {
-        const err = e as Error & { code?: string };
-        if (err.code === "METHOD_NOT_ALLOWED") {
-          return reply.send({
-            data: { ok: false, device_id: device.id, status: "method_not_allowed", message: err.message }
-          });
-        }
-        return sendApiError(reply, request, 400, err.code ?? "TerminalPunchError", err.message);
-      }
+      return sendApiError(reply, request, 410, "TerminalDisabled", "Терминал Face ID отключён");
     }
   );
 
   app.post("/api/:slug/mobile/attendance/device-link-request", async (request, reply) => {
     if (!request.tenant) return sendApiError(reply, request, 404, "TenantNotFound");
-    const body = (request.body ?? {}) as { pairing_code?: string; terminal_password?: string; ip?: string; recovery_email?: string };
-    try {
-      const data = await requestTabelDeviceLink(request.tenant!.id, String(body.pairing_code ?? ""), {
-        terminal_password: body.terminal_password,
-        ip: body.ip,
-        recovery_email: body.recovery_email
-      });
-      return reply.send({ data });
-    } catch (err) {
-      if (err instanceof Error && err.message === "PASSWORD_REQUIRED") {
-        return sendApiError(reply, request, 400, "ValidationError", "Новый пароль терминала не передан");
-      }
-      if (err instanceof Error && err.message === "PAIRING_EXPIRED") {
-        return sendApiError(reply, request, 410, "PairingExpired", "Код привязки истёк. Создайте терминал заново.");
-      }
-      return sendApiError(reply, request, 404, "NotFound", "Код привязки не найден");
-    }
+    return sendApiError(reply, request, 410, "TerminalDisabled", "Терминал Face ID отключён");
   });
 
   app.get("/api/attendance/office-link/locations", async (request, reply) => {

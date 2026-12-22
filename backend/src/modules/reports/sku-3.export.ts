@@ -1,4 +1,5 @@
 import * as XLSX from "xlsx";
+import { sheetFromAoa } from "../../lib/excel-aoa";
 import type { ReportActor } from "./client-sales-4-report.service";
 import { parseSku3Query } from "./sku-3.parse";
 import { getSku3Report } from "./sku-3.report";
@@ -30,7 +31,7 @@ export async function exportSku3Xlsx(
   });
 
   const wb = XLSX.utils.book_new();
-  const ws = XLSX.utils.aoa_to_sheet([header1, header2, ...rows]);
+  const ws = sheetFromAoa([header1, header2, ...rows]);
   ws["!cols"] = [{ wch: 28 }, ...report.products.flatMap(() => [{ wch: 12 }, { wch: 12 }])];
   XLSX.utils.book_append_sheet(wb, ws, "По SKU");
   const buffer = XLSX.write(wb, { type: "buffer", bookType: "xlsx" }) as Buffer;

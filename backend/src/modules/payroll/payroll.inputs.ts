@@ -15,6 +15,9 @@ import { computeUserMonthPlan, type PlanMonthCache } from "./payroll-slot-plan";
 import { computeTeamMonthPlan } from "./payroll-team-plan";
 import { parseItemAmounts, parseKpiAmounts } from "./payroll.item-amounts.pure";
 import type { PayrollCalcInputs } from "./payroll.formula-vars";
+import { excludeCoveredAgentDays, shouldExcludeAgentDay } from "./payroll-cover.pure";
+import { listActiveCoverDatesForAgent } from "../mobile/cover/cover.service";
+import { loadPaymentMonthCache, type PaymentMonthCache } from "./payroll-payment";
 
 export type TenantPayrollEnv = {
   timeZone: string;
@@ -223,9 +226,14 @@ export async function computeUserAttendance(
     days.map((d) => ({ ...d, lateMinutes: d.rec?.late_minutes ?? 0 })),
     latenessRules
   );
+  const coveredDates =
+    user.role === "agent" ? await listActiveCoverDatesForAgent(tenantId, user.id) : new Set<string>();
+  // Wave 3: cover kunlari agent oylikdan chiqariladi (excludeCoveredAgentDays).
+  const payableDates = new Set(excludeCoveredAgentDays(withLate.map((d) => d.date), coveredDates));
   let overtimeMinTotal = 0;
   for (const d of withLate) {
     if (d.date > today) break;
+    if (shouldExcludeAgentDay(!payableDates.has(d.date))) continue;
     const wVal = statusWorkValue(d.status, {
       lateExcused: d.lateExcused,
       penalizeUnexcusedLateAsHalfDay: latenessRules.penalizeUnexcusedLateAsHalfDay
@@ -313,6 +321,7 @@ export type PayrollInputCache = {
   attendance?: AttendancePrep;
   bases?: BaseBundle;
   advances?: Map<number, number>;
+  payments?: PaymentMonthCache;
 };
 
 export async function loadPayrollInputs(
@@ -325,7 +334,7 @@ export async function loadPayrollInputs(
   cache?: PayrollInputCache
 ): Promise<LoadedPayrollInputs> {
   const range = tenantMonthRangeUtc(year, month, env.timeZone);
-  const [attendance, base, fact, plan, advances, teamPlan] = await Promise.all([
+  const [attendance, base, fact, plan, advances, teamPlan, payments] = await Promise.all([
     computeUserAttendance(tenantId, user, year, month, env, cache?.attendance),
     resolveBaseSalary(tenantId, user.id, user.role, year, month, cache?.bases),
     cache?.facts
@@ -335,7 +344,8 @@ export async function loadPayrollInputs(
     cache?.advances ? Promise.resolve(cache.advances.get(user.id) ?? 0) : sumPaidAdvances(tenantId, user.id, year, month),
     LEADER_ROLES.has(user.role)
       ? computeTeamMonthPlan(tenantId, user.id, year, month, range, env.timeZone, env.workdays, cache?.plans)
-      : Promise.resolve(null)
+      : Promise.resolve(null),
+    cache?.payments ? Promise.resolve(cache.payments) : loadPaymentMonthCache(tenantId, year, month, range, [user.id])
   ]);
   const worked = Math.min(attendance.worked, attendance.plan_days);
   const baseSalary =
@@ -365,6 +375,8 @@ export async function loadPayrollInputs(
     team_plan_total: teamPlan?.total ?? null,
     team_plan_by_group: teamPlan?.byGroup ?? null,
     advances_paid: advances,
+    payment_plan: payments.plan.get(user.id) ?? 0,
+    payment_fact: payments.fact.get(user.id) ?? 0,
     item_parts: base.item_parts,
     kpi_amounts: base.kpi_amounts
   };
@@ -375,17 +387,4 @@ export async function loadPayrollInputs(
     plan_meta: { slots: plan.slots, warnings: plan.warnings, pending_plans: plan.pending_plans, team_coverage: teamPlan?.coverage ?? null },
     fact_meta: { ...fact.diagnostics, slot_ids: [...fact.bySlot.keys()] }
   };
-}
-
-/** Deterministik JSON (Map → sorted entries) — `inputs_hash` uchun. */
-export function stableInputsJson(inputs: PayrollCalcInputs): string {
-  const norm = (v: unknown): unknown => {
-    if (v instanceof Map) return [...v.entries()].sort((a, b) => Number(a[0]) - Number(b[0])).map(([k, x]) => [k, norm(x)]);
-    if (Array.isArray(v)) return v.map(norm);
-    if (v && typeof v === "object") {
-      return Object.fromEntries(Object.keys(v).sort().map((k) => [k, norm((v as Record<string, unknown>)[k])]));
-    }
-    return v;
-  };
-  return JSON.stringify(norm(inputs));
 }

@@ -110,6 +110,21 @@ describe("resolveOrderCreatedByDisplay", () => {
       })
     ).toBe("Operator");
   });
+
+  it("web order: never falls back to agent when someone else created", () => {
+    expect(
+      resolveOrderCreatedByDisplay({
+        sourceCreatedBy: null,
+        creationChannel: "web",
+        agentName: "Tojiboyev Nodirbek",
+        agentLogin: "agent41",
+        firstLogName: null,
+        firstLogLogin: null,
+        firstLogAtMs: null,
+        orderCreatedAtMs: created
+      })
+    ).toBeNull();
+  });
 });
 
 describe("toDetailRow creation_channel", () => {

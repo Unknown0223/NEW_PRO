@@ -380,14 +380,14 @@ export function CashDesksWorkspace({
                               }
                             >
                               <ClipboardList
-                                className={cn("size-5", r.is_closed ? "text-rose-500" : "text-emerald-600")}
+                                className={cn("size-5", r.is_closed ? "text-rose-500" : "text-[var(--salec-color-action-primary)]")}
                               />
                             </button>
                           ) : (
                             <ClipboardList
                               className={cn(
                                 "size-5 opacity-60",
-                                r.is_closed ? "text-rose-500" : "text-emerald-600"
+                                r.is_closed ? "text-rose-500" : "text-[var(--salec-color-action-primary)]"
                               )}
                               aria-hidden
                             />
@@ -577,6 +577,8 @@ function CashDeskShiftsDialog({
 
   const [openingFloat, setOpeningFloat] = useState("");
   const [closingFloat, setClosingFloat] = useState("");
+  const [handoverAmount, setHandoverAmount] = useState("");
+  const [handoverNote, setHandoverNote] = useState("");
 
   const openMut = useMutation({
     mutationFn: async () => {
@@ -597,13 +599,18 @@ function CashDeskShiftsDialog({
   const closeMut = useMutation({
     mutationFn: async (shiftId: number) => {
       const n = closingFloat.trim() === "" ? null : Number.parseFloat(closingFloat.replace(",", "."));
+      const h = handoverAmount.trim() === "" ? null : Number.parseFloat(handoverAmount.replace(/\s/g, "").replace(",", "."));
       await api.post(`/api/${tenantSlug}/cash-desks/${deskId}/shifts/${shiftId}/close`, {
         closing_float: n != null && Number.isFinite(n) ? n : null,
-        notes: null
+        notes: null,
+        handover_amount: h != null && Number.isFinite(h) ? h : null,
+        handover_note: handoverNote.trim() || null
       });
     },
     onSuccess: async () => {
       setClosingFloat("");
+      setHandoverAmount("");
+      setHandoverNote("");
       await qc.invalidateQueries({ queryKey: ["cash-desk-shifts", tenantSlug, deskId] });
       await qc.invalidateQueries({ queryKey: ["cash-desk-shift-open", tenantSlug, deskId] });
       await qc.invalidateQueries({ queryKey: ["cash-desks", tenantSlug] });
@@ -619,8 +626,8 @@ function CashDeskShiftsDialog({
           <DialogTitle>Смены — {desk?.name ?? ""}</DialogTitle>
         </DialogHeader>
         {active ? (
-          <div className="space-y-2 rounded-md border border-emerald-500/40 bg-emerald-500/5 p-3 text-sm">
-            <p className="font-medium text-emerald-700 dark:text-emerald-400">Смена открыта</p>
+          <div className="space-y-2 rounded-md border border-[color-mix(in_srgb,var(--salec-color-status-success)_40%,transparent)] bg-[var(--salec-color-status-success)]/5 p-3 text-sm">
+            <p className="font-medium text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]">Смена открыта</p>
             <p className="text-xs text-muted-foreground">
               С {new Date(active.opened_at).toLocaleString("ru-RU")}
               {active.opened_by ? ` · ${active.opened_by.name}` : ""}
@@ -634,6 +641,24 @@ function CashDeskShiftsDialog({
                     value={closingFloat}
                     onChange={(e) => setClosingFloat(e.target.value)}
                     placeholder="0"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Сдача (расход)</Label>
+                  <Input
+                    className="h-8 w-32 text-xs"
+                    value={handoverAmount}
+                    onChange={(e) => setHandoverAmount(e.target.value)}
+                    placeholder="0"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Комментарий</Label>
+                  <Input
+                    className="h-8 w-40 text-xs"
+                    value={handoverNote}
+                    onChange={(e) => setHandoverNote(e.target.value)}
+                    placeholder="необязательно"
                   />
                 </div>
                 <Button
@@ -681,7 +706,7 @@ function CashDeskShiftsDialog({
                     → {new Date(s.closed_at).toLocaleString("ru-RU")}
                   </span>
                 ) : (
-                  <span className="text-emerald-600"> · открыта</span>
+                  <span className="text-[var(--salec-color-action-primary)]"> · открыта</span>
                 )}
               </li>
             ))}
@@ -908,7 +933,7 @@ function CashDeskFormDialog({
               <Button
                 type="button"
                 variant="outline"
-                className="h-11 w-full border-2 border-teal-600/45 text-sm font-medium text-teal-800 shadow-none hover:bg-teal-50 dark:border-teal-500/50 dark:text-teal-300 dark:hover:bg-teal-950/40"
+                className="h-11 w-full border-2 border-[color-mix(in_srgb,var(--salec-color-action-primary)_45%,transparent)] text-sm font-medium text-[var(--salec-color-soft-on-success)] shadow-none hover:bg-[var(--salec-color-soft-success)] dark:border-[color-mix(in_srgb,var(--salec-color-soft-success)_50%,transparent)] dark:text-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-soft-success)]/40"
                 onClick={() => {
                   setDraftLinkSets(cloneRoleSets(CASH_ROLE_KEYS, linkSets));
                   setUserPickerSearch("");
@@ -1035,7 +1060,7 @@ function CashDeskFormDialog({
               <span className="font-medium">Активный</span>
               <input
                 type="checkbox"
-                className="size-4 accent-teal-600"
+                className="size-4 accent-[var(--salec-color-action-primary)]"
                 checked={active}
                 onChange={(e) => setActive(e.target.checked)}
               />
@@ -1050,7 +1075,7 @@ function CashDeskFormDialog({
                 <input
                   type="radio"
                   name="cash-desk-purpose"
-                  className="size-4 accent-teal-600"
+                  className="size-4 accent-[var(--salec-color-action-primary)]"
                   checked={cashDeskPurpose === "client_payment"}
                   onChange={() => setCashDeskPurpose("client_payment")}
                 />
@@ -1060,7 +1085,7 @@ function CashDeskFormDialog({
                 <input
                   type="radio"
                   name="cash-desk-purpose"
-                  className="size-4 accent-teal-600"
+                  className="size-4 accent-[var(--salec-color-action-primary)]"
                   checked={cashDeskPurpose === "discount_payment"}
                   onChange={() => setCashDeskPurpose("discount_payment")}
                 />
@@ -1075,7 +1100,7 @@ function CashDeskFormDialog({
             </Button>
             <Button
               type="button"
-              className="min-h-10 min-w-[7rem] bg-teal-600 text-white hover:bg-teal-700 dark:bg-teal-600 dark:hover:bg-teal-500"
+              className="min-h-10 min-w-[7rem] bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)] dark:bg-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-action-primary-hover)]"
               disabled={!name.trim() || saveMut.isPending}
               onClick={() => saveMut.mutate()}
             >

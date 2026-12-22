@@ -85,7 +85,7 @@ export function RefusalsFilters({
             ) : (
               <span className="mr-auto text-xs text-muted-foreground">
                 Справочники:{" "}
-                <Link href="/settings/reasons/refusal-reasons" className="text-teal-700 underline dark:text-teal-400">
+                <Link href="/settings/reasons/refusal-reasons" className="text-[var(--salec-color-status-success)] underline dark:text-[var(--salec-color-action-primary)]">
                   причины отказа
                 </Link>
                 , профиль клиента, территория

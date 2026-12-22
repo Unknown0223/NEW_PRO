@@ -47,8 +47,10 @@ Future<void> showSupervisorVisitDetailSheet(
                   ),
                   const SizedBox(height: 12),
                   Text(row.agentName, style: AppTypography.headlineSmall),
-                  if (row.agentCode != null && row.agentCode!.isNotEmpty)
-                    Text('Kod: ${row.agentCode}', style: AppTypography.bodySmall),
+                  if (row.agentName.trim().isEmpty &&
+                      row.agentCode != null &&
+                      row.agentCode!.isNotEmpty)
+                    Text(row.agentCode!, style: AppTypography.bodySmall),
                   const SizedBox(height: 16),
                   _MetricRow('Rejada', '${row.plannedVisits}'),
                   _MetricRow('Bajarilgan', '${row.visitedTotal}'),
