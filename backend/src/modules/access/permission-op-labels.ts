@@ -59,7 +59,7 @@ export const PERMISSION_OP_LABEL_RU: Record<string, string> = {
   "clients.vizity_ekspeditor.update": "Назначить экспедитора на карте",
   "clients.vizity_sklad.update": "Назначить склад на карте",
   "clients.vizity_kassa.update": "Назначить кассу на карте",
-  "clients.obedinenie.view": "Поиск дубликатов и предпросмотр объединения",
+  "clients.obedinenie.view": "Поиск дубликатов и предпросмотр объединения", "clients.istoriya.view": "История изменений клиентов (привязки)", "clients.istoriya.restore": "Восстановление привязок из истории",
   "clients.obedinenie.update": "Объединить клиентов",
   "clients.obedinenie.create": "Сохранить группу дубликатов",
   "clients.obedinenie.delete": "Удалить сохранённую группу дубликатов",

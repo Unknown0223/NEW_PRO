@@ -76,7 +76,9 @@ const CASES: Case[] = [
   { key: "clients.foto.restore", calls: (id) => [{ method: "post", path: `/clients/${id}/photo-reports/${NO_ID}/restore`, body: {} }] },
   { key: "clients.ostatki_tt.view", calls: () => [{ method: "get", path: "/retail-stock" }] },
   { key: "clients.ostatki_tt.import", calls: () => [{ method: "get", path: "/retail-stock/template" }] },
-  { key: "clients.ostatki_tt.copy", calls: () => [{ method: "get", path: "/retail-stock/export" }] }
+  { key: "clients.ostatki_tt.copy", calls: () => [{ method: "get", path: "/retail-stock/export" }] },
+  { key: "clients.istoriya.view", calls: () => [{ method: "get", path: "/clients/assignment-history?from=2026-01-01&to=2026-01-01" }] },
+  { key: "clients.istoriya.restore", calls: () => [{ method: "post", path: "/clients/assignment-history/restore-preview", body: { history_ids: [NO_ID] } }] }
 ];
 
 describe.skipIf(!dbReady)("Доступ → Клиенты: jonli berish / olish", () => {

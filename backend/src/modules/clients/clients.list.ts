@@ -1,6 +1,7 @@
 /** Clients list — export, bulk, paged. */
 import type { PatchClientBody } from "../../contracts/clients.schemas";
 import { updateClientFields } from "./clients.write.update";
+import { newAssignmentBatchId } from "./client-assignment-history.record";
 export * from "./clients.list.where";
 export { exportClientsFilteredCsv } from "./clients.list.export";
 export { clientListOrderBy } from "./clients.list.sort";
@@ -81,7 +82,7 @@ function mapBulkPatchInput(patch: PatchClientBody) {
   };
 }
 
-function bulkClientPatchErrorMessage(code: string): string {
+export function bulkClientPatchErrorMessage(code: string): string {
   switch (code) {
     case "NOT_FOUND":
       return "Клиент не найден";
@@ -132,13 +133,14 @@ export async function bulkPatchClients(
   }
 
   const mapped = mapBulkPatchInput(patch);
+  const history = { source: "group_processing" as const, batchId: newAssignmentBatchId() };
   let updated = 0;
   const failed: Array<{ id: number; error: string }> = [];
   const okIds: number[] = [];
 
   for (const id of ids) {
     try {
-      await updateClientFields(tenantId, id, mapped, actorUserId);
+      await updateClientFields(tenantId, id, mapped, actorUserId, history);
       okIds.push(id);
       updated += 1;
     } catch (e) {
@@ -180,6 +182,7 @@ export async function bulkPatchClientItems(
     return { updated: 0, failed: [] };
   }
 
+  const history = { source: "group_processing" as const, batchId: newAssignmentBatchId() };
   let updated = 0;
   const failed: Array<{ id: number; error: string }> = [];
   const okIds: number[] = [];
@@ -187,7 +190,7 @@ export async function bulkPatchClientItems(
   for (const item of normalized) {
     try {
       const mapped = mapBulkPatchInput(item.patch);
-      await updateClientFields(tenantId, item.client_id, mapped, actorUserId);
+      await updateClientFields(tenantId, item.client_id, mapped, actorUserId, history);
       okIds.push(item.client_id);
       updated += 1;
     } catch (e) {
