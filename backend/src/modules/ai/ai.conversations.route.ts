@@ -57,10 +57,13 @@ function idOf(request: FastifyRequest): number | null {
 }
 
 export async function registerAiConversationRoutes(app: FastifyInstance): Promise<void> {
-  const guard = async (request: FastifyRequest, reply: FastifyReply): Promise<AiActor | null> => {
+  const guard = async (
+    request: FastifyRequest,
+    reply: FastifyReply
+  ): Promise<(AiActor & { userId: number }) | null> => {
     if (!ensureTenantContext(request, reply)) return null;
     const actor = actorOf(request);
-    if (!actor) {
+    if (!actor || actor.userId == null) {
       bad(reply, request, 401, "InvalidAccessUser");
       return null;
     }
@@ -69,7 +72,7 @@ export async function registerAiConversationRoutes(app: FastifyInstance): Promis
       bad(reply, request, 403, "ForbiddenPermission", "Yordamchi ruxsati yo‘q");
       return null;
     }
-    return actor;
+    return actor as AiActor & { userId: number };
   };
 
   app.get("/api/:slug/ai/conversations", { preHandler: [jwtAccessVerify] }, async (request, reply) => {

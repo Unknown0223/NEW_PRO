@@ -66,7 +66,7 @@ export async function getConversation(
   if (!row) return null;
   return {
     conversation: mapConversation({ ...row, _count: { messages: row.messages.length } }),
-    messages: row.messages.map((m) => mapMessage(m as MessageRow))
+    messages: (row.messages as MessageRow[]).map(mapMessage)
   };
 }
 
