@@ -162,12 +162,30 @@ describe.skipIf(!dbReady)("Доступ → Клиенты: jonli berish / olish
   }
 
   it("xarita: faqat «Дни визитов» — kun o'zgaradi, agent va ekspeditor saqlanadi; agentni o'zgartirish 403", async () => {
-    const row = await prisma.clientAgentAssignment.findFirst({
-      where: { tenant_id: tenantId, slot: 1, agent_id: { not: null } },
+    // Ommaviy tahrir operator doirasidagi mijozlarga cheklangan — ko'rinadigan mijozni olamiz.
+    const { clientIdsOutsideScope } = await import("../src/modules/clients/client-bulk-scope");
+    const { enrichScopedReportActor } = await import("../src/modules/access/access-agent-scope");
+    const actor = await enrichScopedReportActor(tenantId, { userId: operatorId, role: "operator" });
+    const pool = await prisma.client.findMany({
+      where: { tenant_id: tenantId, agent_id: { not: null } },
+      select: { id: true, agent_id: true },
+      orderBy: { id: "asc" }
+    });
+    const outside = await clientIdsOutsideScope(tenantId, pool.map((c) => c.id), actor);
+    const visible = pool.find((c) => !outside.has(c.id));
+    expect(visible, "test1 da operator ko'radigan, agentli mijoz kerak").toBeTruthy();
+    if (!visible) return;
+    const existing = await prisma.clientAgentAssignment.findUnique({
+      where: { client_id_slot: { client_id: visible.id, slot: 1 } },
       select: { client_id: true, agent_id: true, expeditor_user_id: true, visit_weekdays: true }
     });
-    expect(row, "test1 da agent biriktirilgan mijoz kerak").toBeTruthy();
-    if (!row) return;
+    const createdSlot = existing == null;
+    const row =
+      existing ??
+      (await prisma.clientAgentAssignment.create({
+        data: { tenant_id: tenantId, client_id: visible.id, slot: 1, agent_id: visible.agent_id, visit_weekdays: [] },
+        select: { client_id: true, agent_id: true, expeditor_user_id: true, visit_weekdays: true }
+      }));
     const otherSlots = await prisma.clientAgentAssignment.count({ where: { client_id: row.client_id } });
     const token = await operatorToken();
     await setOperatorKeys(["clients.vizity_dni.update"]);
@@ -200,11 +218,27 @@ describe.skipIf(!dbReady)("Доступ → Клиенты: jonli berish / olish
         body: { client_ids: [row.client_id], patch: { agent_assignments: [{ slot: 1, visit_weekdays: days }] } }
       });
       expect(replace.status).toBe(403);
+
+      const foreign = pool.find((c) => outside.has(c.id));
+      if (foreign) {
+        const blocked = await send(token, {
+          method: "patch",
+          path: "/clients/bulk-items",
+          body: { items: [{ client_id: foreign.id, patch: { agent_assignments: [{ slot: 1, visit_weekdays: days }], agent_assignments_merge: true } }] }
+        });
+        expect(blocked.status, JSON.stringify(blocked.body)).toBe(200);
+        expect(blocked.body.updated).toBe(0);
+        expect(blocked.body.failed).toEqual([{ id: foreign.id, error: "Нет доступа к клиенту (другой филиал)" }]);
+      }
     } finally {
-      await prisma.clientAgentAssignment.update({
-        where: { client_id_slot: { client_id: row.client_id, slot: 1 } },
-        data: { visit_weekdays: (row.visit_weekdays ?? []) as Prisma.InputJsonValue }
-      });
+      if (createdSlot) {
+        await prisma.clientAgentAssignment.deleteMany({ where: { client_id: row.client_id, slot: 1 } });
+      } else {
+        await prisma.clientAgentAssignment.update({
+          where: { client_id_slot: { client_id: row.client_id, slot: 1 } },
+          data: { visit_weekdays: (row.visit_weekdays ?? []) as Prisma.InputJsonValue }
+        });
+      }
     }
   });
 });

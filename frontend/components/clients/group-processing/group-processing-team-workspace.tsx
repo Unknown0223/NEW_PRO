@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
 import { useAuthStore } from "@/lib/auth-store";
 import { patchClientsBulkItems } from "@/lib/client-bulk-patch";
+import { buildTeamSlotPatches, type TeamSlotPatch } from "@/lib/group-processing-team-diff.pure";
 import {
   DUPLICATE_DIRECTION_HINT,
   directionCardTitle,
@@ -23,7 +24,7 @@ import { cn } from "@/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Save, Trash2 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 const MAX_TEAMS = 100;
 const VISIT_DAYS = [
@@ -60,6 +61,8 @@ const SHOW_OPTIONS: { value: ShowField; label: string }[] = [
 const SHOW_STORAGE_KEY = "salec:gp-show:team";
 
 type TeamSlot = {
+  /** DB slot raqami (yangi ustunda yo'q) */
+  slotNo?: number;
   agentId: string;
   expeditorUserId: string;
   weekdays: number[];
@@ -79,40 +82,6 @@ type ClientsResponse = {
 
 function emptySlot(): TeamSlot {
   return { agentId: "", expeditorUserId: "", weekdays: [] };
-}
-
-function slotHasData(s: TeamSlot): boolean {
-  return s.agentId !== "" || s.expeditorUserId !== "";
-}
-
-/** Nofaol / topilmagan agent-dostavshiklarni saqlashdan oldin tozalaydi (VACANT va h.k.). */
-function scrubInactiveStaff(
-  slots: TeamSlot[],
-  activeAgentIds: Set<string>,
-  activeExpeditorIds: Set<string>
-): { slots: TeamSlot[]; clearedInactive: boolean } {
-  let clearedInactive = false;
-  const next = slots.map((s) => {
-    let agentId = s.agentId;
-    let expeditorUserId = s.expeditorUserId;
-    if (agentId && !activeAgentIds.has(agentId)) {
-      agentId = "";
-      clearedInactive = true;
-    }
-    if (expeditorUserId && !activeExpeditorIds.has(expeditorUserId)) {
-      expeditorUserId = "";
-      clearedInactive = true;
-    }
-    return {
-      agentId,
-      expeditorUserId,
-      weekdays: s.weekdays,
-      directionLabel: agentId ? s.directionLabel : undefined,
-      agentOrphanLabel: undefined,
-      expeditorOrphanLabel: undefined
-    };
-  });
-  return { slots: next, clearedInactive };
 }
 
 /** Bir klientda bir agent faqat bitta yo‘nalishda bo‘lishi mumkin. */
@@ -145,6 +114,7 @@ function slotsFromClient(c: ClientRow): TeamSlot[] {
     const expeditorLabel = (a.expeditor_name ?? "").trim();
     const directionLabel = (a.agent_trade_direction ?? "").trim();
     rows.push({
+      slotNo: a.slot,
       agentId: a.agent_id != null ? String(a.agent_id) : "",
       expeditorUserId: a.expeditor_user_id != null ? String(a.expeditor_user_id) : "",
       weekdays: wd,
@@ -205,24 +175,6 @@ function loadStoredIds(): number[] {
   }
 }
 
-function parseOptionalPositiveId(raw: string): number | null {
-  const t = raw.trim();
-  if (!t) return null;
-  const n = Number.parseInt(t, 10);
-  return Number.isFinite(n) && n > 0 ? n : null;
-}
-
-function slotToApi(s: TeamSlot, slot: number) {
-  return {
-    slot,
-    agent_id: parseOptionalPositiveId(s.agentId),
-    expeditor_user_id: parseOptionalPositiveId(s.expeditorUserId),
-    visit_weekdays: s.weekdays.filter((d) => d >= 1 && d <= 7),
-    visit_date: null as string | null,
-    expeditor_phone: null as string | null
-  };
-}
-
 export function GroupProcessingTeamWorkspace() {
   const tenantSlug = useAuthStore((s) => s.tenantSlug);
   const router = useRouter();
@@ -239,6 +191,8 @@ export function GroupProcessingTeamWorkspace() {
   const [selectedIds, setSelectedIds] = useState<Set<number>>(() => new Set(seedIds));
   const [teamCount, setTeamCount] = useState(1);
   const [draftByClient, setDraftByClient] = useState<Record<number, TeamSlot[]>>({});
+  const [origByClient, setOrigByClient] = useState<Record<number, TeamSlot[]>>({});
+  const [failures, setFailures] = useState<string[]>([]);
   const [master, setMaster] = useState<TeamSlot[]>(() => [emptySlot()]);
   const [showField, setShowField] = useState<ShowField>(() => {
     try {
@@ -276,6 +230,11 @@ export function GroupProcessingTeamWorkspace() {
 
   useEffect(() => {
     if (!rows.length) return;
+    setOrigByClient((prev) => {
+      const next = { ...prev };
+      for (const c of rows) if (!next[c.id]) next[c.id] = slotsFromClient(c);
+      return next;
+    });
     setDraftByClient((prev) => {
       const next = { ...prev };
       let maxTeams = teamCount;
@@ -467,6 +426,12 @@ export function GroupProcessingTeamWorkspace() {
     });
   };
 
+  /** Faqat ekranda yuklangan (asl holati ma'lum) klientlar. */
+  const targetIds = (): number[] => {
+    const loaded = rows.map((r) => r.id);
+    return selectedIds.size ? loaded.filter((id) => selectedIds.has(id)) : loaded;
+  };
+
   type TeamApplyField = "agentId" | "expeditorUserId" | "weekdays";
   const ALL_TEAM_FIELDS: TeamApplyField[] = ["agentId", "expeditorUserId", "weekdays"];
 
@@ -474,7 +439,7 @@ export function GroupProcessingTeamWorkspace() {
     const teamIndices =
       opts?.teamIdx != null ? [opts.teamIdx] : Array.from({ length: teamCount }, (_, i) => i);
     const keys = opts?.fields ?? ALL_TEAM_FIELDS;
-    const targets = selectedIds.size ? selectedIds : new Set(rows.map((r) => r.id));
+    const targets = targetIds();
     let applied = 0;
     let skipped = 0;
     const nextDraft: Record<number, TeamSlot[]> = { ...draftByClient };
@@ -533,6 +498,17 @@ export function GroupProcessingTeamWorkspace() {
 
   const removeLastTeam = () => {
     if (teamCount <= 1) return;
+    const lastIdx = teamCount - 1;
+    const affected = targetIds().filter((id) => {
+      const s = draftByClient[id]?.[lastIdx];
+      return Boolean(s && (s.agentId || s.expeditorUserId));
+    }).length;
+    if (
+      affected > 0 &&
+      !window.confirm(`Направление ${teamCount} будет снято у ${affected} клиентов после сохранения. Продолжить?`)
+    ) {
+      return;
+    }
     const n = teamCount - 1;
     setTeamCount(n);
     setMaster((m) => m.slice(0, n));
@@ -559,84 +535,58 @@ export function GroupProcessingTeamWorkspace() {
     });
   };
 
+  const savingRef = useRef(false);
   const saveMut = useMutation({
     mutationFn: async () => {
       if (!tenantSlug) throw new Error("Организация не выбрана");
       if (agentsQ.isLoading || expeditorsQ.isLoading) {
         throw new Error("Список агентов загружается — подождите немного");
       }
-      const targets = selectedIds.size ? [...selectedIds] : rows.map((r) => r.id);
+      const nameById = new Map(rows.map((r) => [r.id, r.name]));
+      const label = (id: number) => `${nameById.get(id) ?? "Клиент"} (#${id})`;
       const failed: string[] = [];
-      const clearedNotes: string[] = [];
-      const items: Array<{ client_id: number; patch: { agent_assignments: ReturnType<typeof slotToApi>[] } }> =
-        [];
+      const items: Array<{
+        client_id: number;
+        patch: { agent_assignments: TeamSlotPatch[]; agent_assignments_merge: true };
+      }> = [];
 
-      for (const id of targets) {
+      for (const id of targetIds()) {
         const allSlots = ensureClientSlots(id);
-        const dup = findDuplicateAgentDirections(allSlots);
-        if (dup) {
-          failed.push(`#${id}: один агент в нескольких направлениях (допускается только одно)`);
+        const patches = buildTeamSlotPatches(origByClient[id] ?? [], allSlots);
+        if (patches.length === 0) continue;
+        if (findDuplicateAgentDirections(allSlots)) {
+          failed.push(`${label(id)}: один агент в нескольких направлениях (допускается только одно)`);
           continue;
         }
-        const { slots: scrubbed, clearedInactive } = scrubInactiveStaff(
-          allSlots,
-          activeAgentIds,
-          activeExpeditorIds
-        );
-        const slots = scrubbed.filter(slotHasData);
-        if (slots.length === 0) {
-          failed.push(
-            clearedInactive
-              ? `#${id}: были только неактивные агенты/доставщики — выберите активного`
-              : `#${id}: агент или доставщик не привязан (пустое направление не сохраняется)`
-          );
-          continue;
-        }
-        const badId = slots.find(
-          (s) =>
-            (s.agentId && parseOptionalPositiveId(s.agentId) == null) ||
-            (s.expeditorUserId && parseOptionalPositiveId(s.expeditorUserId) == null)
-        );
-        if (badId) {
-          failed.push(`#${id}: некорректный ID агента или доставщика`);
-          continue;
-        }
-        items.push({
-          client_id: id,
-          patch: { agent_assignments: slots.map((s, i) => slotToApi(s, i + 1)) }
-        });
-        if (clearedInactive) clearedNotes.push(`#${id}`);
+        items.push({ client_id: id, patch: { agent_assignments: patches, agent_assignments_merge: true } });
       }
 
-      if (items.length === 0) {
-        return { ok: 0, failed, clearedNotes };
-      }
+      if (items.length === 0) return { ok: 0, changed: 0, failed, savedIds: [] as number[] };
 
       const res = await patchClientsBulkItems(tenantSlug, items);
-      for (const f of res.failed) {
-        failed.push(`#${f.id}: ${f.error}`);
-        const idx = clearedNotes.indexOf(`#${f.id}`);
-        if (idx >= 0) clearedNotes.splice(idx, 1);
-      }
-      return { ok: res.updated, failed, clearedNotes };
+      const failedIds = new Set(res.failed.map((f) => f.id));
+      for (const f of res.failed) failed.push(`${label(f.id)}: ${f.error}`);
+      const savedIds = items.map((i) => i.client_id).filter((id) => !failedIds.has(id));
+      return { ok: res.updated, changed: items.length, failed, savedIds };
     },
     onSuccess: (res) => {
       void qc.invalidateQueries({ queryKey: ["clients"] });
-      if (res.ok > 0 && res.failed.length === 0 && res.clearedNotes.length === 0) {
+      if (res.failed.length === 0) {
         goToClientsKeepingSelection(router.push, tenantSlug, seedIds);
         return;
       }
-      const clearedHint =
-        res.clearedNotes.length > 0
-          ? ` Неактивные агенты/доставщики удалены: ${res.clearedNotes.slice(0, 5).join(", ")}${res.clearedNotes.length > 5 ? "…" : ""}.`
-          : "";
-      setStatusMsg(
-        res.failed.length
-          ? `Сохранено: ${res.ok}. Ошибки: ${res.failed.slice(0, 3).join("; ")}${clearedHint}`
-          : `Сохранено клиентов: ${res.ok}.${clearedHint}`
-      );
+      setOrigByClient((prev) => {
+        const next = { ...prev };
+        for (const id of res.savedIds) next[id] = ensureClientSlots(id);
+        return next;
+      });
+      setFailures(res.failed);
+      setStatusMsg(`Сохранено: ${res.ok} из ${res.changed}. Не сохранено: ${res.failed.length} — список ниже.`);
     },
-    onError: (e) => setStatusMsg(getUserFacingError(e, "Ошибка при сохранении"))
+    onError: (e) => {
+      setFailures([]);
+      setStatusMsg(`Ошибки: ${getUserFacingError(e, "Ошибка при сохранении")}`);
+    }
   });
 
   const selectClass =
@@ -804,7 +754,7 @@ export function GroupProcessingTeamWorkspace() {
             <p
               className={cn(
                 "text-sm",
-                /Ошибки:/.test(statusMsg)
+                /Ошибки:|Не сохранено/.test(statusMsg)
                   ? "text-[var(--salec-color-status-warning)]"
                   : "text-[var(--salec-color-status-success)]"
               )}
@@ -827,14 +777,43 @@ export function GroupProcessingTeamWorkspace() {
               type="button"
               size="sm"
               disabled={saveMut.isPending || !rows.length}
-              onClick={() => saveMut.mutate()}
+              onClick={() => {
+                if (savingRef.current) return;
+                savingRef.current = true;
+                saveMut.mutate(undefined, {
+                  onSettled: () => {
+                    savingRef.current = false;
+                  }
+                });
+              }}
             >
               <Save className="mr-1.5 size-3.5" />
-              {saveMut.isPending ? "Сохранение…" : "Сохранить"}
+              {saveMut.isPending ? "Сохранение… не закрывайте страницу" : "Сохранить"}
             </Button>
           </div>
         }
       />
+
+      {failures.length > 0 ? (
+        <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm dark:bg-amber-950/40">
+          <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+            <b>Не сохранено ({failures.length}). Остальные изменения сохранены.</b>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => goToClientsKeepingSelection(router.push, tenantSlug, seedIds)}
+            >
+              К списку клиентов
+            </Button>
+          </div>
+          <ul className="max-h-48 list-disc overflow-auto pl-5">
+            {failures.map((f) => (
+              <li key={f}>{f}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-3">
         <div className="min-w-[12rem] flex-1">
