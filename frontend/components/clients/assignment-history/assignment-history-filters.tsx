@@ -2,13 +2,17 @@
 
 import { Input } from "@/components/ui/input";
 import {
+  HISTORY_SECTIONS,
+  SECTION_LABELS,
   SOURCE_LABELS,
   type HistoryFacet,
   type HistoryFilters,
-  type HistorySource
+  type HistorySource,
+  type HistorySection
 } from "@/lib/client-assignment-history-api";
 
 const selectClass = "h-9 rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-800";
+const labelClass = "flex flex-col gap-1 text-xs text-slate-600";
 
 type Props = {
   value: HistoryFilters;
@@ -20,7 +24,7 @@ type Props = {
 export function AssignmentHistoryFilters({ value, actors, agents, onChange }: Props) {
   return (
     <div className="flex flex-wrap items-end gap-3">
-      <label className="flex flex-col gap-1 text-xs text-slate-600">
+      <label className={labelClass}>
         Период с
         <Input
           type="date"
@@ -29,7 +33,7 @@ export function AssignmentHistoryFilters({ value, actors, agents, onChange }: Pr
           onChange={(e) => onChange({ from: e.target.value })}
         />
       </label>
-      <label className="flex flex-col gap-1 text-xs text-slate-600">
+      <label className={labelClass}>
         по
         <Input
           type="date"
@@ -38,7 +42,22 @@ export function AssignmentHistoryFilters({ value, actors, agents, onChange }: Pr
           onChange={(e) => onChange({ to: e.target.value })}
         />
       </label>
-      <label className="flex flex-col gap-1 text-xs text-slate-600">
+      <label className={labelClass}>
+        Раздел
+        <select
+          className={selectClass}
+          value={value.section ?? ""}
+          onChange={(e) => onChange({ section: e.target.value as HistorySection | "" })}
+        >
+          <option value="">Все разделы</option>
+          {HISTORY_SECTIONS.map((s) => (
+            <option key={s} value={s}>
+              {SECTION_LABELS[s]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className={labelClass}>
         Кто изменил
         <select
           className={selectClass}
@@ -53,7 +72,7 @@ export function AssignmentHistoryFilters({ value, actors, agents, onChange }: Pr
           ))}
         </select>
       </label>
-      <label className="flex flex-col gap-1 text-xs text-slate-600">
+      <label className={labelClass}>
         Агент
         <select
           className={selectClass}
@@ -68,7 +87,7 @@ export function AssignmentHistoryFilters({ value, actors, agents, onChange }: Pr
           ))}
         </select>
       </label>
-      <label className="flex flex-col gap-1 text-xs text-slate-600">
+      <label className={labelClass}>
         Изменение агента
         <select
           className={selectClass}
@@ -80,7 +99,7 @@ export function AssignmentHistoryFilters({ value, actors, agents, onChange }: Pr
           <option value="added">Агент прикреплён</option>
         </select>
       </label>
-      <label className="flex flex-col gap-1 text-xs text-slate-600">
+      <label className={labelClass}>
         Источник
         <select
           className={selectClass}
@@ -95,7 +114,7 @@ export function AssignmentHistoryFilters({ value, actors, agents, onChange }: Pr
           ))}
         </select>
       </label>
-      <label className="flex flex-col gap-1 text-xs text-slate-600">
+      <label className={labelClass}>
         Клиент
         <Input
           className="h-9 w-56"

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   agentDelta,
+  assignmentPatchesTo,
   assignmentSnapshotsEqual,
-  planClientRestore,
   snapshotAssignments,
   type AssignmentSnapshotSlot
 } from "../src/modules/clients/client-assignment-history.pure";
@@ -43,67 +43,23 @@ describe("client assignment history (pure)", () => {
       removed: [133],
       added: [9]
     });
-    expect(agentDelta(null, [s(1, 9)])).toEqual({ removed: [], added: [9] });
+    expect(agentDelta([], [s(1, 9)])).toEqual({ removed: [], added: [9] });
   });
 
-  it("tiklash: bir nechta yozuv — eng birinchi before ga, faqat o'zgargan slotlar", () => {
-    const entries = [
-      {
-        id: 1,
-        before: [s(1, 133, 74, [1]), s(2, 5)],
-        after: [s(1, 133, null), s(2, 5)],
-        approximate: false
-      },
-      {
-        id: 2,
-        before: [s(1, 133, null), s(2, 5)],
-        after: [s(1, 9, 74), s(2, 5)],
-        approximate: false
-      }
-    ];
-    const plan = planClientRestore(entries, [s(1, 9, 74), s(2, 5)]);
-    expect(plan.status).toBe("ok");
-    expect(plan.patches).toEqual([
+  it("assignmentPatchesTo: faqat farq qilgan slotlar", () => {
+    const patches = assignmentPatchesTo([s(1, 9, 74), s(2, 5)], [s(1, 133, 74, [1]), s(2, 5)]);
+    expect(patches).toEqual([
       { slot: 1, agent_id: 133, expeditor_user_id: 74, visit_weekdays: [1] }
     ]);
   });
 
-  it("tiklash: yangi qo'shilgan slot o'chiriladi", () => {
-    const plan = planClientRestore(
-      [{ id: 1, before: [s(1, 4)], after: [s(1, 4), s(2, 8)], approximate: false }],
-      [s(1, 4), s(2, 8)]
-    );
-    expect(plan.patches).toEqual([
+  it("assignmentPatchesTo: maqsadda yo'q slot bo'shatiladi", () => {
+    expect(assignmentPatchesTo([s(1, 4), s(2, 8)], [s(1, 4)])).toEqual([
       { slot: 2, agent_id: null, expeditor_user_id: null, visit_weekdays: [] }
     ]);
   });
 
-  it("tiklash: keyin yana o'zgargan bo'lsa tegilmaydi", () => {
-    const plan = planClientRestore(
-      [{ id: 1, before: [s(1, 133)], after: [s(1, 9)], approximate: false }],
-      [s(1, 42)]
-    );
-    expect(plan).toEqual({ status: "changed_since", patches: [] });
-  });
-
-  it("tiklash: taxminiy yozuv yoki before yo'q — tiklanmaydi", () => {
-    expect(
-      planClientRestore(
-        [{ id: 1, before: [s(1, 1)], after: [s(1, 9)], approximate: true }],
-        [s(1, 9)]
-      ).status
-    ).toBe("approximate");
-    expect(
-      planClientRestore([{ id: 1, before: null, after: [s(1, 9)], approximate: false }], [s(1, 9)])
-        .status
-    ).toBe("approximate");
-  });
-
-  it("tiklash: before == joriy holat — noop", () => {
-    const plan = planClientRestore(
-      [{ id: 1, before: [s(1, 9)], after: [s(1, 9)], approximate: false }],
-      [s(1, 9)]
-    );
-    expect(plan).toEqual({ status: "noop", patches: [] });
+  it("assignmentPatchesTo: bir xil holat — bo'sh", () => {
+    expect(assignmentPatchesTo([s(1, 4)], [s(1, 4)])).toEqual([]);
   });
 });

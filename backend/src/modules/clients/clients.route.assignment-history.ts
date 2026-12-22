@@ -1,28 +1,35 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { prisma } from "../../config/database";
+import { env } from "../../config/env";
 import { sendApiError, zodValidationExtras } from "../../lib/api-error";
 import { writeApiRateLimitRouteOpts } from "../../lib/rate-limit-config";
 import { actorUserIdOrNull } from "../../lib/request-actor";
 import { ensureTenantContext } from "../../lib/tenant-context";
 import { enrichScopedReportActor } from "../access/access-agent-scope";
 import { ensureAnyPermission } from "../access/ensure-any-permission";
+import { resolveUserPermissionKeys } from "../access/rbac.service";
 import { getAccessUser, jwtAccessVerify } from "../auth/auth.prehandlers";
 import { listAssignmentHistory, visibleClientIdsForActor } from "./client-assignment-history.query";
 import { restoreAssignmentHistory } from "./client-assignment-history.restore";
+import { HISTORY_SECTIONS } from "./client-history-sections.pure";
 
 const VIEW = "clients.istoriya.view";
 const RESTORE = "clients.istoriya.restore";
 const DAY_MS = 86_400_000;
+const MAX_IDS = 2000;
+const MAX_BATCHES = 200;
+
+const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 const listQuerySchema = z.object({
-  from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  from: ymd,
+  to: ymd,
   actor_user_id: z.coerce.number().int().positive().optional(),
   agent_id: z.coerce.number().int().positive().optional(),
   change: z.enum(["removed", "added", "any"]).optional(),
+  section: z.enum(HISTORY_SECTIONS).optional(),
   source: z.enum(["card", "group_processing", "import", "restore", "other"]).optional(),
-  batch_id: z.string().max(64).optional(),
+  client_id: z.coerce.number().int().positive().optional(),
   q: z.string().max(200).optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(200).default(50)
@@ -30,16 +37,16 @@ const listQuerySchema = z.object({
 
 const restoreBodySchema = z
   .object({
-    history_ids: z.array(z.number().int().positive()).max(2000).optional(),
-    batch_id: z.string().min(1).max(64).optional()
+    history_ids: z.array(z.number().int().positive()).max(MAX_IDS).optional(),
+    batch_ids: z.array(z.string().min(1).max(64)).max(MAX_BATCHES).optional()
   })
-  .refine((b) => (b.history_ids?.length ?? 0) > 0 || Boolean(b.batch_id), {
-    message: "history_ids or batch_id"
+  .refine((b) => (b.history_ids?.length ?? 0) > 0 || (b.batch_ids?.length ?? 0) > 0, {
+    message: "history_ids or batch_ids is required"
   });
 
 /** Kun chegaralari Toshkent vaqti (UTC+5) bo'yicha. */
-function tashkentDayStart(ymd: string): Date {
-  return new Date(Date.parse(`${ymd}T00:00:00+05:00`));
+function tashkentDayStart(ymdText: string): Date {
+  return new Date(Date.parse(`${ymdText}T00:00:00+05:00`));
 }
 
 async function visibleIdsFor(request: FastifyRequest): Promise<number[] | null> {
@@ -49,6 +56,16 @@ async function visibleIdsFor(request: FastifyRequest): Promise<number[] | null> 
     role: getAccessUser(request).role ?? ""
   });
   return visibleClientIdsForActor(tenantId, actor);
+}
+
+/** Bo'lim ruxsatlarini tekshirish: admin yoki RBAC o'chiq bo'lsa — hammasi ruxsat. */
+async function permissionChecker(request: FastifyRequest): Promise<(key: string) => boolean> {
+  const user = getAccessUser(request);
+  const userId = Number(user.sub);
+  if (env.RBAC_ENFORCE_PERMISSIONS !== "1" || user.role === "admin") return () => true;
+  if (!Number.isInteger(userId) || userId < 1) return () => true;
+  const keys = await resolveUserPermissionKeys(user.tenantId, userId, user.role);
+  return (key) => keys.has(key);
 }
 
 export async function registerClientAssignmentHistoryRoutes(app: FastifyInstance) {
@@ -104,22 +121,14 @@ export async function registerClientAssignmentHistoryRoutes(app: FastifyInstance
             zodValidationExtras(parsed.error)
           );
         }
-        const ids = parsed.data.batch_id
-          ? (
-              await prisma.clientAssignmentHistory.findMany({
-                where: { tenant_id: request.tenant!.id, batch_id: parsed.data.batch_id },
-                select: { id: true },
-                take: 2000
-              })
-            ).map((r) => r.id)
-          : (parsed.data.history_ids ?? []);
-        const result = await restoreAssignmentHistory(
-          request.tenant!.id,
-          ids,
-          await visibleIdsFor(request),
-          actorUserIdOrNull(request),
+        const result = await restoreAssignmentHistory({
+          tenantId: request.tenant!.id,
+          scope: { ids: parsed.data.history_ids ?? [], batchIds: parsed.data.batch_ids ?? [] },
+          visibleIds: await visibleIdsFor(request),
+          canEdit: await permissionChecker(request),
+          actorUserId: actorUserIdOrNull(request),
           dryRun
-        );
+        });
         return reply.send(result);
       }
     );

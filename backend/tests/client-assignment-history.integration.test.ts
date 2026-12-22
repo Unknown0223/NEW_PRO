@@ -132,11 +132,14 @@ describe.skipIf(!dbReady)("clients assignment history", () => {
     expect(changed.body, JSON.stringify(changed.body)).toMatchObject({ updated: 1, failed: [] });
 
     const list = await api().get(
-      `/clients/assignment-history?from=${today()}&to=${today()}&q=&agent_id=${originalAgent}&change=removed`
+      `/clients/assignment-history?from=${today()}&to=${today()}&client_id=${clientId}&section=team&agent_id=${originalAgent}&change=removed`
     );
     expect(list.status, JSON.stringify(list.body)).toBe(200);
-    const row = list.body.items.find((i: { client_id: number }) => i.client_id === clientId);
+    expect(list.body.mode).toBe("rows");
+    const row = list.body.rows[0];
     expect(row).toMatchObject({
+      client_id: clientId,
+      section: "team",
       source: "group_processing",
       removed_agent_ids: [originalAgent],
       added_agent_ids: [otherAgent],
@@ -153,8 +156,8 @@ describe.skipIf(!dbReady)("clients assignment history", () => {
     const preview = await api().post("/clients/assignment-history/restore-preview", {
       history_ids: [row.id]
     });
-    expect(preview.body.items).toEqual([
-      expect.objectContaining({ client_id: clientId, status: "ok" })
+    expect(preview.body.units).toEqual([
+      expect.objectContaining({ client_id: clientId, section: "team", status: "ok" })
     ]);
     const stillOther = await prisma.clientAgentAssignment.findUniqueOrThrow({
       where: { client_id_slot: { client_id: clientId, slot: 1 } }
@@ -164,7 +167,10 @@ describe.skipIf(!dbReady)("clients assignment history", () => {
     const restored = await api().post("/clients/assignment-history/restore", {
       history_ids: [row.id]
     });
-    expect(restored.body, JSON.stringify(restored.body)).toMatchObject({ restored: 1, skipped: 0 });
+    expect(restored.body, JSON.stringify(restored.body)).toMatchObject({
+      batch_id: expect.any(String)
+    });
+    expect(restored.body.summary).toMatchObject({ restored: 1, skipped: 0 });
     const back = await prisma.clientAgentAssignment.findUniqueOrThrow({
       where: { client_id_slot: { client_id: clientId, slot: 1 } }
     });
@@ -179,11 +185,59 @@ describe.skipIf(!dbReady)("clients assignment history", () => {
     });
     expect(restoreRow.restore_of_id).toBe(row.id);
 
+    // Tarixga yozilgan keyingi o'zgarish — tiklash mumkin, lekin ogohlantirish bilan.
     await setAgent(thirdAgent);
+    const warned = await api().post("/clients/assignment-history/restore-preview", {
+      history_ids: [row.id]
+    });
+    expect(warned.body.units[0]).toMatchObject({ status: "ok" });
+    expect(warned.body.units[0].later_count).toBeGreaterThanOrEqual(1);
+
+    // Tarixdan tashqari (to'g'ridan-to'g'ri DB) o'zgarish — tiklash rad etiladi.
+    await prisma.clientAgentAssignment.update({
+      where: { client_id_slot: { client_id: clientId, slot: 1 } },
+      data: { agent_id: originalAgent }
+    });
     const again = await api().post("/clients/assignment-history/restore-preview", {
       history_ids: [row.id]
     });
-    expect(again.body.items[0].status).toBe("changed_since");
+    expect(again.body.units[0].status).toBe("changed_since");
+  });
+
+  it("bo'lim (kategoriya): keyingi o'zgarish ogohlantiradi, eski nuqtaga tiklash", async () => {
+    const setCategory = (category: string) =>
+      api().patch("/clients/bulk-items", {
+        items: [{ client_id: clientId, patch: { category } }]
+      });
+    const original = (
+      await prisma.client.findUniqueOrThrow({ where: { id: clientId }, select: { category: true } })
+    ).category;
+
+    expect((await setCategory("ALFA-TEST")).body).toMatchObject({ updated: 1, failed: [] });
+    expect((await setCategory("BETA-TEST")).body).toMatchObject({ updated: 1, failed: [] });
+
+    const rows = await api().get(
+      `/clients/assignment-history?from=${today()}&to=${today()}&client_id=${clientId}&section=category`
+    );
+    const first = rows.body.rows.find(
+      (r: { after: { category: string } }) => r.after.category === "ALFA-TEST"
+    );
+    expect(first).toMatchObject({ later_count: 1, restorable: true });
+
+    const preview = await api().post("/clients/assignment-history/restore-preview", {
+      history_ids: [first.id]
+    });
+    expect(preview.body.units[0]).toMatchObject({ status: "ok", later_count: 1 });
+
+    const restored = await api().post("/clients/assignment-history/restore", {
+      history_ids: [first.id]
+    });
+    expect(restored.body.summary).toMatchObject({ restored: 1 });
+    const cur = await prisma.client.findUniqueOrThrow({
+      where: { id: clientId },
+      select: { category: true }
+    });
+    expect(cur.category).toBe(original);
   });
 
   it("holat o'zgarmasa tarixga yozilmaydi", async () => {
