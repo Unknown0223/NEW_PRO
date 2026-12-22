@@ -14,14 +14,17 @@ import {
 import { CAPABILITIES, SECTION_ACCESS } from "@/components/assistant/prompts";
 import { filterAssistantPrompts, type CapabilityFlag } from "@/components/assistant/prompt-access";
 import { PROMPT_ICONS } from "@/components/assistant/message-parts";
+import { AssistantQuotaPanel } from "@/components/assistant/quota-panel";
 import { cn } from "@/lib/utils";
 
 export function AssistantRightRail({
   onAsk,
-  caps
+  caps,
+  slug
 }: {
   onAsk: (text: string) => void;
   caps: CapabilityFlag[] | null;
+  slug: string | null;
 }) {
   const sections = filterAssistantPrompts(
     SECTION_ACCESS.map((s) => ({ ...s, text: s.question })),
@@ -33,6 +36,7 @@ export function AssistantRightRail({
   );
   return (
     <aside className="hidden min-w-0 flex-col gap-4 2xl:flex">
+      <AssistantQuotaPanel slug={slug} />
       <div className="ai-panel p-4">
         <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2">

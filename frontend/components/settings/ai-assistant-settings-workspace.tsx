@@ -7,6 +7,7 @@ import {
 } from "@/components/settings/ai-assistant-provider-card";
 import { AccessDeniedBanner } from "@/components/access/access-denied-banner";
 import { AiAssistantLimitsCard } from "@/components/settings/ai-assistant-limits-card";
+import { AiAssistantUsageCard } from "@/components/settings/ai-assistant-usage-card";
 import {
   LIMIT_ROWS,
   draftFromLimits,
@@ -282,6 +283,8 @@ export function AiAssistantSettingsWorkspace() {
           onDraftChange={setLimitsDraft}
         />
       ) : null}
+
+      <AiAssistantUsageCard slug={tenantSlug ?? null} />
 
       <section className="space-y-2">
         <h2 className="text-sm font-semibold">Быстро добавить</h2>

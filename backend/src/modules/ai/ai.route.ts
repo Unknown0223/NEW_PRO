@@ -18,7 +18,7 @@ import { runTool } from "./ai.exec";
 import { handleConfirm } from "./ai.confirm";
 import { verifyToken, tokenBelongsTo } from "./ai.token";
 import { claimOnce } from "./ai.store";
-import { takeQuota } from "./ai.quota.gate";
+import { quotaSnapshot, takeQuota } from "./ai.quota.gate";
 import { listAiHistory } from "./ai.history";
 import { buildCsv, buildXlsx, exportFilename } from "./ai.export";
 import { auditAi } from "./ai.audit";
@@ -108,8 +108,10 @@ export async function registerAiRoutes(app: FastifyInstance): Promise<void> {
       if (!parsed.success) {
         return bad(reply, request, 400, "ValidationError", "Savol maydoni kerak");
       }
-      /* Kunlik chegara: savol. */
-      if (!(await takeQuota(request, reply, actor, "ask"))) return;
+      /* Kunlik chegara: savol. 80% dan oshsa — javobda ogohlantirish. */
+      const quota = await takeQuota(request, reply, actor, "ask");
+      if (!quota) return;
+      const quotaWarning = reply.getHeader("X-AI-Quota-Warn");
       return handleAiAsk({
         app,
         request,
@@ -118,6 +120,7 @@ export async function registerAiRoutes(app: FastifyInstance): Promise<void> {
         question: parsed.data.question ?? "",
         locale: parsed.data.locale,
         exportFormat: parsed.data.exportFormat,
+        quotaWarning: typeof quotaWarning === "string" ? quotaWarning : undefined,
         bad: (status, code, message) => bad(reply, request, status, code, message)
       });
     }
@@ -164,8 +167,11 @@ export async function registerAiRoutes(app: FastifyInstance): Promise<void> {
           chat,
           reports: state.unrestricted || state.keys.has("assistant.reports.view"),
           tasksView: state.unrestricted || state.keys.has("assistant.tasks.view"),
-          tasksCreate: state.unrestricted || state.keys.has("assistant.tasks.create")
-        }
+          tasksCreate: state.unrestricted || state.keys.has("assistant.tasks.create"),
+          historyAll: state.unrestricted || state.keys.has("assistant.history.view")
+        },
+        /* Kunlik chegaralar va joriy sarf (UI indikatori shundan). */
+        ...(chat ? await quotaSnapshot(actor.tenantId, actor.role, actor.userId) : { limits: null, usage: null, warnings: [] })
       });
     }
   );

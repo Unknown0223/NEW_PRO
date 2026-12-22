@@ -38,6 +38,8 @@ export async function handleAiAsk(input: {
   question: string;
   locale?: string;
   exportFormat?: "xlsx" | "csv";
+  /** 80% chegara ogohlantirishi (javob oxirida ko‘rsatiladi). */
+  quotaWarning?: string;
   bad: (status: number, code: string, message?: string) => unknown;
 }): Promise<unknown> {
   return withAnswerLocale(understand(input.question, { locale: input.locale }).locale, () => runAsk(input));
@@ -51,9 +53,10 @@ async function runAsk(input: {
   question: string;
   locale?: string;
   exportFormat?: "xlsx" | "csv";
+  quotaWarning?: string;
   bad: (status: number, code: string, message?: string) => unknown;
 }): Promise<unknown> {
-  const { app, request: _request, reply, actor, question, exportFormat, bad } = input;
+  const { app, request: _request, reply, actor, question, exportFormat, quotaWarning, bad } = input;
   if (assistantKillSwitchOn()) {
     return bad(503, "AiAssistantDisabled", AI_DISABLED_MESSAGE);
   }
@@ -326,6 +329,10 @@ async function runAsk(input: {
       truncated: answer.meta.truncated
     };
   }
+  /* 80% chegara: javob oxirida eslatma (3 tilda, hozircha uz). */
+  if (quotaWarning && !answer.lines.includes(quotaWarning)) {
+    answer.lines = [...answer.lines, quotaWarning];
+  }
   void auditAi({
     actor,
     action: "ask",
@@ -333,7 +340,11 @@ async function runAsk(input: {
     tools: runs.map((r) => r.tool),
     status: "ok",
     rows: answer.groups.reduce((n, g) => n + g.rows.length, 0),
-    detail: { nlu_source: built.plan.source, nlu_provider: nluProvider }
+    detail: {
+      nlu_source: built.plan.source,
+      nlu_provider: nluProvider,
+      question: q.slice(0, 200)
+    }
   });
   return reply.send(answer);
 }

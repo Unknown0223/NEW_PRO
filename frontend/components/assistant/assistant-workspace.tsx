@@ -22,6 +22,7 @@ import { nluBadgeLabel } from "@/components/assistant/nlu-badge";
 import { QUICK_PROMPTS } from "@/components/assistant/prompts";
 import { filterAssistantPrompts } from "@/components/assistant/prompt-access";
 import { AssistantMobileSections, AssistantRightRail } from "@/components/assistant/right-rail";
+import { AssistantQuotaPanel } from "@/components/assistant/quota-panel";
 import { useAssistantCapabilities } from "@/components/assistant/use-assistant-capabilities";
 import { useAssistantChat } from "@/components/assistant/use-assistant-chat";
 import { useAssistantVoice } from "@/components/assistant/use-assistant-voice";
@@ -299,10 +300,14 @@ export function AssistantWorkspace() {
           />
         </section>
 
-        <AssistantRightRail caps={caps} onAsk={(t) => ask(t)} />
+        <AssistantRightRail caps={caps} onAsk={(t) => ask(t)} slug={slug} />
       </div>
 
       <AssistantMobileSections caps={caps} onAsk={(t) => ask(t)} />
+
+      <div className="2xl:hidden">
+        <AssistantQuotaPanel slug={slug} />
+      </div>
 
       {chat.convOpen ? (
         <>

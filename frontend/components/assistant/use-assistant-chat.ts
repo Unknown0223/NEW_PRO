@@ -19,6 +19,7 @@ import {
   hintFromUnknown
 } from "@/components/assistant/assistant-errors";
 import { api } from "@/lib/api";
+import { notifyQuotaChanged } from "@/components/assistant/use-assistant-quota";
 
 function freshConversation(id: number): Conversation {
   return { id, title: "Yangi suhbat", group: "Bugun", time: "Hozir", messages: [] };
@@ -116,6 +117,7 @@ export function useAssistantChat(slug: string | null) {
       try {
         const res = await api.post<AiAnswer>(`/api/${slug}/ai/ask`, { question: text });
         const data = res.data;
+        notifyQuotaChanged();
         const fallback = [data.title, ...data.summary, ...data.lines].filter(Boolean).join("\n");
         setConversations((prev) =>
           prev.map((c) =>
