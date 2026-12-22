@@ -48,14 +48,11 @@ export function parseAmount(text: string): number | undefined {
   if (!m) return undefined;
   const raw = (m[1] ?? "").replace(/\s/g, "");
   // «150,000» / «150.000» — ming; «1,250.50» — US; «1.5» — kasr.
-  let normalized = raw;
-  if (/^\d{1,3}([.,]\d{3})+$/.test(raw)) {
-    normalized = raw.replace(/[.,]/g, "");
-  } else if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(raw)) {
-    normalized = raw.replace(/,/g, "");
-  } else {
-    normalized = raw.replace(/,/g, ".");
-  }
+  const normalized = /^\d{1,3}([.,]\d{3})+$/.test(raw)
+    ? raw.replace(/[.,]/g, "")
+    : /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(raw)
+      ? raw.replace(/,/g, "")
+      : raw.replace(/,/g, ".");
   const base = Number(normalized);
   if (!Number.isFinite(base)) return undefined;
   const unit = (m[2] ?? "").toLowerCase();
