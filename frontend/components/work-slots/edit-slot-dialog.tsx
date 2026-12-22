@@ -11,7 +11,9 @@ import { WorkSlotsMultiSelect } from "./work-slots-multi-select";
 import { WorkSlotFormDrawer } from "./work-slot-form-drawer";
 import { apiFetch } from "@/lib/api-client";
 import { branchVisibleName } from "@/lib/branch-options";
-import { buildZoneRegionCityCascadeOptions, normalizeWorkSlotTerritoryLists } from "@/lib/territory-client-filters";
+import { buildZoneRegionCityCascadeOptions } from "@/lib/territory-client-filters";
+import { workSlotLocationFromSlot } from "@/lib/work-slot-location-from-slot";
+import { firstValidationUserHint, getZodFlattenFromApiErrorBody } from "@/lib/api-validation-details";
 import { createTerritoryLabelResolver } from "@/lib/territory-filter-labels";
 import type { RefSelectOption } from "@/lib/ref-select-options";
 import type { TerritoryNode } from "@/lib/territory-tree";
@@ -27,7 +29,7 @@ import {
   emptyLocationValues,
   type WorkSlotsLocationValues
 } from "./work-slots-location-fields";
-import { SLOT_ACTIVE_STATUS_ITEMS, SLOT_TYPE_OPTIONS, parseUserTerritoryParts } from "./work-slots-utils";
+import { SLOT_ACTIVE_STATUS_ITEMS, SLOT_TYPE_OPTIONS } from "./work-slots-utils";
 import {
   slotLocationBindingFields,
   slotSupportsDirection,
@@ -62,67 +64,6 @@ type Props = {
 const EMPTY_BRANCH_LOOKUP = new Map<string, string>();
 
 const emptyLocation = (): WorkSlotsLocationValues => emptyLocationValues();
-
-function locationFromSlot(
-  d: WorkSlotListItem,
-  territoryNodes?: TerritoryNode[]
-): WorkSlotsLocationValues {
-  const warehouseIds =
-    d.active_warehouse_ids?.length
-      ? d.active_warehouse_ids
-      : d.active_warehouse_id != null
-        ? [d.active_warehouse_id]
-        : [];
-  const cashDeskIds =
-    d.active_cash_desk_ids?.length
-      ? d.active_cash_desk_ids
-      : d.active_cash_desk_id != null
-        ? [d.active_cash_desk_id]
-        : [];
-  const territories = d.active_territories?.length
-    ? d.active_territories
-    : d.active_user_territory
-      ? [d.active_user_territory]
-      : [];
-  const zoneList: string[] = [];
-  const oblastList: string[] = [];
-  const cityList: string[] = [];
-  for (const t of territories) {
-    const p = parseUserTerritoryParts(t);
-    if (p.zone && !zoneList.includes(p.zone)) zoneList.push(p.zone);
-    if (p.oblast && !oblastList.includes(p.oblast)) oblastList.push(p.oblast);
-    if (p.city && !cityList.includes(p.city)) cityList.push(p.city);
-  }
-  // Singular API maydonlari ham qo‘shiladi (ro‘yxat bo‘sh bo‘lsa)
-  if (d.active_territory_zone?.trim() && !zoneList.includes(d.active_territory_zone.trim())) {
-    zoneList.push(d.active_territory_zone.trim());
-  }
-  if (d.active_territory_oblast?.trim() && !oblastList.includes(d.active_territory_oblast.trim())) {
-    oblastList.push(d.active_territory_oblast.trim());
-  }
-  if (d.active_territory_city?.trim() && !cityList.includes(d.active_territory_city.trim())) {
-    cityList.push(d.active_territory_city.trim());
-  }
-
-  const normalized = normalizeWorkSlotTerritoryLists(
-    { zones: zoneList, regions: oblastList, cities: cityList },
-    territoryNodes
-  );
-
-  return {
-    territoryZone: normalized.zones[0] ?? "",
-    territoryOblast: normalized.regions[0] ?? "",
-    territoryCity: normalized.cities[0] ?? "",
-    territoryZoneList: normalized.zones,
-    territoryOblastList: normalized.regions,
-    territoryCityList: normalized.cities,
-    warehouseId: warehouseIds[0] ?? null,
-    warehouseIds,
-    returnWarehouseId: d.return_warehouse_id ?? null,
-    cashDeskId: cashDeskIds[0] ?? null,
-    cashDeskIds
-  };
-}
 
 function branchesFromSlot(d: WorkSlotListItem, lookup: Map<string, string>): string[] {
   const codes = (d.branch_codes ?? []).map((c) => c.trim()).filter(Boolean);
@@ -208,7 +149,7 @@ export function EditSlotDialog({
         setDirectionId(d.direction_id != null ? String(d.direction_id) : "");
         setSlotType(d.slot_type as WorkSlotType);
         setIsActive(d.is_active);
-        setLocation(locationFromSlot(d, territoryNodes));
+        setLocation(workSlotLocationFromSlot(d, territoryNodes));
       })
       .catch((e) => setError(e instanceof Error ? e.message : "Ошибка загрузки"))
       .finally(() => setLoading(false));
@@ -244,7 +185,7 @@ export function EditSlotDialog({
     if (slotType !== original.slot_type) changes.slot_type = slotType;
     if (isActive !== original.is_active) changes.is_active = isActive;
 
-    const origLoc = locationFromSlot(original, territoryNodes);
+    const origLoc = workSlotLocationFromSlot(original, territoryNodes);
 
     const sameIds = (a: number[], b: number[]) =>
       a.length === b.length && a.every((id, i) => id === b[i]);
@@ -337,6 +278,11 @@ export function EditSlotDialog({
         }
         if (apiErr.apiBody?.message?.trim()) {
           setError(apiErr.apiBody.message.trim());
+          return;
+        }
+        if (code === "ValidationError") {
+          const details = getZodFlattenFromApiErrorBody(apiErr.apiBody);
+          setError((details && firstValidationUserHint(details)) || "Проверьте введённые данные.");
           return;
         }
         if (code) {
