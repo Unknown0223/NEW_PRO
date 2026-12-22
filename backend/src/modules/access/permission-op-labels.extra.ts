@@ -186,6 +186,7 @@ export const EXTRA_OP_LABEL_RU: Record<string, string> = {
   "settings.ai_assistant.view": "AI помощник — Просмотр API ключей",
   "settings.ai_assistant.update": "AI помощник — изменить API ключи",
   "assistant.chat.view": "Помощник — открыть чат",
+  "assistant.history.view": "Помощник — просмотр истории команды",
   "assistant.reports.view": "Помощник — отчёты и аналитика",
   "assistant.tasks.view": "Помощник — задачи (просмотр)",
   "assistant.tasks.create": "Помощник — задачи (создание)",

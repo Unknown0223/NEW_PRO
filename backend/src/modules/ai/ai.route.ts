@@ -18,6 +18,8 @@ import { runTool } from "./ai.exec";
 import { handleConfirm } from "./ai.confirm";
 import { verifyToken, tokenBelongsTo } from "./ai.token";
 import { claimOnce } from "./ai.store";
+import { takeQuota } from "./ai.quota.gate";
+import { listAiHistory } from "./ai.history";
 import { buildCsv, buildXlsx, exportFilename } from "./ai.export";
 import { auditAi } from "./ai.audit";
 import { answerFromRun } from "./ai.answer";
@@ -63,6 +65,30 @@ function refuseIfDisabled(reply: FastifyReply, request: FastifyRequest): boolean
 export async function registerAiRoutes(app: FastifyInstance): Promise<void> {
   await registerAiProviderRoutes(app);
 
+  /* Tarix: o‘z yozuvlari; `assistant.history.view` bo‘lsa — jamoa yozuvlari. */
+  app.get("/api/:slug/ai/history", { preHandler: [jwtAccessVerify] }, async (request, reply) => {
+    if (!ensureTenantContext(request, reply)) return;
+    const actor = actorOf(request);
+    if (!actor) return bad(reply, request, 401, "InvalidAccessUser");
+    const state = await loadPermissionState(actor);
+    const seeAll = state.unrestricted || state.keys.has("assistant.history.view");
+    const query = request.query as { page?: string; limit?: string };
+    const page = Number(query.page) || 1;
+    const limit = Number(query.limit) || 30;
+    /* Oddiy foydalanuvchi — faqat o‘z akkaunti yozuvlari (userId yo‘q bo‘lsa — bo‘sh). */
+    if (!seeAll && !actor.userId) {
+      return reply.send({ items: [], total: 0, page, limit });
+    }
+    return reply.send(
+      await listAiHistory({
+        tenantId: actor.tenantId,
+        actorUserId: seeAll ? undefined : (actor.userId ?? undefined),
+        page,
+        limit
+      })
+    );
+  });
+
   app.post(
     "/api/:slug/ai/ask",
     {
@@ -82,6 +108,8 @@ export async function registerAiRoutes(app: FastifyInstance): Promise<void> {
       if (!parsed.success) {
         return bad(reply, request, 400, "ValidationError", "Savol maydoni kerak");
       }
+      /* Kunlik chegara: savol. */
+      if (!(await takeQuota(request, reply, actor, "ask"))) return;
       return handleAiAsk({
         app,
         request,
@@ -112,6 +140,8 @@ export async function registerAiRoutes(app: FastifyInstance): Promise<void> {
       }
       const parsed = ConfirmBody.safeParse(request.body);
       if (!parsed.success) return bad(reply, request, 400, "ValidationError", "Token kerak");
+      /* Kunlik chegara: tasdiqlangan (bajariladigan) amal. */
+      if (!(await takeQuota(request, reply, actor, "write"))) return;
       const { answer } = await handleConfirm(app, actor, parsed.data);
       return reply.send(answer);
     }
@@ -171,6 +201,8 @@ export async function registerAiRoutes(app: FastifyInstance): Promise<void> {
       if (!tokenBelongsTo(payload, actor.userId, actor.tenantId)) {
         return bad(reply, request, 403, "ForbiddenRole", "Token boshqa foydalanuvchiga tegishli");
       }
+      /* Kunlik chegara: eksport (token tekshirilgandan keyin). */
+      if (!(await takeQuota(request, reply, actor, "export"))) return;
       const ok = await claimOnce(payload.jti, Math.max(1, Math.floor((payload.exp - Date.now()) / 1000)));
       if (!ok) return bad(reply, request, 400, "ValidationError", "Token allaqachon ishlatilgan");
 

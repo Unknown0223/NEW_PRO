@@ -578,6 +578,7 @@ const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
   r(WRITE, /\/ai\/settings(\/|$)/, "settings.ai_assistant.update"),
   r(["POST"], /\/ai\/settings\/probe$/, "settings.ai_assistant.update"),
   r(["POST"], /\/ai\/(ask|confirm)$/, "assistant.chat.view"),
+  r(READ, /\/ai\/history$/, "assistant.chat.view", "assistant.history.view"),
   r(READ, /\/ai\/(capabilities|examples)$/, "assistant.chat.view"),
   r(READ, /\/ai\/exports\//, "assistant.chat.view", "assistant.reports.view"),
   r(WRITE, /\/settings\/document-edit-lock\/grants/, "settings.document_edit_lock.assign"),

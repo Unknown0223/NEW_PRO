@@ -6,6 +6,15 @@ import {
   type AiProviderTier
 } from "@/components/settings/ai-assistant-provider-card";
 import { AccessDeniedBanner } from "@/components/access/access-denied-banner";
+import { AiAssistantLimitsCard } from "@/components/settings/ai-assistant-limits-card";
+import {
+  LIMIT_ROWS,
+  draftFromLimits,
+  limitError,
+  limitsFromDraft,
+  type AiLimitKind,
+  type AiLimitsBlock
+} from "@/components/settings/ai-limits-form.pure";
 import { Button } from "@/components/ui/button";
 import { useAuthStore, useAuthStoreHydrated } from "@/lib/auth-store";
 import { api } from "@/lib/api";
@@ -36,6 +45,7 @@ type SettingsResponse = {
     envFallbackConfigured: boolean;
   };
   presets: Preset[];
+  limits?: AiLimitsBlock;
 };
 
 function newLocalId(): string {
@@ -93,6 +103,8 @@ export function AiAssistantSettingsWorkspace() {
   const canEdit = role === "admin";
 
   const [draft, setDraft] = useState<{ enabled: boolean; providers: AiProviderDraft[] } | null>(null);
+  /* Kunlik chegaralar: faqat foydalanuvchi o‘zgartirganda saqlanadi. */
+  const [limitsDraft, setLimitsDraft] = useState<Record<AiLimitKind, string> | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -121,20 +133,28 @@ export function AiAssistantSettingsWorkspace() {
     setDraft({ enabled, providers: next });
   }
 
+  const limitsBlock = query.data?.limits;
+  const limitsValue = limitsDraft ?? draftFromLimits(limitsBlock);
+
   async function persistProviders(nextEnabled: boolean, nextProviders: AiProviderDraft[]) {
-    const { data } = await api.put<SettingsResponse>(
-      `/api/${tenantSlug}/ai/settings`,
-      toAiProviderSaveBody(nextEnabled, nextProviders)
-    );
+    const { data } = await api.put<SettingsResponse>(`/api/${tenantSlug}/ai/settings`, {
+      ...toAiProviderSaveBody(nextEnabled, nextProviders),
+      ...(limitsDraft ? { limits: limitsFromDraft(limitsDraft, limitsBlock) } : {})
+    });
     return data;
   }
 
   const saveMut = useMutation({
-    mutationFn: async () => persistProviders(enabled, providers),
+    mutationFn: async () => {
+      const badRow = LIMIT_ROWS.find(({ kind }) => limitError(limitsValue[kind], limitsBlock));
+      if (badRow) throw new Error(`«${badRow.label}»: ${limitError(limitsValue[badRow.kind], limitsBlock)}`);
+      return persistProviders(enabled, providers);
+    },
     onSuccess: async () => {
       setErr(null);
       setMsg("Сохранено");
       setDraft(null);
+      setLimitsDraft(null);
       await qc.invalidateQueries({ queryKey: ["ai-assistant-settings", tenantSlug] });
     },
     onError: (e) => {
@@ -253,6 +273,15 @@ export function AiAssistantSettingsWorkspace() {
           LLM через API включён (иначе только правила / keywords)
         </label>
       </section>
+
+      {limitsBlock ? (
+        <AiAssistantLimitsCard
+          block={limitsBlock}
+          draft={limitsValue}
+          disabled={!canEdit || saveMut.isPending}
+          onDraftChange={setLimitsDraft}
+        />
+      ) : null}
 
       <section className="space-y-2">
         <h2 className="text-sm font-semibold">Быстро добавить</h2>

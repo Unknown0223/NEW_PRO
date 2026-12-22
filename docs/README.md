@@ -30,6 +30,12 @@ Bu katalog mavjud hujjatlarga havolalar. Eski reja fayllari (`API-reference.md`,
 | [../backend/docs/route-audit-core-modules.md](../backend/docs/route-audit-core-modules.md) | Route audit: core modullar |
 | [../backend/docs/work-slots-qilingan-ishlar-va-test.md](../backend/docs/work-slots-qilingan-ishlar-va-test.md) | Work slots va testlar |
 
+## AI yordamchi
+
+| Hujjat | Mazmun |
+|--------|--------|
+| [AI_ASSISTANT_ROADMAP.md](./AI_ASSISTANT_ROADMAP.md) | AI yordamchi rivojlantirish rejasi (fazalar, chegaralar, tarix, audit) |
+
 ## Perf va skriptlar
 
 | Hujjat | Mazmun |
