@@ -2,6 +2,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance, FastifyReply } from "fastify";
 
+vi.mock("../src/modules/ai/ai.ask.cache", () => ({
+  answerCacheKey: vi.fn(() => ""),
+  lookupCachedAnswer: vi.fn(async () => null),
+  storeCachedAnswer: vi.fn(async () => undefined)
+}));
+
 vi.mock("../src/modules/ai/ai.llm", () => ({
   proposePlanFromLlm: vi.fn(async () => null)
 }));

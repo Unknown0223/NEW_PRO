@@ -54,3 +54,11 @@ export const DUAL_APPROVAL_TOOLS = new Set([
 export function needsDualApproval(toolId: string): boolean {
   return DUAL_APPROVAL_TOOLS.has(toolId);
 }
+
+/**
+ * Ikki kishilik tasdiq faqat `AI_DUAL_APPROVAL=1` bo‘lsa yoqiladi: ikkinchi
+ * tasdiqlovchiga tokenni yetkazadigan «kutilayotgan tasdiqlar» oynasi hali yo‘q.
+ */
+export function dualApprovalEnabled(env: Record<string, string | undefined> = process.env): boolean {
+  return env.AI_DUAL_APPROVAL === "1";
+}

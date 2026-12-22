@@ -47,10 +47,12 @@ function bad(reply: FastifyReply, request: FastifyRequest, status: number, code:
 }
 
 export async function registerAiFavoriteRoutes(app: FastifyInstance): Promise<void> {
-  const guard = async (request: FastifyRequest, reply: FastifyReply): Promise<AiActor | null> => {
-    if (!ensureTenantContext(request, reply)) return null;
+  const guard = async (
+    request: FastifyRequest,
+    reply: FastifyReply
+  ): Promise<(AiActor & { userId: number }) | null> => {
     const actor = actorOf(request);
-    if (!actor) {
+    if (!actor || !actor.userId) {
       bad(reply, request, 401, "InvalidAccessUser");
       return null;
     }
@@ -59,10 +61,12 @@ export async function registerAiFavoriteRoutes(app: FastifyInstance): Promise<vo
       bad(reply, request, 403, "ForbiddenPermission", "Yordamchi ruxsati yo‘q");
       return null;
     }
-    return actor;
+    return { ...actor, userId: actor.userId };
   };
 
   app.get("/api/:slug/ai/favorites", { preHandler: [jwtAccessVerify] }, async (request, reply) => {
+    if (!ensureTenantContext(request, reply)) return;
+    if (!ensureTenantContext(request, reply)) return;
     const actor = await guard(request, reply);
     if (!actor) return;
     const rows = await prisma.aiFavorite.findMany({
@@ -75,6 +79,8 @@ export async function registerAiFavoriteRoutes(app: FastifyInstance): Promise<vo
   });
 
   app.post("/api/:slug/ai/favorites", { preHandler: [jwtAccessVerify] }, async (request, reply) => {
+    if (!ensureTenantContext(request, reply)) return;
+    if (!ensureTenantContext(request, reply)) return;
     const actor = await guard(request, reply);
     if (!actor) return;
     const parsed = CreateBody.safeParse(request.body ?? {});
@@ -105,6 +111,8 @@ export async function registerAiFavoriteRoutes(app: FastifyInstance): Promise<vo
   });
 
   app.delete("/api/:slug/ai/favorites/:id", { preHandler: [jwtAccessVerify] }, async (request, reply) => {
+    if (!ensureTenantContext(request, reply)) return;
+    if (!ensureTenantContext(request, reply)) return;
     const actor = await guard(request, reply);
     if (!actor) return;
     const id = Number((request.params as { id?: string }).id);

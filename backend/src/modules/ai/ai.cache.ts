@@ -62,11 +62,16 @@ export async function invalidateAnswerCache(tenantId: number): Promise<void> {
   }
   try {
     const redis = await getRedisForApp();
-    const keys = await redis.call("KEYS", `${prefix}*`);
-    const list = Array.isArray(keys) ? keys.map(String) : [];
-    for (const key of list.slice(0, 500)) {
-      await redis.call("DEL", key);
-    }
+    let cursor = "0";
+    do {
+      const res = (await redis.call("SCAN", cursor, "MATCH", `${prefix}*`, "COUNT", "200")) as [
+        unknown,
+        unknown
+      ];
+      cursor = String(res?.[0] ?? "0");
+      const list = Array.isArray(res?.[1]) ? (res[1] as unknown[]).map(String) : [];
+      for (const key of list) await redis.call("DEL", key);
+    } while (cursor !== "0");
   } catch {
     /* Redis yo‘q — Map allaqachon tozalandi. */
   }

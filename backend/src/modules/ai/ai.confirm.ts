@@ -2,7 +2,7 @@
 import type { FastifyInstance } from "fastify";
 import { verifyToken, tokenBelongsTo } from "./ai.token";
 import { claimOnce } from "./ai.store";
-import { evaluateDual, needsDualApproval } from "./ai.dual.pure";
+import { dualApprovalEnabled, evaluateDual, needsDualApproval } from "./ai.dual.pure";
 import { recordAiRequest } from "./ai.metrics";
 import { invalidateAnswerCache } from "./ai.cache";
 import { verifyParams } from "./ai.verify";
@@ -82,7 +82,14 @@ export async function handleConfirm(
     return { answer: { title: "Xatolik", lines: ["Buyruq topilmadi"] }, denied };
   }
 
-  if (!tokenBelongsTo(payload, actor.userId, actor.tenantId)) {
+  const dualOn = dualApprovalEnabled() && needsDualApproval(toolId);
+  /* Ikkinchi tasdiqlovchi: shu tenant, boshqa xodim, birinchi rozilik allaqachon yozilgan. */
+  const dualSecond =
+    dualOn &&
+    Boolean(actor.userId) &&
+    payload.tid === actor.tenantId &&
+    (await peekDual(`dual:${payload.jti}`)) !== null;
+  if (!dualSecond && !tokenBelongsTo(payload, actor.userId, actor.tenantId)) {
     denied.push(runDenied("Token boshqa foydalanuvchi/tenantga tegishli", toolId));
     auditAi({ actor, action: "confirm", status: "cross_owner", denied });
     return { answer: { title: "Xatolik", lines: ["Token sizga tegishli emas"] }, denied };
@@ -109,7 +116,7 @@ export async function handleConfirm(
   const ttlSec = Math.max(1, Math.floor((payload.exp - now) / 1000));
 
   /* Ikki kishilik tasdiqlash (Faza 2.3): birinchi rozilik token ichida saqlanadi. */
-  if (needsDualApproval(toolId) && actor.userId) {
+  if (dualOn && actor.userId) {
     const firstKey = `dual:${payload.jti}`;
     const existing = await peekDual(firstKey);
     const decision = evaluateDual({

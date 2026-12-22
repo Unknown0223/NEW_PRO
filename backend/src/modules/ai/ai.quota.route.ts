@@ -60,8 +60,10 @@ export async function registerAiQuotaRoutes(app: FastifyInstance): Promise<void>
     }
     const parsed = CreateBody.safeParse(request.body ?? {});
     if (!parsed.success) return bad(reply, request, 400, "ValidationError", "So‘rov shakli noto‘g‘ri");
+    const userId = actor.userId;
+    if (!userId) return bad(reply, request, 401, "InvalidAccessUser");
 
-    const limits = await limitsOf(actor.tenantId, actor.role, actor.userId);
+    const limits = await limitsOf(actor.tenantId, actor.role, userId);
     const kind = parsed.data.kind as AiUsageKind;
     const currentLimit = limits[kind];
     const problem = validateQuotaRequest({
@@ -72,7 +74,7 @@ export async function registerAiQuotaRoutes(app: FastifyInstance): Promise<void>
     if (problem) return bad(reply, request, 400, "ValidationError", problem);
 
     const existing = await prisma.aiQuotaRequest.findFirst({
-      where: { tenant_id: actor.tenantId, user_id: actor.userId, status: "pending" },
+      where: { tenant_id: actor.tenantId, user_id: userId, status: "pending" },
       select: { id: true }
     });
     if (existing) {
@@ -82,7 +84,7 @@ export async function registerAiQuotaRoutes(app: FastifyInstance): Promise<void>
     const row = await prisma.aiQuotaRequest.create({
       data: {
         tenant_id: actor.tenantId,
-        user_id: actor.userId,
+        user_id: userId,
         kind,
         current_limit: currentLimit,
         requested_limit: Math.round(Number(parsed.data.requestedLimit)),
@@ -119,11 +121,12 @@ export async function registerAiQuotaRoutes(app: FastifyInstance): Promise<void>
     const canDecide = state.unrestricted || state.keys.has("settings.ai_assistant.update");
     const query = request.query as { status?: string };
     const status = query.status === "approved" || query.status === "rejected" ? query.status : "pending";
+    if (!canDecide && !actor.userId) return reply.send({ items: [], canDecide });
     const rows = await prisma.aiQuotaRequest.findMany({
       where: {
         tenant_id: actor.tenantId,
         status,
-        ...(canDecide ? {} : { user_id: actor.userId })
+        ...(canDecide ? {} : { user_id: actor.userId ?? undefined })
       },
       orderBy: { created_at: "desc" },
       take: 100,
@@ -137,10 +140,18 @@ export async function registerAiQuotaRoutes(app: FastifyInstance): Promise<void>
         decided_by: true,
         decided_at: true,
         created_at: true,
-        user: { select: { id: true, login: true } }
+        user_id: true
       }
     });
-    return reply.send({ items: rows.map(mapQuotaRequest), canDecide });
+    const users = await prisma.user.findMany({
+      where: { tenant_id: actor.tenantId, id: { in: [...new Set(rows.map((row) => row.user_id))] } },
+      select: { id: true, login: true }
+    });
+    const userById = new Map(users.map((user) => [user.id, user]));
+    return reply.send({
+      items: rows.map((row) => mapQuotaRequest({ ...row, user: userById.get(row.user_id) ?? null })),
+      canDecide
+    });
   });
 
   app.post(

@@ -180,7 +180,8 @@ async function runAsk(input: {
   const cacheKeyValue = answerCacheKey({
     tenantId: actor.tenantId,
     day: today,
-    scope: scopeSignature(permState.keys, Boolean(permState.unrestricted)),
+    /* Ma’lumot akkauntga bog‘liq (agent — o‘z mijozlari), shuning uchun kesh foydalanuvchi bo‘yicha. */
+    scope: `${scopeSignature(permState.keys, Boolean(permState.unrestricted))}|u:${actor.userId ?? 0}`,
     question: q,
     calls
   });

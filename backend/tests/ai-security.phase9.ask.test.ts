@@ -114,6 +114,25 @@ describe("handleConfirm — replay / egasi / muddat", () => {
     expect(vi.mocked(runTool)).toHaveBeenCalledTimes(1);
   });
 
+  it("AI_DUAL_APPROVAL=1: birinchi — kutish, o‘zi qayta — rad, boshqa xodim — bajariladi", async () => {
+    vi.stubEnv("AI_DUAL_APPROVAL", "1");
+    try {
+      const token = priceToken();
+      const first = await handleConfirm({} as FastifyInstance, actor("admin", 42), { token });
+      expect(answerText(first.answer as never)).toMatch(/ikkinchi tasdiqlovchi/i);
+      expect(vi.mocked(runTool)).not.toHaveBeenCalled();
+
+      const self = await handleConfirm({} as FastifyInstance, actor("admin", 42), { token });
+      expect(answerText(self.answer as never)).toMatch(/ikki marta/i);
+      expect(vi.mocked(runTool)).not.toHaveBeenCalled();
+
+      await handleConfirm({} as FastifyInstance, actor("admin", 43), { token });
+      expect(vi.mocked(runTool)).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("boshqa foydalanuvchi tokenni ishlata olmaydi", async () => {
     const token = priceToken(42, 1);
     const stolen = await handleConfirm({} as FastifyInstance, actor("admin", 99, 1), { token });

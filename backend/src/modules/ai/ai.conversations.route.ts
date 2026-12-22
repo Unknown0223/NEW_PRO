@@ -61,7 +61,6 @@ export async function registerAiConversationRoutes(app: FastifyInstance): Promis
     request: FastifyRequest,
     reply: FastifyReply
   ): Promise<(AiActor & { userId: number }) | null> => {
-    if (!ensureTenantContext(request, reply)) return null;
     const actor = actorOf(request);
     if (!actor || actor.userId == null) {
       bad(reply, request, 401, "InvalidAccessUser");
@@ -76,6 +75,8 @@ export async function registerAiConversationRoutes(app: FastifyInstance): Promis
   };
 
   app.get("/api/:slug/ai/conversations", { preHandler: [jwtAccessVerify] }, async (request, reply) => {
+    if (!ensureTenantContext(request, reply)) return;
+    if (!ensureTenantContext(request, reply)) return;
     const actor = await guard(request, reply);
     if (!actor) return;
     const items = await listConversations(actor.tenantId, actor.userId);
@@ -83,6 +84,8 @@ export async function registerAiConversationRoutes(app: FastifyInstance): Promis
   });
 
   app.post("/api/:slug/ai/conversations", { preHandler: [jwtAccessVerify] }, async (request, reply) => {
+    if (!ensureTenantContext(request, reply)) return;
+    if (!ensureTenantContext(request, reply)) return;
     const actor = await guard(request, reply);
     if (!actor) return;
     const parsed = CreateBody.safeParse(request.body ?? {});
@@ -92,6 +95,8 @@ export async function registerAiConversationRoutes(app: FastifyInstance): Promis
   });
 
   app.get("/api/:slug/ai/conversations/:id", { preHandler: [jwtAccessVerify] }, async (request, reply) => {
+    if (!ensureTenantContext(request, reply)) return;
+    if (!ensureTenantContext(request, reply)) return;
     const actor = await guard(request, reply);
     if (!actor) return;
     const id = idOf(request);
@@ -105,6 +110,8 @@ export async function registerAiConversationRoutes(app: FastifyInstance): Promis
     "/api/:slug/ai/conversations/:id/messages",
     { preHandler: [jwtAccessVerify] },
     async (request, reply) => {
+      if (!ensureTenantContext(request, reply)) return;
+      if (!ensureTenantContext(request, reply)) return;
       const actor = await guard(request, reply);
       if (!actor) return;
       const id = idOf(request);
@@ -126,6 +133,8 @@ export async function registerAiConversationRoutes(app: FastifyInstance): Promis
   );
 
   app.delete("/api/:slug/ai/conversations/:id", { preHandler: [jwtAccessVerify] }, async (request, reply) => {
+    if (!ensureTenantContext(request, reply)) return;
+    if (!ensureTenantContext(request, reply)) return;
     const actor = await guard(request, reply);
     if (!actor) return;
     const id = idOf(request);
