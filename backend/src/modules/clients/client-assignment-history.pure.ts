@@ -10,18 +10,6 @@ export type AssignmentSnapshotSlot = {
 
 export type AssignmentHistorySource = "card" | "group_processing" | "import" | "restore" | "other";
 
-export type HistoryEntryForRestore = {
-  id: number;
-  before: AssignmentSnapshotSlot[] | null;
-  after: AssignmentSnapshotSlot[];
-  approximate: boolean;
-};
-
-export type ClientRestorePlan = {
-  status: "ok" | "changed_since" | "approximate" | "noop";
-  patches: AgentAssignmentPatch[];
-};
-
 type RawAssignmentRow = {
   slot: number;
   agent_id: number | null;
@@ -72,12 +60,12 @@ export function assignmentSnapshotsEqual(
   return true;
 }
 
-function agentIds(snap: readonly AssignmentSnapshotSlot[] | null): Set<number> {
-  return new Set((snap ?? []).map((s) => s.agent_id).filter((id): id is number => id != null));
+function agentIds(snap: readonly AssignmentSnapshotSlot[]): Set<number> {
+  return new Set(snap.map((s) => s.agent_id).filter((id): id is number => id != null));
 }
 
 export function agentDelta(
-  before: readonly AssignmentSnapshotSlot[] | null,
+  before: readonly AssignmentSnapshotSlot[],
   after: readonly AssignmentSnapshotSlot[]
 ): { removed: number[]; added: number[] } {
   const b = agentIds(before);
@@ -89,35 +77,26 @@ export function agentDelta(
 }
 
 /**
- * Bir mijozning tanlangan yozuvlari (id bo'yicha) → eng birinchi `before` holatiga qaytarish.
- * Joriy holat eng oxirgi `after` ga teng bo'lmasa — keyin boshqa o'zgarish bo'lgan, tegilmaydi.
+ * Joriy holatdan `target` holatiga o'tish uchun faqat farq qiladigan slotlar (merge rejimi).
+ * Target'da yo'q slot — agent/ekspeditor null bilan o'chiriladi.
  */
-export function planClientRestore(
-  entries: readonly HistoryEntryForRestore[],
-  current: readonly AssignmentSnapshotSlot[]
-): ClientRestorePlan {
-  const sorted = [...entries].sort((x, y) => x.id - y.id);
-  const first = sorted[0];
-  const last = sorted[sorted.length - 1];
-  if (!first || !last || sorted.some((e) => e.approximate) || first.before == null) {
-    return { status: "approximate", patches: [] };
-  }
-  if (!assignmentSnapshotsEqual(current, last.after)) {
-    return { status: "changed_since", patches: [] };
-  }
-  const target = bySlot(first.before);
+export function assignmentPatchesTo(
+  current: readonly AssignmentSnapshotSlot[],
+  target: readonly AssignmentSnapshotSlot[]
+): AgentAssignmentPatch[] {
   const now = bySlot(current);
-  const slots = [...new Set([...target.keys(), ...now.keys()])].sort((x, y) => x - y);
-  const patches: AgentAssignmentPatch[] = [];
+  const want = bySlot(target);
+  const slots = [...new Set([...now.keys(), ...want.keys()])].sort((x, y) => x - y);
+  const out: AgentAssignmentPatch[] = [];
   for (const slot of slots) {
-    const t = target.get(slot);
+    const t = want.get(slot);
     if (slotEqual(t, now.get(slot))) continue;
-    patches.push({
+    out.push({
       slot,
       agent_id: t?.agent_id ?? null,
       expeditor_user_id: t?.expeditor_user_id ?? null,
       visit_weekdays: t?.visit_weekdays ?? []
     });
   }
-  return patches.length ? { status: "ok", patches } : { status: "noop", patches: [] };
+  return out;
 }

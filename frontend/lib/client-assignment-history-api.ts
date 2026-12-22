@@ -1,33 +1,88 @@
-/** История изменений клиентов (привязки) — API */
+/** История изменений клиентов — типы и API (по разделам, с откатом к точке). */
 
 import { api } from "@/lib/api";
 
-export type HistorySlot = {
-  slot: number;
-  agent_id: number | null;
-  expeditor_user_id: number | null;
-  visit_weekdays: number[];
-  work_slot_id: number | null;
+export const HISTORY_PAGE_SIZE = 50;
+
+export const HISTORY_SECTIONS = [
+  "team",
+  "territory",
+  "category",
+  "tip_format",
+  "channel",
+  "sklad_kassa",
+  "dolg",
+  "kategoriya_tovara",
+  "kredit_limit",
+  "tip_tseny",
+  "active",
+  "tags"
+] as const;
+
+export type HistorySection = (typeof HISTORY_SECTIONS)[number];
+
+export const SECTION_LABELS: Record<HistorySection, string> = {
+  team: "Команда",
+  territory: "Территория",
+  category: "Категория",
+  tip_format: "Тип и формат",
+  channel: "Канал продаж",
+  sklad_kassa: "Склад и касса",
+  dolg: "Долг и продажа в долг",
+  kategoriya_tovara: "Категория товара",
+  kredit_limit: "Кредитный лимит",
+  tip_tseny: "Тип цены",
+  active: "Активность",
+  tags: "Теги"
 };
 
 export type HistorySource = "card" | "group_processing" | "import" | "restore" | "other";
 
-export type HistoryItem = {
+export const SOURCE_LABELS: Record<HistorySource, string> = {
+  card: "Карточка клиента",
+  group_processing: "Групповая обработка",
+  import: "Импорт",
+  restore: "Восстановление",
+  other: "Другое"
+};
+
+/** Bitta mijozning bitta bo'lim bo'yicha o'zgarishi (tarix qatori). */
+export type HistoryRow = {
   id: number;
   client_id: number;
   client_name: string | null;
   batch_id: string;
+  section: HistorySection;
   source: HistorySource;
   actor_user_id: number | null;
   actor_name: string | null;
-  before: HistorySlot[] | null;
-  after: HistorySlot[];
+  before: unknown | null;
+  after: unknown;
   removed_agent_ids: number[];
   added_agent_ids: number[];
   approximate: boolean;
   restore_of_id: number | null;
-  has_later: boolean;
   created_at: string;
+  /** Shu mijoz + bo'lim bo'yicha keyingi o'zgarishlar soni. */
+  later_count: number;
+  restorable: boolean;
+};
+
+/** Ro'yxat birligi: bitta saqlash yoki ommaviy paket. */
+export type HistoryUnit = {
+  batch_id: string;
+  source: HistorySource;
+  actor_user_id: number | null;
+  actor_name: string | null;
+  created_at: string;
+  client_count: number;
+  client_id: number | null;
+  client_name: string | null;
+  sections: HistorySection[];
+  rows: number;
+  restorable_rows: number;
+  approximate: boolean;
+  agents_removed: number;
 };
 
 export type HistorySummary = {
@@ -42,10 +97,13 @@ export type HistorySummary = {
 export type HistoryFacet = { id: number; name: string };
 
 export type HistoryListResponse = {
-  items: HistoryItem[];
+  mode: "units" | "rows";
   total: number;
+  units: HistoryUnit[];
+  rows: HistoryRow[];
   summary: HistorySummary;
-  staff_names: Record<string, string>;
+  /** `user:ID`, `tag:ID`, `warehouse:ID`, `cash_desk:ID` → nom. */
+  names: Record<string, string>;
   facets: { actors: HistoryFacet[]; agents: HistoryFacet[] };
 };
 
@@ -55,35 +113,50 @@ export type HistoryFilters = {
   actor_user_id?: string;
   agent_id?: string;
   change?: "removed" | "added" | "any";
+  section?: HistorySection | "";
   source?: HistorySource | "";
-  batch_id?: string;
+  client_id?: number;
   q?: string;
   page: number;
 };
 
 export type RestoreStatus =
-  "ok" | "changed_since" | "approximate" | "noop" | "out_of_scope" | "error";
+  | "ok"
+  | "restored"
+  | "noop"
+  | "changed_since"
+  | "approximate"
+  | "forbidden"
+  | "out_of_scope"
+  | "error";
+
+export type RestoreUnit = {
+  client_id: number;
+  client_name: string | null;
+  section: HistorySection;
+  status: RestoreStatus;
+  message: string;
+  later_count: number;
+  row_count: number;
+  from: unknown;
+  to: unknown;
+};
 
 export type RestoreResponse = {
-  items: Array<{
-    client_id: number;
-    client_name: string | null;
-    status: RestoreStatus;
-    message: string;
-  }>;
-  restored: number;
-  skipped: number;
+  dry_run: boolean;
+  batch_id: string | null;
+  units: RestoreUnit[];
+  summary: {
+    total: number;
+    ok: number;
+    restored: number;
+    skipped: number;
+    by_status: Record<string, number>;
+  };
 };
 
-export const HISTORY_PAGE_SIZE = 50;
-
-export const SOURCE_LABELS: Record<HistorySource, string> = {
-  card: "Карточка клиента",
-  group_processing: "Групповая обработка",
-  import: "Импорт",
-  restore: "Восстановление",
-  other: "Другое"
-};
+/** Tiklash maqsadi: tanlangan yozuvlar (nuqta) yoki butun saqlash paketlari. */
+export type RestoreTarget = { history_ids?: number[]; batch_ids?: string[] };
 
 export async function fetchAssignmentHistory(
   tenantSlug: string,
@@ -98,8 +171,9 @@ export async function fetchAssignmentHistory(
   if (f.actor_user_id) params.actor_user_id = f.actor_user_id;
   if (f.agent_id) params.agent_id = f.agent_id;
   if (f.change && f.change !== "any") params.change = f.change;
+  if (f.section) params.section = f.section;
   if (f.source) params.source = f.source;
-  if (f.batch_id) params.batch_id = f.batch_id;
+  if (f.client_id) params.client_id = f.client_id;
   if (f.q?.trim()) params.q = f.q.trim();
   const { data } = await api.get<HistoryListResponse>(
     `/api/${tenantSlug}/clients/assignment-history`,
@@ -107,8 +181,6 @@ export async function fetchAssignmentHistory(
   );
   return data;
 }
-
-export type RestoreTarget = { history_ids: number[] } | { batch_id: string };
 
 export async function restoreAssignmentHistory(
   tenantSlug: string,

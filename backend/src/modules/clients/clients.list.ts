@@ -1,7 +1,7 @@
 /** Clients list — export, bulk, paged. */
 import type { PatchClientBody } from "../../contracts/clients.schemas";
 import { updateClientFields } from "./clients.write.update";
-import { newAssignmentBatchId } from "./client-assignment-history.record";
+import { newAssignmentBatchId, recordBulkActiveHistory } from "./client-assignment-history.record";
 export * from "./clients.list.where";
 export { exportClientsFilteredCsv } from "./clients.list.export";
 export { clientListOrderBy } from "./clients.list.sort";
@@ -45,9 +45,12 @@ export async function bulkSetClientsActive(
     return { updated: 0 };
   }
 
-  await prisma.client.updateMany({
-    where: { tenant_id: tenantId, merged_into_client_id: null, id: { in: ok } },
-    data: { is_active }
+  await prisma.$transaction(async (tx) => {
+    await tx.client.updateMany({
+      where: { tenant_id: tenantId, merged_into_client_id: null, id: { in: ok } },
+      data: { is_active }
+    });
+    await recordBulkActiveHistory(tx, { tenantId, actorUserId, is_active, rows: existing });
   });
 
   await appendClientAuditLogsBatch(tenantId, ok, actorUserId, "client.bulk_set_active", { is_active });

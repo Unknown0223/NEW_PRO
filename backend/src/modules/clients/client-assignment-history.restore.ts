@@ -1,142 +1,268 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
 import { invalidateClientDetailCache } from "../../lib/redis-cache";
-import { replaceClientAgentAssignments } from "./clients.agent-assignments";
 import { appendClientAuditLog } from "./clients.audit";
 import { bulkClientPatchErrorMessage } from "./clients.list";
-import {
-  planClientRestore,
-  snapshotAssignments,
-  type AssignmentSnapshotSlot,
-  type HistoryEntryForRestore
-} from "./client-assignment-history.pure";
+import { applySectionTarget, readSectionState } from "./client-assignment-history.apply";
 import { newAssignmentBatchId } from "./client-assignment-history.record";
+import {
+  isHistorySection,
+  planSectionRestore,
+  sectionPermissions,
+  type HistorySection,
+  type SectionHistoryEntry,
+  type SectionRestorePlan
+} from "./client-history-sections.pure";
 
-export type RestoreItemStatus =
-  "ok" | "changed_since" | "approximate" | "noop" | "out_of_scope" | "error";
+export type RestoreScope = { ids: number[]; batchIds: string[] };
 
-export type RestoreItemResult = {
+export type RestoreStatus =
+  | "ok"
+  | "restored"
+  | "noop"
+  | "changed_since"
+  | "approximate"
+  | "forbidden"
+  | "out_of_scope"
+  | "error";
+
+export type RestoreUnit = {
   client_id: number;
   client_name: string | null;
-  status: RestoreItemStatus;
+  section: HistorySection;
+  status: RestoreStatus;
   message: string;
+  /** Tiklash natijasida birga bekor bo'ladigan keyingi o'zgarishlar soni (shu mijoz + bo'lim). */
+  later_count: number;
+  row_count: number;
+  from: unknown;
+  to: unknown;
 };
 
-const MESSAGES: Record<Exclude<RestoreItemStatus, "error">, string> = {
+export type RestoreResult = {
+  dry_run: boolean;
+  batch_id: string | null;
+  units: RestoreUnit[];
+  summary: {
+    total: number;
+    ok: number;
+    restored: number;
+    skipped: number;
+    by_status: Record<string, number>;
+  };
+};
+
+const MAX_ROWS = 5000;
+
+const MESSAGES: Record<RestoreStatus, string> = {
   ok: "Будет восстановлено",
-  changed_since: "Клиент изменён позже — пропущен",
-  approximate: "Нет точного прежнего состояния — пропущен",
+  restored: "Восстановлено",
   noop: "Уже в прежнем состоянии",
-  out_of_scope: "Нет доступа к клиенту"
+  changed_since: "Изменено вне истории после этого — пропущено",
+  approximate: "Точного прежнего состояния нет — пропущено",
+  forbidden: "Нет права на этот раздел",
+  out_of_scope: "Нет доступа к клиенту",
+  error: "Ошибка"
 };
-
-class DryRunRollback extends Error {}
 
 function errorMessage(e: unknown): string {
   const ex = e as Error & { debtMessage?: string };
   if (ex?.message === "ASSIGNMENT_PERSON_HAS_DEBT" && ex.debtMessage?.trim())
     return ex.debtMessage.trim();
-  return bulkClientPatchErrorMessage(ex instanceof Error ? ex.message : "UNKNOWN");
+  return bulkClientPatchErrorMessage(e instanceof Error ? e.message : "UNKNOWN");
+}
+
+type Group = {
+  clientId: number;
+  section: HistorySection;
+  entries: SectionHistoryEntry[];
+  rowCount: number;
+};
+type Db = Prisma.TransactionClient | typeof prisma;
+
+async function lockClient(tx: Prisma.TransactionClient, clientId: number): Promise<void> {
+  await tx.$queryRaw(Prisma.sql`SELECT id FROM clients WHERE id = ${clientId} FOR UPDATE`);
+}
+
+/** Hozirgi holat, tarixdagi oxirgi holat va keyingi o'zgarishlar soni. */
+async function evaluate(
+  db: Db,
+  tenantId: number,
+  g: Group
+): Promise<{ current: unknown; plan: SectionRestorePlan; laterCount: number }> {
+  const firstId = g.entries[0]!.id;
+  const selectedLater = g.entries.filter((e) => e.id > firstId).length;
+  const [current, latest, total] = await Promise.all([
+    readSectionState(db as Prisma.TransactionClient, g.clientId, g.section),
+    db.clientAssignmentHistory.findFirst({
+      where: { tenant_id: tenantId, client_id: g.clientId, section: g.section },
+      orderBy: { id: "desc" },
+      select: { after: true }
+    }),
+    db.clientAssignmentHistory.count({
+      where: { tenant_id: tenantId, client_id: g.clientId, section: g.section, id: { gt: firstId } }
+    })
+  ]);
+  const plan = planSectionRestore(g.section, g.entries, latest?.after ?? null, current);
+  return { current, plan, laterCount: Math.max(0, total - selectedLater) };
+}
+
+function resolveStatus(plan: SectionRestorePlan, allowed: boolean): RestoreStatus {
+  if (plan.status === "ok") return allowed ? "ok" : "forbidden";
+  return plan.status;
 }
 
 /**
- * dryRun: har mijoz haqiqiy tranzaksiyada sinab ko'riladi va orqaga qaytariladi —
- * nofaol agent, qarz, bir agent ikki yo'nalishda kabi xatolar oldindan ko'rinadi.
+ * Tanlangan yozuvlarni (mijoz + bo'lim kesimida) tiklaydi.
+ * `dryRun`: hech narsa yozilmaydi, faqat «было → стало» va natija ko'rsatiladi.
+ * Har bir bo'lim alohida tranzaksiyada, mijoz qatori blokirovkasi bilan bajariladi.
  */
-export async function restoreAssignmentHistory(
-  tenantId: number,
-  historyIds: number[],
-  visibleIds: number[] | null,
-  actorUserId: number | null,
-  dryRun: boolean
-): Promise<{ items: RestoreItemResult[]; restored: number; skipped: number }> {
-  const ids = [...new Set(historyIds.filter((n) => Number.isInteger(n) && n > 0))].slice(0, 2000);
-  const rows = await prisma.clientAssignmentHistory.findMany({
-    where: { tenant_id: tenantId, id: { in: ids } },
-    select: { id: true, client_id: true, before: true, after: true, approximate: true }
-  });
-  const byClient = new Map<number, HistoryEntryForRestore[]>();
+export async function restoreAssignmentHistory(args: {
+  tenantId: number;
+  scope: RestoreScope;
+  visibleIds: number[] | null;
+  canEdit: (key: string) => boolean;
+  actorUserId: number | null;
+  dryRun: boolean;
+}): Promise<RestoreResult> {
+  const { tenantId, scope, canEdit, actorUserId, dryRun } = args;
+  const orConds: Prisma.ClientAssignmentHistoryWhereInput[] = [];
+  if (scope.ids.length) orConds.push({ id: { in: scope.ids } });
+  if (scope.batchIds.length) orConds.push({ batch_id: { in: scope.batchIds } });
+  const rows =
+    orConds.length === 0
+      ? []
+      : await prisma.clientAssignmentHistory.findMany({
+          where: { tenant_id: tenantId, OR: orConds },
+          select: { id: true, client_id: true, section: true, before: true, approximate: true },
+          orderBy: { id: "asc" },
+          take: MAX_ROWS
+        });
+
+  const groups = new Map<string, Group>();
   for (const r of rows) {
-    const list = byClient.get(r.client_id) ?? [];
-    list.push({
-      id: r.id,
-      before: r.before as AssignmentSnapshotSlot[] | null,
-      after: r.after as unknown as AssignmentSnapshotSlot[],
-      approximate: r.approximate
-    });
-    byClient.set(r.client_id, list);
+    if (!isHistorySection(r.section)) continue;
+    const key = `${r.client_id}:${r.section}`;
+    const g = groups.get(key) ?? {
+      clientId: r.client_id,
+      section: r.section,
+      entries: [],
+      rowCount: 0
+    };
+    g.entries.push({ id: r.id, before: r.before, approximate: r.approximate });
+    g.rowCount += 1;
+    groups.set(key, g);
   }
-  const clientIds = [...byClient.keys()];
-  const names = new Map(
-    (
-      await prisma.client.findMany({
+
+  const clientIds = [...new Set([...groups.values()].map((g) => g.clientId))];
+  const nameRows = clientIds.length
+    ? await prisma.client.findMany({
         where: { tenant_id: tenantId, id: { in: clientIds } },
         select: { id: true, name: true }
       })
-    ).map((c) => [c.id, c.name])
-  );
-  const visible = visibleIds ? new Set(visibleIds) : null;
-  const batchId = newAssignmentBatchId();
-  const items: RestoreItemResult[] = [];
-  let restored = 0;
+    : [];
+  const names = new Map(nameRows.map((c) => [c.id, c.name]));
+  const visible = args.visibleIds ? new Set(args.visibleIds) : null;
+  const batchId = dryRun ? null : newAssignmentBatchId();
 
-  for (const clientId of clientIds) {
-    const entries = byClient.get(clientId)!;
-    const base = { client_id: clientId, client_name: names.get(clientId) ?? null };
-    if (visible && !visible.has(clientId)) {
-      items.push({ ...base, status: "out_of_scope", message: MESSAGES.out_of_scope });
+  const units: RestoreUnit[] = [];
+  for (const g of groups.values()) {
+    const base = {
+      client_id: g.clientId,
+      client_name: names.get(g.clientId) ?? null,
+      section: g.section,
+      row_count: g.rowCount,
+      later_count: 0,
+      from: null as unknown,
+      to: null as unknown
+    };
+    if (visible && !visible.has(g.clientId)) {
+      units.push({ ...base, status: "out_of_scope", message: MESSAGES.out_of_scope });
       continue;
     }
-    let status: RestoreItemStatus = "ok";
-    let message = MESSAGES.ok;
-    let patches: ReturnType<typeof planClientRestore>["patches"] = [];
-    try {
-      await prisma.$transaction(async (tx) => {
-        const current = snapshotAssignments(
-          await tx.clientAgentAssignment.findMany({
-            where: { client_id: clientId },
-            select: {
-              slot: true,
-              agent_id: true,
-              expeditor_user_id: true,
-              visit_weekdays: true,
-              work_slot_id: true
-            }
-          })
-        );
-        const plan = planClientRestore(entries, current);
-        status = plan.status;
-        message = MESSAGES[plan.status];
-        patches = plan.patches;
-        if (plan.status !== "ok") return;
-        await replaceClientAgentAssignments(tx, tenantId, clientId, plan.patches, {
-          merge: true,
-          history: {
-            source: "restore",
-            actorUserId,
-            batchId,
-            restoreOfId: Math.max(...entries.map((e) => e.id))
-          }
-        });
-        if (dryRun) throw new DryRunRollback();
-      });
-    } catch (e) {
-      if (!(e instanceof DryRunRollback)) {
-        status = "error";
-        message = errorMessage(e);
-      }
-    }
-    items.push({ ...base, status, message });
-    if (!dryRun && status === "ok") {
-      restored += 1;
-      await appendClientAuditLog(tenantId, clientId, actorUserId, "client.patch", {
-        agent_assignments: patches,
-        agent_assignments_merge: true,
-        restore_of_history_ids: entries.map((e) => e.id)
-      });
-      await invalidateClientDetailCache(tenantId, clientId);
-    }
+    units.push(await restoreUnit(tenantId, g, base, { canEdit, actorUserId, batchId, dryRun }));
   }
 
-  const skipped = items.filter((i) => i.status !== "ok").length;
-  return { items, restored, skipped };
+  const byStatus: Record<string, number> = {};
+  for (const u of units) byStatus[u.status] = (byStatus[u.status] ?? 0) + 1;
+  const restored = byStatus.restored ?? 0;
+  const ok = (byStatus.ok ?? 0) + restored;
+  return {
+    dry_run: dryRun,
+    batch_id: batchId,
+    units,
+    summary: { total: units.length, ok, restored, skipped: units.length - ok, by_status: byStatus }
+  };
+}
+
+type UnitBase = Omit<RestoreUnit, "status" | "message">;
+
+async function restoreUnit(
+  tenantId: number,
+  g: Group,
+  base: UnitBase,
+  ctx: {
+    canEdit: (key: string) => boolean;
+    actorUserId: number | null;
+    batchId: string | null;
+    dryRun: boolean;
+  }
+): Promise<RestoreUnit> {
+  const firstId = g.entries[0]!.id;
+  const done = (
+    status: RestoreStatus,
+    state: { current: unknown; target: unknown; laterCount: number }
+  ): RestoreUnit => ({
+    ...base,
+    status,
+    message: MESSAGES[status],
+    from: state.current,
+    to: state.target,
+    later_count: state.laterCount
+  });
+
+  try {
+    if (ctx.dryRun || !ctx.batchId) {
+      const { current, plan, laterCount } = await evaluate(prisma, tenantId, g);
+      const allowed = sectionPermissions(g.section, plan.target).some(ctx.canEdit);
+      return done(resolveStatus(plan, allowed), { current, target: plan.target, laterCount });
+    }
+
+    const batchId = ctx.batchId;
+    const outcome = await prisma.$transaction(async (tx) => {
+      await lockClient(tx, g.clientId);
+      const { current, plan, laterCount } = await evaluate(tx, tenantId, g);
+      const allowed = sectionPermissions(g.section, plan.target).some(ctx.canEdit);
+      const status = resolveStatus(plan, allowed);
+      if (status === "ok") {
+        await applySectionTarget(tx, {
+          tenantId,
+          clientId: g.clientId,
+          section: g.section,
+          current,
+          target: plan.target,
+          batchId,
+          source: "restore",
+          actorUserId: ctx.actorUserId,
+          restoreOfId: firstId
+        });
+      }
+      return { status, current, target: plan.target, laterCount };
+    });
+
+    if (outcome.status !== "ok") {
+      return done(outcome.status, outcome);
+    }
+    await appendClientAuditLog(tenantId, g.clientId, ctx.actorUserId, "client.history_restore", {
+      section: g.section,
+      from: outcome.current,
+      to: outcome.target,
+      restore_of_id: firstId,
+      batch_id: batchId
+    });
+    await invalidateClientDetailCache(tenantId, g.clientId);
+    return done("restored", outcome);
+  } catch (e) {
+    return { ...base, status: "error", message: errorMessage(e) };
+  }
 }
