@@ -207,33 +207,27 @@ export function AddOpeningBalanceDialog({ open, onOpenChange, tenantSlug, onCrea
       const pd = new Date(paidAtLocal);
       const paid_at = Number.isNaN(pd.getTime()) ? null : pd.toISOString();
 
-      const rows: OpeningBalanceListRow[] = [];
-      const fail: string[] = [];
-      let i = 0;
-      for (const cid of clientIds) {
-        i += 1;
-        setProgress(`Сохранение ${i} / ${clientIds.length}…`);
-        try {
-          const { data } = await api.post<OpeningBalanceListRow>(
-            `/api/${tenantSlug}/opening-balances`,
-            {
-              client_id: cid,
-              balance_type: balanceType,
-              amount: amt,
-              payment_type: pt,
-              cash_desk_id,
-              trade_direction: tradeDirection.trim() || null,
-              note: note.trim() || null,
-              paid_at
-            }
-          );
-          rows.push(data);
-        } catch (e) {
-          const name = selectedClients.find((c) => c.id === cid)?.name ?? `ID ${cid}`;
-          fail.push(`${name}: ${getUserFacingError(e, "ошибка")}`);
-        }
-      }
-      return { rows, fail };
+      setProgress(`Сохранение ${clientIds.length}…`);
+      const { data } = await api.post<{
+        created: OpeningBalanceListRow[];
+        failed: Array<{ client_id: number; error: string }>;
+      }>(`/api/${tenantSlug}/opening-balances/batch-create`, {
+        items: clientIds.map((cid) => ({
+          client_id: cid,
+          balance_type: balanceType,
+          amount: amt,
+          payment_type: pt,
+          cash_desk_id,
+          trade_direction: tradeDirection.trim() || null,
+          note: note.trim() || null,
+          paid_at
+        }))
+      });
+      const fail = data.failed.map((f) => {
+        const name = selectedClients.find((c) => c.id === f.client_id)?.name ?? `ID ${f.client_id}`;
+        return `${name}: ${f.error}`;
+      });
+      return { rows: data.created, fail };
     },
     onMutate: () => {
       setErr(null);

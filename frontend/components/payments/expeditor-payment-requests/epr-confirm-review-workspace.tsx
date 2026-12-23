@@ -248,7 +248,7 @@ export function EprConfirmReviewWorkspace() {
         throw new Error("NO_CASH_DESK");
       }
 
-      for (const row of rows) {
+      const items = rows.map((row) => {
         const amount = Number.parseFloat(row.amount.replace(/\s/g, "").replace(",", "."));
         const agentId = row.agentId ? Number.parseInt(row.agentId, 10) : null;
         const patch: Record<string, unknown> = {};
@@ -258,14 +258,12 @@ export function EprConfirmReviewWorkspace() {
         if (paid_at) patch.paid_at = paid_at;
         if (cash_desk_id) patch.cash_desk_id = cash_desk_id;
         if (agentId != null && Number.isFinite(agentId) && agentId > 0) patch.ledger_agent_id = agentId;
-        if (Object.keys(patch).length > 0) {
-          await api.patch(`/api/${tenantSlug}/payments/${row.id}`, patch);
-        }
-      }
+        return Object.keys(patch).length > 0 ? { id: row.id, patch } : { id: row.id };
+      });
 
       const { data } = await api.post<{ ok: number[]; failed: { id: number; error: string }[] }>(
-        `/api/${tenantSlug}/payments/batch-confirm`,
-        { ids: rows.map((r) => r.id) }
+        `/api/${tenantSlug}/payments/batch-confirm-review`,
+        { items }
       );
       return data;
     },

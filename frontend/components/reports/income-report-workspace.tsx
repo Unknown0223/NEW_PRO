@@ -8,10 +8,12 @@ import { FilterSearchableSelect } from "@/components/ui/filter-searchable-select
 import { api } from "@/lib/api";
 import { usePermissions } from "@/lib/use-permissions";
 import { useAuthStore, useAuthStoreHydrated } from "@/lib/auth-store";
+import { cityStoredCodeToDisplayLabel } from "@/lib/city-territory-hint";
 import { formatNumberGrouped } from "@/lib/format-numbers";
 import {
   activePaymentMethodEntries,
   paymentMethodDbValue,
+  resolvePaymentMethodDisplayLabel,
   type ProfilePaymentMethodEntry
 } from "@/lib/payment-method-options";
 import { STALE } from "@/lib/query-stale";
@@ -242,9 +244,9 @@ export function IncomeReportWorkspace() {
     }
     return (optionsQ.data?.paymentTypes ?? []).map((value) => ({
       value,
-      label: paymentTypeLabels[value] ?? value
+      label: paymentTypeLabels[value] ?? resolvePaymentMethodDisplayLabel(value, profileQ.data?.payment_method_entries)
     }));
-  }, [tenantPaymentCatalog, optionsQ.data?.paymentTypes, paymentTypeLabels]);
+  }, [tenantPaymentCatalog, optionsQ.data?.paymentTypes, paymentTypeLabels, profileQ.data?.payment_method_entries]);
 
   const summaryPaymentMethods = useMemo(() => {
     if (!data) return [];
@@ -266,10 +268,12 @@ export function IncomeReportWorkspace() {
       .filter((r) => r.amount > 0)
       .map((r) => ({
         key: r.payment_type,
-        label: paymentTypeLabels[r.payment_type] ?? r.payment_type,
+        label:
+          paymentTypeLabels[r.payment_type] ??
+          resolvePaymentMethodDisplayLabel(r.payment_type, profileQ.data?.payment_method_entries),
         amount: r.amount
       }));
-  }, [data, tenantPaymentCatalog, paymentTypeLabels]);
+  }, [data, tenantPaymentCatalog, paymentTypeLabels, profileQ.data?.payment_method_entries]);
 
   const paymentColumns = useMemo(() => {
     if (!data) return [];
@@ -289,9 +293,9 @@ export function IncomeReportWorkspace() {
         label:
           paymentTypeLabels[r.payment_type] ??
           tenantPaymentCatalog.find((c) => c.key === r.payment_type)?.label ??
-          r.payment_type
+          resolvePaymentMethodDisplayLabel(r.payment_type, profileQ.data?.payment_method_entries)
       }));
-  }, [data, tenantPaymentCatalog, paymentTypeLabels]);
+  }, [data, tenantPaymentCatalog, paymentTypeLabels, profileQ.data?.payment_method_entries]);
 
   const filteredData = useMemo(() => {
     if (!data) {
@@ -637,14 +641,14 @@ export function IncomeReportWorkspace() {
                           <thead className="app-table-thead text-xs">
                             <tr>
                               <th className="px-3 py-2 text-left">Территория</th>
-                              {paymentColumns.map((c) => <th key={c} className="px-3 py-2 text-right">{paymentTypeLabels[c] ?? c}(UZS)</th>)}
+                              {paymentColumns.map((c) => <th key={c} className="px-3 py-2 text-right">{paymentTypeLabels[c] ?? resolvePaymentMethodDisplayLabel(c, profileQ.data?.payment_method_entries)}(UZS)</th>)}
                               <th className="px-3 py-2 text-right">Итого</th>
                             </tr>
                           </thead>
                           <tbody>
                             {p.rows.map((r) => (
                               <tr key={r.territory} className="border-b">
-                                <td className="px-3 py-2">{r.territory}</td>
+                                <td className="px-3 py-2">{cityStoredCodeToDisplayLabel(r.territory)}</td>
                                 {paymentColumns.map((c) => <td key={c} className="px-3 py-2 text-right">{fmt(r.byType[c] ?? 0)}</td>)}
                                 <td className="px-3 py-2 text-right">{fmt(r.total)}</td>
                               </tr>
@@ -672,7 +676,7 @@ export function IncomeReportWorkspace() {
                             <tr>
                               <th className="px-3 py-2 text-left">Ид клиента</th>
                               <th className="px-3 py-2 text-left">Названия</th>
-                              {paymentColumns.map((c) => <th key={c} className="px-3 py-2 text-right">{paymentTypeLabels[c] ?? c}(UZS)</th>)}
+                              {paymentColumns.map((c) => <th key={c} className="px-3 py-2 text-right">{paymentTypeLabels[c] ?? resolvePaymentMethodDisplayLabel(c, profileQ.data?.payment_method_entries)}(UZS)</th>)}
                               <th className="px-3 py-2 text-left">Агент</th>
                               <th className="px-3 py-2 text-left">Территория</th>
                             </tr>
@@ -684,7 +688,7 @@ export function IncomeReportWorkspace() {
                                 <td className="px-3 py-2">{r.client_name}</td>
                                 {paymentColumns.map((c) => <td key={c} className="px-3 py-2 text-right">{fmt(r.byType[c] ?? 0)}</td>)}
                                 <td className="px-3 py-2">{r.agent_name}</td>
-                                <td className="px-3 py-2">{r.territory}</td>
+                                <td className="px-3 py-2">{cityStoredCodeToDisplayLabel(r.territory)}</td>
                               </tr>
                             ))}
                             {p.total === 0 && <tr><td colSpan={paymentColumns.length + 5} className="px-3 py-10 text-center text-muted-foreground">Пусто</td></tr>}
@@ -710,7 +714,7 @@ export function IncomeReportWorkspace() {
                             <tr>
                               <th className="px-3 py-2 text-left">Код агента</th>
                               <th className="px-3 py-2 text-left">Названия</th>
-                              {paymentColumns.map((c) => <th key={c} className="px-3 py-2 text-right">{paymentTypeLabels[c] ?? c}(UZS)</th>)}
+                              {paymentColumns.map((c) => <th key={c} className="px-3 py-2 text-right">{paymentTypeLabels[c] ?? resolvePaymentMethodDisplayLabel(c, profileQ.data?.payment_method_entries)}(UZS)</th>)}
                               <th className="px-3 py-2 text-right">Итого</th>
                             </tr>
                           </thead>

@@ -120,6 +120,26 @@ export async function registerWorkSlotDetailRoutes(app: FastifyInstance) {
         actorUserIdOrNull(request)
       );
       if (!row) return sendApiError(reply, request, 404, "NotFound");
+      const territoryTouched =
+        parsed.data.territory_zones !== undefined ||
+        parsed.data.territory_oblasts !== undefined ||
+        parsed.data.territory_cities !== undefined ||
+        parsed.data.territories !== undefined ||
+        parsed.data.territory_zone !== undefined ||
+        parsed.data.territory_oblast !== undefined ||
+        parsed.data.territory_city !== undefined;
+      if (territoryTouched && row.active_user_id != null) {
+        const { syncSlotTerritoriesToAccessLinks } = await import("./work-slots.territory-access-sync");
+        const { prisma } = await import("../../config/database");
+        await prisma.$transaction((tx) =>
+          syncSlotTerritoriesToAccessLinks(
+            tx,
+            request.tenant!.id,
+            row.active_user_id!,
+            row.active_territories ?? []
+          )
+        );
+      }
       return reply.send({ data: row });
     } catch (e) {
       return mapAssignError(reply, request, e);

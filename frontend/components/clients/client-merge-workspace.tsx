@@ -19,7 +19,7 @@ import { useAuthStore, useAuthStoreHydrated } from "@/lib/auth-store";
 import { getUserFacingError } from "@/lib/error-utils";
 import { usePermissions } from "@/lib/use-permissions";
 import { STALE } from "@/lib/query-stale";
-import { pickCityTerritoryHint } from "@/lib/city-territory-hint";
+import { cityStoredCodeToDisplayLabel, pickCityTerritoryHint } from "@/lib/city-territory-hint";
 import { optionsToValueLabelMap } from "@/lib/ref-select-options";
 import { cn } from "@/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -838,7 +838,10 @@ export function ClientMergeWorkspace() {
 
 
 function territoryDisplay(p: ClientDedupePreview): string {
-  const parts = [p.region, p.zone, p.city].map((x) => (x ?? "").trim()).filter(Boolean);
+  const parts = [p.region, p.zone, p.city]
+    .map((x) => (x ?? "").trim())
+    .filter(Boolean)
+    .map((x) => cityStoredCodeToDisplayLabel(x));
   return parts.length ? parts.join(" / ") : "—";
 }
 

@@ -145,6 +145,16 @@ export async function getWorkSlotDetail(tenantId: number, slotId: number): Promi
   if (!row) return null;
   const lookups = await loadSlotNameLookups(tenantId, [row as SlotRowSource]);
   const mapped = mapSlotRow(row as SlotRowSource, lookups);
+  if (mapped.active_user_id != null) {
+    const { accessTerritoryNamesForUser, mergeTerritoryLabels } = await import(
+      "./work-slots.territory-access-sync"
+    );
+    const linked = await accessTerritoryNamesForUser(tenantId, mapped.active_user_id);
+    mapped.active_territories = mergeTerritoryLabels(mapped.active_territories ?? [], linked);
+    if (!mapped.active_user_territory && mapped.active_territories[0]) {
+      mapped.active_user_territory = mapped.active_territories[0];
+    }
+  }
   await attachActiveSessionCounts(tenantId, [mapped]);
   if (mapped.active_user_id != null) {
     const { getFaceReferenceMeta } = await import("../mobile/mobile-face.service");

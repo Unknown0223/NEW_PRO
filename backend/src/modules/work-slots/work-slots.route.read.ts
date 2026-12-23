@@ -219,6 +219,33 @@ export async function registerWorkSlotListRoutes(app: FastifyInstance) {
         parsed.data,
         actorUserIdOrNull(request)
       );
+      const territoryTouched =
+        parsed.data.territory_zones !== undefined ||
+        parsed.data.territory_oblasts !== undefined ||
+        parsed.data.territory_cities !== undefined ||
+        parsed.data.territories !== undefined ||
+        parsed.data.territory_zone !== undefined ||
+        parsed.data.territory_oblast !== undefined ||
+        parsed.data.territory_city !== undefined;
+      if (territoryTouched) {
+        const { syncSlotTerritoriesToAccessLinks } = await import("./work-slots.territory-access-sync");
+        const { prisma } = await import("../../config/database");
+        const links = await prisma.slotUserLink.findMany({
+          where: { slot_id: { in: parsed.data.slot_ids }, ended_at: null },
+          select: { user_id: true, slot: { select: { territories: true, territory: true } } }
+        });
+        await prisma.$transaction(async (tx) => {
+          for (const link of links) {
+            const values =
+              link.slot.territories.length > 0
+                ? link.slot.territories
+                : link.slot.territory
+                  ? [link.slot.territory]
+                  : [];
+            await syncSlotTerritoriesToAccessLinks(tx, request.tenant!.id, link.user_id, values);
+          }
+        });
+      }
       return reply.send({ data });
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";

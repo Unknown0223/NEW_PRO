@@ -13,6 +13,7 @@ import type {
   SupervisorProStatCard,
   SupervisorProUiModel
 } from "@/components/dashboard/supervisor/pro/supervisor-pro-types";
+import { resolvePaymentMethodDisplayLabel } from "@/lib/payment-method-options";
 
 export type SupervisorProSnapshotInput = {
   filters?: { date?: string };
@@ -148,7 +149,8 @@ function mapCatalog(
 }
 
 export function buildSupervisorProUiModel(
-  input: SupervisorProSnapshotInput | null | undefined
+  input: SupervisorProSnapshotInput | null | undefined,
+  paymentEntries?: Array<{ id: string; name: string; code?: string | null }>
 ): SupervisorProUiModel {
   if (!input) return emptyModel();
   const date = input.filters?.date ?? "";
@@ -173,17 +175,23 @@ export function buildSupervisorProUiModel(
         : null
       : kpi.monthly_kpi_execution_pct;
 
-  const methodRows: SupervisorProPaymentRow[] = (kpi.sales_by_payment_method ?? []).map(
-    (row, index) => {
-      const amount = parseSupervisorProAmount(row.sum);
-      return {
-        id: row.method || `m${index}`,
-        name: row.method?.trim() || "Без метода",
-        amount,
-        sharePct: 0,
-        color: supervisorProColor(index)
-      };
-    }
+  const methodByName = new Map<string, { amount: number; raw: string }>();
+  for (const row of kpi.sales_by_payment_method ?? []) {
+    const raw = row.method?.trim() || "";
+    const name = raw ? resolvePaymentMethodDisplayLabel(raw, paymentEntries) : "Без метода";
+    const prev = methodByName.get(name);
+    const amount = parseSupervisorProAmount(row.sum);
+    if (prev) prev.amount += amount;
+    else methodByName.set(name, { amount, raw: raw || name });
+  }
+  const methodRows: SupervisorProPaymentRow[] = [...methodByName.entries()].map(
+    ([name, row], index) => ({
+      id: row.raw || `m${index}`,
+      name,
+      amount: row.amount,
+      sharePct: 0,
+      color: supervisorProColor(index)
+    })
   );
   const paymentTotal = methodRows.reduce((s, r) => s + r.amount, 0);
   for (const row of methodRows) {

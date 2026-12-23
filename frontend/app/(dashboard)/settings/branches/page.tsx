@@ -31,6 +31,7 @@ import { getUserFacingError, withApiSupportLine } from "@/lib/error-utils";
 import { STALE } from "@/lib/query-stale";
 import { useAuthStore, useAuthStoreHydrated } from "@/lib/auth-store";
 import { usePermissions } from "@/lib/use-permissions";
+import { cityStoredCodeToDisplayLabel } from "@/lib/city-territory-hint";
 import { staffPickerDisplayName } from "@/lib/person-display";
 import { cn } from "@/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -539,18 +540,21 @@ export default function BranchesSettingsPage() {
                     <td className="px-3 py-2">{r.name}</td>
                     <td className="max-w-[11rem] truncate px-3 py-2 align-top">
                       {(() => {
-                        const list = r.territories?.length
+                        const list = (r.territories?.length
                           ? r.territories
                           : r.territory?.trim()
                             ? [r.territory.trim()]
-                            : [];
+                            : []
+                        ).map((territory) => cityStoredCodeToDisplayLabel(territory));
                         const { cell, title } = formatCompactListLabels(list, "-");
                         return <span title={title}>{cell}</span>;
                       })()}
                     </td>
                     <td className="max-w-[11rem] truncate px-3 py-2 align-top">
                       {(() => {
-                        const list = r.cities?.length ? r.cities : r.city?.trim() ? [r.city.trim()] : [];
+                        const list = (r.cities?.length ? r.cities : r.city?.trim() ? [r.city.trim()] : []).map(
+                          (city) => cityStoredCodeToDisplayLabel(city)
+                        );
                         const { cell, title } = formatCompactListLabels(list, "-");
                         return <span title={title}>{cell}</span>;
                       })()}

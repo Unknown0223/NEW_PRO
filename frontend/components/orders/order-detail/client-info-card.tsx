@@ -1,6 +1,7 @@
 "use client";
 
 import type { OrderDetailRow } from "@/components/orders/order-detail-view";
+import { cityStoredCodeToDisplayLabel } from "@/lib/city-territory-hint";
 import { formatNumberGrouped } from "@/lib/format-numbers";
 import { cn } from "@/lib/utils";
 import { CreditCard, ExternalLink, Phone, Store, User, Wallet } from "lucide-react";
@@ -24,7 +25,10 @@ function moneyDisplay(value: string | null | undefined, suffix = " сум"): str
 export function ClientInfoCard({ data }: { data: OrderDetailRow }) {
   const clientHref = `/clients/${data.client_id}`;
   const balance = parseDec(data.balance);
-  const territory = [data.region, data.city, data.zone].filter((x) => x?.trim()).join(" · ");
+  const territory = [data.region, data.city, data.zone]
+    .map((x) => (x?.trim() ? cityStoredCodeToDisplayLabel(x) : ""))
+    .filter(Boolean)
+    .join(" · ");
   const clientCode = data.client_code?.trim() || null;
   const contact = data.client_responsible_person?.trim() || "—";
   const category = data.client_category?.trim() || "—";

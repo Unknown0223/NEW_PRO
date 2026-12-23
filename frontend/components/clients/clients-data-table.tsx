@@ -2,7 +2,7 @@
 
 import type { ClientRow } from "@/lib/client-types";
 import type { ClientRefDisplayMaps } from "@/lib/client-ref-display-maps";
-import { pickCityTerritoryHint } from "@/lib/city-territory-hint";
+import { cityStoredCodeToDisplayLabel, pickCityTerritoryHint } from "@/lib/city-territory-hint";
 import {
   displayAddress,
   displayAgentDay,
@@ -74,7 +74,9 @@ function TxtMono(v: string | null | undefined): ReactNode {
 function displayMapped(raw: string | null | undefined, map?: Record<string, string>): string | null {
   const t = raw?.trim();
   if (!t) return null;
-  return map?.[t] ?? t;
+  const mapped = map?.[t] ?? map?.[t.toUpperCase()];
+  if (mapped && mapped !== t) return mapped;
+  return cityStoredCodeToDisplayLabel(t, mapped);
 }
 
 function territoryHintForRow(maps: ClientRefDisplayMaps | undefined, city: string | null | undefined) {

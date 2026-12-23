@@ -245,6 +245,12 @@ export async function applyAccessUserPatchBodyTx(
       },
       txOpts?.scopeTx
     );
+    if (body.territory_ids !== undefined) {
+      const { syncAccessTerritoriesToActiveSlot } = await import(
+        "../work-slots/work-slots.territory-access-sync"
+      );
+      await syncAccessTerritoriesToActiveSlot(tx, tenantId, userId);
+    }
   }
 
   if (superviseeTouched) {

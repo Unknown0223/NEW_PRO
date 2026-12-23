@@ -255,6 +255,37 @@ export const rejectPaymentBodySchema = z.object({
   reason: z.string().max(500).optional()
 });
 
+/** POST `/api/:slug/payments/batch` */
+export const batchCreatePaymentsBodySchema = z.object({
+  items: z.array(createPaymentBodySchema).min(1).max(500)
+});
+
+/** POST `/api/:slug/payments/batch-patch` */
+export const batchPatchPaymentsBodySchema = z.object({
+  items: z
+    .array(
+      z.object({
+        id: z.number().int().positive(),
+        patch: patchPaymentBodySchema
+      })
+    )
+    .min(1)
+    .max(100)
+});
+
+/** POST `/api/:slug/payments/batch-confirm-review` */
+export const batchConfirmReviewPaymentsBodySchema = z.object({
+  items: z
+    .array(
+      z.object({
+        id: z.number().int().positive(),
+        patch: patchPaymentBodySchema.optional()
+      })
+    )
+    .min(1)
+    .max(100)
+});
+
 /** POST `/api/:slug/payments/batch-confirm` */
 export const batchConfirmPaymentsBodySchema = z.object({
   ids: z.array(z.number().int().positive()).min(1).max(100)

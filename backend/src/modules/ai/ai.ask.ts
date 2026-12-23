@@ -15,6 +15,7 @@ import { gateTool, loadPermissionState } from "./ai.guard";
 import { ALL_INTENT_NAMES } from "./ai.intent";
 import { proposePlanFromLlm } from "./ai.llm";
 import { handleWriteAsk } from "./ai.ask.write";
+import { tryAgentAsk } from "./ai.ask.agent";
 import { withAnswerLocale } from "./ai.locale";
 import { understand } from "./ai.understand";
 import { tryFaqRagAnswer } from "./ai.rag";
@@ -38,9 +39,11 @@ export async function handleAiAsk(input: {
   question: string;
   locale?: string;
   exportFormat?: "xlsx" | "csv";
+  conversationId?: string;
   bad: (status: number, code: string, message?: string) => unknown;
 }): Promise<unknown> {
-  return withAnswerLocale(understand(input.question, { locale: input.locale }).locale, () => runAsk(input));
+  const detectedLocale = understand(input.question, { locale: input.locale }).locale;
+  return withAnswerLocale(detectedLocale, () => runAsk({ ...input, resolvedLocale: detectedLocale }));
 }
 
 async function runAsk(input: {
@@ -50,10 +53,12 @@ async function runAsk(input: {
   actor: AiActor;
   question: string;
   locale?: string;
+  resolvedLocale: "uz" | "ru";
   exportFormat?: "xlsx" | "csv";
+  conversationId?: string;
   bad: (status: number, code: string, message?: string) => unknown;
 }): Promise<unknown> {
-  const { app, request: _request, reply, actor, question, exportFormat, bad } = input;
+  const { app, request: _request, reply, actor, question, exportFormat, conversationId, resolvedLocale, bad } = input;
   if (assistantKillSwitchOn()) {
     return bad(503, "AiAssistantDisabled", AI_DISABLED_MESSAGE);
   }
@@ -81,6 +86,19 @@ async function runAsk(input: {
     void auditAi({ actor, action: "ask", intent: "delete", status: "denied", denied: answer.denied });
     return reply.send(answer);
   }
+  const agentRes = await tryAgentAsk({
+    app,
+    reply,
+    actor,
+    permState,
+    question: q,
+    today,
+    locale: resolvedLocale,
+    conversationId,
+    startedAt,
+    bad
+  });
+  if (agentRes.handled) return agentRes.sent;
   let built = planFromQuestion(q, today);
   let nluProvider: string | undefined;
   try {

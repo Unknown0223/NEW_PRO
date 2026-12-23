@@ -1,4 +1,5 @@
 import type { ClientRow } from "@/lib/client-types";
+import { cityStoredCodeToDisplayLabel } from "@/lib/city-territory-hint";
 import { staffPickerDisplayName } from "@/lib/person-display";
 
 export type ClientAuditLogRow = {
@@ -158,6 +159,7 @@ function territoryFromParts(parts: ReplayState["territoryParts"]): string {
   return [parts.zone, parts.city, parts.region, parts.district, parts.neighborhood]
     .map((x) => x.trim())
     .filter(Boolean)
+    .map((x) => cityStoredCodeToDisplayLabel(x))
     .join(", ");
 }
 
@@ -260,6 +262,7 @@ function territoryFromClient(c: ClientRow): string {
   return [c.zone, c.city, c.region, c.district, c.neighborhood]
     .map((x) => (x ?? "").trim())
     .filter(Boolean)
+    .map((x) => cityStoredCodeToDisplayLabel(x))
     .join(", ");
 }
 

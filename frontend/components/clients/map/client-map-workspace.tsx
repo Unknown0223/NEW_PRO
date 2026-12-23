@@ -15,6 +15,7 @@ import { PageHeader } from "@/components/dashboard/page-header";
 import { PageShell } from "@/components/dashboard/page-shell";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
+import { cityStoredCodeToDisplayLabel } from "@/lib/city-territory-hint";
 import { matchesSearchTokens } from "@/lib/search-text";
 import {
   applyClientMapFilters,
@@ -270,8 +271,8 @@ export function ClientMapWorkspace() {
       filteredClients
         .map((c) => ({
           ...c,
-          city: c.city ? cityLabelByValue[c.city] ?? c.city : c.city,
-          region: c.region ? regionLabelByValue[c.region] ?? c.region : c.region,
+          city: c.city ? cityStoredCodeToDisplayLabel(c.city, cityLabelByValue[c.city]) : c.city,
+          region: c.region ? cityStoredCodeToDisplayLabel(c.region, regionLabelByValue[c.region]) : c.region,
           lat: parseFloat(c.latitude!),
           lon: parseFloat(c.longitude!)
         }))

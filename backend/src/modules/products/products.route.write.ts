@@ -4,6 +4,7 @@ import { catalogRoles } from "./products.route.shared";
 import {
   bulkProductsEquipmentBodySchema,
   bulkProductsKpiGroupBodySchema,
+  bulkProductsPatchBodySchema,
   createProductBodySchema,
   updateProductBodySchema
 } from "../../contracts/products.schemas";
@@ -132,6 +133,32 @@ export async function registerProductWriteRoutes(app: FastifyInstance) {
         if (msg === "BAD_PRODUCT_IDS") return sendApiError(reply, request, 400, "BadProductIds");
         throw e;
       }
+    }
+  );
+
+  app.post(
+    "/api/:slug/products/bulk-patch",
+    { preHandler: [jwtAccessVerify, requireRoles(...catalogRoles)] },
+    async (request, reply) => {
+      if (!ensureTenantContext(request, reply)) return;
+      const parsed = bulkProductsPatchBodySchema.safeParse(request.body);
+      if (!parsed.success) {
+        return sendApiError(reply, request, 400, "ValidationError", undefined, zodValidationExtras(parsed.error));
+      }
+      if (Object.keys(parsed.data.patch).length === 0) {
+        return sendApiError(reply, request, 400, "EmptyBody");
+      }
+      let updated = 0;
+      const failed: Array<{ id: number; error: string }> = [];
+      for (const id of parsed.data.product_ids) {
+        try {
+          await updateProduct(request.tenant!.id, id, parsed.data.patch, actorUserIdOrNull(request));
+          updated += 1;
+        } catch (e) {
+          failed.push({ id, error: e instanceof Error ? e.message : "UPDATE_FAILED" });
+        }
+      }
+      return reply.send({ updated, failed });
     }
   );
 

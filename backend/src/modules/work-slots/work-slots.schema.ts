@@ -18,7 +18,7 @@ export const createWorkSlotBodySchema = z.object({
 });
 
 const positiveIdListSchema = z.array(z.number().int().positive()).max(100);
-const territoryListSchema = z.array(z.string().trim().min(1).max(256)).max(200);
+const territoryListSchema = z.array(z.string().trim().min(1).max(256)).max(500);
 
 /** Faol xodim (`User`) — zona / ombor / kassa + shaxsiy maydonlar (write-through userga). */
 export const activeUserAttrsSchema = z.object({
@@ -76,7 +76,7 @@ export const slotConfigPatchSchema = z.object({
   expeditor_assignment_rules: z.record(z.string(), z.unknown()).optional()
 });
 
-const territoryCodesListSchema = z.array(z.string().trim().min(1).max(128)).min(1);
+const territoryCodesListSchema = z.array(z.string().trim().min(1).max(256)).min(1).max(500);
 
 export const patchWorkSlotBodySchema = z
   .object({

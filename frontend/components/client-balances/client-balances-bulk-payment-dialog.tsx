@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DateTimePickerField, localValueToDatetimeInput } from "@/components/ui/datetime-popover";
 import { api } from "@/lib/api";
+import { createPaymentsBatch } from "@/lib/payments-batch";
 import { useAuthStoreHydrated } from "@/lib/auth-store";
 import { newClientUuid } from "@/lib/client-uuid";
 import type { ClientBalanceRow } from "@/lib/client-balances-types";
@@ -313,9 +314,7 @@ export function ClientBalancesBulkPaymentDialog({
 
       if (bodies.length === 0) throw new Error("NO_AMOUNTS");
 
-      for (const body of bodies) {
-        await api.post(`/api/${tenantSlug}/payments`, body);
-      }
+      await createPaymentsBatch(tenantSlug, bodies);
     },
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ["client-balances", tenantSlug] });

@@ -647,17 +647,14 @@ function ItemsTab({ tenantSlug, isAdmin, statusTab, search }: ItemsProps) {
 
   const bulkPatchMut = useMutation({
     mutationFn: async ({ ids, patch }: { ids: number[]; patch: Record<string, unknown> }) => {
-      let ok = 0;
-      const errors: string[] = [];
-      for (const id of ids) {
-        try {
-          await api.put(`/api/${tenantSlug}/products/${id}`, patch);
-          ok += 1;
-        } catch (e) {
-          errors.push(getUserFacingError(e, `#${id}`));
-        }
-      }
-      return { ok, errors };
+      const { data } = await api.post<{
+        updated: number;
+        failed: Array<{ id: number; error: string }>;
+      }>(`/api/${tenantSlug}/products/bulk-patch`, { product_ids: ids, patch });
+      return {
+        ok: data.updated,
+        errors: data.failed.map((f) => `#${f.id}: ${f.error}`)
+      };
     },
     onSuccess: async (res) => {
       await qc.invalidateQueries({ queryKey: ["products", tenantSlug] });

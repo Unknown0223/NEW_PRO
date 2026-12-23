@@ -131,8 +131,8 @@ export function DashboardHome({
   });
 
   const model = useMemo(
-    () => buildSupervisorProUiModel(snapshotQ.data ?? null),
-    [snapshotQ.data]
+    () => buildSupervisorProUiModel(snapshotQ.data ?? null, profileRefs?.payment_method_entries),
+    [snapshotQ.data, profileRefs?.payment_method_entries]
   );
 
   const paymentOptions = useMemo(() => {

@@ -9,6 +9,7 @@ import {
   orderListExportCell,
   orderListTruncateCellClass
 } from "@/lib/orders-list-columns";
+import { cityStoredCodeToDisplayLabel } from "@/lib/city-territory-hint";
 import { formatNumberGrouped } from "@/lib/format-numbers";
 import { orderTypeLabel } from "@/lib/order-types";
 import { cn } from "@/lib/utils";
@@ -430,30 +431,36 @@ export function renderOrderListCell({
         "—"
       );
     }
-    case "region":
-      return order.region?.trim() ? (
-        <span className={orderListTruncateCellClass(colId)} title={order.region}>
-          {order.region}
+    case "region": {
+      const label = order.region?.trim() ? cityStoredCodeToDisplayLabel(order.region) : "";
+      return label ? (
+        <span className={orderListTruncateCellClass(colId)} title={label}>
+          {label}
         </span>
       ) : (
         "—"
       );
-    case "city":
-      return order.city?.trim() ? (
-        <span className={orderListTruncateCellClass(colId)} title={order.city}>
-          {order.city}
+    }
+    case "city": {
+      const label = order.city?.trim() ? cityStoredCodeToDisplayLabel(order.city) : "";
+      return label ? (
+        <span className={orderListTruncateCellClass(colId)} title={label}>
+          {label}
         </span>
       ) : (
         "—"
       );
-    case "zone":
-      return order.zone?.trim() ? (
-        <span className={orderListTruncateCellClass(colId)} title={order.zone}>
-          {order.zone}
+    }
+    case "zone": {
+      const label = order.zone?.trim() ? cityStoredCodeToDisplayLabel(order.zone) : "";
+      return label ? (
+        <span className={orderListTruncateCellClass(colId)} title={label}>
+          {label}
         </span>
       ) : (
         "—"
       );
+    }
     case "day":
       return order.day ?? "—";
     case "created_by":

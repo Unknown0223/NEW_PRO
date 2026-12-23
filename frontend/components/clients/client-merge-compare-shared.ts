@@ -1,6 +1,6 @@
 import type { ClientMapPoint } from "@/components/clients/clients-leaflet-map";
 import type { ClientRow } from "@/lib/client-types";
-
+import { cityStoredCodeToDisplayLabel } from "@/lib/city-territory-hint";
 /** API `ClientDedupePreviewDto` — duplicate-candidates / merge overlay */
 export type ClientDedupePreview = {
   id: number;
@@ -140,7 +140,7 @@ export function cellTone(level: ConflictLevel): string {
 }
 
 export function territoryLabel(p: ClientDedupePreview): string {
-  const parts = [p.region, p.zone, p.city].map((x) => (x ?? "").trim()).filter(Boolean);
+  const parts = [p.region, p.zone, p.city].map((x) => cityStoredCodeToDisplayLabel((x ?? "").trim())).filter((x) => x && x !== "—");
   return parts.length ? parts.join(" / ") : "—";
 }
 

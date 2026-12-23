@@ -7,6 +7,7 @@ import { GroupedNumberInput } from "@/components/ui/grouped-number-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api } from "@/lib/api";
+import { createPaymentsBatch } from "@/lib/payments-batch";
 import { newClientUuid } from "@/lib/client-uuid";
 import type { ClientRow } from "@/lib/client-types";
 import { useAuthStoreHydrated } from "@/lib/auth-store";
@@ -396,9 +397,7 @@ export function AddPaymentForm({
 
       if (payloads.length === 0) throw new Error("NO_LINES");
 
-      for (const body of payloads) {
-        await api.post(`/api/${tenantSlug}/payments`, body);
-      }
+      await createPaymentsBatch(tenantSlug, payloads);
     },
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ["payments", tenantSlug] });
