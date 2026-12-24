@@ -75,7 +75,7 @@ import {
   loadOrdersListMetaEnrichment
 } from "./order.list-enrichment";
 import { normalizeStoredCreationChannel } from "./order.creation-channel";
-import { normalizeOrderBonusSumMoney } from "./order.bonus-sum.pure";
+import { normalizeOrderBonusSumFromItems } from "./order.bonus-sum.pure";
 import { loadSalesChannelNameRows, orderSalesChannelLabel, orderTradeDirectionLabel } from "./order.display-names";
 import {
   orderDetailInclude,
@@ -496,6 +496,7 @@ export async function listOrdersPaged(
         items: {
           select: {
             qty: true,
+            total: true,
             is_bonus: true,
             product: { select: { volume_m3: true } }
           }
@@ -682,11 +683,7 @@ export async function listOrdersPaged(
       discount_debt_note: discountDebtNote,
       discount_alert: (o as { discount_alert?: string | null }).discount_alert ?? null,
       bonus_alert: (o as { bonus_alert?: string | null }).bonus_alert ?? null,
-      bonus_sum: normalizeOrderBonusSumMoney({
-        bonusSum: o.bonus_sum.toString(),
-        bonusQty: sumBonusQty(o.items),
-        bonusLineTotal: "0"
-      }),
+      bonus_sum: normalizeOrderBonusSumFromItems(o.bonus_sum.toString(), o.items),
       balance: finRow?.balance ?? null,
       debt: finRow?.debt ?? null,
       price_type: priceTypeDisplayLabel(o.price_type?.trim() || null, o.payment_method_ref?.trim() || null),

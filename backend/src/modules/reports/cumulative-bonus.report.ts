@@ -4,6 +4,7 @@ import { enrichScopedReportActor, buildScopedAgentExistsSql } from "../access/ac
 import type { ReportActor } from "./client-sales-4-report.service";
 import { shipmentDateExpr } from "../orders/order-milestone-date";
 import type { CumulativeBonusFilters, CumulativeBonusRow } from "./cumulative-bonus.types";
+import { SQL_ORDER_BONUS_SUM } from "../orders/domain/order.bonus-sum.sql";
 
 function parseDate(v?: string): Date | null {
   if (!v) return null;
@@ -125,7 +126,7 @@ export async function getCumulativeBonusReport(
         SELECT
           o.id AS order_id,
           o.client_id,
-          o.bonus_sum,
+          ${SQL_ORDER_BONUS_SUM} AS bonus_sum,
           o.applied_auto_bonus_rule_ids,
           COALESCE((
             SELECT SUM(oi.total) FROM order_items oi
@@ -190,7 +191,7 @@ export async function getCumulativeBonusReport(
           o.client_id,
           COALESCE(ag.id, 0) AS agent_id,
           COALESCE(NULLIF(ag.name, ''), '—') AS agent_name,
-          o.bonus_sum,
+          ${SQL_ORDER_BONUS_SUM} AS bonus_sum,
           cardinality(o.applied_auto_bonus_rule_ids)::int AS rules_count,
           COALESCE((
             SELECT SUM(oi.total) FROM order_items oi
@@ -245,7 +246,7 @@ export async function getCumulativeBonusReport(
           o.client_id,
           c.name AS client_name,
           COALESCE(ag.name, '') AS agent_name,
-          o.bonus_sum,
+          ${SQL_ORDER_BONUS_SUM} AS bonus_sum,
           cardinality(o.applied_auto_bonus_rule_ids)::int AS rules_count,
           COALESCE((
             SELECT SUM(oi.total) FROM order_items oi

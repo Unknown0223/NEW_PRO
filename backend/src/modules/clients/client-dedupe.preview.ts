@@ -3,6 +3,7 @@ import { prisma } from "../../config/database";
 import { tradeDirectionDisplayFromRef } from "../sales-directions/trade-direction-display.pure";
 import type { ClientDedupePreviewDto } from "./client-dedupe.types";
 import { formatBalanceUZS, formatContactPersonsSummary, formatMoneyUZS } from "./client-dedupe.helpers";
+import { SQL_ORDER_BONUS_SUM } from "../orders/domain/order.bonus-sum.sql";
 
 type PreviewAgg = {
   orders_total: number;
@@ -193,7 +194,7 @@ export async function loadClientPreviewsMap(
         COUNT(*)::int AS "orders_total",
         COUNT(*) FILTER (WHERE o.status NOT IN ('delivered','cancelled','returned'))::int AS "orders_open",
         COUNT(*) FILTER (WHERE o.status = 'cancelled')::int AS "orders_cancelled",
-        COALESCE(SUM(o.bonus_sum), 0)::decimal AS "bonus_sum"
+        COALESCE(SUM(${SQL_ORDER_BONUS_SUM}), 0)::decimal AS "bonus_sum"
       FROM orders o
       WHERE o.tenant_id = ${tenantId}
         AND o.order_type = 'order'

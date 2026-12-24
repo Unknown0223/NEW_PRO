@@ -6,8 +6,8 @@ function parseNum(raw: string | number | null | undefined): number {
 }
 
 /**
- * Import ba'zan bonus donasini `bonus_sum` ga yozgan.
- * Bonus qatorida pul bo'lsa — shu pul. `bonus_sum` donaga teng bo'lsa — 0.
+ * Импорт иногда записывал количество бонуса в `bonus_sum`.
+ * Если в бонусных строках есть сумма — берём её. Если `bonus_sum` равен количеству — 0.
  */
 export function normalizeOrderBonusSumMoney(input: {
   bonusSum: string | number | null | undefined;
