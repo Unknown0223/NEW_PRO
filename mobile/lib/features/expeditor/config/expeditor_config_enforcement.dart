@@ -32,7 +32,8 @@ class ExpeditorConfigPolicy {
       config?.photoRequiredForShipmentConfirm ?? false;
   bool get requirePhotoReportBeforeVisit =>
       config?.requirePhotoReportBeforeVisit ?? false;
-  String get currencySymbol => config?.currencySymbol ?? "so'm";
+  String get currencySymbol =>
+      config?.currencySymbol ?? expeditorLabel('сум', "so'm");
 
   bool get returnsEnabled => allowPartialReturn || allowReloadFromVehicle;
 

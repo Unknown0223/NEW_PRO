@@ -41,6 +41,7 @@ class _RoleRoutes {
     '/payments',
     '/returns',
     '/exp-return-by-order',
+    '/exp-return-full',
     '/exp-settings',
     '/exp-unfinished',
     '/payments-info',

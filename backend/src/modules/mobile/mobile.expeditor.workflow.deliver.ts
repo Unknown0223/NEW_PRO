@@ -300,6 +300,8 @@ export async function listMobileExpeditorVisits(
       total_sum: true,
       client_id: true,
       comment: true,
+      created_at: true,
+      _count: { select: { items: true } },
       client: {
         select: {
           id: true,
@@ -366,6 +368,8 @@ export async function listMobileExpeditorVisits(
       address: [o.client.city, o.client.zone, o.client.address].filter(Boolean).join(", ") || null,
       status: o.status,
       total_sum: Number(o.total_sum),
+      created_at: o.created_at.toISOString(),
+      item_count: o._count.items,
       visit_reason: o.comment?.trim() || null,
       task_label:
         tab === "active"

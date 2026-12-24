@@ -5,6 +5,7 @@ import '../../core/auth/session.dart';
 import '../../core/connectivity/connectivity_service.dart';
 import 'cache/expeditor_deliveries_cache.dart';
 import 'cache/expeditor_order_cache.dart';
+import 'shared/tezyuk_expeditor_chrome.dart';
 
 final _expeditorCache = ExpeditorDeliveriesCache();
 final _orderCache = ExpeditorOrderCache();
@@ -81,7 +82,7 @@ final deliveriesProvider = FutureProvider.family<List<Map<String, dynamic>>, Str
 final expeditorOrderDetailProvider = FutureProvider.family<Map<String, dynamic>, int>(
   (ref, orderId) async {
     final slug = watchSessionTenantSlug(ref);
-    if (slug.isEmpty) throw Exception('Tenant yo\'q');
+    if (slug.isEmpty) throw Exception(expeditorLabel('Нет тенанта', 'Tenant yo\'q'));
     final online = await ref.read(connectivityProvider).isOnline();
     if (online) {
       try {
@@ -96,7 +97,12 @@ final expeditorOrderDetailProvider = FutureProvider.family<Map<String, dynamic>,
     }
     final cached = await _orderCache.loadDetail(slug, orderId);
     if (cached != null) return cached;
-    throw Exception('Offline — buyurtma keshda yo\'q');
+    throw Exception(
+      expeditorLabel(
+        'Офлайн — заказа нет в кэше',
+        'Offline — buyurtma keshda yo\'q',
+      ),
+    );
   },
 );
 
@@ -194,7 +200,7 @@ final expeditorShipmentDocsProvider = FutureProvider.family<List<Map<String, dyn
 final expeditorShipmentDetailProvider = FutureProvider.family<Map<String, dynamic>, String>(
   (ref, docId) async {
     final slug = watchSessionTenantSlug(ref);
-    if (slug.isEmpty) throw Exception('Tenant yo\'q');
+    if (slug.isEmpty) throw Exception(expeditorLabel('Нет тенанта', 'Tenant yo\'q'));
     return ref.read(expeditorApiProvider).getShipmentDocument(slug, docId);
   },
 );
@@ -225,7 +231,7 @@ final expeditorReturnByOrderOrdersProvider =
 final expeditorClientPaymentContextProvider =
     FutureProvider.family<Map<String, dynamic>, int>((ref, clientId) async {
   final slug = watchSessionTenantSlug(ref);
-  if (slug.isEmpty) throw Exception('Tenant yo\'q');
+  if (slug.isEmpty) throw Exception(expeditorLabel('Нет тенанта', 'Tenant yo\'q'));
   return ref.read(expeditorApiProvider).getClientPaymentContext(slug, clientId);
 });
 
@@ -241,14 +247,14 @@ final expeditorMyReturnsProvider =
 final expeditorReturnCompositionProvider =
     FutureProvider.family<Map<String, dynamic>, int>((ref, orderId) async {
   final slug = watchSessionTenantSlug(ref);
-  if (slug.isEmpty) throw Exception('Tenant yo\'q');
+  if (slug.isEmpty) throw Exception(expeditorLabel('Нет тенанта', 'Tenant yo\'q'));
   return ref.read(expeditorApiProvider).getReturnByOrderComposition(slug, orderId);
 });
 
 final expeditorPaymentContextProvider = FutureProvider.family<Map<String, dynamic>, int>(
   (ref, orderId) async {
     final slug = watchSessionTenantSlug(ref);
-    if (slug.isEmpty) throw Exception('Tenant yo\'q');
+    if (slug.isEmpty) throw Exception(expeditorLabel('Нет тенанта', 'Tenant yo\'q'));
     final online = await ref.read(connectivityProvider).isOnline();
     if (online) {
       try {
@@ -263,6 +269,11 @@ final expeditorPaymentContextProvider = FutureProvider.family<Map<String, dynami
     }
     final cached = await _orderCache.loadPaymentContext(slug, orderId);
     if (cached != null) return cached;
-    throw Exception('Offline — to\'lov ma\'lumoti keshda yo\'q');
+    throw Exception(
+      expeditorLabel(
+        'Офлайн — данных об оплате нет в кэше',
+        'Offline — to\'lov ma\'lumoti keshda yo\'q',
+      ),
+    );
   },
 );

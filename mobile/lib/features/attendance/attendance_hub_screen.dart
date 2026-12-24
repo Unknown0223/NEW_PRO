@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -16,12 +16,16 @@ import '../../core/time/server_clock.dart';
 import '../../core/ui/agent_ui_extended.dart';
 import '../auth/auth_provider.dart';
 import '../expeditor/shared/tezyuk_expeditor_chrome.dart';
+import '../expeditor/shared/tezyuk_stitch.dart';
 import 'attendance_api_service.dart';
 import 'attendance_gate_page.dart';
 import 'attendance_gate_steps.dart';
 import 'attendance_hub_chrome.dart';
+import 'attendance_tabel_footer.dart';
 import 'attendance_models.dart';
 import 'attendance_offline_queue.dart';
+import 'attendance_stitch.dart';
+import 'attendance_stitch_tabs.dart';
 import 'dual_capture.dart';
 import 'liveness_live_screen.dart';
 import 'photo_report.dart';
@@ -88,6 +92,7 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
       showBack: showBack,
       badgeLabel: badge,
       bottom: bottom,
+      toolbarHeight: attendanceStitch(context) ? 68 : 56,
     );
   }
 
@@ -114,11 +119,17 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
 
   Widget _buildModeBlocked(MobileAttendanceState st) {
     final title = st.terminalOnly
-        ? 'Отметка только через терминал Face ID'
-        : 'Отметка для вашей роли отключена';
+        ? expeditorLabel('Отметка только через терминал Face ID', 'Otmetka faqat Face ID terminali orqali')
+        : expeditorLabel('Отметка для вашей роли отключена', 'Sizning rolingiz uchun otmetka o\'chirilgan');
     final body = st.terminalOnly
-        ? 'Администратор разрешил только терминал. Отметьтесь на устройстве Face ID в филиале.'
-        : 'В настройках табеля для вашей роли не включён ни один способ отметки. Обратитесь к руководителю.';
+        ? expeditorLabel(
+            'Администратор разрешил только терминал. Отметьтесь на устройстве Face ID в филиале.',
+            'Administrator faqat terminalga ruxsat bergan. Filialdagi Face ID qurilmasida otmetka qiling.',
+          )
+        : expeditorLabel(
+            'В настройках табеля для вашей роли не включён ни один способ отметки. Обратитесь к руководителю.',
+            'Tabel sozlamalarida rolingiz uchun birorta otmetka usuli yoqilmagan. Rahbaringizga murojaat qiling.',
+          );
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -248,8 +259,8 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
           _livenessSequence = live.steps;
           _gateStepIndex = idx + 1;
           _statusBanner = st.requireDualCamera
-              ? 'Живость OK — снимите рабочее место'
-              : 'Сверяем Face ID с эталоном аккаунта…';
+              ? expeditorLabel('Живость OK — снимите рабочее место', 'Jonlilik OK — ish joyini suratga oling')
+              : expeditorLabel('Сверяем Face ID с эталоном аккаунта…', 'Face ID akkaunt etaloni bilan solishtirilmoqda…');
         });
         if (!mounted) return;
         await _onGatePrimary(st);
@@ -261,7 +272,10 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
         setState(() {
           _backPhotoB64 = b64;
           _gateStepIndex = idx + 1;
-          _statusBanner = 'Сверяем лицо с эталоном — только совпадение попадёт в табель';
+          _statusBanner = expeditorLabel(
+            'Сверяем лицо с эталоном — только совпадение попадёт в табель',
+            'Yuz etalon bilan solishtirilmoqda — faqat moslik tabelga tushadi',
+          );
         });
         await _gateContinueIfSubmit(st);
         return;
@@ -278,7 +292,14 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
         if (cap.backBase64 == null || cap.backBase64!.isEmpty) {
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Нужны оба видео: фронт (с кодом) и задняя камера')),
+            SnackBar(
+              content: Text(
+                expeditorLabel(
+                  'Нужны оба видео: фронт (с кодом) и задняя камера',
+                  'Ikkala video kerak: old (kod bilan) va orqa kamera',
+                ),
+              ),
+            ),
           );
           return;
         }
@@ -289,7 +310,10 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
           _videoCaptureMode = cap.captureMode;
           if (st.dayCode != null) _spokenCodeCtrl.text = '${st.dayCode}';
           _gateStepIndex = idx + 1;
-          _statusBanner = 'Проверяем код и отправляем ПРИХОД…';
+          _statusBanner = expeditorLabel(
+            'Проверяем код и отправляем ПРИХОД…',
+            'Kod tekshirilmoqda va KELISH yuborilmoqda…',
+          );
         });
         await _gateContinueIfSubmit(st);
         return;
@@ -325,7 +349,10 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
       _completedLiveness = live.steps;
       _frontPhotoB64 = live.selfieBase64;
       _livenessSequence = live.steps;
-      _statusBanner = 'Liveness пройден (${live.steps.length}/${st.livenessDirections})';
+      _statusBanner = expeditorLabel(
+        'Liveness пройден (${live.steps.length}/${st.livenessDirections})',
+        'Liveness o\'tildi (${live.steps.length}/${st.livenessDirections})',
+      );
     });
   }
 
@@ -339,7 +366,10 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
     setState(() {
       _backPhotoB64 = res.backBase64;
       _frontPhotoB64 = res.frontBase64;
-      _statusBanner = 'Двойная съёмка готова (задняя + фронт)';
+      _statusBanner = expeditorLabel(
+        'Двойная съёмка готова (задняя + фронт)',
+        'Ikki tomonlama surat tayyor (orqa + old)',
+      );
     });
   }
 
@@ -352,7 +382,10 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
       _videoDurationSec = res.durationSec;
       _videoCaptureMode = res.captureMode;
       if (st.dayCode != null) _spokenCodeCtrl.text = '${st.dayCode}';
-      _statusBanner = 'Видео записано (${res.durationSec} с)';
+      _statusBanner = expeditorLabel(
+        'Видео записано (${res.durationSec} с)',
+        'Video yozildi (${res.durationSec} s)',
+      );
     });
   }
 
@@ -362,7 +395,10 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
     final ok = await FaceVerificationFlow.ensureReference(
       context,
       ref,
-      title: 'Сначала загрузите эталонное фото лица',
+      title: expeditorLabel(
+        'Сначала загрузите эталонное фото лица',
+        'Avval yuzning etalon suratini yuklang',
+      ),
     );
     if (ok) ref.invalidate(mobileAttendanceStateProvider);
     return ok;
@@ -375,7 +411,14 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
     if (!st.photoEnabled) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Фото-отметка для вашей роли отключена')),
+        SnackBar(
+          content: Text(
+            expeditorLabel(
+              'Фото-отметка для вашей роли отключена',
+              'Sizning rolingiz uchun foto-otmetka o\'chirilgan',
+            ),
+          ),
+        ),
       );
       return;
     }
@@ -397,8 +440,8 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
         SnackBar(
           content: Text(
             expected == 'IN'
-                ? 'Сейчас доступен только ПРИХОД'
-                : 'Сейчас доступен только УХОД',
+                ? expeditorLabel('Сейчас доступен только ПРИХОД', 'Hozir faqat KELISH mumkin')
+                : expeditorLabel('Сейчас доступен только УХОД', 'Hozir faqat KETISH mumkin'),
           ),
         ),
       );
@@ -419,18 +462,26 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
     }
     setState(() {
       _submitting = true;
-      _statusBanner = 'Определяем GPS…';
+      _statusBanner = expeditorLabel('Определяем GPS…', 'GPS aniqlanmoqda…');
       _gateFaceResult = null;
     });
     try {
       final pos = await _acquireGuardedPosition(st.maxGpsAccuracyM).timeout(
         const Duration(seconds: 15),
         onTimeout: () => throw LocationGuardException(
-          'GPS слишком долго отвечает — проверьте геолокацию и попробуйте снова.',
+          expeditorLabel(
+            'GPS слишком долго отвечает — проверьте геолокацию и попробуйте снова.',
+            'GPS juda uzoq javob bermoqda — joylashuvni tekshirib, qayta urinib ko\'ring.',
+          ),
         ),
       );
       if (mounted) {
-        setState(() => _statusBanner = 'Сверяем лицо с эталоном аккаунта…');
+        setState(
+          () => _statusBanner = expeditorLabel(
+            'Сверяем лицо с эталоном аккаунта…',
+            'Yuz akkaunt etaloni bilan solishtirilmoqda…',
+          ),
+        );
       }
       var frontB64 = _frontPhotoB64!;
       try {
@@ -490,7 +541,7 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
               return;
             }
           } catch (_) {}
-          setState(() => _statusBanner = 'Ошибка отправки: $e');
+          setState(() => _statusBanner = expeditorLabel('Ошибка отправки: $e', 'Yuborishda xatolik: $e'));
         }
       }
     } finally {
@@ -531,7 +582,7 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
         actions: [
           FilledButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text(face.matched ? 'OK' : 'Понятно'),
+            child: Text(face.matched ? 'OK' : expeditorLabel('Понятно', 'Tushunarli')),
           ),
         ],
       ),
@@ -554,33 +605,51 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
   Future<void> _submitVideoPunch(MobileAttendanceState st) async {
     if (!st.videoEnabled) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Видео-отметка отключена в настройках')),
+        SnackBar(
+          content: Text(
+            expeditorLabel('Видео-отметка отключена в настройках', 'Video-otmetka sozlamalarda o\'chirilgan'),
+          ),
+        ),
       );
       return;
     }
     if (st.videoCodeRequired &&
         (int.tryParse(_spokenCodeCtrl.text.trim()) ?? 0) != (st.dayCode ?? -1)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Введите сегодняшний 3-значный код')),
+        SnackBar(
+          content: Text(
+            expeditorLabel('Введите сегодняшний 3-значный код', 'Bugungi 3 xonali kodni kiriting'),
+          ),
+        ),
       );
       return;
     }
     final code = int.tryParse(_spokenCodeCtrl.text.trim()) ?? st.dayCode ?? 0;
     if (_frontVideoB64 == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Запишите видео с фронтальной камеры (5–10 сек)')),
+        SnackBar(
+          content: Text(
+            expeditorLabel(
+              'Запишите видео с фронтальной камеры (5–10 сек)',
+              'Old kameradan video yozing (5–10 s)',
+            ),
+          ),
+        ),
       );
       return;
     }
     setState(() {
       _submitting = true;
-      _statusBanner = 'Определяем GPS…';
+      _statusBanner = expeditorLabel('Определяем GPS…', 'GPS aniqlanmoqda…');
     });
     try {
       final pos = await _acquireGuardedPosition(st.maxGpsAccuracyM).timeout(
         const Duration(seconds: 15),
         onTimeout: () => throw LocationGuardException(
-          'GPS слишком долго отвечает — проверьте геолокацию и попробуйте снова.',
+          expeditorLabel(
+            'GPS слишком долго отвечает — проверьте геолокацию и попробуйте снова.',
+            'GPS juda uzoq javob bermoqda — joylashuvni tekshirib, qayta urinib ko\'ring.',
+          ),
         ),
       );
       await ref.read(attendanceApiProvider).submitVideoPunch(
@@ -595,14 +664,17 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
             videoBackBase64: _backVideoB64,
             comment: _commentCtrl.text,
           );
-      setState(() => _statusBanner = 'Видео-отметка отправлена.');
+      setState(() => _statusBanner = expeditorLabel('Видео-отметка отправлена.', 'Video-otmetka yuborildi.'));
       ref.invalidate(mobileAttendanceStateProvider);
       if (widget.gateMode) {
         await _showGateAcceptedAndEnter(
-          const PunchFaceResult(
+          PunchFaceResult(
             matched: true,
-            titleRu: 'ПРИХОД принят',
-            detailRu: 'Видео-отметка в табеле. Открываем приложение…',
+            titleRu: expeditorLabel('ПРИХОД принят', 'KELISH qabul qilindi'),
+            detailRu: expeditorLabel(
+              'Видео-отметка в табеле. Открываем приложение…',
+              'Video-otmetka tabelda. Ilova ochilmoqda…',
+            ),
           ),
         );
       }
@@ -626,13 +698,30 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
 
   Widget? _gateBanner() {
     if (!widget.gateMode || _gateCleared) return null;
+    if (attendanceStitch(context)) {
+      return Container(
+        width: double.infinity,
+        color: TzColors.secondaryContainer,
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+        child: Text(
+          expeditorLabel(
+            'Первый вход за день — отметьте ПРИХОД (Face ID). После этого приложение откроется.',
+            'Kunning birinchi kirishi — KELISH ni belgilang (Face ID). Shundan so\'ng ilova ochiladi.',
+          ),
+          style: TzText.labelMd.copyWith(color: TzColors.onSecondaryContainer),
+        ),
+      );
+    }
     return Container(
       width: double.infinity,
       color: const Color(0xFF0F766E),
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-      child: const Text(
-        'Первый вход за день — отметьте ПРИХОД (Face ID). После этого приложение откроется.',
-        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, height: 1.3),
+      child: Text(
+        expeditorLabel(
+          'Первый вход за день — отметьте ПРИХОД (Face ID). После этого приложение откроется.',
+          'Kunning birinchi kirishi — KELISH ni belgilang (Face ID). Shundan so\'ng ilova ochiladi.',
+        ),
+        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, height: 1.3),
       ),
     );
   }
@@ -675,7 +764,14 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
     } catch (_) {}
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Не отправлено, сохранено в очередь: $error')),
+        SnackBar(
+          content: Text(
+            expeditorLabel(
+              'Не отправлено, сохранено в очередь: $error',
+              'Yuborilmadi, navbatga saqlandi: $error',
+            ),
+          ),
+        ),
       );
     }
   }
@@ -712,16 +808,24 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
           });
         }
 
-        final shiftSub =
-            '${expeditorLabel('Смена', 'Smena')}: ${st.shiftStart}–${st.shiftEnd}';
+        final tz = attendanceStitch(context);
+        final tzIn = attendancePunchClockLabel(st.todayPunches, direction: 'IN');
+        final shiftSub = tz && attendanceHasValidIn(st.todayPunches) && tzIn != '—'
+            ? expeditorLabel('Смена: с $tzIn', 'Smena: $tzIn dan')
+            : '${expeditorLabel('Смена', 'Smena')}: ${st.shiftStart}–${st.shiftEnd}';
 
         if (widget.gateMode) {
           return _wrapGate(Scaffold(
             backgroundColor: attendancePageBg(),
             appBar: StitchAttendanceAppBar(
-              title: expeditorLabel('Приход · Face ID', 'Kelish · Face ID'),
+              title: tz
+                  ? (st.photoEnabled || !st.videoEnabled
+                      ? expeditorLabel('Подтверждение Face ID', 'Face ID tasdiqlash')
+                      : expeditorLabel('Камера отметки', 'Otmetka kamerasi'))
+                  : expeditorLabel('Приход · Face ID', 'Kelish · Face ID'),
               subtitle: shiftSub,
               showBack: showBack,
+              toolbarHeight: tz ? 68 : 56,
             ),
             body: Column(
               children: [
@@ -783,7 +887,22 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
           ),
           body: Column(
             children: [
-              if (_statusBanner != null)
+              if (_statusBanner != null && tz)
+                Container(
+                  width: double.infinity,
+                  color: TzColors.successContainer,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  child: Text(
+                    _statusBanner!,
+                    style: TzText.labelMd.copyWith(
+                      color: TzColors.onSuccessContainer,
+                    ),
+                  ),
+                )
+              else if (_statusBanner != null)
                 Container(
                   width: double.infinity,
                   color: AppColors.primarySoft,
@@ -802,6 +921,11 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
                   ),
                 ),
               Expanded(child: _viewFor(tabs.first, st)),
+              if (!widget.gateMode &&
+                  !(tz &&
+                      (tabs.first == AttendanceMethodTab.photo ||
+                          tabs.first == AttendanceMethodTab.video)))
+                const AttendanceTabelFooter(),
             ],
           ),
         ));
@@ -840,11 +964,11 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
               st.terminalOnly
                   ? expeditorLabel(
                       'Отметка через терминал. Для приложения — одно селфи Face ID.',
-                      'Belgi terminal orqali. Ilova uchun bitta Face ID selfi.',
+                      'Otmetka terminal orqali. Ilova uchun bitta Face ID selfi.',
                     )
                   : expeditorLabel(
                       'Способ отметки отключён. Для входа подтвердите Face ID.',
-                      'Belgi usuli o\'chirilgan. Kirish uchun Face ID tasdiqlang.',
+                      'Otmetka usuli o\'chirilgan. Kirish uchun Face ID ni tasdiqlang.',
                     ),
               textAlign: TextAlign.center,
               style: TextStyle(color: attendanceOnSurfaceVariant()),
@@ -877,6 +1001,13 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
   }
 
   Widget _buildPhotoTab(MobileAttendanceState st) {
+    if (attendanceStitch(context)) {
+      return AttendanceStitchPhotoTab(
+        state: st,
+        submitting: _submitting,
+        onPunch: (dir) => _submitPhotoPunch(st, direction: dir),
+      );
+    }
     final inTime =
         attendancePunchClockLabel(st.todayPunches, direction: 'IN');
     final outTime =
@@ -892,12 +1023,12 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
     final inColor = attendanceBrandPrimary();
     const outColor = Color(0xFFB45309);
     final inSubtitle = hasIn && inTime != '—'
-        ? expeditorLabel('Отмечено · $inTime', 'Belgilangan · $inTime')
+        ? expeditorLabel('Отмечено · $inTime', 'Otmetka qilindi · $inTime')
         : expeditorLabel('Начало смены', 'Smena boshi');
     final outSubtitle = outDone
         ? expeditorLabel(
             nextIsOut ? 'Ещё отметка · $outTime' : 'Отмечено · $outTime',
-            nextIsOut ? 'Yana belgi · $outTime' : 'Belgilangan · $outTime',
+            nextIsOut ? 'Yana otmetka · $outTime' : 'Otmetka qilindi · $outTime',
           )
         : expeditorLabel('Конец смены', 'Smena oxiri');
 
@@ -956,11 +1087,11 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
             nextIsOut
                 ? expeditorLabel(
                     'Можно отметить ещё раз — последняя будет уходом.',
-                    'Yana belgilash mumkin — oxirgisi uxod bo‘ladi.',
+                    'Yana otmetka qilish mumkin — oxirgisi ketish bo\'ladi.',
                   )
                 : expeditorLabel(
                     'Сначала отметьте приход.',
-                    'Avval kelishni belgilang.',
+                    'Avval KELISH otmetkasini qiling.',
                   ),
             style: TextStyle(
               color: attendanceOnSurfaceVariant(),
@@ -981,9 +1112,19 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
         child: Text(
           expeditorLabel(
             'Видео-отметка отключена администратором.',
-            'Video belgi admin tomonidan o\'chirilgan.',
+            'Video-otmetka administrator tomonidan o\'chirilgan.',
           ),
         ),
+      );
+    }
+    if (attendanceStitch(context)) {
+      return AttendanceStitchVideoTab(
+        state: st,
+        submitting: _submitting,
+        videoReady: _frontVideoB64 != null,
+        codeController: _spokenCodeCtrl,
+        onRecord: () => _runVideoCapture(st),
+        onSubmit: () => _submitVideoPunch(st),
       );
     }
     return ListView(
@@ -995,7 +1136,7 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
             'Произнесите дневной код на видео',
             'Bugungi kodni videoda ayting',
           ),
-          badge: 'Video',
+          badge: expeditorLabel('Видео', 'Video'),
           child: Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
@@ -1060,11 +1201,11 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
             _frontVideoB64 != null
                 ? expeditorLabel(
                     'Видео готово${_backVideoB64 != null ? " (фронт+зад)" : " (фронт)"} — перезаписать',
-                    'Video tayyor — qayta yozish',
+                    'Video tayyor${_backVideoB64 != null ? " (old+orqa)" : " (old)"} — qayta yozish',
                   )
                 : expeditorLabel(
                     'Записать видео (фронт → задняя)',
-                    'Video yozish (front → orqa)',
+                    'Video yozish (old → orqa)',
                   ),
           ),
         ),
@@ -1091,7 +1232,11 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
 
   Widget _buildKioskTab(MobileAttendanceState st) {
     if (!st.kioskAllowed) {
-      return const Center(child: Text('Киоск доступен только руководителю.'));
+      return Center(
+        child: Text(
+          expeditorLabel('Киоск доступен только руководителю.', 'Kiosk faqat rahbar uchun mavjud.'),
+        ),
+      );
     }
     return FutureBuilder<List<Map<String, dynamic>>>(
       future: ref.read(attendanceApiProvider).fetchKioskTeam(),
@@ -1100,9 +1245,12 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            const Text(
-              'Бригадный Киоск (отметка сотрудников руководителем по Face ID):',
-              style: TextStyle(fontWeight: FontWeight.bold),
+            Text(
+              expeditorLabel(
+                'Бригадный Киоск (отметка сотрудников руководителем по Face ID):',
+                'Brigada kioski (rahbar xodimlarni Face ID orqali belgilaydi):',
+              ),
+              style: const TextStyle(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<int>(
@@ -1114,9 +1262,9 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
                       ))
                   .toList(),
               onChanged: (v) => setState(() => _selectedKioskUserId = v),
-              decoration: const InputDecoration(
-                labelText: 'Выберите сотрудника бригады',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: expeditorLabel('Выберите сотрудника бригады', 'Brigada xodimini tanlang'),
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),
@@ -1140,7 +1288,11 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
                 setState(() => _frontPhotoB64 = base64Encode(bytes));
               },
               icon: const Icon(Icons.camera_alt),
-              label: Text(_frontPhotoB64 != null ? 'Лицо сотрудника снято' : 'Сфотографировать сотрудника'),
+              label: Text(
+                _frontPhotoB64 != null
+                    ? expeditorLabel('Лицо сотрудника снято', 'Xodim yuzi suratga olindi')
+                    : expeditorLabel('Сфотографировать сотрудника', 'Xodimni suratga olish'),
+              ),
             ),
             const SizedBox(height: 12),
             FilledButton.icon(
@@ -1157,7 +1309,9 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
                               accuracyM: pos.accuracy,
                               photoFrontBase64: _frontPhotoB64!,
                             );
-                        setState(() => _statusBanner = 'Киоск-отметка принята.');
+                        setState(
+                          () => _statusBanner = expeditorLabel('Киоск-отметка принята.', 'Kiosk-otmetka qabul qilindi.'),
+                        );
                         ref.invalidate(mobileAttendanceStateProvider);
                       } catch (e) {
                         if (mounted) {
@@ -1168,7 +1322,7 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
                       }
                     },
               icon: const Icon(Icons.how_to_reg),
-              label: const Text('Отметить выбранного сотрудника'),
+              label: Text(expeditorLabel('Отметить выбранного сотрудника', 'Tanlangan xodimni belgilash')),
             ),
           ],
         );
@@ -1285,7 +1439,7 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
                             contentPadding: EdgeInsets.zero,
                             dense: true,
                             title: Text(
-                              '${rows[i]['type'] ?? ''} · ${rows[i]['status'] ?? ''}',
+                              '${_requestTypeLabel(rows[i]['type'])} · ${_requestStatusLabel(rows[i]['status'])}',
                               style: TextStyle(
                                 fontWeight: FontWeight.w600,
                                 color: attendanceOnSurface(),
@@ -1307,4 +1461,32 @@ class _AttendanceHubScreenState extends ConsumerState<AttendanceHubScreen> {
       },
     );
   }
+}
+
+String _requestTypeLabel(Object? raw) {
+  final v = raw?.toString() ?? '';
+  switch (v) {
+    case 'vacation':
+      return expeditorLabel('Отпуск', 'Tatil');
+    case 'sick':
+      return expeditorLabel('Больничный', 'Kasallik');
+    case 'trip':
+      return expeditorLabel('Командировка', 'Xizmat safari');
+    case 'overtime':
+      return expeditorLabel('Сверхурочные', 'Qo\'shimcha ish');
+  }
+  return v;
+}
+
+String _requestStatusLabel(Object? raw) {
+  final v = raw?.toString() ?? '';
+  switch (v) {
+    case 'pending':
+      return expeditorLabel('На рассмотрении', 'Ko\'rib chiqilmoqda');
+    case 'approved':
+      return expeditorLabel('Одобрено', 'Tasdiqlandi');
+    case 'rejected':
+      return expeditorLabel('Отклонено', 'Rad etildi');
+  }
+  return v;
 }

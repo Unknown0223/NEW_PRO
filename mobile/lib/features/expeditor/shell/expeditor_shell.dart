@@ -10,6 +10,7 @@ import '../../../core/ui/agent_ui.dart';
 import '../../agent/sync/brand_sync_view.dart';
 import '../../auth/auth_provider.dart';
 import '../expeditor_providers.dart';
+import '../shared/tezyuk_expeditor_chrome.dart';
 import '../sync/expeditor_brand_sync_adapter.dart';
 import '../sync/expeditor_sync_provider.dart';
 
@@ -79,7 +80,10 @@ class _ExpeditorShellState extends ConsumerState<ExpeditorShell>
       if (next.status == ExpeditorSyncStatus.error) {
         final msg = next.errorInfo?.summary ??
             next.result?.error ??
-            'Не удалось обновить данные';
+            expeditorLabel(
+              'Не удалось обновить данные',
+              'Ma\'lumotlarni yangilab bo\'lmadi',
+            );
         showAgentToast(context, msg, accentColor: AppColors.error);
         ref.read(expeditorSyncProvider.notifier).reset();
       }

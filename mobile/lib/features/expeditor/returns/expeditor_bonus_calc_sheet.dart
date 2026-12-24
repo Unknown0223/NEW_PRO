@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../agent/orders/order_create_models.dart' show formatMoneySpaced;
+import '../shared/tezyuk_expeditor_chrome.dart';
 
 /// «Расчет бонусов» — tovar (dona) vs to‘lov (summa), rasmga mos bottom sheet.
 Future<({double goodsQty, double cashQty})?> showExpeditorBonusCalcSheet({
@@ -91,11 +92,11 @@ class _BonusCalcSheetState extends State<_BonusCalcSheet> {
               padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
               child: Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Расчет бонусов',
+                      expeditorLabel('Расчёт бонусов', 'Bonus hisob-kitobi'),
                       textAlign: TextAlign.center,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w600,
                         color: AppColors.textPrimary,
@@ -143,7 +144,10 @@ class _BonusCalcSheetState extends State<_BonusCalcSheet> {
                         ],
                       ),
                       child: Text(
-                        'Доступно бонуса к возврату: $_maxB шт',
+                        expeditorLabel(
+                          'Доступно бонуса к возврату: $_maxB шт',
+                          'Qaytarish uchun mavjud bonus: $_maxB dona',
+                        ),
                         textAlign: TextAlign.center,
                         style: AppTypography.caption.copyWith(
                           color: AppColors.textSecondary,
@@ -163,13 +167,23 @@ class _BonusCalcSheetState extends State<_BonusCalcSheet> {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          _kv('Таннарх (цена)',
+                          _kv(expeditorLabel('Цена', 'Narx'),
                               formatMoneySpaced(widget.unitPrice),),
-                          _kv('Общее количество', '$_maxB Шт.'),
-                          _kv('Доступное количество для возврата',
-                              '${_remaining.toStringAsFixed(0)} Шт.',),
                           _kv(
-                            'Сумма возврата в виде оплаты',
+                            expeditorLabel('Общее количество', 'Umumiy miqdor'),
+                            '$_maxB ${expeditorLabel('шт', 'dona')}',
+                          ),
+                          _kv(
+                              expeditorLabel(
+                                'Доступное количество для возврата',
+                                'Qaytarish uchun mavjud miqdor',
+                              ),
+                              '${_remaining.toStringAsFixed(0)} ${expeditorLabel('шт', 'dona')}',),
+                          _kv(
+                            expeditorLabel(
+                              'Сумма возврата в виде оплаты',
+                              'To\'lov ko\'rinishidagi qaytarish summasi',
+                            ),
                             formatMoneySpaced(_cashSum),
                           ),
                         ],
@@ -180,7 +194,10 @@ class _BonusCalcSheetState extends State<_BonusCalcSheet> {
                       child: Column(
                         children: [
                           _stepper(
-                            label: 'Количество возврата в виде товара',
+                            label: expeditorLabel(
+                              'Количество возврата в виде товара',
+                              'Mahsulot ko\'rinishida qaytarish miqdori',
+                            ),
                             value: _goods,
                             max: (_maxB - _cash).clamp(0, _maxB.toDouble()),
                             onChanged: (v) => setState(() {
@@ -190,7 +207,10 @@ class _BonusCalcSheetState extends State<_BonusCalcSheet> {
                           ),
                           const SizedBox(height: 14),
                           _stepper(
-                            label: 'Количество возврата в виде оплаты',
+                            label: expeditorLabel(
+                              'Количество возврата в виде оплаты',
+                              'To\'lov ko\'rinishida qaytarish miqdori',
+                            ),
                             value: _cash,
                             max: (_maxB - _goods).clamp(0, _maxB.toDouble()),
                             onChanged: (v) => setState(() {
@@ -204,8 +224,12 @@ class _BonusCalcSheetState extends State<_BonusCalcSheet> {
                     if (_remaining > 0 && (_goods + _cash) > 0) ...[
                       const SizedBox(height: 10),
                       Text(
-                        'Не распределено: ${_remaining.toStringAsFixed(0)} шт — '
-                        'при оформлении может стать «Долг бонус».',
+                        expeditorLabel(
+                          'Не распределено: ${_remaining.toStringAsFixed(0)} шт — '
+                              'при оформлении может стать «Долг бонус».',
+                          'Taqsimlanmagan: ${_remaining.toStringAsFixed(0)} dona — '
+                              'rasmiylashtirishda «Bonus qarzi» bo\'lishi mumkin.',
+                        ),
                         style: AppTypography.caption.copyWith(
                           color: AppColors.warning,
                         ),
@@ -228,7 +252,12 @@ class _BonusCalcSheetState extends State<_BonusCalcSheet> {
                         _cash = 0;
                       }),
                       icon: const Icon(Icons.refresh, size: 18),
-                      label: const Text('Сбросить распределение'),
+                      label: Text(
+                        expeditorLabel(
+                          'Сбросить распределение',
+                          'Taqsimotni tozalash',
+                        ),
+                      ),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppColors.textPrimary,
                         side: const BorderSide(color: AppColors.border),
@@ -249,7 +278,7 @@ class _BonusCalcSheetState extends State<_BonusCalcSheet> {
                               side: const BorderSide(color: AppColors.border),
                               backgroundColor: Colors.white,
                             ),
-                            child: const Text('Закрыть'),
+                            child: Text(expeditorLabel('Закрыть', 'Yopish')),
                           ),
                         ),
                       ),
@@ -267,7 +296,7 @@ class _BonusCalcSheetState extends State<_BonusCalcSheet> {
                               foregroundColor: Colors.white,
                               elevation: 0,
                             ),
-                            child: const Text('Сохранить'),
+                            child: Text(expeditorLabel('Сохранить', 'Saqlash')),
                           ),
                         ),
                       ),

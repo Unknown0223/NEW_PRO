@@ -20,6 +20,7 @@ import 'core/notifications/mobile_local_notification_service.dart';
 import 'core/prefs/agent_local_prefs_provider.dart';
 import 'core/prefs/app_prefs.dart';
 import 'features/expeditor/shared/tezyuk_expeditor_chrome.dart';
+import 'features/expeditor/shared/tezyuk_stitch.dart';
 import 'core/config/app_product.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/tezyuk_theme.dart';
@@ -115,6 +116,8 @@ class _SalesDocAppState extends ConsumerState<SalesDocApp> {
     final roleKey = sessionRole ?? 'agent';
     final salesTheme = AppTheme.roleTheme(roleKey);
     final salesDark = AppTheme.darkRoleTheme(roleKey);
+    final baseLight = tezyuk ? buildTezyukTheme() : salesTheme;
+    final stitchExpeditor = roleKey == 'expeditor' && useTezyukExpeditorUi;
     final localeCode =
         ref.watch(agentLocalPrefsProvider).valueOrNull?.locale ?? expeditorUiLocale();
     setExpeditorUiLocale(localeCode);
@@ -129,9 +132,11 @@ class _SalesDocAppState extends ConsumerState<SalesDocApp> {
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        theme: tezyuk ? buildTezyukTheme() : salesTheme,
+        theme: stitchExpeditor
+            ? buildExpeditorStitchTheme(baseLight)
+            : baseLight,
         darkTheme: tezyuk ? buildTezyukTheme() : salesDark,
-        themeMode: tezyuk ? ThemeMode.light : themeMode,
+        themeMode: tezyuk || stitchExpeditor ? ThemeMode.light : themeMode,
         routerConfig: router,
         builder: (context, child) => AppUpdateListener(
           child: BiometricSetupListener(

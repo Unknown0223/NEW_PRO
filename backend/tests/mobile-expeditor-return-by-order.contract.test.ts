@@ -27,6 +27,16 @@ describe("mobile expeditor return-by-order contract", () => {
     expect(svc).toMatch(/RETURN_DISABLED/);
   });
 
+  it("order list scopes by client in SQL and resolves balances in parallel", () => {
+    const svc = readFileSync(
+      join(mobileRoot, "mobile.expeditor.returns.service.ts"),
+      "utf8"
+    );
+    expect(svc).toMatch(/scopedClientId != null \? \{ client_id: scopedClientId \} : \{\}/);
+    expect(svc).toMatch(/mapWithConcurrency\(/);
+    expect(svc).toMatch(/log: false/);
+  });
+
   it("partial return + reload + shelf return use share mutation guard", () => {
     const partial = readFileSync(
       join(mobileRoot, "mobile.expeditor.return-create.ts"),

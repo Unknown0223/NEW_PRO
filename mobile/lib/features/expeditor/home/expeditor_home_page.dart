@@ -14,6 +14,7 @@ import '../../agent/orders/order_create_models.dart' show formatMoneySpaced;
 import '../config/expeditor_config_enforcement.dart';
 import '../expeditor_providers.dart';
 import '../payments/expeditor_notifications.dart';
+import '../shared/tezyuk_expeditor_chrome.dart';
 import '../shell/expeditor_drawer.dart';
 import '../sync/expeditor_sync_provider.dart';
 import 'expeditor_home_model.dart';
@@ -40,7 +41,8 @@ class ExpeditorHomePage extends ConsumerWidget {
     return DateFormat('dd.MM, HH:mm').format(dt.toLocal());
   }
 
-  String _fmtMoney(num v) => '${formatMoneySpaced(v.toDouble())} so\'m';
+  String _fmtMoney(num v) =>
+      '${formatMoneySpaced(v.toDouble())} ${expeditorLabel('сум', 'so\'m')}';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -60,7 +62,7 @@ class ExpeditorHomePage extends ConsumerWidget {
       backgroundColor: AppColors.background,
       drawer: const ExpeditorDrawer(),
       appBar: AppBar(
-        title: const Text('Главная'),
+        title: Text(expeditorLabel('Главная', 'Bosh sahifa')),
         actions: const [ExpeditorNotificationsBell()],
       ),
       body: RefreshIndicator(
@@ -89,8 +91,11 @@ class ExpeditorHomePage extends ConsumerWidget {
                 payments['synced_sum'] as num? ??
                 0;
             final paymentsSummary = pendingCount == 0
-                ? 'Tasdiqlanishni kutayotgan to\'lovlar yo\'q'
-                : 'Tasdiqlanishni kutmoqda: $pendingCount — ${_fmtMoney(pendingSum)}';
+                ? expeditorLabel(
+                    'Нет оплат, ожидающих подтверждения',
+                    'Tasdiqlanishni kutayotgan to\'lovlar yo\'q',
+                  )
+                : '${expeditorLabel('Ожидает подтверждения', 'Tasdiqlanishni kutmoqda')}: $pendingCount — ${_fmtMoney(pendingSum)}';
             final otmetka = useTezyukExpeditorUi
                 ? mapHomeOtmetkaChip(
                     d['attendance'] is Map
@@ -124,7 +129,9 @@ class ExpeditorHomePage extends ConsumerWidget {
                       title: Text(nextStop.clientName),
                       subtitle: nextStop.distanceKm == null
                           ? null
-                          : Text('${nextStop.distanceKm!.toStringAsFixed(1)} km'),
+                          : Text(
+                              '${nextStop.distanceKm!.toStringAsFixed(1)} ${expeditorLabel('км', 'km')}',
+                            ),
                     ),
                   const SizedBox(height: 8),
                 ],
@@ -136,8 +143,11 @@ class ExpeditorHomePage extends ConsumerWidget {
                       children: [
                         Text(
                           useTezyukExpeditorUi
-                              ? 'Kunlik reja'
-                              : 'Дневной отчёт на сегодня',
+                              ? expeditorLabel('План на день', 'Kunlik reja')
+                              : expeditorLabel(
+                                  'Дневной отчёт на сегодня',
+                                  'Bugungi kunlik hisobot',
+                                ),
                           style: AppTypography.titleMedium,
                         ),
                         const SizedBox(height: 12),
@@ -164,8 +174,10 @@ class ExpeditorHomePage extends ConsumerWidget {
                                   children: [
                                     Text('${perf.toInt()}%',
                                         style: AppTypography.headlineMedium,),
-                                    const Text('УСПЕВАЕМОСТЬ',
-                                        style: TextStyle(
+                                    Text(
+                                        expeditorLabel(
+                                            'УСПЕВАЕМОСТЬ', 'BAJARILISH',),
+                                        style: const TextStyle(
                                             fontSize: 9,
                                             color: AppColors.textMuted,),),
                                   ],
@@ -179,14 +191,14 @@ class ExpeditorHomePage extends ConsumerWidget {
                           children: [
                             Expanded(
                                 child: _MiniStat(
-                                    'Посещено',
+                                    expeditorLabel('Посещено', 'Tashrif qilingan'),
                                     '$visited / $total',
                                     Icons.check_circle,
                                     AppColors.success,),),
                             const SizedBox(width: 8),
                             Expanded(
                                 child: _MiniStat(
-                                    'Осталось',
+                                    expeditorLabel('Осталось', 'Qoldi'),
                                     '$remaining / $total',
                                     Icons.location_on,
                                     AppColors.error,),),
@@ -194,7 +206,7 @@ class ExpeditorHomePage extends ConsumerWidget {
                         ),
                         const SizedBox(height: 12),
                         Text(
-                            'Последняя синхр-ция: ${_fmtSync(d['last_sync_at']?.toString())}',
+                            '${expeditorLabel('Последняя синхронизация', 'Oxirgi sinxronlash')}: ${_fmtSync(d['last_sync_at']?.toString())}',
                             style: AppTypography.caption,),
                         const SizedBox(height: 8),
                         SizedBox(
@@ -203,7 +215,9 @@ class ExpeditorHomePage extends ConsumerWidget {
                             onPressed: () => _openSync(context, ref),
                             style: ElevatedButton.styleFrom(
                                 backgroundColor: accent,),
-                            child: const Text('Синхронизация'),
+                            child: Text(
+                              expeditorLabel('Синхронизация', 'Sinxronlash'),
+                            ),
                           ),
                         ),
                       ],
@@ -217,8 +231,8 @@ class ExpeditorHomePage extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Оплаты',
-                            style: TextStyle(fontWeight: FontWeight.w700),),
+                        Text(expeditorLabel('Оплаты', 'To\'lovlar'),
+                            style: const TextStyle(fontWeight: FontWeight.w700),),
                         const SizedBox(height: 6),
                         Text(
                           paymentsSummary,
@@ -237,7 +251,12 @@ class ExpeditorHomePage extends ConsumerWidget {
                                 padding:
                                     const EdgeInsets.symmetric(vertical: 12),
                               ),
-                              child: const Text('Информация оплаты'),
+                              child: Text(
+                                expeditorLabel(
+                                  'Информация оплаты',
+                                  'To\'lov ma\'lumotlari',
+                                ),
+                              ),
                             ),
                           ),
                       ],
@@ -251,7 +270,11 @@ class ExpeditorHomePage extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Отчет по отгрузкам',
+                        Text(
+                            expeditorLabel(
+                              'Отчет по отгрузкам',
+                              'Yuklar hisoboti',
+                            ),
                             style: AppTypography.titleMedium,),
                         const SizedBox(height: 8),
                         _ReportTable(
@@ -273,12 +296,17 @@ class ExpeditorHomePage extends ConsumerWidget {
                                   padding:
                                       const EdgeInsets.symmetric(vertical: 10),
                                 ),
-                                child: const Row(
+                                child: Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    Text('По клиентам'),
-                                    SizedBox(width: 4),
-                                    Icon(Icons.chevron_right, size: 18),
+                                    Text(
+                                      expeditorLabel(
+                                        'По клиентам',
+                                        'Mijozlar bo\'yicha',
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    const Icon(Icons.chevron_right, size: 18),
                                   ],
                                 ),
                               ),
@@ -296,12 +324,17 @@ class ExpeditorHomePage extends ConsumerWidget {
                                   padding:
                                       const EdgeInsets.symmetric(vertical: 10),
                                 ),
-                                child: const Row(
+                                child: Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    Text('По продуктам'),
-                                    SizedBox(width: 4),
-                                    Icon(Icons.chevron_right, size: 18),
+                                    Text(
+                                      expeditorLabel(
+                                        'По продуктам',
+                                        'Mahsulotlar bo\'yicha',
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    const Icon(Icons.chevron_right, size: 18),
                                   ],
                                 ),
                               ),
@@ -316,7 +349,9 @@ class ExpeditorHomePage extends ConsumerWidget {
             );
           },
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => Center(child: Text('Ошибка: $e')),
+          error: (e, _) => Center(
+            child: Text('${expeditorLabel('Ошибка', 'Xatolik')}: $e'),
+          ),
         ),
       ),
     );
@@ -383,23 +418,18 @@ class _ReportTable extends StatelessWidget {
         2: FlexColumnWidth(1.2),
       },
       children: [
-        const TableRow(
+        TableRow(
           children: [
-            Padding(
-                padding: EdgeInsets.symmetric(vertical: 4),
-                child: Text('Тип',
-                    style:
-                        TextStyle(fontWeight: FontWeight.w600, fontSize: 11),),),
-            Padding(
-                padding: EdgeInsets.symmetric(vertical: 4),
-                child: Text('Кол-во',
-                    style:
-                        TextStyle(fontWeight: FontWeight.w600, fontSize: 11),),),
-            Padding(
-                padding: EdgeInsets.symmetric(vertical: 4),
-                child: Text('Сумма',
-                    style:
-                        TextStyle(fontWeight: FontWeight.w600, fontSize: 11),),),
+            for (final h in [
+              expeditorLabel('Тип', 'Turi'),
+              expeditorLabel('Кол-во', 'Soni'),
+              expeditorLabel('Сумма', 'Summa'),
+            ])
+              Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Text(h,
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w600, fontSize: 11,),),),
           ],
         ),
         ...rows.map((r) {

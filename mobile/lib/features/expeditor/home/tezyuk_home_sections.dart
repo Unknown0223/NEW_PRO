@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/salec_role_accent.dart';
-import '../../../core/theme/tezyuk_colors.dart';
 import '../../agent/orders/order_create_models.dart' show formatMoneySpaced;
 import '../shared/tezyuk_expeditor_chrome.dart';
+import '../shared/tezyuk_stitch.dart';
 import 'expeditor_home_model.dart';
+import 'tezyuk_home_header.dart';
+
+const _tabular = [FontFeature.tabularFigures()];
 
 class TezyukOtmetkaStrip extends StatelessWidget {
   final HomeOtmetkaChip chip;
@@ -13,56 +15,54 @@ class TezyukOtmetkaStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = salecRoleAccentOf(context);
+    final radius = BorderRadius.circular(TzRadius.lg);
     return Material(
-      color: TezyukColors.surfaceBright,
+      color: TzColors.surfaceLowest,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: TezyukColors.outlineVariant),
+        borderRadius: radius,
+        side: const BorderSide(color: TzColors.cardBorder),
       ),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: radius,
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(TzSpace.md),
           child: Row(
             children: [
               Container(
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: TezyukColors.successContainer,
-                  borderRadius: BorderRadius.circular(12),
+                  color: TzColors.successContainer,
+                  borderRadius: BorderRadius.circular(TzRadius.md),
                 ),
                 child: const Icon(
-                  Icons.verified_user,
+                  Icons.verified_user_outlined,
                   size: 20,
-                  color: TezyukColors.onSuccessContainer,
+                  color: TzColors.onSuccessContainer,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: TzSpace.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Text(chip.label, style: TzText.labelLg),
                     Text(
-                      chip.label,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 14,
-                      ),
-                    ),
-                    Text(
-                      chip.subtitle ?? expeditorLabel('Открыть табель', 'Tabelni ochish'),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: TezyukColors.onSurfaceVariant,
-                      ),
+                      chip.subtitle ??
+                          expeditorLabel('Открыть табель', 'Tabelni ochish'),
+                      style: TzText.bodySm
+                          .copyWith(color: TzColors.onSurfaceVariant),
                     ),
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right, color: accent),
+              const SizedBox(width: TzSpace.sm),
+              const Icon(
+                Icons.chevron_right,
+                size: 20,
+                color: TzColors.primary,
+              ),
             ],
           ),
         ),
@@ -78,12 +78,13 @@ class TezyukDailyPlanHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pct = plan.pct.clamp(0, 100);
-    final accent = salecRoleAccentOf(context);
+    const onPrimary = TzColors.onPrimary;
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(TzSpace.lg),
       decoration: BoxDecoration(
-        color: accent,
-        borderRadius: BorderRadius.circular(16),
+        color: TzColors.primary,
+        borderRadius: BorderRadius.circular(TzRadius.lg),
+        boxShadow: tzShadowSm,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -96,33 +97,33 @@ class TezyukDailyPlanHero extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      expeditorLabel('Дневной план', 'Kunlik reja'),
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.8),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
+                      expeditorLabel('План на день', 'Kunlik reja'),
+                      style: TzText.labelMd.copyWith(
+                        color: onPrimary.withValues(alpha: 0.8),
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 2),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.baseline,
                       textBaseline: TextBaseline.alphabetic,
                       children: [
                         Text(
                           '${pct.toInt()}%',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 30,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.5,
+                          style: TzText.displayLg.copyWith(
+                            color: onPrimary,
+                            fontFeatures: _tabular,
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Text(
-                          '${plan.visited} / ${plan.total} ${expeditorLabel('визитов', 'tashrif')}',
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.9),
-                            fontSize: 14,
+                        const SizedBox(width: TzSpace.sm),
+                        Flexible(
+                          child: Text(
+                            '${plan.visited} / ${plan.total} ${expeditorLabel('визитов', 'tashrif')}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TzText.bodyMd.copyWith(
+                              color: onPrimary.withValues(alpha: 0.9),
+                              fontFeatures: _tabular,
+                            ),
                           ),
                         ),
                       ],
@@ -130,24 +131,21 @@ class TezyukDailyPlanHero extends StatelessWidget {
                   ],
                 ),
               ),
+              const SizedBox(width: TzSpace.sm),
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(999),
-                ),
+                decoration: tzPill(onPrimary.withValues(alpha: 0.15)),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.schedule, size: 16, color: Colors.white),
-                    const SizedBox(width: 4),
+                    const Icon(Icons.schedule, size: 16, color: onPrimary),
+                    const SizedBox(width: TzSpace.xs),
                     Text(
                       '${plan.remaining} ${expeditorLabel('осталось', 'ta qoldi')}',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
+                      style: TzText.labelSm.copyWith(
+                        color: onPrimary,
+                        fontFeatures: _tabular,
                       ),
                     ),
                   ],
@@ -155,14 +153,14 @@ class TezyukDailyPlanHero extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: TzSpace.md),
           ClipRRect(
-            borderRadius: BorderRadius.circular(999),
+            borderRadius: BorderRadius.circular(TzRadius.full),
             child: LinearProgressIndicator(
               value: (pct / 100).clamp(0.0, 1.0),
               minHeight: 10,
-              backgroundColor: Colors.white.withValues(alpha: 0.25),
-              color: Colors.white,
+              backgroundColor: onPrimary.withValues(alpha: 0.25),
+              color: onPrimary,
             ),
           ),
         ],
@@ -184,38 +182,34 @@ class TezyukMetricTiles extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // SliverList/ListView beradi unbounded height — stretch o‘rniga IntrinsicHeight.
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
             child: _Tile(
-              title: expeditorLabel('Собрано', 'Yig\'ilgan pul'),
+              title: expeditorLabel('Собранные деньги', 'Yig\'ilgan pul'),
               icon: Icons.payments_outlined,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     collected == null ? '—' : formatMoneySpaced(collected!),
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w600,
-                      color: TezyukColors.onSurface,
-                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TzText.headlineMd.copyWith(fontFeatures: _tabular),
                   ),
+                  const SizedBox(height: 2),
                   Text(
                     expeditorLabel('сум • нал и карта', 'so\'m • naqd va karta'),
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: TezyukColors.onSurfaceVariant,
-                    ),
+                    style: TzText.bodySm
+                        .copyWith(color: TzColors.onSurfaceVariant),
                   ),
                 ],
               ),
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: TzSpace.md),
           Expanded(
             child: _Tile(
               title: expeditorLabel('Заказы', 'Buyurtmalar'),
@@ -223,14 +217,14 @@ class TezyukMetricTiles extends StatelessWidget {
               child: Column(
                 children: [
                   _OrderRow(
-                    color: TezyukColors.success,
-                    label: expeditorLabel('Доставлено', 'Yetib borgan'),
+                    color: TzColors.success,
+                    label: expeditorLabel('Доставлено', 'Yetkazildi'),
                     value: '$delivered ${expeditorLabel('шт', 'ta')}',
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: TzSpace.xs),
                   _OrderRow(
-                    color: TezyukColors.error,
-                    label: expeditorLabel('Осталось', 'Qolgan'),
+                    color: TzColors.error,
+                    label: expeditorLabel('Осталось', 'Qoldi'),
                     value: '$remaining ${expeditorLabel('шт', 'ta')}',
                   ),
                 ],
@@ -264,14 +258,20 @@ class _OrderRow extends StatelessWidget {
         ),
         const SizedBox(width: 6),
         Expanded(
-          child: Text(label, style: TextStyle(fontSize: 12, color: color)),
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TzText.bodySm.copyWith(color: color),
+          ),
         ),
+        const SizedBox(width: TzSpace.xs),
         Text(
           value,
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
+          style: TzText.titleMd.copyWith(
+            fontFamily: TzFonts.display,
             color: color,
+            fontFeatures: _tabular,
           ),
         ),
       ],
@@ -287,33 +287,27 @@ class _Tile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = salecRoleAccentOf(context);
     return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: TezyukColors.surfaceBright,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: TezyukColors.outlineVariant),
-      ),
+      padding: const EdgeInsets.all(TzSpace.lg),
+      decoration: tzCard().copyWith(boxShadow: tzShadowSm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Row(
             children: [
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: TezyukColors.onSurfaceVariant,
-                  ),
+                  style:
+                      TzText.labelMd.copyWith(color: TzColors.onSurfaceVariant),
                 ),
               ),
-              Icon(icon, size: 18, color: accent),
+              const SizedBox(width: TzSpace.xs),
+              Icon(icon, size: 18, color: TzColors.primary),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: TzSpace.sm),
           child,
         ],
       ),

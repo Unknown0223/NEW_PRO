@@ -313,6 +313,8 @@ export async function getMobileExpeditorVehicleStock(tenantId: number, expeditor
           id: true,
           sku: true,
           name: true,
+          volume_m3: true,
+          weight_kg: true,
           category: { select: { name: true } }
         }
       }
@@ -326,6 +328,8 @@ export async function getMobileExpeditorVehicleStock(tenantId: number, expeditor
       code: string | null;
       name: string;
       category: string | null;
+      volume_m3: number | null;
+      weight_kg: number | null;
       loaded_qty: number;
       delivered_qty: number;
       remaining_qty: number;
@@ -341,6 +345,8 @@ export async function getMobileExpeditorVehicleStock(tenantId: number, expeditor
         code: it.product.sku ?? null,
         name: it.product.name,
         category: it.product.category?.name ?? null,
+        volume_m3: it.product.volume_m3 != null ? Number(it.product.volume_m3) : null,
+        weight_kg: it.product.weight_kg != null ? Number(it.product.weight_kg) : null,
         loaded_qty: 0,
         delivered_qty: 0,
         remaining_qty: 0

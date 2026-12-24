@@ -9,9 +9,13 @@ import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 import '../../core/api/api_base_url.dart';
 import '../../core/navigation/pop_or_go_home.dart';
 import '../../core/theme/app_colors.dart';
+import '../expeditor/shared/tezyuk_expeditor_chrome.dart';
+import '../expeditor/shared/tezyuk_stitch.dart';
+import 'attendance_stitch.dart';
 import 'liveness_camera_pick.dart';
 import 'liveness_challenge.dart';
 import 'liveness_live_overlay.dart';
+import 'liveness_live_stitch.dart';
 import 'liveness_live_widgets.dart';
 
 class LivenessLiveResult {
@@ -141,7 +145,10 @@ class _LivenessLiveScreenState extends State<LivenessLiveScreen>
       final picked = selectLivenessCamera(cams);
       if (picked == null) {
         throw Exception(
-          'Камера не найдена. На эмуляторе включите VirtualScene / Webcam в Extended controls → Camera.',
+          expeditorLabel(
+            'Камера не найдена. На эмуляторе включите VirtualScene / Webcam в Extended controls → Camera.',
+            'Kamera topilmadi. Emulyatorda Extended controls → Camera bo\'limida VirtualScene / Webcam ni yoqing.',
+          ),
         );
       }
       _camera = picked;
@@ -177,8 +184,10 @@ class _LivenessLiveScreenState extends State<LivenessLiveScreen>
     } catch (e) {
       if (mounted) {
         setState(() {
-          _error =
-              'Камера недоступна. Эмулятор: Camera → VirtualScene/Webcam. Или проверьте на телефоне.\n($e)';
+          _error = expeditorLabel(
+            'Камера недоступна. Эмулятор: Camera → VirtualScene/Webcam. Или проверьте на телефоне.\n($e)',
+            'Kamera mavjud emas. Emulyator: Camera → VirtualScene/Webcam. Yoki telefonda tekshiring.\n($e)',
+          );
         });
       }
     }
@@ -320,7 +329,9 @@ class _LivenessLiveScreenState extends State<LivenessLiveScreen>
       );
     } catch (e) {
       _capturing = false;
-      if (mounted) setState(() => _error = 'Селфи не снято: $e');
+      if (mounted) {
+        setState(() => _error = expeditorLabel('Селфи не снято: $e', 'Selfi olinmadi: $e'));
+      }
     }
   }
 
@@ -333,32 +344,65 @@ class _LivenessLiveScreenState extends State<LivenessLiveScreen>
 
   (String, String, IconData) _instruction() {
     if (_faces == 0) {
-      return ('Поместите лицо в рамку', 'Держите телефон на уровне лица', Icons.face_rounded);
+      return (
+        expeditorLabel('Поместите лицо в рамку', 'Yuzingizni ramkaga joylang'),
+        expeditorLabel('Держите телефон на уровне лица', 'Telefonni yuz darajasida ushlang'),
+        Icons.face_rounded,
+      );
     }
     if (_faces > 1) {
-      return ('В кадре только вы', 'Другие люди должны выйти из кадра', Icons.group_off_rounded);
+      return (
+        expeditorLabel('В кадре только вы', 'Kadrda faqat siz'),
+        expeditorLabel('Другие люди должны выйти из кадра', 'Boshqa odamlar kadrdan chiqishi kerak'),
+        Icons.group_off_rounded,
+      );
     }
     switch (_challenge.phase) {
       case LivenessPhase.center:
-        return ('Смотрите прямо в камеру', 'Проверка начинается', Icons.center_focus_strong_rounded);
+        return (
+          expeditorLabel('Смотрите прямо в камеру', 'Kameraga to\'g\'ri qarang'),
+          expeditorLabel('Проверка начинается', 'Tekshiruv boshlanmoqda'),
+          Icons.center_focus_strong_rounded,
+        );
       case LivenessPhase.turn:
         final d = _challenge.current!;
         final hint = !d.isDiagonal
-            ? 'Медленно поверните голову по стрелке'
+            ? expeditorLabel(
+                'Медленно поверните голову по стрелке',
+                'Boshingizni strelka bo\'yicha sekin buring',
+              )
             : d.isUp
-                ? 'Поверните в сторону и чуть поднимите подбородок'
-                : 'Поверните в сторону и чуть опустите подбородок';
+                ? expeditorLabel(
+                    'Поверните в сторону и чуть поднимите подбородок',
+                    'Yon tomonga buring va iyagingizni biroz ko\'taring',
+                  )
+                : expeditorLabel(
+                    'Поверните в сторону и чуть опустите подбородок',
+                    'Yon tomonga buring va iyagingizni biroz tushiring',
+                  );
         return (d.promptRu, hint, d.icon);
       case LivenessPhase.back:
-        return ('Снова смотрите прямо', 'Верните голову в центр', Icons.center_focus_strong_rounded);
+        return (
+          expeditorLabel('Снова смотрите прямо', 'Yana to\'g\'ri qarang'),
+          expeditorLabel('Верните голову в центр', 'Boshingizni markazga qaytaring'),
+          Icons.center_focus_strong_rounded,
+        );
       case LivenessPhase.finalCenter:
-        return ('Смотрите прямо', 'Фото сделается автоматически', Icons.photo_camera_front_rounded);
+        return (
+          expeditorLabel('Смотрите прямо', 'To\'g\'ri qarang'),
+          expeditorLabel('Фото сделается автоматически', 'Surat avtomatik olinadi'),
+          Icons.photo_camera_front_rounded,
+        );
       case LivenessPhase.done:
-        return ('Подтверждено', 'Сохраняем фото…', Icons.verified_rounded);
+        return (
+          expeditorLabel('Подтверждено', 'Tasdiqlandi'),
+          expeditorLabel('Сохраняем фото…', 'Surat saqlanmoqda…'),
+          Icons.verified_rounded,
+        );
       case LivenessPhase.failed:
         return (
-          _challenge.failReason ?? 'Проверка не пройдена',
-          'Нажмите «Начать снова»',
+          _challenge.failReason ?? expeditorLabel('Проверка не пройдена', 'Tekshiruvdan o\'tilmadi'),
+          expeditorLabel('Нажмите «Начать снова»', '«Qaytadan boshlash» tugmasini bosing'),
           Icons.error_outline_rounded,
         );
     }
@@ -390,6 +434,61 @@ class _LivenessLiveScreenState extends State<LivenessLiveScreen>
     final turning = phase == LivenessPhase.turn && _faces == 1 ? _challenge.current : null;
     final done = passed ? _challenge.steps.length : _challenge.index.clamp(0, _challenge.steps.length);
 
+    if (attendanceStitch(context)) {
+      final ready = _error == null && c != null && c.value.isInitialized;
+      return LivenessStitchScaffold(
+        done: done,
+        total: _challenge.steps.length,
+        rail: ready ? LivenessStepRail(challenge: _challenge, pulse: _anim) : null,
+        body: _error != null
+            ? LivenessErrorPane(text: _error!, onRetry: _restartCamera)
+            : !ready
+                ? const Center(
+                    child: CircularProgressIndicator(color: TzColors.primaryContainer),
+                  )
+                : ClipRRect(
+                    borderRadius: BorderRadius.circular(TzRadius.lg),
+                    child: LivenessPreviewStage(
+                      controller: c,
+                      anim: _anim,
+                      tone: tone,
+                      faces: _faces,
+                      failed: failed,
+                      passed: passed,
+                      capturing: _capturing,
+                      turning: turning,
+                      turnProgress: _challenge.turnProgress,
+                    ),
+                  ),
+        instruction: ready
+            ? LivenessInstructionCard(
+                title: title,
+                hint: hint,
+                icon: icon,
+                color: tone,
+                timeLeft: _timeLeft(),
+              )
+            : null,
+        actions: [
+          if (ready && failed)
+            tzLivenessAction(
+              icon: Icons.refresh_rounded,
+              label: expeditorLabel('Начать снова', 'Qaytadan boshlash'),
+              onPressed: _restartChallenge,
+            ),
+          if (ready && _showEmulatorCapture && !passed)
+            tzLivenessAction(
+              icon: Icons.photo_camera_front_rounded,
+              label: failed
+                  ? expeditorLabel('AVD: селфи без поворотов', 'AVD: burilishsiz selfi')
+                  : expeditorLabel('AVD: снять селфи (камера есть)', 'AVD: selfi olish (kamera bor)'),
+              onPressed: _capturing ? null : _emulatorManualSelfie,
+              outlined: true,
+            ),
+        ],
+      );
+    }
+
     return Scaffold(
       backgroundColor: const Color(0xFF101218),
       appBar: AppBar(
@@ -397,7 +496,12 @@ class _LivenessLiveScreenState extends State<LivenessLiveScreen>
         backgroundColor: Colors.transparent,
         foregroundColor: Colors.white,
         elevation: 0,
-        title: Text('Живость $done/${_challenge.steps.length}'),
+        title: Text(
+          expeditorLabel(
+            'Живость $done/${_challenge.steps.length}',
+            'Jonlilik $done/${_challenge.steps.length}',
+          ),
+        ),
       ),
       body: Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
@@ -438,9 +542,9 @@ class _LivenessLiveScreenState extends State<LivenessLiveScreen>
                           child: FilledButton.icon(
                             onPressed: _restartChallenge,
                             icon: const Icon(Icons.refresh_rounded),
-                            label: const Text(
-                              'Начать снова',
-                              style: TextStyle(fontWeight: FontWeight.w800),
+                            label: Text(
+                              expeditorLabel('Начать снова', 'Qaytadan boshlash'),
+                              style: const TextStyle(fontWeight: FontWeight.w800),
                             ),
                           ),
                         ),
@@ -459,8 +563,11 @@ class _LivenessLiveScreenState extends State<LivenessLiveScreen>
                             icon: const Icon(Icons.photo_camera_front_rounded),
                             label: Text(
                               failed
-                                  ? 'AVD: селфи без поворотов'
-                                  : 'AVD: снять селфи (камера есть)',
+                                  ? expeditorLabel('AVD: селфи без поворотов', 'AVD: burilishsiz selfi')
+                                  : expeditorLabel(
+                                      'AVD: снять селфи (камера есть)',
+                                      'AVD: selfi olish (kamera bor)',
+                                    ),
                               style: const TextStyle(fontWeight: FontWeight.w700),
                             ),
                           ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/auth/app_lock.dart';
+import '../expeditor/shared/tezyuk_expeditor_chrome.dart';
 import 'attendance_models.dart';
 import 'video_punch_screen.dart';
 
@@ -35,7 +36,7 @@ class VideoPunchFlow {
         captureMode: st.captureMode,
         dayCode: st.dayCode,
         requireBack: st.captureMode == 'sequential' || st.captureMode == 'simultaneous',
-        title: 'Видео-отметка',
+        title: expeditorLabel('Видео-отметка', 'Video-otmetka'),
       );
     });
   }
@@ -56,7 +57,7 @@ class VideoPunchFlow {
         captureMode: captureMode,
         dayCode: dayCode,
         requireBack: requireBack,
-        title: 'Видео + код',
+        title: expeditorLabel('Видео + код', 'Video + kod'),
       );
     });
   }

@@ -6,6 +6,8 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/time/work_region_time.dart';
 import '../../../core/ui/agent_ui.dart';
 import '../shared/expeditor_history_filter.dart';
+import '../shared/tezyuk_expeditor_chrome.dart';
+import '../shared/tezyuk_stitch.dart';
 
 /// Nakladnoy filtrlari.
 class InvoiceFilterState {
@@ -26,7 +28,9 @@ class InvoiceFilterState {
       );
 
   bool get hasExtra =>
-      warehouseId != null || statuses.isNotEmpty || dateRange.label != 'На этой неделе';
+      warehouseId != null ||
+      statuses.isNotEmpty ||
+      dateRange.label != HistoryPreset.thisWeek.resolve().label;
 
   bool get hasAdvanced => warehouseId != null || statuses.isNotEmpty;
 
@@ -46,10 +50,13 @@ class InvoiceFilterState {
       );
 }
 
-const invoiceStatusOptions = [
-  ('waiting_confirmation', 'Ожидание подтверждения'),
-  ('confirmed', 'Подтвержденные'),
-];
+List<(String, String)> get invoiceStatusOptions => [
+      (
+        'waiting_confirmation',
+        expeditorLabel('Ожидает подтверждения', 'Tasdiq kutilmoqda'),
+      ),
+      ('confirmed', expeditorLabel('Подтверждённые', 'Tasdiqlangan')),
+    ];
 
 String invoiceStatusLabel(String code) {
   for (final o in invoiceStatusOptions) {
@@ -132,9 +139,9 @@ class _InvoiceFilterSheetState extends State<_InvoiceFilterSheet> {
             Stack(
               alignment: Alignment.center,
               children: [
-                const Text('Склад',
-                    style:
-                        TextStyle(fontSize: 16, fontWeight: FontWeight.w800),),
+                Text(expeditorLabel('Склад', 'Ombor'),
+                    style: const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.w800,),),
                 Align(
                   alignment: Alignment.centerRight,
                   child: IconButton(
@@ -150,7 +157,7 @@ class _InvoiceFilterSheetState extends State<_InvoiceFilterSheet> {
                   _warehouseId == w['id']
                       ? Icons.radio_button_checked
                       : Icons.radio_button_off,
-                  color: AppColors.expeditorAccent,
+                  color: TzColors.primary,
                 ),
                 title: Text(w['name']?.toString() ?? '—'),
                 onTap: () => Navigator.pop(ctx, w),
@@ -184,7 +191,7 @@ class _InvoiceFilterSheetState extends State<_InvoiceFilterSheet> {
   @override
   Widget build(BuildContext context) {
     final statusText = _statuses.isEmpty
-        ? 'Статус'
+        ? expeditorLabel('Статус', 'Holat')
         : _statuses.map(invoiceStatusLabel).join(', ');
 
     return Padding(
@@ -201,9 +208,9 @@ class _InvoiceFilterSheetState extends State<_InvoiceFilterSheet> {
               Stack(
                 alignment: Alignment.center,
                 children: [
-                  const Text('Фильтр',
-                      style:
-                          TextStyle(fontSize: 16, fontWeight: FontWeight.w800),),
+                  Text(expeditorLabel('Фильтр', 'Filtr'),
+                      style: const TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.w800,),),
                   Align(
                     alignment: Alignment.centerRight,
                     child: IconButton(
@@ -218,7 +225,7 @@ class _InvoiceFilterSheetState extends State<_InvoiceFilterSheet> {
                 children: [
                   Expanded(
                     child: _field(
-                      _range.label,
+                      _range.preset?.displayLabel ?? _range.label,
                       onTap: _pickPreset,
                       trailing: Icons.keyboard_arrow_down,
                     ),
@@ -235,7 +242,7 @@ class _InvoiceFilterSheetState extends State<_InvoiceFilterSheet> {
               ),
               const SizedBox(height: 10),
               _field(
-                _warehouseName ?? 'Склад',
+                _warehouseName ?? expeditorLabel('Склад', 'Ombor'),
                 onTap: _pickWarehouse,
                 trailing: Icons.keyboard_arrow_down,
               ),
@@ -256,7 +263,10 @@ class _InvoiceFilterSheetState extends State<_InvoiceFilterSheet> {
                     _statuses = {};
                   });
                 },
-                child: const Text('Сброс', style: TextStyle(fontWeight: FontWeight.w800)),
+                child: Text(
+                  expeditorLabel('Сбросить', 'Tozalash'),
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
               ),
               const SizedBox(height: 4),
               Row(
@@ -269,15 +279,15 @@ class _InvoiceFilterSheetState extends State<_InvoiceFilterSheet> {
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
                       onPressed: () => Navigator.pop(context),
-                      child: const Text('Закрыть',
-                          style: TextStyle(fontWeight: FontWeight.w700),),
+                      child: Text(expeditorLabel('Закрыть', 'Yopish'),
+                          style: const TextStyle(fontWeight: FontWeight.w700),),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: FilledButton(
                       style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.expeditorAccent,
+                        backgroundColor: TzColors.primary,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
                       onPressed: () => Navigator.pop(
@@ -289,8 +299,8 @@ class _InvoiceFilterSheetState extends State<_InvoiceFilterSheet> {
                           statuses: _statuses,
                         ),
                       ),
-                      child: const Text('Применить',
-                          style: TextStyle(fontWeight: FontWeight.w700),),
+                      child: Text(expeditorLabel('Применить', 'Qo\'llash'),
+                          style: const TextStyle(fontWeight: FontWeight.w700),),
                     ),
                   ),
                 ],
@@ -380,9 +390,9 @@ class _StatusSheetState extends State<_StatusSheet> {
             Stack(
               alignment: Alignment.center,
               children: [
-                const Text('Статус',
-                    style:
-                        TextStyle(fontSize: 16, fontWeight: FontWeight.w800),),
+                Text(expeditorLabel('Статус', 'Holat'),
+                    style: const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.w800,),),
                 Align(
                   alignment: Alignment.centerRight,
                   child: IconButton(
@@ -396,8 +406,8 @@ class _StatusSheetState extends State<_StatusSheet> {
               value: allSelected,
               tristate: true,
               onChanged: _toggleAll,
-              activeColor: AppColors.expeditorAccent,
-              title: const Text('Выбрать все'),
+              activeColor: TzColors.primary,
+              title: Text(expeditorLabel('Выбрать все', 'Hammasini tanlash')),
             ),
             for (final o in invoiceStatusOptions)
               CheckboxListTile(
@@ -409,7 +419,7 @@ class _StatusSheetState extends State<_StatusSheet> {
                     _selected.remove(o.$1);
                   }
                 }),
-                activeColor: AppColors.expeditorAccent,
+                activeColor: TzColors.primary,
                 title: Text(o.$2),
               ),
             Padding(
@@ -419,16 +429,16 @@ class _StatusSheetState extends State<_StatusSheet> {
                   Expanded(
                     child: FilledButton.tonal(
                       onPressed: () => Navigator.pop(context),
-                      child: const Text('Отмена'),
+                      child: Text(expeditorLabel('Отмена', 'Bekor qilish')),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: FilledButton(
                       style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.expeditorAccent,),
+                          backgroundColor: TzColors.primary,),
                       onPressed: () => Navigator.pop(context, _selected),
-                      child: const Text('Выбрать'),
+                      child: Text(expeditorLabel('Выбрать', 'Tanlash')),
                     ),
                   ),
                 ],

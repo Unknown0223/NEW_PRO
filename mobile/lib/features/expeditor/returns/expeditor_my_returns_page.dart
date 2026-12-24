@@ -129,7 +129,10 @@ class _ReturnCard extends StatelessWidget {
                     size: 14, color: AppColors.textMuted,),
                 const SizedBox(width: 4),
                 Text(
-                  '${items.length} nom · jami ${_fmtQty(totalQty)}',
+                  expeditorLabel(
+                    '${items.length} поз. · итого ${_fmtQty(totalQty)}',
+                    '${items.length} nom · jami ${_fmtQty(totalQty)}',
+                  ),
                   style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
                 ),
                 const Spacer(),

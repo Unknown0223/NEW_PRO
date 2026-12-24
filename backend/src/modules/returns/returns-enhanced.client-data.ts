@@ -307,7 +307,8 @@ export async function listClientOrderPickBalances(
 
 export async function listClientOrderPickBalancesWithMeta(
   tenantId: number,
-  clientId: number
+  clientId: number,
+  options: { log?: boolean } = {}
 ): Promise<OrderPickBalancesResult> {
   const client = await prisma.client.findFirst({
     where: { id: clientId, tenant_id: tenantId, merged_into_client_id: null }
@@ -318,7 +319,7 @@ export async function listClientOrderPickBalancesWithMeta(
     tenantId,
     clientId
   );
-  logReturnFilterDecision(tenantId, clientId, filterMeta);
+  if (options.log !== false) logReturnFilterDecision(tenantId, clientId, filterMeta);
   if (filterWindow.empty) {
     return { balances: [], filter_meta: filterMeta };
   }

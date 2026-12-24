@@ -6,6 +6,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/ui/agent_ui.dart';
 import '../../agent/orders/order_create_models.dart' show formatMoneySpaced;
 import '../expeditor_providers.dart';
+import 'tezyuk_expeditor_chrome.dart';
 
 /// «Баланс по агенту» sheetni ochadi (Визиты va Должники uchun umumiy).
 Future<void> showBalanceByAgentSheet(
@@ -67,9 +68,9 @@ class _BalanceByAgentSheetState extends ConsumerState<BalanceByAgentSheet> {
             Stack(
               alignment: Alignment.center,
               children: [
-                const Text('Баланс по агенту',
-                    style:
-                        TextStyle(fontSize: 16, fontWeight: FontWeight.w800),),
+                Text(expeditorLabel('Баланс по агенту', 'Agent bo\'yicha balans'),
+                    style: const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.w800,),),
                 Align(
                   alignment: Alignment.centerRight,
                   child: IconButton(
@@ -103,8 +104,8 @@ class _BalanceByAgentSheetState extends ConsumerState<BalanceByAgentSheet> {
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Закрыть',
-                    style: TextStyle(fontWeight: FontWeight.w700),),
+                child: Text(expeditorLabel('Закрыть', 'Yopish'),
+                    style: const TextStyle(fontWeight: FontWeight.w700),),
               ),
             ),
           ],
@@ -122,9 +123,9 @@ class _BalanceByAgentSheetState extends ConsumerState<BalanceByAgentSheet> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text('Общий баланс',
-                style:
-                    TextStyle(fontSize: 14, color: AppColors.textSecondary),),
+            Text(expeditorLabel('Общий баланс', 'Umumiy balans'),
+                style: const TextStyle(
+                    fontSize: 14, color: AppColors.textSecondary,),),
             Text(
               formatMoneySpaced(total),
               style: TextStyle(
@@ -149,11 +150,11 @@ class _BalanceByAgentSheetState extends ConsumerState<BalanceByAgentSheet> {
           child: Row(
             children: [
               Expanded(
-                child: Text('Агенты',
+                child: Text(expeditorLabel('Агенты', 'Agentlar'),
                     style: AppTypography.caption
                         .copyWith(color: AppColors.textMuted),),
               ),
-              Text('Сумма',
+              Text(expeditorLabel('Сумма', 'Summa'),
                   style: AppTypography.caption
                       .copyWith(color: AppColors.textMuted),),
             ],
@@ -163,7 +164,11 @@ class _BalanceByAgentSheetState extends ConsumerState<BalanceByAgentSheet> {
         if (owners.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 18),
-            child: Text('Нет данных по агентам',
+            child: Text(
+                expeditorLabel(
+                  'Нет данных по агентам',
+                  'Agentlar bo\'yicha ma\'lumot yo\'q',
+                ),
                 textAlign: TextAlign.center,
                 style: AppTypography.caption
                     .copyWith(color: AppColors.textMuted),),

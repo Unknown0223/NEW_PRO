@@ -77,7 +77,7 @@ class ExpeditorVisitCard extends StatelessWidget {
                         Text(
                           tezyuk
                               ? '${expeditorLabel('Причина', 'Sabab')}:${reason.isNotEmpty ? ' $reason' : ' —'}'
-                              : 'Причина визита:${reason.isNotEmpty ? ' $reason' : ''}',
+                              : '${expeditorLabel('Причина визита', 'Tashrif sababi')}:${reason.isNotEmpty ? ' $reason' : ''}',
                           style: AppTypography.caption.copyWith(
                             color: tezyuk
                                 ? TezyukColors.onSurfaceVariant
@@ -164,17 +164,17 @@ class ExpeditorClientVisitCard extends StatelessWidget {
     switch (status) {
       case 'delivered':
         return (
-          tezyuk ? expeditorLabel('Доставлено', 'Yetkazildi') : 'Доставлено',
+          expeditorLabel('Доставлено', 'Yetkazildi'),
           tezyuk ? TezyukColors.success : AppColors.success,
         );
       case 'returned':
         return (
-          tezyuk ? expeditorLabel('Возврат', 'Qaytarildi') : 'Возврат',
+          expeditorLabel('Возвращено', 'Qaytarildi'),
           tezyuk ? TezyukColors.error : AppColors.error,
         );
       default:
         return (
-          tezyuk ? expeditorLabel('Завершено', 'Bajarildi') : 'Завершено',
+          expeditorLabel('Завершено', 'Yakunlandi'),
           tezyuk ? SalecTokens.roleTezyukCover : AppColors.expeditorAccent,
         );
     }
@@ -299,7 +299,7 @@ class ExpeditorClientVisitCard extends StatelessWidget {
                     Expanded(
                       child: ExpeditorVisitMiniStat(
                         tezyuk: tezyuk,
-                        label: tezyuk ? expeditorLabel('Баланс', 'Balans') : 'Баланс',
+                        label: expeditorLabel('Баланс', 'Balans'),
                         value: "${formatMoneySpaced(balance)}",
                         valueColor: isDebt
                             ? (tezyuk ? TezyukColors.error : AppColors.error)
@@ -314,9 +314,7 @@ class ExpeditorClientVisitCard extends StatelessWidget {
                     Expanded(
                       child: ExpeditorVisitMiniStat(
                         tezyuk: tezyuk,
-                        label: tezyuk
-                            ? expeditorLabel('Заказ на сумму', 'Buyurtma')
-                            : 'Заказ на сумму',
+                        label: expeditorLabel('Заказ на сумму', 'Zakaz summasi'),
                         value: "${formatMoneySpaced(orderSum)}",
                         valueColor: accent,
                       ),

@@ -2,6 +2,7 @@
  * Mobil ekspeditor — qaytarish hujjatlari va «Возврат с полки по заказу» ro‘yxat/tarkib.
  */
 import { prisma } from "../../config/database";
+import { mapWithConcurrency } from "../../lib/map-with-concurrency";
 import { loadInterchangeableSiblingsByProductId } from "../returns/returns-bonus-reverse.peresort";
 import {
   getClientReturnsData,
@@ -12,6 +13,7 @@ import {
   loadExpeditorMobileConfig
 } from "./mobile.expeditor.orders.service";
 import { buildPeresortOptionsForOrder } from "./mobile.expeditor.peresort";
+import { filterRowsByClientId, parseOptionalPositiveInt } from "./expeditor-client-scope.pure";
 
 export {
   createMobileExpeditorReturnByOrder,
@@ -93,20 +95,25 @@ export async function listMobileExpeditorReturnByOrderOrders(
   const cfg = await loadExpeditorMobileConfig(tenantId, expeditorUserId);
   if (cfg.orders?.allow_return_from_shelf !== true) throw new Error("RETURN_DISABLED");
 
+  const scopedClientId = parseOptionalPositiveInt(clientId);
   const delivered = await prisma.order.findMany({
     where: {
       tenant_id: tenantId,
       expeditor_user_id: expeditorUserId,
       status: "delivered",
-      order_type: "order"
+      order_type: "order",
+      ...(scopedClientId != null ? { client_id: scopedClientId } : {})
     },
     select: {
       id: true,
       number: true,
       total_sum: true,
+      discount_sum: true,
       created_at: true,
       client_id: true,
-      client: { select: { name: true } }
+      client: {
+        select: { name: true, phone: true, address: true, city: true, zone: true }
+      }
     },
     orderBy: { created_at: "desc" }
   });
@@ -131,20 +138,23 @@ export async function listMobileExpeditorReturnByOrderOrders(
     number: string;
     client_id: number;
     client_name: string;
+    client_phone: string | null;
+    client_address: string | null;
     total_sum: number;
+    discount_sum: number;
     created_at: string;
     remaining_paid_qty: number;
     products: OrderProduct[];
   }> = [];
   let filterMode: string | null = null;
 
-  for (const [clientId, orders] of byClient) {
-    let eligible;
-    try {
-      eligible = await listClientOrderPickBalancesWithMeta(tenantId, clientId);
-    } catch {
-      continue;
-    }
+  const groups = [...byClient];
+  const eligibleByGroup = await mapWithConcurrency(groups, 6, ([clientId]) =>
+    listClientOrderPickBalancesWithMeta(tenantId, clientId, { log: false }).catch(() => null)
+  );
+  for (const [gi, [clientId, orders]] of groups.entries()) {
+    const eligible = eligibleByGroup[gi];
+    if (!eligible) continue;
     filterMode = eligible.filter_meta?.filter_mode ?? filterMode;
     const balById = new Map(eligible.balances.map((b) => [b.order_id, b]));
     for (const o of orders) {
@@ -155,7 +165,13 @@ export async function listMobileExpeditorReturnByOrderOrders(
         number: o.number,
         client_id: clientId,
         client_name: o.client?.name ?? "",
+        client_phone: o.client?.phone ?? null,
+        client_address:
+          [o.client?.city, o.client?.zone, o.client?.address]
+            .filter(Boolean)
+            .join(", ") || null,
         total_sum: Number(o.total_sum),
+        discount_sum: Number(o.discount_sum),
         created_at: o.created_at.toISOString(),
         remaining_paid_qty: bal.remaining_paid_qty,
         products: []
@@ -200,10 +216,6 @@ export async function listMobileExpeditorReturnByOrderOrders(
   }
 
   out.sort((a, b) => b.created_at.localeCompare(a.created_at));
-  const { filterRowsByClientId, parseOptionalPositiveInt } = await import(
-    "./expeditor-client-scope.pure"
-  );
-  const scopedClientId = parseOptionalPositiveInt(clientId);
   return { orders: filterRowsByClientId(out, scopedClientId), filter_mode: filterMode };
 }
 
@@ -282,8 +294,18 @@ export async function getMobileExpeditorReturnByOrderComposition(
     ? await buildPeresortOptionsForOrder(tenantId, productIdsInOrder, siblingsMap)
     : {};
 
+  const discountRow = await prisma.order.findFirst({
+    where: { id: orderId, tenant_id: tenantId },
+    select: { discount_sum: true, bonus_sum: true }
+  });
+
   return {
-    order: { id: order.id, number: ord?.number ?? String(order.id) },
+    order: {
+      id: order.id,
+      number: ord?.number ?? String(order.id),
+      discount_sum: Number(discountRow?.discount_sum ?? 0),
+      bonus_sum: Number(discountRow?.bonus_sum ?? 0)
+    },
     client_id: order.client_id,
     items,
     paid_value: paidValue,

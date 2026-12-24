@@ -3,11 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/auth/session.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_typography.dart';
-import '../../agent/shell/agent_app_bar.dart';
+import '../../../core/navigation/pop_or_go_home.dart';
 import '../config/expeditor_config_enforcement.dart';
 import '../expeditor_providers.dart';
+import '../queue/tz_expeditor_header.dart';
+import '../queue/tz_expeditor_ui.dart';
+import '../shared/tezyuk_expeditor_chrome.dart';
+import '../shared/tezyuk_stitch.dart';
 import 'expeditor_shipment_confirm_flow.dart';
 
 class ExpeditorInvoiceDetailPage extends ConsumerStatefulWidget {
@@ -39,36 +41,49 @@ class _ExpeditorInvoiceDetailPageState
     if (raw == null || raw.isEmpty) return '—';
     final dt = DateTime.tryParse(raw);
     if (dt == null) return raw;
-    return DateFormat('d MMM, HH:mm', 'ru').format(dt.toLocal());
+    return DateFormat('d MMM, HH:mm', expeditorUiLocale()).format(dt.toLocal());
   }
 
   String _fmtDate(String? raw) {
     if (raw == null || raw.isEmpty) return '—';
     if (raw.length >= 10 && raw.contains('-')) {
       final dt = DateTime.tryParse(
-          raw.length == 10 ? '${raw}T00:00:00' : raw,);
-      if (dt != null) return DateFormat('d MMM, yyyy', 'ru').format(dt);
+        raw.length == 10 ? '${raw}T00:00:00' : raw,
+      );
+      if (dt != null) return DateFormat('d MMM, yyyy', expeditorUiLocale()).format(dt);
     }
     final dt = DateTime.tryParse(raw);
     if (dt == null) return raw;
-    return DateFormat('d MMM, HH:mm', 'ru').format(dt.toLocal());
+    return DateFormat('d MMM, HH:mm', expeditorUiLocale()).format(dt.toLocal());
   }
 
   @override
   Widget build(BuildContext context) {
     final policy = ExpeditorConfigPolicy.fromMobileConfig(
-        ref.watch(sessionProvider).mobileConfig,);
+      ref.watch(sessionProvider).mobileConfig,
+    );
     final detail = ref.watch(expeditorShipmentDetailProvider(widget.docId));
     final isReturnDoc =
         detail.valueOrNull?['doc_type']?.toString() == 'return';
 
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AgentAppBar(
-        title: isReturnDoc
-            ? 'О возвратной накладной'
-            : 'О отгрузочной накладной',
-        showBack: true,
+      backgroundColor: TzColors.background,
+      appBar: TzPageHeader(
+        leading: TzIconButton(
+          icon: Icons.arrow_back,
+          tooltip: expeditorLabel('Назад', 'Orqaga'),
+          onTap: () => popOrGoHome(context),
+        ),
+        title: expeditorLabel(
+          '#${widget.docId} — Детали',
+          '#${widget.docId} — Tafsilotlar',
+        ),
+        subtitle: Text(
+          isReturnDoc
+              ? expeditorLabel('Возвратная накладная', 'Qaytarish yukxati')
+              : expeditorLabel('Отгрузочная накладная', 'Yuklash yukxati'),
+          style: TzText.labelSm.copyWith(color: TzColors.onSurfaceVariant),
+        ),
       ),
       body: detail.when(
         data: (d) {
@@ -82,174 +97,75 @@ class _ExpeditorInvoiceDetailPageState
             children: [
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.fromLTRB(
+                    TzSpace.page,
+                    TzSpace.lg,
+                    TzSpace.page,
+                    TzSpace.lg,
+                  ),
                   children: [
                     _card(
                       child: Column(
                         children: [
-                          _infoRow('№', d['id']?.toString() ?? '—'),
-                          _divider(),
-                          _infoRow('Статус',
-                              d['expeditor_status']?.toString() ?? '',),
-                          _divider(),
-                          _infoRow('Склад',
-                              d['warehouse_name']?.toString() ?? '—',),
+                          _infoRow('№', '#${d['id'] ?? '—'}', mono: true),
                           _divider(),
                           _infoRow(
-                              'Дата отправки', _fmtDate(d['ship_date']?.toString()),),
+                            expeditorLabel('Статус', 'Holat'),
+                            d['expeditor_status']?.toString() ?? '',
+                          ),
+                          _divider(),
+                          _infoRow(
+                            expeditorLabel('Склад', 'Ombor'),
+                            d['warehouse_name']?.toString() ?? '—',
+                          ),
+                          _divider(),
+                          _infoRow(
+                            expeditorLabel('Дата отправки', 'Jo\'natilgan sana'),
+                            _fmtDate(d['ship_date']?.toString()),
+                          ),
                           if (!waiting) ...[
                             _divider(),
-                            _infoRow('Дата подтверждения',
-                                _fmtDateTime(confirmedAt),),
+                            _infoRow(
+                              expeditorLabel('Дата подтверждения', 'Tasdiqlangan sana'),
+                              _fmtDateTime(confirmedAt),
+                            ),
                           ],
                           if (orders.isNotEmpty) ...[
                             _divider(),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 10),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text('Заказы',
-                                      style: AppTypography.bodyMedium.copyWith(
-                                          color: AppColors.textMuted,),),
-                                  const SizedBox(height: 8),
-                                  Wrap(
-                                    spacing: 6,
-                                    runSpacing: 6,
-                                    children: orders
-                                        .map((n) => Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                      horizontal: 8,
-                                                      vertical: 4,),
-                                              decoration: BoxDecoration(
-                                                color: AppColors.success
-                                                    .withValues(alpha: 0.12),
-                                                borderRadius:
-                                                    BorderRadius.circular(6),
-                                              ),
-                                              child: Text(n,
-                                                  style: const TextStyle(
-                                                      fontSize: 12,
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                      color:
-                                                          AppColors.success,),),
-                                            ),)
-                                        .toList(),
-                                  ),
-                                ],
-                              ),
-                            ),
+                            _ordersBlock(orders),
                           ],
                         ],
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    Text('Подтверждения',
-                        style: AppTypography.headlineSmall
-                            .copyWith(fontWeight: FontWeight.w800),),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: TzSpace.lg),
+                    _sectionTitle(expeditorLabel('Подтверждения', 'Tasdiqlar')),
                     _card(
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: AppColors.expeditorAccent
-                                  .withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: const Icon(Icons.local_shipping,
-                                color: AppColors.expeditorAccent, size: 22,),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  expeditorName == null ||
-                                          expeditorName.isEmpty
-                                      ? 'Экспедитор'
-                                      : 'Экспедитор ($expeditorName)',
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.w700,),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  waiting
-                                      ? 'Ожидание подтверждения'
-                                      : 'Время подтверждения: ${_fmtDateTime(confirmedAt)}',
-                                  style: AppTypography.caption
-                                      .copyWith(color: AppColors.textMuted),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Icon(
-                            waiting ? Icons.schedule : Icons.check_circle,
-                            color: waiting
-                                ? AppColors.warning
-                                : AppColors.success,
-                          ),
-                        ],
+                      padding: const EdgeInsets.all(TzSpace.md),
+                      child: _confirmationRow(
+                        waiting: waiting,
+                        expeditorName: expeditorName,
+                        confirmedAt: confirmedAt,
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    Text('Продукты',
-                        style: AppTypography.headlineSmall
-                            .copyWith(fontWeight: FontWeight.w800),),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: TzSpace.lg),
+                    _sectionTitle(expeditorLabel('Товары', 'Mahsulotlar')),
                     _card(
-                      padding: EdgeInsets.zero,
                       child: Column(
                         children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 10,),
-                            decoration: const BoxDecoration(
-                              color: AppColors.background,
-                              borderRadius: BorderRadius.vertical(
-                                  top: Radius.circular(12),),
-                            ),
-                            child: const Row(
-                              children: [
-                                Expanded(
-                                    flex: 5,
-                                    child: Text('Имя',
-                                        style: TextStyle(
-                                            fontWeight: FontWeight.w700,
-                                            color: AppColors.textMuted,
-                                            fontSize: 12,),),),
-                                Expanded(
-                                    flex: 4,
-                                    child: Text('Категория',
-                                        style: TextStyle(
-                                            fontWeight: FontWeight.w700,
-                                            color: AppColors.textMuted,
-                                            fontSize: 12,),),),
-                                Expanded(
-                                    flex: 2,
-                                    child: Text('К-во',
-                                        textAlign: TextAlign.right,
-                                        style: TextStyle(
-                                            fontWeight: FontWeight.w700,
-                                            color: AppColors.textMuted,
-                                            fontSize: 12,),),),
-                              ],
-                            ),
-                          ),
                           for (var i = 0; i < products.length; i++)
-                            _productRow(Map<String, dynamic>.from(products[i]),
-                                i > 0,),
+                            _productRow(
+                              Map<String, dynamic>.from(products[i]),
+                              i > 0,
+                            ),
                           if (products.isEmpty)
-                            const Padding(
-                              padding: EdgeInsets.all(16),
-                              child: Text('Нет продуктов',
-                                  style:
-                                      TextStyle(color: AppColors.textMuted),),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              child: Text(
+                                expeditorLabel('Нет товаров', 'Mahsulot yo\'q'),
+                                style: TzText.bodyMd.copyWith(
+                                  color: TzColors.onSurfaceVariant,
+                                ),
+                              ),
                             ),
                         ],
                       ),
@@ -258,22 +174,31 @@ class _ExpeditorInvoiceDetailPageState
                 ),
               ),
               if (waiting && d['doc_type'] == 'shipping')
-                SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: SizedBox(
-                      width: double.infinity,
-                      height: 52,
-                      child: ElevatedButton.icon(
-                        onPressed: _busy ? null : () => _confirm(policy),
-                        icon: const Icon(Icons.check),
-                        label: Text(_busy ? '...' : 'Подтвердить'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.expeditorAccent,
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),),
-                        ),
+                Container(
+                  decoration: const BoxDecoration(
+                    color: TzColors.surfaceLowest,
+                    border: Border(
+                      top: BorderSide(color: TzColors.outlineVariant),
+                    ),
+                  ),
+                  child: SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.all(TzSpace.lg),
+                      child: TzActionButton(
+                        minHeight: 48,
+                        icon: policy.fingerprintRequired
+                            ? Icons.face
+                            : Icons.check,
+                        label: _busy
+                            ? '...'
+                            : policy.fingerprintRequired
+                                ? expeditorLabel(
+                                    'Подтвердить Face ID',
+                                    'Face ID bilan tasdiqlash',
+                                  )
+                                : expeditorLabel('Подтвердить', 'Tasdiqlash'),
+                        onTap: _busy ? null : () => _confirm(policy),
                       ),
                     ),
                   ),
@@ -282,43 +207,135 @@ class _ExpeditorInvoiceDetailPageState
           );
         },
         loading: () => const Center(
-            child:
-                CircularProgressIndicator(color: AppColors.expeditorAccent),),
-        error: (e, _) => Center(child: Text('Ошибка: $e')),
+          child: CircularProgressIndicator(color: TzColors.primary),
+        ),
+        error: (e, _) => Center(
+          child: Text(expeditorLabel('Ошибка: $e', 'Xatolik: $e')),
+        ),
       ),
     );
   }
+
+  Widget _sectionTitle(String text) => Padding(
+        padding: const EdgeInsets.only(bottom: TzSpace.sm),
+        child: Text(text, style: TzText.titleMd),
+      );
 
   Widget _card({required Widget child, EdgeInsets? padding}) {
     return Container(
       width: double.infinity,
-      padding: padding ?? const EdgeInsets.symmetric(horizontal: 14),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-      ),
+      padding: padding ?? const EdgeInsets.symmetric(horizontal: TzSpace.lg),
+      decoration: tzOutlined(),
       child: child,
     );
   }
 
-  Widget _divider() => const Divider(height: 1, color: AppColors.divider);
+  Widget _divider() =>
+      const Divider(height: 1, thickness: 1, color: TzColors.outlineVariant);
 
-  Widget _infoRow(String label, String value) {
+  Widget _infoRow(String label, String value, {bool mono = false}) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
+      padding: const EdgeInsets.symmetric(vertical: TzSpace.md),
       child: Row(
         children: [
-          Text(label,
-              style: AppTypography.bodyMedium
-                  .copyWith(color: AppColors.textMuted),),
-          const Spacer(),
-          Flexible(
-            child: Text(value,
-                textAlign: TextAlign.right,
-                style: const TextStyle(fontWeight: FontWeight.w700),),
+          Text(
+            label,
+            style: TzText.bodyMd.copyWith(color: TzColors.onSurfaceVariant),
+          ),
+          const SizedBox(width: TzSpace.md),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: mono
+                  ? TzText.monoMd.copyWith(color: TzColors.primary)
+                  : TzText.labelLg,
+            ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _ordersBlock(List<String> orders) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: TzSpace.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            expeditorLabel('Заказы', 'Buyurtmalar'),
+            style: TzText.bodyMd.copyWith(color: TzColors.onSurfaceVariant),
+          ),
+          const SizedBox(height: TzSpace.sm),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final n in orders)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                  decoration: tzPill(TzColors.successContainer),
+                  child: Text(
+                    n,
+                    style: TzText.monoSm.copyWith(
+                      color: TzColors.onSuccessContainer,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _confirmationRow({
+    required bool waiting,
+    required String? expeditorName,
+    required String? confirmedAt,
+  }) {
+    final who = expeditorName == null || expeditorName.isEmpty
+        ? expeditorLabel('Экспедитор', 'Ekspeditor')
+        : expeditorName;
+    return Row(
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: TzColors.secondaryContainer,
+            borderRadius: BorderRadius.circular(TzRadius.md),
+          ),
+          child: const Icon(
+            Icons.local_shipping_outlined,
+            color: TzColors.secondary,
+            size: 20,
+          ),
+        ),
+        const SizedBox(width: TzSpace.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(who, style: TzText.labelLg),
+              Text(
+                waiting
+                    ? expeditorLabel('Ожидание подтверждения', 'Tasdiq kutilmoqda')
+                    : expeditorLabel(
+                        'Время подтверждения: ${_fmtDateTime(confirmedAt)}',
+                        'Tasdiq vaqti: ${_fmtDateTime(confirmedAt)}',
+                      ),
+                style: TzText.bodySm.copyWith(color: TzColors.onSurfaceVariant),
+              ),
+            ],
+          ),
+        ),
+        Icon(
+          waiting ? Icons.schedule : Icons.check_circle,
+          color: waiting ? TzColors.warning : TzColors.success,
+        ),
+      ],
     );
   }
 
@@ -327,31 +344,38 @@ class _ExpeditorInvoiceDetailPageState
     final qtyText = qty is num
         ? (qty == qty.truncate() ? qty.toInt().toString() : qty.toString())
         : (qty?.toString() ?? '0');
+    final category = m['category']?.toString() ?? '';
     return Column(
       children: [
         if (borderTop) _divider(),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.symmetric(vertical: 10),
           child: Row(
             children: [
+              const TzThumbPlaceholder(size: 40),
+              const SizedBox(width: 10),
               Expanded(
-                flex: 5,
-                child: Text(m['name']?.toString() ?? '',
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w600, fontSize: 13,),),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      m['name']?.toString() ?? '',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TzText.bodyMd,
+                    ),
+                    if (category.isNotEmpty)
+                      Text(
+                        category,
+                        style: TzText.bodySm.copyWith(
+                          color: TzColors.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
+                ),
               ),
-              Expanded(
-                flex: 4,
-                child: Text(m['category']?.toString() ?? '—',
-                    style: AppTypography.caption
-                        .copyWith(color: AppColors.textMuted),),
-              ),
-              Expanded(
-                flex: 2,
-                child: Text(qtyText,
-                    textAlign: TextAlign.right,
-                    style: const TextStyle(fontWeight: FontWeight.w800),),
-              ),
+              const SizedBox(width: TzSpace.sm),
+              Text(qtyText, style: TzText.monoMd),
             ],
           ),
         ),

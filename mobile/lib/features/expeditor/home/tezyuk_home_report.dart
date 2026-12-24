@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
-import '../../../core/theme/salec_role_accent.dart';
-import '../../../core/theme/tezyuk_colors.dart';
 import '../../agent/orders/order_create_models.dart' show formatMoneySpaced;
 import '../home/expeditor_home_sheets.dart';
 import '../shared/tezyuk_expeditor_chrome.dart';
+import '../shared/tezyuk_stitch.dart';
 import 'expeditor_home_model.dart';
+import 'tezyuk_home_report_panels.dart';
 import 'tezyuk_shipment_report_filter.dart';
 
 class TezyukYuklarHisoboti extends StatefulWidget {
@@ -19,76 +20,82 @@ class TezyukYuklarHisoboti extends StatefulWidget {
 class _TezyukYuklarHisobotiState extends State<TezyukYuklarHisoboti> {
   int _tab = 0;
 
-  Color _dot(BuildContext context, String key) {
+  Color _dot(String key) {
     switch (key) {
       case 'delivered':
-        return TezyukColors.success;
+        return TzColors.success;
       case 'return':
-        return TezyukColors.error;
+        return TzColors.error;
       case 'shelf_return':
       case 'exchange_return':
-        return TezyukColors.warning;
+        return TzColors.warning;
       default:
-        return salecRoleAccentOf(context);
+        return TzColors.primary;
+    }
+  }
+
+  Color _sumColor(String key) {
+    switch (key) {
+      case 'return':
+        return TzColors.error;
+      case 'shelf_return':
+      case 'exchange_return':
+        return TzColors.warning;
+      default:
+        return TzColors.onSurface;
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: TezyukColors.surfaceBright,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: TezyukColors.outlineVariant),
-      ),
+      padding: const EdgeInsets.all(TzSpace.lg),
+      decoration: tzCard(),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
               Expanded(
                 child: Text(
-                  expeditorLabel('Отчёт по грузам', 'Yuklar hisoboti'),
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  expeditorLabel('Отчёт по грузу', 'Yuklar hisoboti'),
+                  style: TzText.titleMd,
                 ),
               ),
+              const SizedBox(width: TzSpace.sm),
               Text(
                 expeditorLabel('Сегодня', 'Bugun'),
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: TezyukColors.onSurfaceVariant,
-                ),
+                style:
+                    TzText.labelSm.copyWith(color: TzColors.onSurfaceVariant),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: TzSpace.md),
           Container(
-            padding: const EdgeInsets.all(4),
+            padding: const EdgeInsets.all(TzSpace.xs),
             decoration: BoxDecoration(
-              color: TezyukColors.surfaceContainer,
-              borderRadius: BorderRadius.circular(12),
+              color: TzColors.surfaceContainer,
+              borderRadius: BorderRadius.circular(TzRadius.md),
             ),
             child: Row(
               children: [
                 _tabBtn(0, expeditorLabel('Общий', 'Umumiy')),
+                const SizedBox(width: TzSpace.xs),
                 _tabBtn(1, expeditorLabel('Клиенты', 'Mijozlar')),
+                const SizedBox(width: TzSpace.xs),
                 _tabBtn(2, expeditorLabel('Товары', 'Mahsulotlar')),
               ],
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: TzSpace.md),
           if (_tab == 0) ..._umumiy(),
           if (_tab == 1)
-            _LinkRow(
-              label: expeditorLabel('По клиентам', 'Mijozlar bo\'yicha'),
-              onTap: () => showExpeditorDeliveryByClientsSheet(context),
+            TezyukReportClientsPanel(
+              onMore: () => showExpeditorDeliveryByClientsSheet(context),
             ),
           if (_tab == 2)
-            _LinkRow(
-              label: expeditorLabel('По товарам', 'Mahsulotlar bo\'yicha'),
-              onTap: () => showExpeditorDeliveryByProductsSheet(context),
+            TezyukReportProductsPanel(
+              onMore: () => context.go('/deliveries'),
             ),
         ],
       ),
@@ -97,23 +104,26 @@ class _TezyukYuklarHisobotiState extends State<TezyukYuklarHisoboti> {
 
   Widget _tabBtn(int i, String label) {
     final sel = _tab == i;
-    final accent = salecRoleAccentOf(context);
+    final radius = BorderRadius.circular(TzRadius.sm);
     return Expanded(
       child: Material(
-        color: sel ? TezyukColors.surfaceBright : Colors.transparent,
-        borderRadius: BorderRadius.circular(8),
+        color: sel ? TzColors.surfaceLowest : Colors.transparent,
+        borderRadius: radius,
         child: InkWell(
           onTap: () => setState(() => _tab = i),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: radius,
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
+            padding: const EdgeInsets.symmetric(
+              vertical: TzSpace.sm,
+              horizontal: TzSpace.sm,
+            ),
             child: Text(
               label,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: sel ? accent : TezyukColors.onSurfaceVariant,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TzText.labelMd.copyWith(
+                color: sel ? TzColors.primary : TzColors.onSurfaceVariant,
               ),
             ),
           ),
@@ -126,52 +136,58 @@ class _TezyukYuklarHisobotiState extends State<TezyukYuklarHisoboti> {
     final lines = filterVisibleShipmentLines(widget.lines);
     if (lines.isEmpty) {
       return [
-        Text(
-          expeditorLabel('Нет данных отчёта', 'Hisobot ma\'lumoti yo\'q'),
-          style: const TextStyle(color: TezyukColors.onSurfaceVariant),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Text(
+            expeditorLabel('Нет данных отчёта', 'Hisobot ma\'lumoti yo\'q'),
+            style: TzText.bodyMd.copyWith(color: TzColors.onSurfaceVariant),
+          ),
         ),
       ];
     }
-    final out = <Widget>[];
-    for (var i = 0; i < lines.length; i++) {
-      final line = lines[i];
-      final last = i == lines.length - 1;
-      out.add(
-        Padding(
-          padding: EdgeInsets.only(top: 10, bottom: last ? 0 : 10),
+    const tabular = [FontFeature.tabularFigures()];
+    return [
+      for (var i = 0; i < lines.length; i++)
+        Container(
+          padding: EdgeInsets.only(
+            top: 10,
+            bottom: i == lines.length - 1 ? 0 : 10,
+          ),
+          decoration: i == lines.length - 1
+              ? null
+              : const BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(color: TzColors.outlineVariant),
+                  ),
+                ),
           child: Row(
             children: [
               Container(
                 width: 10,
                 height: 10,
                 decoration: BoxDecoration(
-                  color: _dot(context, line.key),
+                  color: _dot(lines[i].key),
                   shape: BoxShape.circle,
                 ),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(line.label, style: const TextStyle(fontSize: 14)),
-              ),
+              const SizedBox(width: TzSpace.sm),
+              Expanded(child: Text(lines[i].label, style: TzText.bodyMd)),
+              const SizedBox(width: TzSpace.sm),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    '${formatMoneySpaced(line.sum)} ${expeditorLabel('сум', 'so\'m')}',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: line.key == 'return' ||
-                              line.key == 'shelf_return'
-                          ? TezyukColors.error
-                          : TezyukColors.onSurface,
+                    '${formatMoneySpaced(lines[i].sum)} ${expeditorLabel('сум', 'so\'m')}',
+                    style: TzText.labelLg.copyWith(
+                      color: _sumColor(lines[i].key),
+                      fontFeatures: tabular,
                     ),
                   ),
                   Text(
-                    '${line.qty} ${expeditorLabel('кор.', 'quti')}',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: TezyukColors.onSurfaceVariant,
+                    '${lines[i].qty} ${expeditorLabel('кор.', 'quti')}',
+                    style: TzText.bodySm.copyWith(
+                      color: TzColors.onSurfaceVariant,
+                      fontFeatures: tabular,
                     ),
                   ),
                 ],
@@ -179,32 +195,6 @@ class _TezyukYuklarHisobotiState extends State<TezyukYuklarHisoboti> {
             ],
           ),
         ),
-      );
-      if (!last) {
-        out.add(const Divider(height: 1, color: TezyukColors.outlineVariant));
-      }
-    }
-    return out;
-  }
-}
-
-class _LinkRow extends StatelessWidget {
-  final String label;
-  final VoidCallback onTap;
-  const _LinkRow({required this.label, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return OutlinedButton(
-      onPressed: onTap,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(label),
-          const SizedBox(width: 4),
-          const Icon(Icons.chevron_right, size: 18),
-        ],
-      ),
-    );
+    ];
   }
 }

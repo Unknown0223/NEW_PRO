@@ -11,10 +11,10 @@ import '../../../core/auth/biometric_transaction_confirm.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/camera/photo_service.dart'
     show PhotoCaptureException, photoServiceProvider;
-import '../../../core/theme/app_colors.dart';
 import '../config/expeditor_config_enforcement.dart';
 import '../expeditor_providers.dart';
 import '../shared/tezyuk_expeditor_chrome.dart';
+import '../shared/tezyuk_stitch.dart';
 
 /// Face ID (+ ixtiyoriy foto) bilan otgruzka nakladnoyini tasdiqlash.
 Future<void> confirmExpeditorShipmentDocument({
@@ -28,7 +28,7 @@ Future<void> confirmExpeditorShipmentDocument({
     ref,
     context: context,
     required: policy.fingerprintRequired,
-    reason: 'Подтвердите отгрузку',
+    reason: expeditorLabel('Подтвердите отгрузку', 'Yuklashni tasdiqlang'),
   );
   if (!ok) return;
   final biometricConfirmed = policy.fingerprintRequired;
@@ -43,11 +43,13 @@ Future<void> confirmExpeditorShipmentDocument({
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(expeditorLabel(
-                'Нужен доступ к камере (фотоотчёт)',
-                'Kamera ruxsati kerak (fotootchet)',
-              )),
-              backgroundColor: AppColors.error,
+              content: Text(
+                expeditorLabel(
+                  'Нужен доступ к камере (фотоотчёт)',
+                  'Kamera ruxsati kerak (foto otchot)',
+                ),
+              ),
+              backgroundColor: TzColors.error,
             ),
           );
         }
@@ -79,19 +81,31 @@ Future<void> confirmExpeditorShipmentDocument({
     ref.invalidate(expeditorDashboardProvider);
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Подтверждено')),
+        SnackBar(
+          content: Text(
+            biometricConfirmed
+                ? expeditorLabel(
+                    'Накладная #$docId подтверждена с Face ID',
+                    'Yukxat #$docId Face ID bilan tasdiqlandi',
+                  )
+                : expeditorLabel(
+                    'Накладная #$docId подтверждена',
+                    'Yukxat #$docId tasdiqlandi',
+                  ),
+          ),
+        ),
       );
     }
   } on PhotoCaptureException catch (e) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message), backgroundColor: AppColors.error),
+        SnackBar(content: Text(e.message), backgroundColor: TzColors.error),
       );
     }
   } catch (e) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('$e'), backgroundColor: AppColors.error),
+        SnackBar(content: Text('$e'), backgroundColor: TzColors.error),
       );
     }
   } finally {

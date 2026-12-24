@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../../core/config/app_product.dart';
 import '../../core/navigation/pop_or_go_home.dart';
@@ -6,6 +6,8 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/salec_role_accent.dart';
 import '../../core/theme/tezyuk_colors.dart';
 import '../expeditor/shared/tezyuk_expeditor_chrome.dart';
+import '../expeditor/shared/tezyuk_stitch.dart';
+import 'attendance_stitch.dart';
 import 'punch_face_result.dart';
 
 /// Stitch `tabel_va_otmetka` / design_system — attendance hub chrome.
@@ -44,6 +46,7 @@ class StitchAttendanceAppBar extends StatelessWidget
     this.showBack = true,
     this.badgeLabel,
     this.bottom,
+    this.toolbarHeight = 56,
   });
 
   final String title;
@@ -51,17 +54,17 @@ class StitchAttendanceAppBar extends StatelessWidget
   final bool showBack;
   final String? badgeLabel;
   final PreferredSizeWidget? bottom;
+  final double toolbarHeight;
 
   @override
   Size get preferredSize {
-    // TezYuk Bosh AppBar bilan bir xil: subtitle ham 56.
-    const base = 56.0;
     final extra = bottom?.preferredSize.height ?? 0;
-    return Size.fromHeight(base + extra);
+    return Size.fromHeight(toolbarHeight + extra);
   }
 
   @override
   Widget build(BuildContext context) {
+    if (attendanceStitch(context)) return _stitch(context);
     return AppBar(
       elevation: 0,
       scrolledUnderElevation: 0,
@@ -69,7 +72,7 @@ class StitchAttendanceAppBar extends StatelessWidget
       foregroundColor: attendanceOnSurface(),
       automaticallyImplyLeading: false,
       titleSpacing: 12,
-      toolbarHeight: 56,
+      toolbarHeight: toolbarHeight,
       title: Row(
         children: [
           if (showBack) ...[
@@ -119,6 +122,104 @@ class StitchAttendanceAppBar extends StatelessWidget
       bottom: bottom,
       shape: Border(
         bottom: BorderSide(color: attendanceOutline(), width: 1),
+      ),
+    );
+  }
+
+  Widget _stitch(BuildContext context) {
+    return AppBar(
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      backgroundColor: TzColors.background,
+      foregroundColor: TzColors.onSurface,
+      automaticallyImplyLeading: false,
+      titleSpacing: TzSpace.page,
+      toolbarHeight: toolbarHeight,
+      title: Row(
+        children: [
+          if (showBack) ...[
+            Material(
+              color: TzColors.surfaceLowest,
+              borderRadius: BorderRadius.circular(TzRadius.md),
+              child: InkWell(
+                onTap: () => popOrGoHome(context),
+                borderRadius: BorderRadius.circular(TzRadius.md),
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(TzRadius.md),
+                    border: Border.all(color: TzColors.outlineVariant),
+                  ),
+                  child: const Icon(
+                    Icons.arrow_back,
+                    size: 22,
+                    color: TzColors.onSurface,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: TzSpace.md),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TzText.titleLg.copyWith(
+                    fontFamily: TzFonts.display,
+                    height: 1.2,
+                  ),
+                ),
+                if (subtitle != null)
+                  Text(
+                    subtitle!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TzText.labelSm.copyWith(
+                      color: TzColors.onSurfaceVariant,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (badgeLabel != null) ...[
+            const SizedBox(width: TzSpace.sm),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: tzPill(TzColors.successContainer),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: const BoxDecoration(
+                      color: TzColors.success,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: TzSpace.xs),
+                  Text(
+                    badgeLabel!,
+                    style: TzText.labelSm.copyWith(
+                      color: TzColors.onSuccessContainer,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+      bottom: bottom,
+      shape: const Border(
+        bottom: BorderSide(color: TzColors.outlineVariant),
       ),
     );
   }
@@ -298,19 +399,19 @@ class AttendanceShiftHero extends StatelessWidget {
               Expanded(
                 child: _HeroStat(
                   value: inTimeLabel,
-                  label: expeditorLabel('Приход', 'Keldi'),
+                  label: expeditorLabel('Приход', 'Kelish'),
                 ),
               ),
               Expanded(
                 child: _HeroStat(
                   value: outTimeLabel,
-                  label: expeditorLabel('Уход', 'Ketdi'),
+                  label: expeditorLabel('Уход', 'Ketish'),
                 ),
               ),
               Expanded(
                 child: _HeroStat(
                   value: '$marksToday',
-                  label: expeditorLabel('Отметок', 'Belgilar'),
+                  label: expeditorLabel('Отметок', 'Otmetkalar'),
                 ),
               ),
             ],
@@ -382,6 +483,7 @@ class AttendanceSectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (attendanceStitch(context)) return _stitch();
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
@@ -446,6 +548,56 @@ class AttendanceSectionCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
+          ],
+          child,
+        ],
+      ),
+    );
+  }
+
+  Widget _stitch() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(TzSpace.lg),
+      decoration: tzCard().copyWith(
+        border: Border.all(color: TzColors.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (title != null) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title!, style: TzText.titleMd),
+                      if (subtitle != null)
+                        Text(
+                          subtitle!,
+                          style: TzText.bodySm.copyWith(
+                            color: TzColors.onSurfaceVariant,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                if (badge != null)
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: tzPill(TzColors.primaryContainer),
+                    child: Text(
+                      badge!,
+                      style: TzText.labelSm.copyWith(
+                        color: TzColors.onPrimaryContainer,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: TzSpace.md),
           ],
           child,
         ],
@@ -691,7 +843,7 @@ class AttendanceTodayPunchesList extends StatelessWidget {
   Widget build(BuildContext context) {
     if (punches.isEmpty) return const SizedBox.shrink();
     return AttendanceSectionCard(
-      title: expeditorLabel('Отметки сегодня', 'Bugungi belgilar'),
+      title: expeditorLabel('Отметки сегодня', 'Bugungi otmetkalar'),
       child: Column(
         children: [
           for (var i = 0; i < punches.length; i++) ...[

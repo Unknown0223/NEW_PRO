@@ -178,17 +178,17 @@ class _ExpeditorReturnsPageState extends ConsumerState<ExpeditorReturnsPage> {
           child: Text(expeditorLabel(
             'Возврат отключён в админ-панели',
             'Qaytarish admin panelda o\'chirilgan',
-          )),
+          ),),
         ),
       );
     }
 
     if (orderId == null) {
       return ExpeditorOrderPicker(
-        title: expeditorLabel('Заказ для возврата', 'Qaytarish uchun buyurtma'),
+        title: expeditorLabel('Заказ для возврата', 'Qaytarish uchun zakaz'),
         emptyMessage: expeditorLabel(
           'Нет доставленных заказов для возврата',
-          'Qaytarish uchun yetkazilgan buyurtma yo\'q',
+          'Qaytarish uchun yetkazilgan zakaz yo\'q',
         ),
         onlyDelivered: true,
         onSelect: (id) => context.replace('/returns?order_id=$id'),
@@ -272,7 +272,7 @@ class _ExpeditorReturnsPageState extends ConsumerState<ExpeditorReturnsPage> {
                         children: [
                           Expanded(
                             child: Text(
-                              '${it['product_name'] ?? it['sku'] ?? ''}\nmax: ${maxQty.toStringAsFixed(0)}',
+                              '${it['product_name'] ?? it['sku'] ?? ''}\n${expeditorLabel('макс.', 'maks.')}: ${maxQty.toStringAsFixed(0)}',
                               style: AppTypography.bodySmall,
                             ),
                           ),
@@ -281,10 +281,10 @@ class _ExpeditorReturnsPageState extends ConsumerState<ExpeditorReturnsPage> {
                             child: TextField(
                               controller: _qtyCtrls[id],
                               keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(
-                                labelText: 'Qty',
+                              decoration: InputDecoration(
+                                labelText: expeditorLabel('Кол-во', 'Miqdor'),
                                 isDense: true,
-                                border: OutlineInputBorder(),
+                                border: const OutlineInputBorder(),
                               ),
                             ),
                           ),
@@ -359,7 +359,7 @@ class _ExpeditorReturnsPageState extends ConsumerState<ExpeditorReturnsPage> {
           );
         },
         loading: () => Center(child: CircularProgressIndicator(color: accent)),
-        error: (e, _) => Center(child: Text(expeditorLabel('Ошибка: $e', 'Xato: $e'))),
+        error: (e, _) => Center(child: Text(expeditorLabel('Ошибка: $e', 'Xatolik: $e'))),
       ),
     );
   }

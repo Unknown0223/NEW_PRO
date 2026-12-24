@@ -20,6 +20,12 @@ void main() {
       expect(roleGuardLocation('expeditor', '/deliveries/99'), isNull);
     });
 
+    test('expeditor can access all three return pages', () {
+      expect(roleGuardLocation('expeditor', '/returns'), isNull);
+      expect(roleGuardLocation('expeditor', '/exp-return-by-order'), isNull);
+      expect(roleGuardLocation('expeditor', '/exp-return-full'), isNull);
+    });
+
     test('expeditor can access share create, detail and handoff', () {
       expect(roleGuardLocation('expeditor', '/exp-share'), isNull);
       expect(roleGuardLocation('expeditor', '/exp-share/create'), isNull);

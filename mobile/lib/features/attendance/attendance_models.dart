@@ -1,5 +1,7 @@
 ﻿import 'dart:math';
 
+import '../expeditor/shared/tezyuk_expeditor_chrome.dart';
+
 export '../../core/security/location_guard.dart' show LocationIntegrityGuard, LocationGuardException;
 
 /// 4 va 8 yo'nalishli Liveness bosh burish bosqichlari.
@@ -16,16 +18,16 @@ class LivenessHelper {
     'down_right',
   ];
 
-  static const Map<String, String> labelsRu = {
-    'left': 'Поверните голову ВЛЕВО ⬅️',
-    'right': 'Поверните голову ВПРАВО ➡️',
-    'up': 'Поднимите голову ВВЕРХ ⬆️',
-    'down': 'Опустите голову ВНИЗ ⬇️',
-    'up_left': 'Поверните ВВЕРХ-ВЛЕВО ↖️',
-    'up_right': 'Поверните ВВЕРХ-ВПРАВО ↗️',
-    'down_left': 'Поверните ВНИЗ-ВЛЕВО ↙️',
-    'down_right': 'Поверните ВНИЗ-ВПРАВО ↘️',
-  };
+  static Map<String, String> get labelsRu => {
+        'left': expeditorLabel('Поверните голову ВЛЕВО ⬅️', 'Boshingizni CHAPGA buring ⬅️'),
+        'right': expeditorLabel('Поверните голову ВПРАВО ➡️', 'Boshingizni O\'NGGA buring ➡️'),
+        'up': expeditorLabel('Поднимите голову ВВЕРХ ⬆️', 'Boshingizni YUQORIGA ko\'taring ⬆️'),
+        'down': expeditorLabel('Опустите голову ВНИЗ ⬇️', 'Boshingizni PASTGA tushiring ⬇️'),
+        'up_left': expeditorLabel('Поверните ВВЕРХ-ВЛЕВО ↖️', 'YUQORI-CHAPGA buring ↖️'),
+        'up_right': expeditorLabel('Поверните ВВЕРХ-ВПРАВО ↗️', 'YUQORI-O\'NGGA buring ↗️'),
+        'down_left': expeditorLabel('Поверните ВНИЗ-ВЛЕВО ↙️', 'PAST-CHAPGA buring ↙️'),
+        'down_right': expeditorLabel('Поверните ВНИЗ-ВПРАВО ↘️', 'PAST-O\'NGGA buring ↘️'),
+      };
 
   static List<String> buildSequence(int count, {Random? random}) {
     final rng = random ?? Random();

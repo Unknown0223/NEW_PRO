@@ -4,11 +4,11 @@ import '../shared/tezyuk_expeditor_chrome.dart';
 abstract final class ExpeditorReturnByOrderL10n {
   static String pageTitlePickOrder() => expeditorLabel(
         'Возврат с полки по заказу',
-        'Buyurtmaga qaytarish',
+        'Po zakaz qaytarish',
       );
 
   static String pageTitleComposition() =>
-      expeditorLabel('Возврат · заказ', 'Qaytarish · buyurtma');
+      expeditorLabel('Возврат · заказ', 'Qaytarish · zakaz');
 
   static String tabByProducts() => expeditorLabel('По\nпродуктам', 'Qisman');
 
@@ -22,16 +22,16 @@ abstract final class ExpeditorReturnByOrderL10n {
 
   static String emptyOrders() => expeditorLabel(
         'Нет заказов, доступных для возврата по текущим настройкам',
-        'Joriy sozlamalar bo\'yicha qaytarish mumkin bo\'lgan buyurtma yo\'q',
+        'Joriy sozlamalar bo\'yicha qaytarish mumkin bo\'lgan zakaz yo\'q',
       );
 
   static String emptyFiltered() => expeditorLabel(
         'По выбранным фильтрам заказов нет',
-        'Tanlangan filtrlar bo\'yicha buyurtma yo\'q',
+        'Tanlangan filtrlar bo\'yicha zakaz yo\'q',
       );
 
   static String orderChip(String orderNo) =>
-      expeditorLabel('Заказ № $orderNo', 'Buyurtma № $orderNo');
+      expeditorLabel('Заказ № $orderNo', 'Zakaz № $orderNo');
 
   static String hintFullReturn() => expeditorLabel(
         'Полный возврат заказа — всё автоматически',
@@ -62,7 +62,7 @@ abstract final class ExpeditorReturnByOrderL10n {
       );
 
   static String backToOrders() =>
-      expeditorLabel('К списку заказов', 'Buyurtmalar ro\'yxatiga');
+      expeditorLabel('К списку заказов', 'Zakazlar ro\'yxatiga');
 
   static String noItems() => expeditorLabel(
         'Нет товаров, доступных к возврату',

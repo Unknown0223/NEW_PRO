@@ -28,5 +28,9 @@ void main() {
   test('visit payment and return stay on the same client', () {
     expect(expeditorVisitPaymentsPath(55), '/payments?client_id=55');
     expect(expeditorVisitReturnsPath(55), '/exp-return-by-order?client_id=55');
+    expect(
+      expeditorVisitReturnsPath(55, clientName: 'Baraka Market'),
+      '/exp-return-by-order?client_id=55&client_name=Baraka%20Market',
+    );
   });
 }

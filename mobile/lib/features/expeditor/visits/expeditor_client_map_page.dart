@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/gps/gps_tracker.dart';
 import '../../../core/map/agent_yandex_map.dart';
 import '../../../core/map/route_map_stop.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_typography.dart';
+import '../shared/tezyuk_expeditor_chrome.dart';
+import '../shared/tezyuk_stitch.dart';
+import 'expeditor_visits_map_widgets.dart';
+import 'tezyuk_visits_chrome.dart';
 
 /// Ekspeditor — mijozgacha ilova ichida Yandex marshrut (GPS → mijoz nuqtasi).
 class ExpeditorClientMapPage extends ConsumerStatefulWidget {
@@ -52,7 +55,7 @@ class _ExpeditorClientMapPageState
       if (pos != null) {
         setState(() {
           _start = RouteMapStop(
-            name: 'Вы здесь',
+            name: expeditorLabel('Вы здесь', 'Siz shu yerdasiz'),
             latitude: pos.latitude,
             longitude: pos.longitude,
           );
@@ -73,93 +76,95 @@ class _ExpeditorClientMapPageState
       widget.latitude,
       widget.longitude,
     );
-    if (km < 1) return '≈ ${(km * 1000).round()} м';
-    return '≈ ${km.toStringAsFixed(1)} км';
+    if (km < 1) {
+      final m = (km * 1000).round();
+      return expeditorLabel('≈ $m м', '≈ $m m');
+    }
+    final v = km.toStringAsFixed(1);
+    return expeditorLabel('≈ $v км', '≈ $v km');
   }
 
   @override
   Widget build(BuildContext context) {
     final start = _start;
     final hasRoute = start != null;
+    final status = _locating
+        ? expeditorLabel('Определяем геолокацию…', 'Geolokatsiya aniqlanmoqda…')
+        : hasRoute
+            ? expeditorLabel(
+                'Маршрут до клиента ${_distanceLabel()}',
+                'Mijozgacha yo\'nalish ${_distanceLabel()}',
+              )
+            : expeditorLabel(
+                'Геолокация недоступна — показана точка клиента',
+                'Geolokatsiya yo\'q — mijoz nuqtasi ko\'rsatildi',
+              );
 
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: Text(widget.clientName, overflow: TextOverflow.ellipsis),
+      backgroundColor: TzColors.background,
+      appBar: TzPageHeader(
+        leading: TzIconBox(
+          icon: Icons.arrow_back,
+          tooltip: expeditorLabel('Назад', 'Orqaga'),
+          onTap: () => context.pop(),
+        ),
+        title: widget.clientName,
+        subtitle: tzHeaderSubtitle(status),
       ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-            child: Row(
-              children: [
-                Icon(
-                  hasRoute ? Icons.directions : Icons.place_outlined,
-                  size: 16,
-                  color: AppColors.expeditorAccent,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    _locating
-                        ? 'Определяем геолокацию…'
-                        : hasRoute
-                            ? 'Маршрут до клиента ${_distanceLabel()}'
-                            : 'Геолокация недоступна — показана точка клиента',
-                    style: AppTypography.bodySmall
-                        .copyWith(color: AppColors.textMuted),
-                  ),
-                ),
-              ],
-            ),
+      body: Padding(
+        padding: const EdgeInsets.all(TzSpace.page),
+        child: Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: TzColors.surfaceLow,
+            borderRadius: BorderRadius.circular(TzRadius.lg),
+            border: Border.all(color: TzColors.outlineVariant),
           ),
-          Expanded(
-            child: Stack(
-              children: [
-                AgentYandexMap(
-                  key: _mapKey,
-                  stops: [_clientStop],
-                  routeLine: hasRoute ? [_clientStop] : null,
-                  routeStart: start,
-                  drawRoutePolyline: hasRoute,
+          child: Stack(
+            children: [
+              AgentYandexMap(
+                key: _mapKey,
+                stops: [_clientStop],
+                routeLine: hasRoute ? [_clientStop] : null,
+                routeStart: start,
+                drawRoutePolyline: hasRoute,
+              ),
+              Positioned(
+                left: TzSpace.md,
+                top: TzSpace.md,
+                child: ExpeditorMapSourceChip(locating: _locating),
+              ),
+              Positioned(
+                right: TzSpace.md,
+                top: TzSpace.md,
+                child: Column(
+                  children: [
+                    ExpeditorMapFab(
+                      icon: Icons.add,
+                      tooltip: expeditorLabel('Приблизить', 'Yaqinlashtirish'),
+                      onTap: () => _mapKey.currentState?.zoomIn(),
+                    ),
+                    const SizedBox(height: 6),
+                    ExpeditorMapFab(
+                      icon: Icons.remove,
+                      tooltip: expeditorLabel('Отдалить', 'Uzoqlashtirish'),
+                      onTap: () => _mapKey.currentState?.zoomOut(),
+                    ),
+                    const SizedBox(height: 6),
+                    ExpeditorMapFab(
+                      icon: Icons.my_location,
+                      color: TzColors.primary,
+                      tooltip: expeditorLabel(
+                        'Моё местоположение',
+                        'Mening joylashuvim',
+                      ),
+                      onTap: () => _mapKey.currentState?.goToUserLocation(),
+                    ),
+                  ],
                 ),
-                Positioned(
-                  right: 12,
-                  top: 12,
-                  child: _MapFab(
-                    icon: Icons.my_location,
-                    onTap: () => _mapKey.currentState?.goToUserLocation(),
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MapFab extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback? onTap;
-
-  const _MapFab({required this.icon, this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(10),
-      elevation: 2,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        child: SizedBox(
-          width: 44,
-          height: 44,
-          child: Icon(icon, color: AppColors.expeditorAccent),
         ),
       ),
     );

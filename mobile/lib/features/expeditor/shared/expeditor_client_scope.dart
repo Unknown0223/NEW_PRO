@@ -21,5 +21,8 @@ String expeditorDebtorCardPath(int clientId) => '/exp-debtor-client/$clientId';
 
 String expeditorVisitPaymentsPath(int clientId) => '/payments?client_id=$clientId';
 
-String expeditorVisitReturnsPath(int clientId) =>
-    '/exp-return-by-order?client_id=$clientId';
+String expeditorVisitReturnsPath(int clientId, {String? clientName}) {
+  final name = clientName?.trim() ?? '';
+  final base = '/exp-return-by-order?client_id=$clientId';
+  return name.isEmpty ? base : '$base&client_name=${Uri.encodeComponent(name)}';
+}

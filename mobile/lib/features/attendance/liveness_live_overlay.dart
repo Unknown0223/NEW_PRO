@@ -4,6 +4,7 @@ import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../expeditor/shared/tezyuk_expeditor_chrome.dart';
 import 'liveness_challenge.dart';
 
 /// HR Hub kamera sahna: cover preview + oval + strelka + chip lar.
@@ -85,19 +86,19 @@ class LivenessPreviewStage extends StatelessWidget {
                         ? Icons.group_rounded
                         : Icons.face_outlined,
                 text: faces == 1
-                    ? 'Лицо найдено'
+                    ? expeditorLabel('Лицо найдено', 'Yuz topildi')
                     : faces > 1
-                        ? '$faces лица'
-                        : 'Поиск лица…',
+                        ? expeditorLabel('$faces лица', '$faces ta yuz')
+                        : expeditorLabel('Поиск лица…', 'Yuz qidirilmoqda…'),
                 color: faces == 1 ? AppColors.primaryLight : Colors.white,
               ),
             ),
-            const Positioned(
+            Positioned(
               top: 12,
               right: 12,
               child: LivenessGlassChip(
                 icon: Icons.lock_rounded,
-                text: 'Живая проверка',
+                text: expeditorLabel('Живая проверка', 'Jonli tekshiruv'),
                 color: Colors.white,
               ),
             ),
@@ -313,15 +314,15 @@ class LivenessCaptureFlash extends StatelessWidget {
         color: Colors.white.withValues(alpha: v),
         child: child,
       ),
-      child: const Center(
+      child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.verified_rounded, color: AppColors.primary, size: 72),
-            SizedBox(height: 8),
+            const Icon(Icons.verified_rounded, color: AppColors.primary, size: 72),
+            const SizedBox(height: 8),
             Text(
-              'Подтверждено',
-              style: TextStyle(
+              expeditorLabel('Подтверждено', 'Tasdiqlandi'),
+              style: const TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
                 color: Color(0xFF13202B),

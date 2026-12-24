@@ -11,8 +11,8 @@ const tezyukVisitChipKeys = [
 
 List<String> get tezyukVisitChipLabels => [
       expeditorLabel('Все', 'Hammasi'),
-      expeditorLabel('В ожидании', 'Kutilmoqda'),
-      expeditorLabel('Завершено', 'Bajarildi'),
+      expeditorLabel('Ожидает', 'Kutilmoqda'),
+      expeditorLabel('Завершено', 'Yakunlandi'),
       expeditorLabel('С долгом', 'Qarzli'),
       expeditorLabel('Возврат', 'Qaytarish'),
     ];
@@ -65,4 +65,13 @@ List<Map<String, dynamic>> filterTezyukVisitRows(
         return true;
     }
   }).toList();
+}
+
+List<int> countTezyukVisitChips(List<Map<String, dynamic>> rows) => [
+      for (final k in tezyukVisitChipKeys) filterTezyukVisitRows(rows, k).length,
+    ];
+
+bool tezyukVisitIsDone(Map<String, dynamic> row) {
+  final s = (row['status']?.toString() ?? '').toLowerCase();
+  return s == 'delivered' || s == 'returned';
 }

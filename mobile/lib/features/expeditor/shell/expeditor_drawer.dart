@@ -11,8 +11,10 @@ import '../../../core/theme/tezyuk_colors.dart';
 import '../../../core/ui/agent_ui.dart';
 import '../../auth/auth_provider.dart';
 import '../config/expeditor_config_enforcement.dart';
+import '../settings/expeditor_drawer_stitch.dart';
 import '../settings/expeditor_profile_shortcuts.dart';
 import '../shared/tezyuk_expeditor_chrome.dart';
+import '../shared/tezyuk_stitch.dart';
 
 /// Ekspeditor menyu yo‘nalishlari — bir-biriga o‘tish tekshiruvi.
 const expeditorMenuRoutes = <String>[
@@ -20,6 +22,7 @@ const expeditorMenuRoutes = <String>[
   '/visits',
   '/payments',
   '/exp-return-by-order',
+  '/exp-return-full',
   '/returns',
   '/my-returns',
   '/exp-queue',
@@ -71,6 +74,17 @@ class _ExpeditorDrawerState extends ConsumerState<ExpeditorDrawer> {
           router.go(path);
         }
       });
+    }
+
+    if (useTezyukExpeditorUi) {
+      return Drawer(
+        backgroundColor: TzColors.background,
+        width: MediaQuery.sizeOf(context).width,
+        shape: const RoundedRectangleBorder(),
+        child: SafeArea(
+          child: ExpeditorDrawerStitchBody(go: go, version: _version),
+        ),
+      );
     }
 
     return Drawer(
@@ -155,25 +169,29 @@ class _ExpeditorDrawerState extends ConsumerState<ExpeditorDrawer> {
                             icon: Icons.payments_outlined,
                             label: expeditorLabel(
                               'Изменение оплаты',
-                              'To\'lovlar',
+                              'To\'lovni o\'zgartirish',
                             ),
                             onTap: () => go('/payments', push: true),
                           ),
                         AgentMenuTile(
                           icon: Icons.assignment_return_outlined,
-                          label: policy.allowReturnFromShelf
-                              ? expeditorLabel(
-                                  'Возврат с полки по заказу',
-                                  'Buyurtma bo\'yicha javondan qaytarish',
-                                )
-                              : expeditorLabel(
-                                  'Возврат / догрузка',
-                                  'Qaytarish / qo\'shimcha yuk',
-                                ),
+                          label: useTezyukExpeditorUi
+                              ? expeditorLabel('Возвраты', 'Qaytarishlar')
+                              : policy.allowReturnFromShelf
+                                  ? expeditorLabel(
+                                      'Возврат с полки по заказу',
+                                      'Buyurtma bo\'yicha javondan qaytarish',
+                                    )
+                                  : expeditorLabel(
+                                      'Возврат / догрузка',
+                                      'Qaytarish / qo\'shimcha yuk',
+                                    ),
                           onTap: () => go(
-                            policy.allowReturnFromShelf
-                                ? '/exp-return-by-order'
-                                : '/returns',
+                            useTezyukExpeditorUi
+                                ? '/returns'
+                                : policy.allowReturnFromShelf
+                                    ? '/exp-return-by-order'
+                                    : '/returns',
                             push: true,
                           ),
                         ),
@@ -185,27 +203,30 @@ class _ExpeditorDrawerState extends ConsumerState<ExpeditorDrawer> {
                         if (useTezyukExpeditorUi)
                           AgentMenuTile(
                             icon: Icons.local_shipping_outlined,
-                            label: expeditorLabel('Очередь доставки', 'Yetkazish navbati'),
+                            label: expeditorLabel('Доставка', 'Yetkazish'),
                             onTap: () => go('/exp-queue', push: true),
                           ),
                         AgentMenuTile(
                           icon: Icons.inventory_2_outlined,
-                          label: expeditorLabel('Остаток в машине', 'Qoldiq'),
+                          label: expeditorLabel(
+                            'Остаток в машине',
+                            'Mashinadagi qoldiq',
+                          ),
                           onTap: () => go('/deliveries'),
                         ),
                         AgentMenuTile(
                           icon: Icons.history_toggle_off_outlined,
                           label: expeditorLabel(
-                            'Незавершённые заказы',
-                            'Tugallanmagan buyurtmalar',
+                            'Черновики',
+                            'Chornoviklar',
                           ),
                           onTap: () => go('/exp-unfinished', push: true),
                         ),
                         AgentMenuTile(
                           icon: Icons.fingerprint,
                           label: expeditorLabel(
-                            'Отметка посещаемости (Приход / Уход)',
-                            'Davomat (kirish / chiqish)',
+                            'Табель и отметка',
+                            'Tabel va otmetka',
                           ),
                           onTap: () => go('/attendance', push: true),
                         ),
@@ -263,7 +284,7 @@ class _ExpeditorDrawerState extends ConsumerState<ExpeditorDrawer> {
                               const SizedBox(width: 12),
                               Text(
                                 expeditorLabel(
-                                  'Выйти из аккаунта',
+                                  'Выйти',
                                   'Hisobdan chiqish',
                                 ),
                                 style: TextStyle(

@@ -84,7 +84,7 @@ class ExpeditorOrderPicker extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text(expeditorLabel('Ошибка: $e', 'Xato: $e'))),
+        error: (e, _) => Center(child: Text(expeditorLabel('Ошибка: $e', 'Xatolik: $e'))),
       ),
     );
   }

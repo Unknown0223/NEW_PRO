@@ -6,17 +6,16 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/auth/session.dart';
-import '../../../core/theme/salec_role_accent.dart';
-import '../../../core/theme/tezyuk_colors.dart';
 import '../config/expeditor_config_enforcement.dart';
 import '../expeditor_providers.dart';
-import '../payments/expeditor_notifications.dart';
 import '../shared/tezyuk_expeditor_chrome.dart';
+import '../shared/tezyuk_stitch.dart';
 import '../shell/expeditor_drawer.dart';
 import '../sync/expeditor_sync_provider.dart';
 import 'expeditor_home_model.dart';
 import 'expeditor_home_sheets.dart';
 import 'expeditor_sync_sheet.dart';
+import 'tezyuk_home_header.dart';
 import 'tezyuk_home_report.dart';
 import 'tezyuk_home_route_cards.dart';
 import 'tezyuk_home_sections.dart';
@@ -40,20 +39,42 @@ class TezyukHomePage extends ConsumerWidget {
     return DateFormat('HH:mm:ss').format(dt);
   }
 
+  Widget _appBar(BuildContext context, WidgetRef ref, String syncLabel) {
+    return SliverAppBar(
+      pinned: true,
+      automaticallyImplyLeading: false,
+      toolbarHeight: 68,
+      titleSpacing: TzSpace.page,
+      backgroundColor: TzColors.background,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      shape: const Border(
+        bottom: BorderSide(color: TzColors.outlineVariant),
+      ),
+      title: Builder(
+        builder: (ctx) => TezyukHomeHeader(
+          syncLabel: syncLabel,
+          onMenu: () => Scaffold.of(ctx).openDrawer(),
+          onSync: () => _openSync(context, ref),
+        ),
+      ),
+      actions: const [SizedBox(width: TzSpace.page)],
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final mobileConfig =
         ref.watch(sessionProvider.select((s) => s.mobileConfig));
     final policy = ExpeditorConfigPolicy.fromMobileConfig(mobileConfig);
     final dash = ref.watch(expeditorDashboardProvider);
-    // Cover/brand accent — not ColorScheme.primary / action primary.
-    final accent = salecRoleAccentOf(context);
 
     return Scaffold(
-      backgroundColor: TezyukColors.background,
+      backgroundColor: TzColors.background,
       drawer: const ExpeditorDrawer(),
       body: RefreshIndicator(
-        color: accent,
+        color: TzColors.primary,
         onRefresh: () async {
           ref.invalidate(expeditorDashboardProvider);
           await ref.read(expeditorDashboardProvider.future);
@@ -62,9 +83,11 @@ class TezyukHomePage extends ConsumerWidget {
           skipLoadingOnReload: true,
           loading: () => ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            children: [
-              const SizedBox(height: 180),
-              Center(child: CircularProgressIndicator(color: accent)),
+            children: const [
+              SizedBox(height: 180),
+              Center(
+                child: CircularProgressIndicator(color: TzColors.primary),
+              ),
             ],
           ),
           error: (e, _) => ListView(
@@ -73,12 +96,12 @@ class TezyukHomePage extends ConsumerWidget {
             children: [
               Text(
                 expeditorLabel('Главная', 'Bosh sahifa'),
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                style: TzText.titleLg.copyWith(fontFamily: TzFonts.display),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: TzSpace.md),
               Text(
                 '${expeditorLabel('Не удалось загрузить. Потяните вниз, чтобы обновить.', 'Ma\'lumot yuklanmadi. Pastga tortib yangilang.')}\n$e',
-                style: const TextStyle(color: TezyukColors.onSurfaceVariant),
+                style: TzText.bodyMd.copyWith(color: TzColors.onSurfaceVariant),
               ),
             ],
           ),
@@ -109,76 +132,14 @@ class TezyukHomePage extends ConsumerWidget {
             return CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
-                SliverAppBar(
-                  pinned: true,
-                  toolbarHeight: 56,
-                  backgroundColor: TezyukColors.background,
-                  surfaceTintColor: Colors.transparent,
-                  leading: Builder(
-                    builder: (ctx) => IconButton(
-                      onPressed: () => Scaffold.of(ctx).openDrawer(),
-                      icon: const Icon(Icons.menu),
-                    ),
-                  ),
-                  titleSpacing: 0,
-                  title: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        expeditorLabel('Главная', 'Bosh sahifa'),
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                          height: 1.15,
-                        ),
-                      ),
-                      Row(
-                        children: [
-                          Container(
-                            width: 7,
-                            height: 7,
-                            decoration: const BoxDecoration(
-                              color: TezyukColors.success,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            syncLabel,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              fontFamily: 'monospace',
-                              height: 1.15,
-                              color: accent,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  actions: [
-                    IconButton(
-                      tooltip: expeditorLabel('Синхронизация', 'Sinxronlash'),
-                      onPressed: () => _openSync(context, ref),
-                      visualDensity: VisualDensity.compact,
-                      style: IconButton.styleFrom(
-                        backgroundColor: accent,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      icon: const Icon(Icons.sync),
-                    ),
-                    const SizedBox(width: 2),
-                    const ExpeditorNotificationsBell(),
-                    const SizedBox(width: 4),
-                  ],
-                ),
+                _appBar(context, ref, syncLabel),
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 130),
+                  padding: const EdgeInsets.fromLTRB(
+                    TzSpace.page,
+                    TzSpace.lg,
+                    TzSpace.page,
+                    130,
+                  ),
                   sliver: SliverList(
                     delegate: SliverChildListDelegate([
                       if (otmetka != null) ...[
@@ -186,27 +147,27 @@ class TezyukHomePage extends ConsumerWidget {
                           chip: otmetka,
                           onTap: () => context.push('/tabel'),
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: TzSpace.lg),
                       ],
                       TezyukDailyPlanHero(plan: plan),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: TzSpace.md),
                       TezyukMetricTiles(
                         collected: collected,
                         delivered: plan.visited,
                         remaining: plan.remaining,
                       ),
                       if (nextStop != null) ...[
-                        const SizedBox(height: 12),
+                        const SizedBox(height: TzSpace.lg),
                         TezyukNextStopCard(stop: nextStop),
                       ],
                       if (policy.paymentsEnabled) ...[
-                        const SizedBox(height: 12),
+                        const SizedBox(height: TzSpace.lg),
                         TezyukPaymentsCard(
                           pending: pending,
                           onOpen: () => showExpeditorPaymentsSheet(context),
                         ),
                       ],
-                      const SizedBox(height: 12),
+                      const SizedBox(height: TzSpace.lg),
                       TezyukYuklarHisoboti(lines: lines),
                     ]),
                   ),

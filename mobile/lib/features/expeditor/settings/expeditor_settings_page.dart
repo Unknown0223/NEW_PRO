@@ -15,6 +15,7 @@ import '../../auth/auth_provider.dart';
 import '../../auth/biometric_quick_login_tile.dart';
 import '../shared/tezyuk_expeditor_chrome.dart';
 import '../shell/expeditor_drawer.dart';
+import 'expeditor_settings_stitch.dart';
 
 /// «Настройки» — ekspeditor. Veb «Конфигурации» bilan to'liq bog'langan:
 /// barcha qiymatlar `session.mobileConfig` (serverdan sinxron) dan o'qiladi,
@@ -24,6 +25,7 @@ class ExpeditorSettingsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (useTezyukExpeditorUi) return const ExpeditorSettingsStitchPage();
     final cfg = ref.watch(sessionProvider.select((s) => s.mobileConfig));
     final prefsAsync = ref.watch(agentLocalPrefsProvider);
     final accent = expeditorChromeAccent();
@@ -34,7 +36,7 @@ class ExpeditorSettingsPage extends ConsumerWidget {
       appBar: AppBar(
         leading: appBarBackLeading(context),
         title: Text(
-          expeditorLabel('Настройки', 'Profil va sozlamalar'),
+          expeditorLabel('Настройки', 'Sozlamalar'),
         ),
         actions: [
           IconButton(
@@ -52,7 +54,7 @@ class ExpeditorSettingsPage extends ConsumerWidget {
           children: [
             _group(expeditorLabel('ОСНОВНЫЕ НАСТРОЙКИ', 'ASOSIY SOZLAMALAR'), [
               _NavRow(
-                label: expeditorLabel('Язык приложении', 'Ilova tili'),
+                label: expeditorLabel('Язык приложения', 'Ilova tili'),
                 value: prefs.localeLabel,
                 onTap: () => _pickLocale(context, ref, prefs),
               ),
@@ -139,7 +141,7 @@ class ExpeditorSettingsPage extends ConsumerWidget {
               ),
               _ValueRow(
                 label: expeditorLabel('Валюта', 'Valyuta'),
-                value: cfg?.expeditor?.currencySymbol ?? "so'm",
+                value: cfg?.expeditor?.currencySymbol ?? expeditorLabel('сум', "so'm"),
               ),
             ]),
             _group(expeditorLabel('НАКЛАДНЫЕ', 'YUKXATLAR'), [
@@ -255,7 +257,7 @@ class ExpeditorSettingsPage extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Text(
-                expeditorLabel('Язык приложении', 'Ilova tili'),
+                expeditorLabel('Язык приложения', 'Ilova tili'),
                 style:
                     const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
               ),

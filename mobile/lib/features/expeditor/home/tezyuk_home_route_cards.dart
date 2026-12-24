@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../core/theme/salec_role_accent.dart';
-import '../../../core/theme/tezyuk_colors.dart';
 import '../../agent/orders/order_create_models.dart' show formatMoneySpaced;
 import '../shared/tezyuk_expeditor_chrome.dart';
+import '../shared/tezyuk_stitch.dart';
 import 'expeditor_home_model.dart';
+import 'tezyuk_home_header.dart';
 
 String _money(num v) =>
     '${formatMoneySpaced(v.toDouble())} ${expeditorLabel('сум', 'so\'m')}';
+
+const _tabular = [FontFeature.tabularFigures()];
 
 class TezyukNextStopCard extends StatelessWidget {
   final HomeNextStop stop;
@@ -32,18 +34,15 @@ class TezyukNextStopCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final seq = stop.seq;
     final dist = stop.distanceKm;
-    final accent = salecRoleAccentOf(context);
+    final badge = expeditorLabel('Следующий адрес', 'Keyingi manzil');
     return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: TezyukColors.surfaceBright,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: TezyukColors.outlineVariant),
-      ),
+      padding: const EdgeInsets.all(TzSpace.lg),
+      decoration: tzCard().copyWith(boxShadow: tzShadowSm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: Column(
@@ -51,147 +50,135 @@ class TezyukNextStopCard extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: TezyukColors.secondaryContainer,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            seq == null
-                                ? expeditorLabel('Следующая точка', 'Keyingi manzil')
-                                : '${expeditorLabel('Следующая точка', 'Keyingi manzil')} • #$seq',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: accent,
+                        Flexible(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 2,
+                            ),
+                            decoration: tzPill(TzColors.secondaryContainer),
+                            child: Text(
+                              seq == null ? badge : '$badge • #$seq',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TzText.labelSm
+                                  .copyWith(color: TzColors.primary),
                             ),
                           ),
                         ),
                         if (dist != null) ...[
-                          const SizedBox(width: 8),
+                          const SizedBox(width: TzSpace.sm),
                           Text(
-                            '${dist.toStringAsFixed(1)} km',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontFamily: 'monospace',
-                              color: TezyukColors.onSurfaceVariant,
-                            ),
+                            '${dist.toStringAsFixed(1)} ${expeditorLabel('км', 'km')}',
+                            style: TzText.monoSm
+                                .copyWith(color: TzColors.onSurfaceVariant),
                           ),
                         ],
                       ],
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      stop.clientName,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                    const SizedBox(height: TzSpace.xs),
+                    Text(stop.clientName, style: TzText.titleLg),
                   ],
                 ),
               ),
+              const SizedBox(width: TzSpace.sm),
               Container(
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: TezyukColors.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(12),
+                  color: TzColors.surfaceLow,
+                  borderRadius: BorderRadius.circular(TzRadius.md),
                 ),
-                child: Icon(
-                  Icons.storefront,
-                  color: accent,
+                child: const Icon(
+                  Icons.storefront_outlined,
+                  color: TzColors.primary,
                   size: 22,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: TzSpace.md),
           Container(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(TzSpace.md),
             decoration: BoxDecoration(
-              color: TezyukColors.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(12),
+              color: TzColors.surfaceLow,
+              borderRadius: BorderRadius.circular(TzRadius.md),
             ),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        expeditorLabel('Сумма заказа', 'Buyurtma summasi'),
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: TezyukColors.onSurfaceVariant,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      Text(
+                  child: _Fact(
+                    label: expeditorLabel('Сумма заказа', 'Buyurtma summasi'),
+                    value:
                         stop.orderSum == null ? '—' : _money(stop.orderSum!),
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          fontFamily: 'monospace',
-                        ),
-                      ),
-                    ],
+                    style: TzText.monoMd,
                   ),
                 ),
+                const SizedBox(width: TzSpace.sm),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        expeditorLabel('Объём груза', 'Yuk hajmi'),
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: TezyukColors.onSurfaceVariant,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      Text(
-                        stop.itemCount == null
-                            ? '—'
-                            : '${stop.itemCount} ${expeditorLabel('поз.', 'ta mahsulot')}',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
+                  child: _Fact(
+                    label: expeditorLabel('Объём груза', 'Yuk hajmi'),
+                    value: stop.itemCount == null
+                        ? '—'
+                        : '${stop.itemCount} ${expeditorLabel('поз.', 'ta mahsulot')}',
+                    style: TzText.labelLg.copyWith(fontFeatures: _tabular),
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: TzSpace.md),
           Row(
             children: [
               Expanded(
                 child: FilledButton.icon(
                   onPressed: stop.mapsUrl == null ? null : _openMaps,
-                  icon: const Icon(Icons.navigation, size: 20),
-                  label: Text(expeditorLabel('Открыть маршрут', 'Yo\'nalishni ochish')),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    textStyle: TzText.labelLg,
+                  ),
+                  icon: const Icon(Icons.navigation_outlined, size: 20),
+                  label: Text(
+                    expeditorLabel('Открыть маршрут', 'Yo\'nalishni ochish'),
+                  ),
                 ),
               ),
-              const SizedBox(width: 8),
-              OutlinedButton(
-                onPressed: stop.phone == null ? null : _call,
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(44, 44),
-                  padding: EdgeInsets.zero,
+              const SizedBox(width: TzSpace.sm),
+              TezyukSquareButton(
+                tooltip: expeditorLabel(
+                  'Позвонить клиенту',
+                  'Mijozga qo\'ng\'iroq qilish',
                 ),
-                child: const Icon(Icons.call, size: 22),
+                icon: Icons.call_outlined,
+                onTap: stop.phone == null ? null : _call,
               ),
             ],
           ),
         ],
       ),
+    );
+  }
+}
+
+class _Fact extends StatelessWidget {
+  final String label;
+  final String value;
+  final TextStyle style;
+  const _Fact({required this.label, required this.value, required this.style});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TzText.labelSm.copyWith(color: TzColors.onSurfaceVariant),
+        ),
+        Text(value, style: style),
+      ],
     );
   }
 }
@@ -207,74 +194,111 @@ class TezyukPaymentsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bodyStyle = TzText.bodyMd.copyWith(
+      color: TzColors.onSurfaceVariant,
+      fontFeatures: _tabular,
+    );
+    final radius = BorderRadius.circular(TzRadius.md);
     return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: TezyukColors.surfaceBright,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: TezyukColors.outlineVariant),
-      ),
+      padding: const EdgeInsets.all(TzSpace.lg),
+      decoration: tzCard(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               const Icon(
-                Icons.account_balance_wallet,
-                color: TezyukColors.warning,
+                Icons.account_balance_wallet_outlined,
+                color: TzColors.warning,
                 size: 22,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: TzSpace.sm),
               Expanded(
                 child: Text(
                   expeditorLabel('Оплаты', 'To\'lovlar'),
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  style: TzText.titleMd,
                 ),
               ),
               if (pending.count > 0)
                 Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: TezyukColors.warningContainer,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
+                  decoration: tzPill(TzColors.warningContainer),
                   child: Text(
                     '${pending.count} ${expeditorLabel('ожидает', 'ta kutilmoqda')}',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: TezyukColors.onWarningContainer,
+                    style: TzText.labelSm.copyWith(
+                      color: TzColors.onWarningContainer,
+                      fontFeatures: _tabular,
                     ),
                   ),
                 ),
             ],
           ),
-          const SizedBox(height: 10),
-          Text(
-            pending.count == 0
-                ? expeditorLabel(
-                    'Нет оплат, ожидающих подтверждения',
-                    'Tasdiqlanishni kutayotgan to\'lovlar yo\'q',
-                  )
-                : '${expeditorLabel('Ожидает подтверждения кассира', 'Kassir tasdig\'ini kutmoqda')}: ${_money(pending.sum)}',
-            style: const TextStyle(
-              fontSize: 14,
-              color: TezyukColors.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton(
-              onPressed: onOpen,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+          const SizedBox(height: TzSpace.md),
+          if (pending.count == 0)
+            Text(
+              expeditorLabel(
+                'Нет оплат, ожидающих подтверждения',
+                'Tasdiqlanishni kutayotgan to\'lovlar yo\'q',
+              ),
+              style: bodyStyle,
+            )
+          else
+            Text.rich(
+              TextSpan(
+                style: bodyStyle,
                 children: [
-                  Text(expeditorLabel('Смотреть оплаты', 'To\'lovlarni ko\'rish')),
-                  const SizedBox(width: 4),
-                  const Icon(Icons.chevron_right, size: 18),
+                  TextSpan(
+                    text:
+                        '${expeditorLabel('Ожидает подтверждения кассира', 'Kassir tasdig\'ini kutmoqda')}: ',
+                  ),
+                  TextSpan(
+                    text: _money(pending.sum),
+                    style: const TextStyle(
+                      color: TzColors.onSurface,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ],
+              ),
+            ),
+          const SizedBox(height: TzSpace.md),
+          Material(
+            color: TzColors.surfaceLow,
+            shape: RoundedRectangleBorder(
+              borderRadius: radius,
+              side: const BorderSide(color: TzColors.outlineVariant),
+            ),
+            child: InkWell(
+              onTap: onOpen,
+              borderRadius: radius,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: 44,
+                  minWidth: double.infinity,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 10,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        expeditorLabel('Смотреть оплаты', 'To\'lovlarni ko\'rish'),
+                        style:
+                            TzText.labelLg.copyWith(color: TzColors.primary),
+                      ),
+                      const SizedBox(width: TzSpace.sm),
+                      const Icon(
+                        Icons.chevron_right,
+                        size: 18,
+                        color: TzColors.primary,
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),

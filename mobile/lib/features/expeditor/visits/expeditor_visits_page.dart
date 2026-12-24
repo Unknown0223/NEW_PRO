@@ -8,6 +8,8 @@ import '../../../core/ui/agent_ui.dart';
 import '../../../core/ui/agent_ui_extended.dart';
 import '../expeditor_providers.dart';
 import '../shared/balance_by_agent_sheet.dart';
+import '../shared/expeditor_list_search.pure.dart';
+import '../shared/tezyuk_expeditor_chrome.dart';
 import '../shell/expeditor_drawer.dart';
 import 'expeditor_visit_cards.dart';
 import 'expeditor_visits_tezyuk.dart';
@@ -24,10 +26,14 @@ class _ExpeditorVisitsPageState extends ConsumerState<ExpeditorVisitsPage>
     with SingleTickerProviderStateMixin {
   late final TabController _tabs = TabController(length: 3, vsync: this);
   final _tabKeys = ['active', 'completed', 'routes'];
+  bool _searchOpen = false;
+  String _search = '';
+  final _searchCtrl = TextEditingController();
 
   @override
   void dispose() {
     _tabs.dispose();
+    _searchCtrl.dispose();
     super.dispose();
   }
 
@@ -44,9 +50,28 @@ class _ExpeditorVisitsPageState extends ConsumerState<ExpeditorVisitsPage>
       backgroundColor: AppColors.background,
       drawer: const ExpeditorDrawer(),
       appBar: AppBar(
-        title: const Text('Визиты'),
+        title: _searchOpen
+            ? TextField(
+                controller: _searchCtrl,
+                autofocus: true,
+                decoration: InputDecoration(
+                  hintText: expeditorLabel('Поиск…', 'Qidirish…'),
+                  border: InputBorder.none,
+                ),
+                onChanged: (v) => setState(() => _search = v),
+              )
+            : Text(expeditorLabel('Визиты', 'Tashriflar')),
         actions: [
-          IconButton(icon: const Icon(Icons.search), onPressed: () {}),
+          IconButton(
+            icon: Icon(_searchOpen ? Icons.close : Icons.search),
+            onPressed: () => setState(() {
+              _searchOpen = !_searchOpen;
+              if (!_searchOpen) {
+                _searchCtrl.clear();
+                _search = '';
+              }
+            }),
+          ),
           IconButton(
             icon: const Icon(Icons.map_outlined),
             onPressed: () => _openMap(visits.valueOrNull ?? const []),
@@ -58,15 +83,16 @@ class _ExpeditorVisitsPageState extends ConsumerState<ExpeditorVisitsPage>
           labelColor: AppColors.expeditorAccent,
           unselectedLabelColor: AppColors.textSecondary,
           indicatorColor: AppColors.expeditorAccent,
-          tabs: const [
-            Tab(text: 'Активный'),
-            Tab(text: 'Завершенные'),
-            Tab(text: 'Маршруты'),
+          tabs: [
+            Tab(text: expeditorLabel('Активные', 'Faol')),
+            Tab(text: expeditorLabel('Завершено', 'Yakunlandi')),
+            Tab(text: expeditorLabel('Маршрут', 'Yo\'nalish')),
           ],
         ),
       ),
       body: visits.when(
-        data: (rows) {
+        data: (all) {
+          final rows = searchExpeditorVisitRows(all, _search);
           if (rows.isEmpty) {
             return RefreshIndicator(
               color: AppColors.expeditorAccent,
@@ -77,7 +103,12 @@ class _ExpeditorVisitsPageState extends ConsumerState<ExpeditorVisitsPage>
                 children: [
                   SizedBox(
                     height: MediaQuery.sizeOf(context).height * 0.55,
-                    child: AgentEmptyState.fill(message: 'Пока здесь пусто'),
+                    child: AgentEmptyState.fill(
+                      message: expeditorLabel(
+                        'Пока здесь пусто',
+                        'Hozircha bo\'sh',
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -112,7 +143,9 @@ class _ExpeditorVisitsPageState extends ConsumerState<ExpeditorVisitsPage>
         loading: () => const Center(
           child: CircularProgressIndicator(color: AppColors.expeditorAccent),
         ),
-        error: (e, _) => Center(child: Text('Ошибка: $e')),
+        error: (e, _) => Center(
+          child: Text(expeditorLabel('Ошибка: $e', 'Xatolik: $e')),
+        ),
       ),
     );
   }
@@ -127,7 +160,10 @@ class _ExpeditorVisitsPageState extends ConsumerState<ExpeditorVisitsPage>
         )
         .toList();
     if (withCoords.isEmpty) {
-      showAgentToast(context, 'Нет точек с координатами');
+      showAgentToast(
+        context,
+        expeditorLabel('Нет точек с координатами', 'Koordinatali nuqta yo\'q'),
+      );
       return;
     }
     context.push('/exp-visits-map', extra: withCoords);

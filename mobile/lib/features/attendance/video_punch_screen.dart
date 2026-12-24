@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/navigation/pop_or_go_home.dart';
 import '../../core/theme/app_colors.dart';
+import '../expeditor/shared/tezyuk_expeditor_chrome.dart';
 import 'video_punch_flow.dart';
 
 /// HR Hub uslubidagi video-otmetka: oval preview, kunlik kod, 5–10 s yozish.
@@ -17,14 +18,14 @@ class VideoPunchScreen extends StatefulWidget {
     required this.captureMode,
     this.dayCode,
     this.requireBack = false,
-    this.title = 'Видео-отметка',
+    this.title,
   });
 
   final int durationSec;
   final String captureMode;
   final int? dayCode;
   final bool requireBack;
-  final String title;
+  final String? title;
 
   static Future<VideoPunchCapture?> open(
     BuildContext context, {
@@ -32,7 +33,7 @@ class VideoPunchScreen extends StatefulWidget {
     required String captureMode,
     int? dayCode,
     bool requireBack = false,
-    String title = 'Видео-отметка',
+    String? title,
   }) {
     return Navigator.of(context).push<VideoPunchCapture>(
       MaterialPageRoute(
@@ -82,7 +83,7 @@ class _VideoPunchScreenState extends State<VideoPunchScreen> {
 
   Future<void> _prepare() async {
     setState(() {
-      _status = 'Подготовка камер…';
+      _status = expeditorLabel('Подготовка камер…', 'Kameralar tayyorlanmoqda…');
       _error = null;
     });
     try {
@@ -94,7 +95,7 @@ class _VideoPunchScreenState extends State<VideoPunchScreen> {
         if (c.lensDirection == CameraLensDirection.back) back ??= c;
       }
       front ??= cams.isEmpty ? null : cams.first;
-      if (front == null) throw Exception('Камера не найдена');
+      if (front == null) throw Exception(expeditorLabel('Камера не найдена', 'Kamera topilmadi'));
 
       final fc = CameraController(front, ResolutionPreset.medium, enableAudio: true);
       await fc.initialize();
@@ -120,7 +121,10 @@ class _VideoPunchScreenState extends State<VideoPunchScreen> {
         _back = bc;
         _status = null;
         if (widget.requireBack && bc == null) {
-          _error = 'Нужна задняя камера. На эмуляторе добавьте 2-ю камеру или снимите требование.';
+          _error = expeditorLabel(
+            'Нужна задняя камера. На эмуляторе добавьте 2-ю камеру или снимите требование.',
+            'Orqa kamera kerak. Emulyatorda 2-kamerani qo\'shing yoki talabni olib tashlang.',
+          );
         }
       });
     } catch (e) {
@@ -137,14 +141,14 @@ class _VideoPunchScreenState extends State<VideoPunchScreen> {
     final front = _front;
     if (front == null || _busy) return;
     if (widget.requireBack && _back == null) {
-      setState(() => _error = 'Задняя камера недоступна');
+      setState(() => _error = expeditorLabel('Задняя камера недоступна', 'Orqa kamera mavjud emas'));
       return;
     }
     setState(() {
       _busy = true;
       _error = null;
       _left = widget.durationSec;
-      _status = 'Запись… назовите код';
+      _status = expeditorLabel('Запись… назовите код', 'Yozilmoqda… kodni ayting');
     });
     _tick?.cancel();
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -172,7 +176,7 @@ class _VideoPunchScreenState extends State<VideoPunchScreen> {
         backPath = (await back.stopVideoRecording()).path;
       } else if (back != null) {
         setState(() {
-          _status = 'Задняя камера…';
+          _status = expeditorLabel('Задняя камера…', 'Orqa kamera…');
           _left = widget.durationSec;
         });
         await back.startVideoRecording();
@@ -187,7 +191,9 @@ class _VideoPunchScreenState extends State<VideoPunchScreen> {
         backB64 = base64Encode(await File(backPath).readAsBytes());
       }
       if (widget.requireBack && (backB64 == null || backB64.isEmpty)) {
-        throw Exception('Не записано видео с задней камеры');
+        throw Exception(
+          expeditorLabel('Не записано видео с задней камеры', 'Orqa kameradan video yozilmadi'),
+        );
       }
       if (!mounted) return;
       Navigator.pop(
@@ -243,7 +249,7 @@ class _VideoPunchScreenState extends State<VideoPunchScreen> {
         leading: appBarBackLeading(context),
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
-        title: Text(widget.title),
+        title: Text(widget.title ?? expeditorLabel('Видео-отметка', 'Video-otmetka')),
       ),
       body: _error != null && _front == null
           ? Center(
@@ -264,9 +270,9 @@ class _VideoPunchScreenState extends State<VideoPunchScreen> {
                   child: Column(
                     children: [
                       if (code != null) ...[
-                        const Text(
-                          'Назовите код:',
-                          style: TextStyle(color: Colors.white70, fontSize: 14),
+                        Text(
+                          expeditorLabel('Назовите код:', 'Kodni ayting:'),
+                          style: const TextStyle(color: Colors.white70, fontSize: 14),
                         ),
                         Text(
                           '$code',
@@ -281,15 +287,17 @@ class _VideoPunchScreenState extends State<VideoPunchScreen> {
                       ],
                       Text(
                         _back != null
-                            ? 'Обе камеры: фронт + рабочее место'
-                            : 'Только передняя камера',
+                            ? expeditorLabel('Обе камеры: фронт + рабочее место', 'Ikkala kamera: old + ish joyi')
+                            : expeditorLabel('Только передняя камера', 'Faqat old kamera'),
                         style: const TextStyle(color: Colors.white54, fontSize: 13),
                       ),
                       if (_busy)
                         Padding(
                           padding: const EdgeInsets.only(top: 8),
                           child: Text(
-                            _left > 0 ? '$_status  $_left с' : (_status ?? 'Запись…'),
+                            _left > 0
+                                ? expeditorLabel('$_status  $_left с', '$_status  $_left s')
+                                : (_status ?? expeditorLabel('Запись…', 'Yozilmoqda…')),
                             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
                           ),
                         ),
@@ -316,8 +324,8 @@ class _VideoPunchScreenState extends State<VideoPunchScreen> {
                           icon: Icon(_busy ? Icons.fiber_manual_record : Icons.videocam_rounded),
                           label: Text(
                             _busy
-                                ? 'Запись…'
-                                : 'Записать ${widget.durationSec} с',
+                                ? expeditorLabel('Запись…', 'Yozilmoqda…')
+                                : expeditorLabel('Записать ${widget.durationSec} с', '${widget.durationSec} s yozish'),
                             style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
                           ),
                         ),

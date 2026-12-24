@@ -56,9 +56,8 @@ import '../features/expeditor/deliveries/expeditor_delivery_detail_page.dart';
 import '../features/expeditor/payments/expeditor_payments_page.dart';
 import '../features/expeditor/shared/expeditor_client_scope.dart';
 import '../features/expeditor/payments/expeditor_payments_info_page.dart';
-import '../features/expeditor/returns/expeditor_returns_page.dart';
-import '../features/expeditor/returns/expeditor_return_by_order_page.dart';
 import '../features/expeditor/returns/expeditor_my_returns_page.dart';
+import '../features/expeditor/returns/tezyuk_return_pages.dart';
 import '../features/expeditor/settings/expeditor_settings_page.dart';
 import '../features/expeditor/visits/expeditor_visits_page.dart';
 import '../features/expeditor/visits/expeditor_client_detail_page.dart';
@@ -69,6 +68,7 @@ import '../features/expeditor/debtors/expeditor_debtors_page.dart';
 import '../features/expeditor/invoices/expeditor_invoices_page.dart';
 import '../features/expeditor/invoices/expeditor_invoice_detail_page.dart';
 import '../features/expeditor/shell/expeditor_shell.dart';
+import '../features/expeditor/shared/tezyuk_expeditor_chrome.dart';
 import '../features/expeditor/queue/expeditor_delivery_queue_page.dart';
 import '../features/expeditor/share/expeditor_share_create_page.dart';
 import '../features/expeditor/share/expeditor_share_detail_page.dart';
@@ -543,7 +543,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   .map((e) => Map<String, dynamic>.from(e))
                   .toList()
               : <Map<String, dynamic>>[];
-          return ExpeditorVisitsMapPage(rows: rows);
+          return ExpeditorVisitsMapPage(
+            rows: rows,
+            title: 'Xarita',
+          );
         },
       ),
       GoRoute(
@@ -597,10 +600,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/exp-return-by-order',
         parentNavigatorKey: rootNavigatorKey,
-        builder: (_, state) => ExpeditorReturnByOrderPage(
+        builder: (_, state) => ExpeditorPoZakazPage(
           initialClientId: parseOptionalClientId(
             state.uri.queryParameters['client_id'],
           ),
+          initialClientName: state.uri.queryParameters['client_name'],
         ),
       ),
       GoRoute(
@@ -613,7 +617,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: rootNavigatorKey,
         builder: (ctx, state) {
           final id = int.tryParse(state.pathParameters['id'] ?? '');
-          return ExpeditorReturnByOrderPage(initialOrderId: id);
+          return ExpeditorPoZakazPage(initialOrderId: id);
         },
       ),
       GoRoute(
@@ -642,7 +646,28 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/returns',
         parentNavigatorKey: rootNavigatorKey,
-        builder: (_, __) => const ExpeditorReturnsPage(),
+        builder: (_, state) => ExpeditorQaytarishlarPage(
+          initialClientName: state.uri.queryParameters['client_name'],
+          initialClientId: parseOptionalClientId(
+            state.uri.queryParameters['client_id'],
+          ),
+          initialOrderId: int.tryParse(
+            state.uri.queryParameters['order_id'] ?? '',
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/exp-return-full',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (_, state) => ExpeditorToliqVozvratPage(
+          initialClientName: state.uri.queryParameters['client_name'],
+          initialClientId: parseOptionalClientId(
+            state.uri.queryParameters['client_id'],
+          ),
+          initialOrderId: int.tryParse(
+            state.uri.queryParameters['order_id'] ?? '',
+          ),
+        ),
       ),
       GoRoute(
         path: '/my-returns',
@@ -753,24 +778,29 @@ class _NavShell extends ConsumerWidget {
       color = useTezyukExpeditorUi
           ? const Color(0xFF0A6B3D)
           : AppColors.expeditorAccent;
-      items = const [
-        _NavItem(Icons.home_outlined, Icons.home, 'Bosh sahifa', '/home'),
+      items = [
+        _NavItem(
+          Icons.home_outlined,
+          Icons.home,
+          expeditorLabel('Главная', 'Bosh sahifa'),
+          '/home',
+        ),
         _NavItem(
           Icons.location_on_outlined,
           Icons.location_on,
-          'Tashriflar',
+          expeditorLabel('Визиты', 'Tashriflar'),
           '/visits',
         ),
         _NavItem(
           Icons.account_balance_wallet_outlined,
           Icons.account_balance_wallet,
-          'Qarzdorlar',
+          expeditorLabel('Должники', 'Qarzdorlar'),
           '/debtors',
         ),
         _NavItem(
           Icons.description_outlined,
           Icons.description,
-          'Yukxatlar',
+          expeditorLabel('Накладные', 'Yukxatlar'),
           '/invoices',
         ),
       ];
@@ -795,6 +825,13 @@ class _NavShell extends ConsumerWidget {
 
     final idx = items.indexWhere((it) => it.path == loc);
 
+    if (role == 'expeditor' && useTezyukExpeditorUi) {
+      return Scaffold(
+        body: body,
+        bottomNavigationBar: _tezyukNav(context, items, idx >= 0 ? idx : 0),
+      );
+    }
+
     return Scaffold(
       body: body,
       bottomNavigationBar: BottomNavigationBar(
@@ -815,6 +852,79 @@ class _NavShell extends ConsumerWidget {
                   label: it.label,
                 ),)
             .toList(),
+      ),
+    );
+  }
+
+  Widget _tezyukNav(BuildContext context, List<_NavItem> items, int current) {
+    const primary = Color(0xFF0A6B3D);
+    const muted = Color(0xFF475569);
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: Color(0xFFCBD5E1))),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x1A000000),
+            blurRadius: 6,
+            spreadRadius: -1,
+            offset: Offset(0, 4),
+          ),
+          BoxShadow(
+            color: Color(0x1A000000),
+            blurRadius: 4,
+            spreadRadius: -2,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 64,
+          child: Row(
+            children: [
+              for (var i = 0; i < items.length; i++)
+                Expanded(
+                  child: Semantics(
+                    selected: i == current,
+                    button: true,
+                    label: items[i].label,
+                    excludeSemantics: true,
+                    child: InkResponse(
+                      onTap: () => GoRouter.of(context).go(items[i].path),
+                      highlightShape: BoxShape.rectangle,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            i == current ? items[i].activeIcon : items[i].icon,
+                            size: 22,
+                            color: i == current ? primary : muted,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            items[i].label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: 'Geist',
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              fontVariations: const [FontVariation.weight(500)],
+                              height: 14 / 11,
+                              letterSpacing: 0.3,
+                              color: i == current ? primary : muted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

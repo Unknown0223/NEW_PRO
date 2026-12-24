@@ -1,4 +1,6 @@
-﻿/// Punch javobidan Face ID natijasi (unit-test).
+﻿import '../expeditor/shared/tezyuk_expeditor_chrome.dart';
+
+/// Punch javobidan Face ID natijasi (unit-test).
 class PunchFaceResult {
   const PunchFaceResult({
     required this.matched,
@@ -13,12 +15,36 @@ class PunchFaceResult {
   final double? scorePercent;
 
   /// Gate: qabul qilingan PRIHOD — markaziy galochka.
-  static const acceptedIn = PunchFaceResult(
-    matched: true,
-    titleRu: 'ПРИХОД принят',
-    detailRu: 'Отметка в табеле. Открываем приложение…',
-  );
+  static PunchFaceResult get acceptedIn => PunchFaceResult(
+        matched: true,
+        titleRu: _inAcceptedTitle(),
+        detailRu: expeditorLabel(
+          'Отметка в табеле. Открываем приложение…',
+          'Otmetka tabelda. Ilova ochilmoqda…',
+        ),
+      );
 }
+
+String _inAcceptedTitle() => expeditorLabel('ПРИХОД принят', 'KELISH qabul qilindi');
+
+String _savedOnServer() =>
+    expeditorLabel('Отметка сохранена на сервере.', 'Otmetka serverda saqlandi.');
+
+String _faceMatchedTitle() =>
+    expeditorLabel('Лицо совпало с аккаунтом', 'Yuz akkauntga mos keldi');
+
+String _faceMismatchTitle() =>
+    expeditorLabel('Лицо не совпало с аккаунтом', 'Yuz akkauntga mos kelmadi');
+
+String _matchInTabel(double pct) => expeditorLabel(
+      'Совпадение ${pct.toStringAsFixed(0)}% · ПРИХОД в табеле',
+      'Moslik ${pct.toStringAsFixed(0)}% · KELISH tabelda',
+    );
+
+String _matchRejected(double pct) => expeditorLabel(
+      'Совпадение ${pct.toStringAsFixed(0)}% — в табель не принято',
+      'Moslik ${pct.toStringAsFixed(0)}% — tabelga qabul qilinmadi',
+    );
 
 /// Bugungi punchlar ichida haqiqiy IN bormi (gate allaqachon yopilishi mumkin).
 bool attendanceHasValidIn(List<Map<String, dynamic>> punches) {
@@ -51,10 +77,10 @@ String attendancePunchListDirection(Map<String, dynamic> punch) {
 /// Sof: server punch / anti_fraud → odam o‘qiydigan natija.
 PunchFaceResult parsePunchFaceResult(Map<String, dynamic>? response) {
   if (response == null || response.isEmpty) {
-    return const PunchFaceResult(
+    return PunchFaceResult(
       matched: true,
-      titleRu: 'ПРИХОД принят',
-      detailRu: 'Отметка сохранена на сервере.',
+      titleRu: _inAcceptedTitle(),
+      detailRu: _savedOnServer(),
     );
   }
 
@@ -71,10 +97,14 @@ PunchFaceResult parsePunchFaceResult(Map<String, dynamic>? response) {
     final faceFail = code == 'FACE_MISMATCH' || detail.toLowerCase().contains('yuz') || detail.toLowerCase().contains('лиц');
     return PunchFaceResult(
       matched: false,
-      titleRu: faceFail ? 'Лицо не совпало с аккаунтом' : 'Отметка отклонена',
+      titleRu: faceFail
+          ? _faceMismatchTitle()
+          : expeditorLabel('Отметка отклонена', 'Otmetka rad etildi'),
       detailRu: pct != null
-          ? 'Совпадение ${pct.toStringAsFixed(0)}% — в табель не принято'
-          : (detail.isNotEmpty ? detail : 'Сервер отклонил ПРИХОД'),
+          ? _matchRejected(pct)
+          : (detail.isNotEmpty
+              ? detail
+              : expeditorLabel('Сервер отклонил ПРИХОД', 'Server KELISHni rad etdi')),
       scorePercent: pct,
     );
   }
@@ -89,19 +119,30 @@ PunchFaceResult parsePunchFaceResult(Map<String, dynamic>? response) {
     if (passed) {
       return PunchFaceResult(
         matched: true,
-        titleRu: 'Лицо совпало с аккаунтом',
+        titleRu: _faceMatchedTitle(),
         detailRu: pct != null
-            ? 'Совпадение ${(pct).toStringAsFixed(0)}% · ПРИХОД в табеле'
-            : 'Эталон Face ID подтверждён · ПРИХОД в табеле',
+            ? _matchInTabel(pct)
+            : expeditorLabel(
+                'Эталон Face ID подтверждён · ПРИХОД в табеле',
+                'Face ID etaloni tasdiqlandi · KELISH tabelda',
+              ),
         scorePercent: pct,
       );
     }
     return PunchFaceResult(
       matched: false,
-      titleRu: 'Лицо не совпало с аккаунтом',
+      titleRu: _faceMismatchTitle(),
       detailRu: pct != null
-          ? 'Совпадение ${(pct).toStringAsFixed(0)}% — чужое лицо, в табель не принято'
-          : (detail.isNotEmpty ? detail : 'Селфи не совпало с эталоном аккаунта'),
+          ? expeditorLabel(
+              'Совпадение ${(pct).toStringAsFixed(0)}% — чужое лицо, в табель не принято',
+              'Moslik ${(pct).toStringAsFixed(0)}% — begona yuz, tabelga qabul qilinmadi',
+            )
+          : (detail.isNotEmpty
+              ? detail
+              : expeditorLabel(
+                  'Селфи не совпало с эталоном аккаунта',
+                  'Selfi akkaunt etaloniga mos kelmadi',
+                )),
       scorePercent: pct,
     );
   }
@@ -113,27 +154,28 @@ PunchFaceResult parsePunchFaceResult(Map<String, dynamic>? response) {
     final ok = score >= 0.45;
     return PunchFaceResult(
       matched: ok,
-      titleRu: ok ? 'Лицо совпало с аккаунтом' : 'Лицо не совпало с аккаунтом',
-      detailRu: ok
-          ? 'Совпадение ${pct.toStringAsFixed(0)}% · ПРИХОД в табеле'
-          : 'Совпадение ${pct.toStringAsFixed(0)}% — в табель не принято',
+      titleRu: ok ? _faceMatchedTitle() : _faceMismatchTitle(),
+      detailRu: ok ? _matchInTabel(pct) : _matchRejected(pct),
       scorePercent: pct,
     );
   }
 
   // anti_fraud.ok == true yoki qatlam yo‘q — server qabul qilgan.
   if (anti is Map && anti['ok'] == true) {
-    return const PunchFaceResult(
+    return PunchFaceResult(
       matched: true,
-      titleRu: 'ПРИХОД принят',
-      detailRu: 'Отметка в табеле. Face ID подтверждён на сервере.',
+      titleRu: _inAcceptedTitle(),
+      detailRu: expeditorLabel(
+        'Отметка в табеле. Face ID подтверждён на сервере.',
+        'Otmetka tabelda. Face ID serverda tasdiqlandi.',
+      ),
     );
   }
 
-  return const PunchFaceResult(
+  return PunchFaceResult(
     matched: true,
-    titleRu: 'ПРИХОД принят',
-    detailRu: 'Отметка сохранена на сервере.',
+    titleRu: _inAcceptedTitle(),
+    detailRu: _savedOnServer(),
   );
 }
 
@@ -153,10 +195,18 @@ PunchFaceResult faceMismatchFromError(Object error) {
   final pct = _percentFromDetail(detail);
   return PunchFaceResult(
     matched: false,
-    titleRu: 'Лицо не совпало с аккаунтом',
+    titleRu: _faceMismatchTitle(),
     detailRu: pct != null
-        ? 'Совпадение ${pct.toStringAsFixed(0)}% — отметьтесь своим лицом'
-        : (detail.isNotEmpty ? detail : 'Селфи не совпало с эталоном на сервере'),
+        ? expeditorLabel(
+            'Совпадение ${pct.toStringAsFixed(0)}% — отметьтесь своим лицом',
+            'Moslik ${pct.toStringAsFixed(0)}% — o\'z yuzingiz bilan otmetka qiling',
+          )
+        : (detail.isNotEmpty
+            ? detail
+            : expeditorLabel(
+                'Селфи не совпало с эталоном на сервере',
+                'Selfi serverdagi etalonga mos kelmadi',
+              )),
     scorePercent: pct,
   );
 }
