@@ -18,6 +18,10 @@ import { loadOrdersFinanceEnrichment } from "./order.detail-finance";
 import { parseAppliedBonusRulesSnapshot } from "../../bonus-rules/bonus-rules.snapshot";
 import { applyOrderLevelDiscountPctToItems } from "../order-merchandise-net";
 import { enrichItemsBonusDisplay } from "./order.detail-items-bonus";
+import {
+  normalizeOrderBonusSumMoney,
+  sumBonusLineTotal
+} from "./order.bonus-sum.pure";
 import type { OrderDetailLoaded, OrderDetailRow, OrderItemRow } from "./order.types";
 import {
   normalizeStoredCreationChannel,
@@ -117,7 +121,11 @@ export function toDetailRow(o: OrderDetailLoaded, viewerRole?: string): OrderDet
     discount_sum: o.discount_sum.toString(),
     discount_alert: o.discount_alert ?? null,
     bonus_alert: o.bonus_alert ?? null,
-    bonus_sum: o.bonus_sum.toString(),
+    bonus_sum: normalizeOrderBonusSumMoney({
+      bonusSum: o.bonus_sum.toString(),
+      bonusQty: sumBonusQty(o.items),
+      bonusLineTotal: sumBonusLineTotal(o.items)
+    }),
     balance: null,
     debt: null,
     price_type: null,

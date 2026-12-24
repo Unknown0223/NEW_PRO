@@ -170,9 +170,9 @@ export async function applyAndijonDetailSales(
     // Naxt siyosati: Qarzdorlik izohini avtomatik yozmaymiz.
     const comment = o.comment?.trim() || null;
 
-    const bonusQtySum = o.lines
+    const bonusMoneySum = o.lines
       .filter((l) => l.isBonus)
-      .reduce((s, l) => s + l.qty, 0);
+      .reduce((s, l) => s + l.sum, 0);
     orderRows.push({
       tenant_id: TENANT,
       number: o.number.slice(0, 64),
@@ -183,7 +183,7 @@ export async function applyAndijonDetailSales(
       order_type: o.orderType,
       status: o.status,
       total_sum: roundMoney2(o.totalSum),
-      bonus_sum: roundMoney2(bonusQtySum),
+      bonus_sum: roundMoney2(bonusMoneySum),
       comment,
       created_at: o.createdAt,
       consignment_due_date: monthEndDue(o.createdAt),

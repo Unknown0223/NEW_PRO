@@ -18,6 +18,7 @@ import {
 import { buildReturnFilterMetaForClient } from "./returns-filter.stats";
 import { logReturnFilterDecision } from "./returns-filter.log";
 import type { OrderPickBalancesResult } from "./returns-order-pick.types";
+import { normalizeOrderBonusSumFromItems } from "../orders/domain/order.bonus-sum.pure";
 
 export { POLKI_SOURCE_ORDER_STATUS };
 
@@ -127,7 +128,7 @@ async function getClientReturnsDataMultipleOrders(
       number: o.number,
       status: o.status,
       total_sum: o.total_sum.toString(),
-      bonus_sum: o.bonus_sum.toString(),
+      bonus_sum: normalizeOrderBonusSumFromItems(o.bonus_sum.toString(), o.items),
       created_at: o.created_at.toISOString(),
       bonus_return_snapshot: snapshotFlagFromOrderRow(o)
     })),
@@ -268,7 +269,7 @@ export async function getClientReturnsData(
           number: order.number,
           status: order.status,
           total_sum: order.total_sum.toString(),
-          bonus_sum: order.bonus_sum.toString(),
+          bonus_sum: normalizeOrderBonusSumFromItems(order.bonus_sum.toString(), order.items),
           created_at: order.created_at.toISOString(),
           bonus_return_snapshot: snapshotFlagFromOrderRow(order)
         }

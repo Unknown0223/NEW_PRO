@@ -14,6 +14,8 @@ function pieceQty(n: number): number {
 
 export function buildProductReturnPools(items: OrderItemSummary[]): Map<number, ProductReturnPool> {
   const poolByProduct = new Map<number, ProductReturnPool>();
+  const paidValue = new Map<number, number>();
+  const bonusValue = new Map<number, number>();
   const bonusProductIds = new Set<number>();
 
   for (const it of items) {
@@ -25,17 +27,23 @@ export function buildProductReturnPools(items: OrderItemSummary[]): Map<number, 
     const cur = poolByProduct.get(pid) ?? {
       max_paid: 0,
       max_bonus: 0,
-      unit_price_paid: up,
-      unit_price_bonus: up
+      unit_price_paid: 0,
+      unit_price_bonus: 0
     };
     if (it.is_bonus) {
       cur.max_bonus += q;
-      cur.unit_price_bonus = up;
+      bonusValue.set(pid, (bonusValue.get(pid) ?? 0) + q * up);
       bonusProductIds.add(pid);
     } else {
       cur.max_paid += q;
-      cur.unit_price_paid = up;
+      paidValue.set(pid, (paidValue.get(pid) ?? 0) + q * up);
     }
+    poolByProduct.set(pid, cur);
+  }
+
+  for (const [pid, cur] of poolByProduct) {
+    if (cur.max_paid > 0) cur.unit_price_paid = (paidValue.get(pid) ?? 0) / cur.max_paid;
+    if (cur.max_bonus > 0) cur.unit_price_bonus = (bonusValue.get(pid) ?? 0) / cur.max_bonus;
     poolByProduct.set(pid, cur);
   }
 

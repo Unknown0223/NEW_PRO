@@ -12,6 +12,7 @@ import { mergeOptionalDateRange } from "./returns-filter.service";
 import { buildReturnFilterMetaForClient } from "./returns-filter.stats";
 import { logReturnFilterDecision } from "./returns-filter.log";
 import { POLKI_SOURCE_ORDER_STATUS } from "./returns-enhanced.client-data.shared";
+import { normalizeOrderBonusSumFromItems } from "../orders/domain/order.bonus-sum.pure";
 
 export async function loadClientReturnsPeriodData(
   tenantId: number,
@@ -159,7 +160,7 @@ export async function loadClientReturnsPeriodData(
       number: o.number,
       status: o.status,
       total_sum: o.total_sum.toString(),
-      bonus_sum: o.bonus_sum.toString(),
+      bonus_sum: normalizeOrderBonusSumFromItems(o.bonus_sum.toString(), o.items),
       created_at: o.created_at.toISOString(),
       bonus_return_snapshot: snapshotFlagFromOrderRow(o)
     })),

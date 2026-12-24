@@ -2,6 +2,7 @@
  * Mobil ekspeditor — yetkazishlar, zakaz holati, mijoz koordinatasi.
  */
 import { prisma } from "../../config/database";
+import { normalizeOrderBonusSumFromItems } from "../orders/domain/order.bonus-sum.pure";
 import { profilePhotoUrlsByClient } from "../clients/client-profile-photo.service";
 import { updateClientFields } from "../clients/clients.service";
 import { updateOrderStatus } from "../orders/domain/order.lifecycle";
@@ -225,7 +226,7 @@ export async function getMobileExpeditorOrderDetail(
     is_consignment: row.is_consignment === true,
     created_at: row.created_at.toISOString(),
     total_sum: Number(row.total_sum),
-    bonus_sum: Number(row.bonus_sum),
+    bonus_sum: Number(normalizeOrderBonusSumFromItems(row.bonus_sum.toString(), row.items)),
     discount_sum: Number(row.discount_sum),
     client: {
       id: row.client.id,

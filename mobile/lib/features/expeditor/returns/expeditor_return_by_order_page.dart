@@ -636,7 +636,8 @@ class _ExpeditorReturnByOrderPageState
           'product_id': pid,
           'name': it['name'] ?? '',
           'sku': it['sku'] ?? '',
-          'price': price,
+          'price': 0.0,
+          'paid_value': 0.0,
           'max_paid': 0.0,
           'max_bonus': 0.0,
           'category_id': it['category_id'],
@@ -644,11 +645,13 @@ class _ExpeditorReturnByOrderPageState
         };
       }
       final m = map[pid]!;
-      if (price > 0) m['price'] = price;
       if (isBonus) {
         m['max_bonus'] = (m['max_bonus'] as double) + maxQty;
       } else {
         m['max_paid'] = (m['max_paid'] as double) + maxQty;
+        m['paid_value'] = (m['paid_value'] as double) + price * maxQty;
+        final paidQty = m['max_paid'] as double;
+        m['price'] = paidQty > 0 ? (m['paid_value'] as double) / paidQty : 0.0;
       }
     }
     return order.map((pid) => map[pid]!).toList();
@@ -964,7 +967,7 @@ class _ExpeditorReturnByOrderPageState
             children: [
               Expanded(
                 child: Text(
-                  'макс: ${_fmtQty(maxTotal)}'
+                  '${ExpeditorReturnByOrderL10n.paidBonusMax(_fmtQty(maxPaid), _fmtQty(maxBonus))}'
                   "${price > 0 ? '   ·   ${formatMoneySpaced(price)} So\'m' : ''}",
                   style: AppTypography.caption.copyWith(
                       color: qty > 0
@@ -1457,9 +1460,19 @@ class _ExpeditorReturnByOrderPageState
             _bonus.values.any((v) => v > 0) ||
             (_bonusCashEnabled && _bonusCashQty.values.any((v) => v > 0)));
 
-    double totalReturnQty = 0;
-    for (final v in _returnQty.values) {
-      totalReturnQty += v;
+    double paidReturnQty = 0;
+    double bonusReturnQty = 0;
+    double autoSaleSum = 0;
+    for (final p in products) {
+      final pid = p['product_id'] as int;
+      final qty = _returnQty[pid] ?? 0;
+      if (!(qty > 0)) continue;
+      final maxPaid = p['max_paid'] as double;
+      final paid = qty < maxPaid ? qty : maxPaid;
+      final bonus = qty > maxPaid ? qty - maxPaid : 0.0;
+      paidReturnQty += paid;
+      bonusReturnQty += bonus;
+      autoSaleSum += paid * (p['price'] as double);
     }
     final positions = _returnQty.values.where((v) => v > 0).length;
 
@@ -1477,7 +1490,7 @@ class _ExpeditorReturnByOrderPageState
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (byOrder)
+            if (byOrder) ...[
               Row(
                 children: [
                   Expanded(
@@ -1487,11 +1500,28 @@ class _ExpeditorReturnByOrderPageState
                   const SizedBox(width: 8),
                   Expanded(
                     child: _totalChip(
-                        'Кол-во (шт)', _fmtQty(totalReturnQty),
+                        'Продажа (шт)', _fmtQty(paidReturnQty),
                         color: AppColors.success,),
                   ),
                 ],
-              )
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: _totalChip(
+                        'Бонус (шт)', _fmtQty(bonusReturnQty),
+                        color: AppColors.success,),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _totalChip(
+                        'Сумма', formatMoneySpaced(autoSaleSum),
+                        color: AppColors.expeditorAccent,),
+                  ),
+                ],
+              ),
+            ]
             else ...[
               Row(
                 children: [

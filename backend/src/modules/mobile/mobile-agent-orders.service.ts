@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import type { z } from "zod";
 import { prisma } from "../../config/database";
+import { normalizeOrderBonusSumFromItems } from "../orders/domain/order.bonus-sum.pure";
 import { profilePhotoMobileUrl } from "../clients/client-profile-photo.pure";
 import { profilePhotoUrlsByClient, tenantSlug } from "../clients/client-profile-photo.service";
 import type { mobileCreateOrderBodySchema } from "../../contracts/mobile.schemas";
@@ -299,7 +300,7 @@ function mapOrderHistoryRow(o: {
     client_name: o.client.name,
     created_at: o.created_at.toISOString(),
     total_sum: Number(o.total_sum),
-    bonus_sum: Number(o.bonus_sum),
+    bonus_sum: Number(normalizeOrderBonusSumFromItems(o.bonus_sum.toString(), o.items)),
     discount_sum: Number(o.discount_sum ?? 0),
     qty,
     bonus_qty: bonusQty,

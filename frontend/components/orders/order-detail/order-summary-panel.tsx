@@ -16,6 +16,7 @@ export function OrderSummaryPanel({
   volumeM3,
   weightKg,
   quantity,
+  bonusQty,
   totalSum
 }: {
   data: OrderDetailRow;
@@ -27,8 +28,14 @@ export function OrderSummaryPanel({
   volumeM3: number;
   weightKg: number;
   quantity: string;
+  bonusQty?: string;
   totalSum: string;
 }) {
+  const bonusN = Number.parseFloat(String(bonusQty ?? "0").replace(",", ".")) || 0;
+  const qtyLabel =
+    bonusN > 0
+      ? `${formatNumberGrouped(quantity, { maxFractionDigits: 0 })} + ${formatNumberGrouped(String(bonusN), { maxFractionDigits: 0 })} бон.`
+      : formatNumberGrouped(quantity, { maxFractionDigits: 0 });
   const tiles = [
     {
       icon: Package,
@@ -47,7 +54,7 @@ export function OrderSummaryPanel({
     {
       icon: Hash,
       iconBg: "bg-orange-500",
-      value: formatNumberGrouped(quantity, { maxFractionDigits: 0 }),
+      value: qtyLabel,
       unit: "шт",
       label: "Общий количество"
     },

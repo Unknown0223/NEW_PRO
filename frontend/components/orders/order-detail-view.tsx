@@ -758,6 +758,7 @@ export function OrderDetailView({
               volumeM3={itemAggregates.vol}
               weightKg={itemAggregates.wgt}
               quantity={data.qty}
+              bonusQty={data.bonus_qty}
               totalSum={data.total_sum}
             />
             <OrderApprovalPanel

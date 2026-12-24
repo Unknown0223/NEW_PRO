@@ -56,6 +56,11 @@ abstract final class ExpeditorReturnByOrderL10n {
 
   static String qtyPcs(String qty) => expeditorLabel('$qty шт', '$qty dona');
 
+  static String paidBonusMax(String paid, String bonus) => expeditorLabel(
+        'продажа $paid · бонус $bonus',
+        'savdo $paid · bonus $bonus',
+      );
+
   static String backToOrders() =>
       expeditorLabel('К списку заказов', 'Buyurtmalar ro\'yxatiga');
 
