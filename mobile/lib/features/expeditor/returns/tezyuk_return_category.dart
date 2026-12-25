@@ -52,85 +52,113 @@ class TezyukReturnCategoryAccordion extends StatelessWidget {
       final id = p['product_id'] as int;
       if ((qty[id] ?? 0) > 0 || (cash[id] ?? 0) > 0) picked++;
     }
+    final radius = BorderRadius.circular(12);
+    final fill = bonus
+        ? TezyukReturnTokens.surfaceLowest
+        : TezyukReturnTokens.surfaceLow;
+    final headerFill = open
+        ? (bonus
+            ? TezyukReturnTokens.successContainer
+            : TezyukReturnTokens.primaryContainer.withValues(alpha: 0.18))
+        : fill;
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: TezyukReturnTokens.surfaceLow,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: TezyukReturnTokens.outlineVariant),
+        color: fill,
+        borderRadius: radius,
+        border: Border.all(
+          color: bonus
+              ? TezyukReturnTokens.primary.withValues(alpha: 0.18)
+              : TezyukReturnTokens.outlineVariant,
+        ),
       ),
       child: Column(
         children: [
-          InkWell(
-            onTap: onToggle,
-            child: Container(
-              padding: const EdgeInsets.all(10),
-              color: open
-                  ? TezyukReturnTokens.primaryContainer.withValues(alpha: 0.3)
-                  : TezyukReturnTokens.surfaceLow,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                        Text(
-                          kind == TezyukReturnKind.toliq
-                              ? expeditorLabel(
-                                  '100% объёма заказа',
-                                  '100% zakaz hajmi',
-                                )
-                              : expeditorLabel(
-                                  'Товаров: ${items.length}',
-                                  '${items.length} ta mahsulot',
-                                ),
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: TezyukReturnTokens.onSurfaceVariant,
+          Material(
+            color: headerFill,
+            child: InkWell(
+              onTap: onToggle,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: TezyukReturnTokens.onSurface,
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: kind == TezyukReturnKind.toliq || picked > 0
-                          ? TezyukReturnTokens.successContainer
-                          : TezyukReturnTokens.surfaceContainer,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      kind == TezyukReturnKind.toliq
-                          ? '100%'
-                          : (picked > 0
-                              ? expeditorLabel(
-                                  'Выбрано: $picked',
-                                  '$picked ta tanlangan',
-                                )
-                              : expeditorLabel('0 шт', '0 ta')),
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: kind == TezyukReturnKind.toliq || picked > 0
-                            ? TezyukReturnTokens.onSuccessContainer
-                            : TezyukReturnTokens.onSurfaceVariant,
+                          const SizedBox(height: 2),
+                          Text(
+                            kind == TezyukReturnKind.toliq
+                                ? expeditorLabel(
+                                    '100% объёма заказа',
+                                    '100% zakaz hajmi',
+                                  )
+                                : expeditorLabel(
+                                    'Товаров: ${items.length}',
+                                    '${items.length} ta mahsulot',
+                                  ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: TezyukReturnTokens.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                  Icon(open ? Icons.expand_less : Icons.expand_more),
-                ],
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: kind == TezyukReturnKind.toliq || picked > 0
+                            ? TezyukReturnTokens.successContainer
+                            : TezyukReturnTokens.surfaceContainer,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        kind == TezyukReturnKind.toliq
+                            ? '100%'
+                            : (picked > 0
+                                ? expeditorLabel(
+                                    'Выбрано: $picked',
+                                    '$picked ta tanlangan',
+                                  )
+                                : expeditorLabel('0 шт', '0 ta')),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: kind == TezyukReturnKind.toliq || picked > 0
+                              ? TezyukReturnTokens.onSuccessContainer
+                              : TezyukReturnTokens.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                    Icon(
+                      open ? Icons.expand_less : Icons.expand_more,
+                      color: TezyukReturnTokens.onSurfaceVariant,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
           if (open)
             Padding(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
               child: Column(
                 children: [
                   for (final p in items)

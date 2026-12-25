@@ -11,7 +11,11 @@ String _pcs() => expeditorLabel('шт', 'dona');
 class TezyukReturnSkidka extends StatelessWidget {
   final int pct;
   final double amount;
-  const TezyukReturnSkidka({super.key, required this.pct, required this.amount});
+  const TezyukReturnSkidka({
+    super.key,
+    required this.pct,
+    required this.amount,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -88,7 +92,8 @@ class TezyukReturnTotals extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget row(String l, String r, {Color? color, bool bold = false}) => Padding(
+    Widget row(String l, String r, {Color? color, bool bold = false}) =>
+        Padding(
           padding: const EdgeInsets.symmetric(vertical: 2),
           child: Row(
             children: [
@@ -114,13 +119,15 @@ class TezyukReturnTotals extends StatelessWidget {
           ),
         );
     final bonusParts = <String>[
-      if (bonusQty > 0) '${bonusQty == bonusQty.roundToDouble() ? bonusQty.toInt() : bonusQty} ${_pcs()}',
+      if (bonusQty > 0)
+        '${bonusQty == bonusQty.roundToDouble() ? bonusQty.toInt() : bonusQty} ${_pcs()}',
       if (bonusCash > 0) '+${formatMoneySpaced(bonusCash)} ${_som()}',
     ];
     return Container(
       padding: const EdgeInsets.all(12),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: TezyukReturnTokens.surfaceLow,
+        color: TezyukReturnTokens.surfaceLowest,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: TezyukReturnTokens.outlineVariant),
       ),
@@ -135,7 +142,10 @@ class TezyukReturnTotals extends StatelessWidget {
           if (skidka > 0)
             row(
               skidkaPct > 0
-                  ? expeditorLabel('Скидка ($skidkaPct%)', 'Skidka ($skidkaPct%)')
+                  ? expeditorLabel(
+                      'Скидка ($skidkaPct%)',
+                      'Skidka ($skidkaPct%)',
+                    )
                   : expeditorLabel('Скидка', 'Skidka'),
               '-${formatMoneySpaced(skidka)} ${_som()}',
               color: TezyukReturnTokens.error,

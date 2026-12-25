@@ -68,6 +68,7 @@ class _TezyukReturnBonusSectionState extends State<TezyukReturnBonusSection> {
     ];
     return Container(
       padding: const EdgeInsets.all(12),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: TezyukReturnTokens.primaryContainer,
         borderRadius: BorderRadius.circular(12),

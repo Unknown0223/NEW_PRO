@@ -46,6 +46,7 @@ void main() {
 
     expect(find.text('GIGA'), findsOneWidget);
     expect(find.text('TURSIK'), findsOneWidget);
+    expect(find.text('Товаров: 1'), findsNWidgets(2));
     expect(find.text('POMPI GIGA №-1'), findsOneWidget);
     expect(find.text('POMPI TURSIK №-3'), findsNothing);
 
