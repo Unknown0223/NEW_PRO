@@ -1,21 +1,21 @@
-export const LISTENING_LABEL = "Tinglanmoqda…";
+export const LISTENING_LABEL = "Слушаю…";
 
 export function speechUnsupportedUz(): string {
-  return "Bu brauzer ovozli savolni qo‘llab-quvvatlamaydi. Savolni yozib yuboring.";
+  return "Этот браузер не поддерживает голосовой вопрос. Напишите вопрос текстом.";
 }
 
 export function speechRecognitionErrorUz(code?: string): string {
   if (code === "aborted") return "";
   if (code === "not-allowed" || code === "service-not-allowed") {
-    return "Mikrofon ruxsati berilmadi. Brauzer sozlamalaridan ruxsat bering.";
+    return "Нет доступа к микрофону. Разрешите его в настройках браузера.";
   }
-  if (code === "audio-capture") return "Mikrofon topilmadi yoki band. Savolni yozib yuboring.";
-  if (code === "no-speech") return "Ovoz eshitilmadi. Qayta urinib ko‘ring yoki savolni yozing.";
+  if (code === "audio-capture") return "Микрофон не найден или занят. Напишите вопрос текстом.";
+  if (code === "no-speech") return "Речь не распознана. Повторите или напишите вопрос.";
   if (code === "network") {
-    return "Nutqni tanish xizmati javob bermadi. Savolni yozib yuborishingiz mumkin.";
+    return "Сервис распознавания речи не ответил. Можно написать вопрос текстом.";
   }
   if (code === "language-not-supported") {
-    return "Bu til qo‘llab-quvvatlanmadi. Boshqa til bilan urinib ko‘riladi.";
+    return "Этот язык не поддерживается. Будет попытка на другом языке.";
   }
-  return "Ovozni tanib bo‘lmadi. Savolni yozib yuboring.";
+  return "Не удалось распознать речь. Напишите вопрос текстом.";
 }

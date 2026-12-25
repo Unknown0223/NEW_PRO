@@ -15,12 +15,12 @@ import { DraftRowEditor } from "./draft-row-editor";
 import { Badge, Button, EmptyState, Select, cx } from "./ui";
 
 const DETAIL_COLUMNS = [
-  "MANBA FAKT",
+  "ФАКТ ИСТОЧНИКА",
   "FORMULA",
-  "TAKLIF",
-  "HOLAT",
-  "OXIRGI O‘ZGARTIRISH",
-  "AMALLAR"
+  "ПРЕДЛОЖЕНИЕ",
+  "СТАТУС",
+  "ПОСЛЕДНЕЕ ИЗМЕНЕНИЕ",
+  "ДЕЙСТВИЯ"
 ] as const;
 const DETAIL_WIDTHS = [130, 150, 125, 105, 175, 150];
 const LABEL_WIDTH = 220;
@@ -140,7 +140,7 @@ export function DraftMatrix({
         <button
           type="button"
           aria-expanded={open}
-          aria-label={`${label} blokini ${open ? "yopish" : "ochish"}`}
+          aria-label={`${open ? "Свернуть" : "Развернуть"} блок ${label}`}
           onClick={onToggle}
           className="flex w-full items-center gap-1.5 text-left font-semibold hover:text-brand-700"
         >
@@ -149,14 +149,14 @@ export function DraftMatrix({
             className={cx("shrink-0 transition-transform", open && "rotate-90")}
           />
           <span className="truncate">{label}</span>
-          <Badge tone="neutral">{agentCount} agent</Badge>
+          <Badge tone="neutral">{agentCount} агент</Badge>
         </button>
       </td>
       {kpiIds.map((id) =>
         expandedKpi === id ? (
           <td key={id} colSpan={DETAIL_COLUMNS.length} className="numeric px-3 py-2 font-semibold">
             {fmtBig(group.byKpi.get(id) ?? 0n)}{" "}
-            <span className="text-[9px] font-normal text-[#98a69c]">jami</span>
+            <span className="text-[9px] font-normal text-[#98a69c]">итого</span>
           </td>
         ) : (
           <td key={id} className="numeric px-3 py-2 font-semibold">
@@ -179,28 +179,28 @@ export function DraftMatrix({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e8eee9] px-5 py-4">
         <div>
           <h3 className="section-title flex items-center gap-2">
-            <FileClock size={16} className="text-brand-600" /> Tayyor draft jadvali
+            <FileClock size={16} className="text-brand-600" /> Готовая таблица черновика
           </h3>
           <p className="mt-1 flex items-center gap-1 text-[10px] text-[#98a69c]">
-            <Info size={11} /> Ierarxiya bo‘yicha bloklar: yopiq holda jami, KPI ustunini bossangiz
-            6 ta tafsilot ustuni KPI ichida gorizontal surilib ochiladi
+            <Info size={11} /> Блоки по иерархии: в свёрнутом виде итог, по клику на столбец KPI
+            внутри раскрываются 6 столбцов деталей с горизонтальной прокруткой
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <input
             className="field h-9 w-[168px] text-[11px]"
-            aria-label="Draft jadvalida qidirish"
-            placeholder="Xodim qidirish…"
+            aria-label="Поиск в таблице черновика"
+            placeholder="Поиск сотрудника…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
           <Select
-            aria-label="Draft jadvali KPI filtri"
+            aria-label="Фильтр KPI таблицы черновика"
             className="h-9 w-[172px] text-[11px]"
             value={kpiFilter}
             onChange={(e) => setKpiFilter(Number(e.target.value))}
           >
-            <option value={0}>Barcha KPI</option>
+            <option value={0}>Все KPI</option>
             {c.allKpiIds.map((id) => (
               <option key={id} value={id}>
                 {kpiName(id)}
@@ -213,19 +213,19 @@ export function DraftMatrix({
               setOpenSupervisors(new Set());
             }}
           >
-            <RotateCcw size={12} /> Bloklarni yig‘ish
+            <RotateCcw size={12} /> Свернуть блоки
           </Button>
         </div>
       </div>
 
       {visibleGroups.length === 0 ? (
         <EmptyState
-          title="Mos qator topilmadi"
-          description="Qidiruvni o‘zgartiring yoki o‘chirilgan qatorlarni tiklang."
+          title="Подходящая строка не найдена"
+          description="Измените поиск или восстановите удалённые строки."
           action={
             c.sharedDraft.removed.length > 0 ? (
               <Button variant="primary" onClick={c.restoreAllRows}>
-                <RotateCcw size={13} /> Barcha qatorlarni tiklash
+                <RotateCcw size={13} /> Восстановить все строки
               </Button>
             ) : undefined
           }
@@ -234,13 +234,13 @@ export function DraftMatrix({
         <div
           className="overflow-x-auto"
           role="region"
-          aria-label="KPI tafsilotlari gorizontal surish maydoni"
+          aria-label="Горизонтальная прокрутка деталей KPI"
           tabIndex={0}
         >
           <table
             className="w-full table-fixed border-collapse text-left text-[11px] text-[#5d7264]"
             style={{ minWidth }}
-            aria-label="Umumiy taklifiy reja draft jadvali"
+            aria-label="Таблица общего черновика предлагаемого плана"
           >
             <colgroup>
               {colWidths.map((width, index) => (
@@ -250,7 +250,7 @@ export function DraftMatrix({
             <thead className="table-head">
               <tr>
                 <th rowSpan={expandedKpi ? 2 : 1} className={cx(STICKY_LEFT, "z-30 px-3 py-2.5")}>
-                  XODIM / BLOK
+                  СОТРУДНИК / БЛОК
                 </th>
                 {kpiIds.map((id) => {
                   const open = expandedKpi === id;
@@ -263,7 +263,7 @@ export function DraftMatrix({
                     >
                       <button
                         type="button"
-                        aria-label={`${kpiName(id)} ustunini ${open ? "yopish" : "kengaytirish"}`}
+                        aria-label={`${open ? "Свернуть" : "Развернуть"} столбец ${kpiName(id)}`}
                         onClick={() => setExpandedKpi(open ? null : id)}
                         className="flex w-full items-center gap-1.5 text-left hover:text-brand-700"
                       >
@@ -272,13 +272,13 @@ export function DraftMatrix({
                           className={cx("shrink-0 transition-transform", open && "rotate-90")}
                         />
                         <span className="truncate">{kpiName(id)}</span>
-                        {open && <Badge tone="green">tafsilot · suring →</Badge>}
+                        {open && <Badge tone="green">детали · прокрутите →</Badge>}
                       </button>
                     </th>
                   );
                 })}
                 <th rowSpan={expandedKpi ? 2 : 1} className={cx(STICKY_RIGHT, "z-30 px-3 py-2.5")}>
-                  JAMI
+                  ИТОГО
                 </th>
               </tr>
               {expandedKpi != null && (
@@ -364,7 +364,7 @@ export function DraftMatrix({
                                       );
                                       setEditing(null);
                                       c.notify(
-                                        `${editingRow.employeeName} KPI ${editingRow.kpiGroupId} formulasi yangilandi va tarixga yozildi`
+                                        `Формула ${editingRow.employeeName} KPI ${editingRow.kpiGroupId} обновлена и записана в историю`
                                       );
                                     }}
                                     onCancel={() => setEditing(null)}

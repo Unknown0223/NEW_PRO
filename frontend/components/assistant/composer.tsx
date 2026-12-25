@@ -40,7 +40,7 @@ export function AssistantComposer({
   onMicStop?: () => void;
 }) {
   const filtered =
-    group === "Barchasi"
+    group === "Все"
       ? prompts.slice(0, 4)
       : prompts.filter((p) => p.group === group).slice(0, 4);
 
@@ -79,7 +79,7 @@ export function AssistantComposer({
 
       {confirmPending ? (
         <p className="mb-2 rounded-lg border border-[#f0d59c] bg-[#fffaf0] px-3 py-2 text-[11px] text-[var(--ai-muted)] dark:border-[#6b5526] dark:bg-[#2d2718]">
-          Avval amalni tasdiqlang yoki bekor qiling.
+          Сначала подтвердите или отмените действие.
         </p>
       ) : null}
 
@@ -96,7 +96,7 @@ export function AssistantComposer({
           }}
           rows={2}
           disabled={busy || confirmPending || listening}
-          placeholder="Savol bering: masalan, «Bugun savdo qancha bo‘ldi?»"
+          placeholder="Задайте вопрос, например: «Сколько продаж сегодня?»"
           className="w-full resize-none bg-transparent px-2 py-1.5 text-[12.5px] leading-relaxed text-[var(--ai-text)] outline-none placeholder:text-[var(--ai-faint)] disabled:opacity-60"
         />
         <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--ai-line)] pt-2">
@@ -108,7 +108,7 @@ export function AssistantComposer({
             onStop={() => onMicStop?.()}
           />
           <span className="hidden text-[9.5px] text-[var(--ai-faint)] sm:inline">
-            Enter — yuborish
+            Enter — отправить
           </span>
           <span className="ml-auto text-[9.5px] text-[var(--ai-faint)]">{input.length}/500</span>
           <button
@@ -117,15 +117,15 @@ export function AssistantComposer({
             disabled={!input.trim() || busy || confirmPending}
             className="ai-send-btn flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[11px] font-bold text-white transition"
           >
-            <Send size={13} /> Yuborish
+            <Send size={13} /> Отправить
           </button>
         </div>
         <ComposerVoiceError error={voiceError} />
       </div>
       <p className="mt-2 flex flex-wrap items-center justify-center gap-1.5 text-center text-[9px] text-[var(--ai-faint)]">
         <ShieldCheck size={10} className="text-[var(--ai-teal)]" />
-        O‘qish amallari avtomatik · yozish amallari tasdiq va audit talab qiladi · ma&apos;lumot
-        dilerdan tashqariga chiqmaydi
+        Чтение выполняется автоматически · запись требует подтверждения и аудита · данные
+        не покидают контур дилера
       </p>
     </div>
   );

@@ -67,8 +67,8 @@ export function ActionCard({
         </div>
       ) : null}
       <p className="mt-2.5 text-[10px] leading-relaxed text-[var(--ai-muted)]">
-        Amal faqat bitta martalik token bilan bajariladi va ruxsat bo‘yicha tekshiriladi. Tasdiqlang
-        yoki bekor qiling.
+        Действие выполняется только по одноразовому токену и проверяется по правам. Подтвердите
+        или отмените.
       </p>
       {resolved ? (
         <div
@@ -81,8 +81,8 @@ export function ActionCard({
         >
           {resolved === "done" ? <CheckCircle2 size={14} /> : <X size={14} />}
           {resolved === "done"
-            ? "Amal bajarildi va audit jurnaliga yozildi"
-            : "Amal bekor qilindi — hech narsa o‘zgarmadi"}
+            ? "Действие выполнено и записано в журнал аудита"
+            : "Действие отменено — ничего не изменилось"}
         </div>
       ) : (
         <div className="mt-3 flex flex-wrap gap-2">
@@ -92,7 +92,7 @@ export function ActionCard({
             onClick={onConfirm}
             className="flex items-center gap-1.5 rounded-xl bg-[#e09b25] px-3.5 py-2 text-[11px] font-bold text-white transition hover:brightness-110 disabled:opacity-50"
           >
-            <Check size={14} /> Tasdiqlash
+            <Check size={14} /> Подтвердить
           </button>
           <button
             type="button"
@@ -100,7 +100,7 @@ export function ActionCard({
             onClick={onCancel}
             className="flex items-center gap-1.5 rounded-xl border border-[#e6cf9e] bg-white/60 px-3.5 py-2 text-[11px] font-semibold text-[var(--ai-muted)] transition hover:bg-white disabled:opacity-50 dark:bg-transparent"
           >
-            <X size={14} /> Bekor qilish
+            <X size={14} /> Отменить
           </button>
         </div>
       )}
@@ -115,7 +115,7 @@ export function DeniedBanner({ denied }: { denied: AiDenied[] }) {
       <div className="flex items-start gap-2">
         <ShieldAlert className="mt-0.5 size-4 shrink-0 text-amber-600" />
         <div className="text-[11px] text-amber-800 dark:text-amber-200">
-          <p className="font-semibold">Ruxsat cheklangan:</p>
+          <p className="font-semibold">Доступ ограничен:</p>
           <ul className="mt-1 list-inside list-disc text-[10.5px]">
             {denied.map((d) => (
               <li key={`${d.tool}-${d.reason}`}>{displayDeniedReason(d.reason)}</li>

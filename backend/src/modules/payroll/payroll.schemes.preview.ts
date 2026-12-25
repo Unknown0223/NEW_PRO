@@ -6,6 +6,7 @@ import { PayrollError } from "./payroll.route-helpers";
 import { pickScheme } from "./payroll.scheme-select.pure";
 import { ymInt } from "./payroll.scheme.types";
 import { validateRules, type SchemeBody } from "./payroll.schemes.service";
+import { payrollRecordUnique } from "./payroll-record-key";
 
 /** Saqlanmagan sxemani real xodim-oy ma'lumotlarida hisoblaydi (yozmaydi). */
 export async function previewPayrollScheme(
@@ -19,7 +20,7 @@ export async function previewPayrollScheme(
   const [loaded, rec] = await Promise.all([
     loadPayrollInputs(tenantId, user, input.year, input.month, ctx.env, ctx.productGroups),
     prisma.payrollRecord.findUnique({
-      where: { tenant_id_user_id_year_month: { tenant_id: tenantId, user_id: user.id, year: input.year, month: input.month } },
+      where: payrollRecordUnique(tenantId, user.id, input.year, input.month),
       include: { lines: true }
     })
   ]);

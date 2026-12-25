@@ -17,7 +17,7 @@ function ActionBadge({ action }: { action: AuditEntry["action"] }) {
   return <Badge tone={tone}>{ACTION_LABELS[action]}</Badge>;
 }
 
-const COLUMNS = ["SANA VA VAQT", "KIM", "XODIM", "KPI", "AMAL", "MAYDON", "AVVAL", "KEYIN", "IZOH"];
+const COLUMNS = ["ДАТА И ВРЕМЯ", "КТО", "СОТРУДНИК", "KPI", "ДЕЙСТВИЕ", "ПОЛЕ", "БЫЛО", "СТАЛО", "КОММЕНТАРИЙ"];
 
 export function AuditRows({ entries }: { entries: AuditEntry[] }) {
   return (
@@ -63,17 +63,17 @@ export function AuditTable({ audit }: { audit: AuditEntry[] }) {
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e8eee9] px-5 py-4">
         <div>
           <h3 className="section-title flex items-center gap-2">
-            <Clock3 size={16} className="text-brand-600" /> Kim, nima va qachon o‘zgartirgani
+            <Clock3 size={16} className="text-brand-600" /> Кто, что и когда изменил
           </h3>
           <p className="mt-1 text-[10px] text-[#98a69c]">
-            {audit.length} ta yozuv · barcha foydalanuvchilar uchun bitta umumiy jurnal
+            {audit.length} записей · один общий журнал для всех пользователей
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <input
             className="field h-9 w-[172px] text-[11px]"
-            aria-label="Audit tarixida qidirish"
-            placeholder="Xodim yoki amal…"
+            aria-label="Поиск в истории аудита"
+            placeholder="Сотрудник или действие…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -86,20 +86,20 @@ export function AuditTable({ audit }: { audit: AuditEntry[] }) {
               )
             }
           >
-            <Download size={13} /> Tarix CSV
+            <Download size={13} /> CSV истории
           </Button>
         </div>
       </div>
       {filtered.length === 0 ? (
         <EmptyState
-          title="Tarix yozuvlari yo‘q"
-          description="Birinchi o‘zgartirishdan so‘ng bu jadval to‘ladi."
+          title="Записей истории нет"
+          description="После первого изменения эта таблица заполнится."
         />
       ) : (
         <div className="overflow-x-auto">
           <table
             className="w-full min-w-[1080px] border-collapse text-left text-[11px] text-[#5d7264]"
-            aria-label="Umumiy o‘zgartirishlar tarixi"
+            aria-label="Общая история изменений"
           >
             <thead className="table-head">
               <tr>
@@ -123,8 +123,8 @@ export function AuditTable({ audit }: { audit: AuditEntry[] }) {
             onClick={() => setAll((v) => !v)}
           >
             {all
-              ? "Birinchi 12 tasini ko‘rsatish"
-              : `Barcha ${filtered.length} ta yozuvni ko‘rsatish`}
+              ? "Показать первые 12"
+              : `Показать все ${filtered.length} записей`}
           </button>
         </div>
       )}
@@ -150,24 +150,24 @@ export function CellHistoryModal({
     <Modal
       open={open}
       onClose={onClose}
-      title={`${employeeName} · KPI ${kpiGroupId} tarixi`}
-      subtitle={`Kim, qachon va nimani o‘zgartirgani · ${entries.length} ta yozuv`}
+      title={`История ${employeeName} · KPI ${kpiGroupId}`}
+      subtitle={`Кто, когда и что изменил · ${entries.length} записей`}
       xwide
     >
       {entries.length === 0 ? (
         <EmptyState
-          title="Bu katak hali o‘zgartirilmagan"
-          description="Formulani tahrirlasangiz yoki qatorni o‘chirsangiz, bu yerga yoziladi."
+          title="Эта ячейка ещё не изменялась"
+          description="Если отредактируете формулу или удалите строку, запись появится здесь."
         />
       ) : (
         <div className="overflow-x-auto rounded-lg border border-[#e8eee9]">
           <table
             className="w-full min-w-[680px] border-collapse text-left text-[11px] text-[#5d7264]"
-            aria-label="Katak o‘zgartirishlari tarixi"
+            aria-label="История изменений ячейки"
           >
             <thead className="table-head">
               <tr>
-                {["SANA VA VAQT", "KIM", "AMAL", "MAYDON", "AVVAL", "KEYIN", "IZOH"].map((h) => (
+                {["ДАТА И ВРЕМЯ", "КТО", "ДЕЙСТВИЕ", "ПОЛЕ", "БЫЛО", "СТАЛО", "КОММЕНТАРИЙ"].map((h) => (
                   <th key={h} className="px-3 py-2.5 whitespace-nowrap">
                     {h}
                   </th>

@@ -8,16 +8,16 @@ export function isRawTableKey(value: string): boolean {
 }
 
 export function displayTableColumn(column: string): string {
-  return isRawTableKey(column) ? "Ko‘rsatkich" : column;
+  return isRawTableKey(column) ? "Показатель" : column;
 }
 
 export function emptyTableMessage(title: string): string {
-  const name = title.trim() || "Jadval";
-  return `«${name}» bo‘yicha yozuv topilmadi.`;
+  const name = title.trim() || "Таблица";
+  return `«${name}»: записи не найдены.`;
 }
 
 export function displayDeniedReason(reason: string): string {
-  if (/tool topilmadi/i.test(reason)) return "Buyruq topilmadi";
+  if (/tool topilmadi|команда не найдена/i.test(reason)) return "Команда не найдена";
   const cleaned = reason.replace(/\b[a-z]+(?:[._][a-z0-9]+)+\b/g, "").replace(/\s{2,}/g, " ").trim();
-  return cleaned || "Ruxsat cheklangan";
+  return cleaned || "Доступ ограничен";
 }

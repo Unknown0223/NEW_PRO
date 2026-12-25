@@ -56,7 +56,7 @@ export type ChatMessage = {
   system?: boolean;
 };
 
-export type ConversationGroup = "Bugun" | "Kecha" | "Oldingi";
+export type ConversationGroup = "Сегодня" | "Вчера" | "Ранее";
 
 export type Conversation = {
   id: number;
@@ -76,7 +76,7 @@ export type QuickPrompt = {
 };
 
 export function formatChatTime(date = new Date()) {
-  return date.toLocaleTimeString("uz-UZ", { hour: "2-digit", minute: "2-digit" });
+  return date.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
 }
 
 export function shortTitle(question: string) {

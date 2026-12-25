@@ -1,12 +1,12 @@
 import {
   periodKey,
-  periodLabel,
   validPeriod,
   validateConfig,
   type DirectionContext,
   type ProposalConfig
 } from "@salec/plans-proposal";
 import { AUDIT_ACTOR, makeAuditEntries, type AuditEntry } from "./audit";
+import { periodLabelRu } from "./format";
 
 export const STORAGE_KEY = "salec.plans-proposal.demo.shared.v3";
 export const ACTIVE_KEY = "salec.plans-proposal.demo.shared.active.v3";
@@ -51,7 +51,7 @@ export function createSharedDraft(
   const draft: SharedDraft = {
     version: 3,
     key,
-    name: name?.trim() || `Umumiy draft · ${periodLabel(context.target)}`,
+    name: name?.trim() || `Общий черновик · ${periodLabelRu(context.target)}`,
     createdAt: at,
     savedAt: at,
     updatedBy: AUDIT_ACTOR,
@@ -68,10 +68,10 @@ export function createSharedDraft(
         kpiGroupId: null,
         cellKey: null,
         employeeName: null,
-        field: "Umumiy draft",
+        field: "Общий черновик",
         before: null,
         after: draft.name,
-        summary: `${periodLabel(context.target)} uchun hamma uchun bitta umumiy draft yaratildi`
+        summary: `Для ${periodLabelRu(context.target)} создан один общий черновик для всех`
       }
     ],
     key,
@@ -97,7 +97,7 @@ function toSharedDraft(value: LegacyDraft): SharedDraft | null {
   const draft: SharedDraft = {
     version: 3,
     key,
-    name: value.name || `Umumiy draft · ${periodLabel(c.target)}`,
+    name: value.name || `Общий черновик · ${periodLabelRu(c.target)}`,
     createdAt: at,
     savedAt: at,
     updatedBy: AUDIT_ACTOR,
@@ -114,10 +114,10 @@ function toSharedDraft(value: LegacyDraft): SharedDraft | null {
         kpiGroupId: null,
         cellKey: null,
         employeeName: null,
-        field: "Migratsiya",
-        before: "Eski v2 draftlar ro‘yxati",
-        after: "Bitta umumiy draft",
-        summary: `«${draft.name}» v2 draftdan v3 umumiy draftga ko‘chirildi`
+        field: "Миграция",
+        before: "Список старых черновиков v2",
+        after: "Один общий черновик",
+        summary: `«${draft.name}» перенесён из черновика v2 в общий черновик v3`
       }
     ],
     key,
@@ -206,7 +206,7 @@ export function readSharedDrafts(): StorageState {
         drafts: [],
         activeKey: null,
         error:
-          "Saqlangan umumiy draft ma’lumoti noto‘g‘ri. U avtomatik o‘chirilmadi; yangi o‘zgartirish eski yozuvni almashtiradi."
+          "Сохранённые данные общего черновика некорректны. Они не удалены автоматически; новое изменение заменит старую запись."
       };
     const drafts = parsed.slice(0, MAX_DRAFTS);
     const activeKey = localStorage.getItem(ACTIVE_KEY);
@@ -220,16 +220,16 @@ export function readSharedDrafts(): StorageState {
     return {
       drafts: [],
       activeKey: null,
-      error: "Brauzer xotirasini o‘qib bo‘lmadi. Maxfiy rejim yoki xotira ruxsatini tekshiring."
+      error: "Не удалось прочитать память браузера. Проверьте режим инкогнито или разрешение на хранение."
     };
   }
 }
 
 export function writeSharedDrafts(drafts: SharedDraft[], activeKey?: string | null): void {
   if (drafts.length > MAX_DRAFTS)
-    throw new Error(`Ko‘pi bilan ${MAX_DRAFTS} ta davr drafti saqlanadi`);
+    throw new Error(`Сохраняется не больше ${MAX_DRAFTS} черновиков периода`);
   const json = JSON.stringify(drafts);
-  if (json.length > MAX_BYTES) throw new Error("Draft fayli 5 MB dan katta bo‘lmasin");
+  if (json.length > MAX_BYTES) throw new Error("Файл черновика не должен превышать 5 МБ");
   localStorage.setItem(STORAGE_KEY, json);
   if (activeKey !== undefined) {
     if (activeKey) localStorage.setItem(ACTIVE_KEY, activeKey);
@@ -238,17 +238,17 @@ export function writeSharedDrafts(drafts: SharedDraft[], activeKey?: string | nu
 }
 
 export function parseSharedDraft(text: string): SharedDraft {
-  if (text.length > MAX_BYTES) throw new Error("Draft fayli 5 MB dan katta bo‘lmasin");
+  if (text.length > MAX_BYTES) throw new Error("Файл черновика не должен превышать 5 МБ");
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
   } catch {
-    throw new Error("Fayl haqiqiy JSON emas");
+    throw new Error("Файл не является корректным JSON");
   }
   // Eksport qilingan bitta draft ham, to‘liq storage ro‘yxati ham import qilinadi.
   const candidate = Array.isArray(parsed) ? parsed[0] : parsed;
   if (isSharedDraft(candidate)) return candidate;
   const migrated = toSharedDraft(candidate as LegacyDraft);
   if (migrated && isSharedDraft(migrated)) return migrated;
-  throw new Error("Draft formati noto‘g‘ri yoki ma’lumotlari yetarli emas");
+  throw new Error("Неверный формат черновика или недостаточно данных");
 }

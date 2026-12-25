@@ -10,10 +10,10 @@ describe("expeditor-partners page contract", () => {
       join(frontendRoot, "app/(dashboard)/settings/expeditor-partners/page.tsx"),
       "utf8"
     );
-    expect(src).toMatch(/Ulashish partnyorlari/);
+    expect(src).toMatch(/Партнёры экспедиторов/);
     expect(src).toMatch(/own_warehouse/);
     expect(src).toMatch(/share-partners/);
-    expect(src).toMatch(/o‘z ombori/);
+    expect(src).toMatch(/свой склад/);
   });
 
   it("uses name-only staff pickers (no raw user-id labels)", () => {
@@ -33,6 +33,6 @@ describe("expeditor-partners page contract", () => {
       "utf8"
     );
     expect(src).toMatch(/\/settings\/expeditor-partners/);
-    expect(src).toMatch(/Ulashish partnyorlari/);
+    expect(src).toMatch(/Партнёры экспедиторов/);
   });
 });

@@ -206,6 +206,8 @@ export const NAV_PERM = {
   staffTaskTypes: ["settings.tipy_zadach.view"],
   agentRoutePlan: ["gps.marshrut.view", "gps.marshrut.update"],
   workSlots: ["work_slots.raboche_mesto.view"],
+  staffTransfers: ["staff.perevody.view", "staff.perevody.approve"],
+  staffTransferSettings: ["staff.perevody_nastroyki.view", "staff.perevody_nastroyki.update"],
 
   audit: ["audit.tabel.view"],
   suspiciousLogins: ["audit.podozritelnye_vhody.view"],

@@ -52,15 +52,16 @@ export const TAKLIFIY_TABS: Array<{
 const TITLES: Record<WorkspaceTab, { title: string; subtitle: string }> = {
   calculator: {
     title: "Предлагаемый план",
-    subtitle: "Filial → supervayzer bloklari. KPI ustunida sof fakt / eski reja (shu KPI mahsulotlari)."
+    subtitle:
+      "Филиал → блоки супервайзеров. В столбце KPI — чистый факт / старый план (товары этого KPI)."
   },
   outcomes: {
     title: "Анализ обоснования",
-    subtitle: "Yopilgan oy: qaysi taklif usuli faktga yaqinroq."
+    subtitle: "Закрытый месяц: какой метод предложения ближе к факту."
   },
   drafts: {
     title: "Общий черновик",
-    subtitle: "Davr + yo‘nalish uchun bitta jadval va audit."
+    subtitle: "Одна таблица и аудит для периода + направления."
   }
 };
 
@@ -98,8 +99,8 @@ export function TaklifiyRejaShell({ tab }: Props) {
               title={
                 <span className="inline-flex min-w-0 flex-wrap items-center gap-2">
                   <span className="min-w-0">{meta.title}</span>
-                  <Badge tone={c.liveMeta ? "green" : "amber"}>{c.liveMeta ? "LIVE" : "…"}</Badge>
-                  {c.saving ? <Badge tone="neutral">Saqlanmoqda…</Badge> : null}
+                  <Badge tone={c.liveMeta ? "green" : "amber"}>{c.liveMeta ? "Онлайн" : "…"}</Badge>
+                  {c.saving ? <Badge tone="neutral">Сохранение…</Badge> : null}
                 </span>
               }
               description={meta.subtitle}
@@ -110,13 +111,13 @@ export function TaklifiyRejaShell({ tab }: Props) {
             {tab === "calculator" && (
               <>
                 <Button variant="ghost" disabled={!c.history.length} onClick={c.undo}>
-                  <Undo2 size={13} /> Bekor qilish
+                  <Undo2 size={13} /> Отменить
                 </Button>
                 <Button onClick={() => setSettingsOpen(true)}>
-                  <Settings2 size={13} /> Sozlamalar
+                  <Settings2 size={13} /> Настройки
                 </Button>
                 <Button onClick={c.exportCsv}>
-                  <Download size={13} /> CSV
+                  <Download size={13} /> Скачать CSV
                 </Button>
                 <Button variant="primary" onClick={() => go("drafts")}>
                   <Save size={13} /> Общий черновик
@@ -177,7 +178,7 @@ export function TaklifiyRejaShell({ tab }: Props) {
                   </>
                 ) : (
                   <>
-                    <strong>Исходный месяц неполный (MTD).</strong> Выберите закрытый месяц или
+                    <strong>Исходный месяц неполный.</strong> Выберите закрытый месяц или
                     включите прогноз в настройках.
                     {c.liveMeta
                       ? ` ${c.liveMeta.sourceMeta.observedDays}/${c.liveMeta.sourceMeta.daysInMonth} дн.`
@@ -220,7 +221,7 @@ export function TaklifiyRejaShell({ tab }: Props) {
             </>
           )}
           <p className="flex flex-wrap items-center gap-2 px-1 text-[10px] text-slate-400">
-            <ShieldCheck size={12} /> Live · запись только в draft-цели · UZS
+            <ShieldCheck size={12} /> Онлайн · запись только в черновик целей · UZS
           </p>
         </div>
       )}
@@ -249,7 +250,7 @@ export function TaklifiyRejaShell({ tab }: Props) {
             type="button"
             className="icon-btn -mt-1 -mr-1 shrink-0"
             onClick={() => c.setToast(null)}
-            aria-label="Xabarni yopish"
+            aria-label="Закрыть сообщение"
           >
             <X size={13} />
           </button>

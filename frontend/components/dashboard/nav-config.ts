@@ -268,7 +268,7 @@ export const dashboardUsersNav: {
         },
         {
           href: "/settings/expeditor-partners",
-          label: "Ulashish partnyorlari",
+          label: "Партнёры экспедиторов",
           showIfAnyPermission: [...NAV_PERM.staffExpeditor]
         },
         {
@@ -307,6 +307,16 @@ export const dashboardUsersNav: {
           href: "/settings/spravochnik/consignment",
           label: "Консигнация",
           showIfAnyPermission: [...NAV_PERM.staffConsignment]
+        },
+        {
+          href: "/staff-transfers",
+          label: "Перевод сотрудника",
+          showIfAnyPermission: [...NAV_PERM.staffTransfers]
+        },
+        {
+          href: "/settings/staff-transfers",
+          label: "Настройки перевода",
+          showIfAnyPermission: [...NAV_PERM.staffTransferSettings]
         },
         { href: "/users/tasks", label: "Задачи", showIfAnyPermission: [...NAV_PERM.staffTasks] },
         { href: "/users/task-types", label: "Типы задач", showIfAnyPermission: [...NAV_PERM.staffTaskTypes] }
@@ -808,7 +818,7 @@ export const dashboardSidebarLayout: SidebarLayoutEntry[] = [
   },
   {
     kind: "link",
-    item: { href: "/assistant", label: "AI Yordamchi", showIfAnyPermission: [...NAV_PERM.assistant] }
+    item: { href: "/assistant", label: "AI Помощник", showIfAnyPermission: [...NAV_PERM.assistant] }
   },
   { kind: "link", item: { href: "/activity", label: "Активность и история", roles: ["admin"] } },
   {
@@ -943,7 +953,7 @@ const BREADCRUMB_ENTRIES: Array<{ path: string; section: string | null; label: s
     { href: "/reports/gps/map", label: "GPS мониторинг", showIfAnyPermission: [...NAV_PERM.gpsMonitoring] },
     { href: "/audit", label: "Аудит" },
     { href: "/suspicious-logins", label: "Подозрительные входы" },
-    { href: "/assistant", label: "AI Yordamchi" },
+    { href: "/assistant", label: "AI Помощник" },
     { href: "/activity", label: "Активность и история" },
     { href: "/diagnostics/errors", label: "Журнал ошибок" },
     { href: "/access", label: "Доступ" },

@@ -57,15 +57,15 @@ export function ExportButton({ data }: { data: AiExportLink }) {
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-[12px] font-semibold text-[var(--ai-text)]">
-            Excel / CSV eksport tayyor
+            Экспорт Excel / CSV готов
           </span>
           <span className="block truncate text-[10px] text-[var(--ai-muted)]">
-            {data.format.toUpperCase()} · {data.rows} qator
-            {data.truncated ? " · cheklangan" : ""}
+            {data.format.toUpperCase()} · {data.rows} строк
+            {data.truncated ? " · ограничено" : ""}
           </span>
         </span>
         <span className="flex items-center gap-1 text-[11px] font-semibold text-[var(--ai-teal)]">
-          <Download size={13} /> {busy ? "Yuklanmoqda…" : "Yuklab olish"}
+          <Download size={13} /> {busy ? "Загрузка…" : "Скачать"}
         </span>
       </button>
       {error ? (

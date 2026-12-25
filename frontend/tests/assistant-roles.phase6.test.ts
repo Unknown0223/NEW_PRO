@@ -19,15 +19,15 @@ describe("filterAssistantPrompts", () => {
   it("faqat chat: ombor va narx shablonlari yashirin", () => {
     const prompts = filterAssistantPrompts(QUICK_PROMPTS, chatOnlyCaps);
     const blob = prompts.map((p) => p.text).join(" | ");
-    expect(blob).not.toMatch(/ombor/i);
-    expect(blob).not.toMatch(/narxini/i);
-    expect(blob).not.toMatch(/qarzdor/i);
+    expect(blob).not.toMatch(/склад/i);
+    expect(blob).not.toMatch(/цену/i);
+    expect(blob).not.toMatch(/должник/i);
   });
 
   it("ombor ruxsati bor: qoldiq shabloni qoladi, narx yo‘q", () => {
     const prompts = filterAssistantPrompts(QUICK_PROMPTS, stockCaps);
-    expect(prompts.some((p) => /ombor/i.test(p.text))).toBe(true);
-    expect(prompts.some((p) => /narxini/i.test(p.text))).toBe(false);
+    expect(prompts.some((p) => /склад/i.test(p.text))).toBe(true);
+    expect(prompts.some((p) => /цену/i.test(p.text))).toBe(false);
   });
 
   it("capabilities kelmasa (admin kutiladi) shablonlar qoladi", () => {
@@ -39,11 +39,11 @@ describe("filterAssistantPrompts", () => {
       CAPABILITIES.map((c) => ({ ...c, text: c.question })),
       chatOnlyCaps
     );
-    expect(cards.some((c) => /narxini/i.test(c.text))).toBe(false);
+    expect(cards.some((c) => /цену/i.test(c.text))).toBe(false);
     const sections = filterAssistantPrompts(
       SECTION_ACCESS.map((s) => ({ ...s, text: s.question })),
       chatOnlyCaps
     );
-    expect(sections.some((s) => /ombor/i.test(s.question))).toBe(false);
+    expect(sections.some((s) => /склад/i.test(s.question))).toBe(false);
   });
 });

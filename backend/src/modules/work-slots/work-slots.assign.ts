@@ -23,6 +23,7 @@ import {
 } from "./work-slots.supervisor-team";
 import { assertSlotCodeOwnerNotUsurped } from "./work-slots-code-owner.pure";
 import { resolveAssigneeCodeForSlotAssign } from "../staff/staff-tombstone.pure";
+import { slotAssignBlockedByOpenTransfer } from "../staff-transfer/staff-transfer-slot.pure";
 
 /** Slotdan chiqarilganda shaxsiy ekstra ruxsatlar olib tashlanadi — rol standarti qoladi. */
 async function resetLeavingUserAccess(
@@ -51,13 +52,33 @@ export async function assignUserToSlot(
   note?: string | null,
   opts?: { force?: boolean }
 ) {
-  return prisma.$transaction(async (tx) => {
+  return prisma.$transaction((tx) =>
+    assignUserToSlotTx(tx, tenantId, slotId, newUserId, actorId, note, opts)
+  );
+}
+
+/** `assignUserToSlot` tanasi — tashqi tranzaksiya ichida (masalan, kadr o'tkazish). */
+export async function assignUserToSlotTx(
+  tx: Prisma.TransactionClient,
+  tenantId: number,
+  slotId: number,
+  newUserId: number,
+  actorId: number | null,
+  note?: string | null,
+  opts?: { force?: boolean }
+) {
+  {
     const slot = await tx.workSlot.findFirst({
       where: { id: slotId, tenant_id: tenantId },
       select: { id: true, slot_type: true, is_active: true, slot_code: true }
     });
     if (!slot) throw new Error("NOT_FOUND");
     if (!slot.is_active) throw new Error("SLOT_INACTIVE");
+    const reserved = await tx.staffTransferRequest.findFirst({
+      where: { tenant_id: tenantId, to_slot_id: slotId, status: { in: ["pending", "approved", "returned"] } },
+      select: { user_id: true }
+    });
+    if (slotAssignBlockedByOpenTransfer(reserved, newUserId)) throw new Error("SLOT_OCCUPIED");
 
     const user = await tx.user.findFirst({
       where: { id: newUserId, tenant_id: tenantId },
@@ -216,7 +237,7 @@ export async function assignUserToSlot(
     }
 
     return link;
-  });
+  }
 }
 
 export async function unassignUserFromSlot(
@@ -225,7 +246,18 @@ export async function unassignUserFromSlot(
   actorId: number | null,
   note?: string | null
 ) {
-  return prisma.$transaction(async (tx) => {
+  return prisma.$transaction((tx) => unassignUserFromSlotTx(tx, tenantId, slotId, actorId, note));
+}
+
+/** `unassignUserFromSlot` tanasi — tashqi tranzaksiya ichida. */
+export async function unassignUserFromSlotTx(
+  tx: Prisma.TransactionClient,
+  tenantId: number,
+  slotId: number,
+  actorId: number | null,
+  note?: string | null
+) {
+  {
     const slot = await tx.workSlot.findFirst({
       where: { id: slotId, tenant_id: tenantId },
       select: { id: true, slot_type: true }
@@ -269,7 +301,7 @@ export async function unassignUserFromSlot(
     } else if (slot.slot_type === "supervisor") {
       await syncSupervisorTeamToUsers(tx, tenantId, slotId);
     }
-  });
+  }
 }
 
 export async function getAssignChecklist(tenantId: number, slotId: number) {

@@ -1,9 +1,9 @@
 import type { TtsVoiceLike } from "@/lib/asr/speech-types";
 
-const RECOGNITION_LANGS = ["uz-UZ", "ru-RU", ""] as const;
+const RECOGNITION_LANGS = ["ru-RU", "uz-UZ", ""] as const;
 
 export function initialRecognitionLang(): string {
-  return "uz-UZ";
+  return "ru-RU";
 }
 
 export function nextRecognitionLang(current: string): string | null {
@@ -33,5 +33,5 @@ function matchVoice(voices: TtsVoiceLike[], wanted: string): TtsVoiceLike | unde
 }
 
 export function pickTtsVoice(voices: TtsVoiceLike[]): TtsVoiceLike | null {
-  return matchVoice(voices, "uz-UZ") ?? matchVoice(voices, "ru-RU") ?? null;
+  return matchVoice(voices, "ru-RU") ?? matchVoice(voices, "uz-UZ") ?? null;
 }

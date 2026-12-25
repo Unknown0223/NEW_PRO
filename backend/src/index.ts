@@ -10,6 +10,7 @@ import {
   disableProductPriceScheduleCron,
   enableProductPriceScheduleCron
 } from "./lib/product-price-schedule-cron";
+import { disableStaffTransferCron, enableStaffTransferCron } from "./lib/staff-transfer-cron";
 import {
   disablePaymentReturnFinalizeCron,
   enablePaymentReturnFinalizeCron
@@ -48,6 +49,8 @@ async function main() {
     app.log.info("Auto-status cron enabled (Redis lock).");
     enableProductPriceScheduleCron();
     app.log.info("Product price schedule cron enabled (Redis lock).");
+    enableStaffTransferCron();
+    app.log.info("Staff transfer cron enabled (Redis lock).");
   }
   enablePaymentReturnFinalizeCron();
   app.log.info("Payment return finalize cron enabled.");
@@ -77,6 +80,7 @@ async function main() {
     disableDailyReportCron();
     disableAutoClose();
     disableProductPriceScheduleCron();
+    disableStaffTransferCron();
     disablePaymentReturnFinalizeCron();
     disableDashboardCacheWarm();
     disableAuditRetentionCron();

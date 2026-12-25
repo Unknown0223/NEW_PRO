@@ -32,7 +32,7 @@ export const MatrixTable = memo(function MatrixTable({ c, rows, onInspect, capti
   const visible = c.visibleKpiIds;
   const blockIds = selectableCellIds(rows, visible);
   const blockState = selectionState(c.selected, blockIds);
-  const blockLabel = caption ?? "Blok";
+  const blockLabel = caption ?? "Блок";
   const minWidth = 264 + visible.length * CELL_WIDTH + (expanded ? OPEN_WIDTH - CELL_WIDTH : 0);
 
   return (
@@ -40,7 +40,7 @@ export const MatrixTable = memo(function MatrixTable({ c, rows, onInspect, capti
       <table
         className="w-full table-fixed border-collapse text-left"
         style={{ minWidth }}
-        aria-label={caption ?? "Agentlar va KPI taklif jadvali"}
+        aria-label={caption ?? "Таблица предложений агентов и KPI"}
       >
         <colgroup>
           <col style={{ width: 40 }} />
@@ -58,14 +58,14 @@ export const MatrixTable = memo(function MatrixTable({ c, rows, onInspect, capti
           <tr>
             <th className="px-3 py-2.5 align-top">
               <SelectionCheckbox
-                label="Blokdagi barcha kataklarni tanlash"
+                label="Выбрать все ячейки блока"
                 checked={blockState.checked}
                 indeterminate={blockState.indeterminate}
                 disabled={!blockIds.length}
                 onChange={(on) => c.selectIds(blockIds, on)}
               />
             </th>
-            <th className="py-2.5 pr-3 align-top">XODIM</th>
+            <th className="py-2.5 pr-3 align-top">СОТРУДНИК</th>
             {visible.map((id) => {
               const name = kpiLabel(c, id);
               const sourceStatus =
@@ -80,7 +80,7 @@ export const MatrixTable = memo(function MatrixTable({ c, rows, onInspect, capti
                   <div className="flex items-start gap-1.5">
                     <SelectionCheckbox
                       className="mt-0.5"
-                      label={`${name} ustunidagi kataklarni tanlash`}
+                      label={`Выбрать ячейки столбца ${name}`}
                       checked={state.checked}
                       indeterminate={state.indeterminate}
                       disabled={!ids.length}
@@ -92,21 +92,21 @@ export const MatrixTable = memo(function MatrixTable({ c, rows, onInspect, capti
                       </span>
                       <span className="numeric mt-0.5 block text-[9px] font-semibold text-brand-700">
                         {fmt(factTotal.toString())}
-                        <span className="ml-1 font-normal text-[#93a198]">sof fakt</span>
+                        <span className="ml-1 font-normal text-[#93a198]">чистый факт</span>
                       </span>
                       <span className="numeric block text-[9px] text-[#93a198]">
                         {fmt(planTotal.toString())}
-                        <span className="ml-1">eski reja</span>
+                        <span className="ml-1">старый план</span>
                       </span>
                     </div>
                   </div>
                   <button
                     className="mt-1.5 flex items-center gap-1 rounded-md border border-[#dbe6df] bg-white px-1.5 py-0.5 text-[9px] font-semibold text-brand-700 normal-case tracking-normal hover:border-brand-300"
                     aria-expanded={open}
-                    aria-label={`${name} ustunida butun blokka o‘rnatish`}
+                    aria-label={`Установить на весь блок в столбце ${name}`}
                     onClick={() => setExpanded(open ? null : { type: "column", kpiId: id })}
                   >
-                    <Wand2 size={10} /> Blokka
+                    <Wand2 size={10} /> На блок
                   </button>
                   {open && (
                     <ColumnEditor
@@ -139,7 +139,7 @@ export const MatrixTable = memo(function MatrixTable({ c, rows, onInspect, capti
                 <td className="px-3 py-2 align-top">
                   <SelectionCheckbox
                     className="mt-2"
-                    label={`${r.employee.name} tanlash`}
+                    label={`Выбрать ${r.employee.name}`}
                     checked={rowState.checked}
                     indeterminate={rowState.indeterminate}
                     disabled={!rowIds.length}
@@ -178,7 +178,7 @@ export const MatrixTable = memo(function MatrixTable({ c, rows, onInspect, capti
                 <td className="pr-2 align-top">
                   <button
                     className="icon-btn size-6"
-                    aria-label={`${r.employee.name} hisob tafsiloti`}
+                    aria-label={`Детали расчёта ${r.employee.name}`}
                     onClick={() => first?.row && onInspect(first.row.key, first.id)}
                   >
                     <Info size={12} />
@@ -190,7 +190,7 @@ export const MatrixTable = memo(function MatrixTable({ c, rows, onInspect, capti
         </tbody>
       </table>
       {rows.length === 0 && (
-        <p className="px-4 py-8 text-center text-xs text-[#94a097]">Mos agent topilmadi</p>
+        <p className="px-4 py-8 text-center text-xs text-[#94a097]">Подходящий агент не найден</p>
       )}
       {rows.length > limit && (
         <div className="border-t border-[#edf1ee] px-4 py-2 text-center">
@@ -198,8 +198,8 @@ export const MatrixTable = memo(function MatrixTable({ c, rows, onInspect, capti
             className="text-[10px] font-semibold text-brand-600 hover:text-brand-800"
             onClick={() => setLimit((n) => n + PAGE_SIZE)}
           >
-            Yana {Math.min(PAGE_SIZE, rows.length - limit)} ta agentni ko‘rsatish (
-            {rows.length - limit} qoldi)
+            Показать ещё {Math.min(PAGE_SIZE, rows.length - limit)} агентов (
+            осталось {rows.length - limit})
           </button>
         </div>
       )}

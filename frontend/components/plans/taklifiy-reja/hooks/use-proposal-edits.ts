@@ -2,7 +2,8 @@
 
 import { useCallback } from "react";
 import type { DirectionContext, Formula, MultiProposalInput } from "@salec/plans-proposal";
-import { periodLabel, previousPeriod } from "@salec/plans-proposal";
+import { previousPeriod } from "@salec/plans-proposal";
+import { periodLabelRu } from "@taklifiy/lib/format";
 import { AUDIT_ACTOR, diffConfigs, type AuditEntry } from "@taklifiy/lib/audit";
 import { writeCellFormulas, type CellRef, type ConfigMap } from "@taklifiy/lib/selection";
 import {
@@ -96,12 +97,12 @@ export function useProposalEdits({
     (cells: CellRef[], formula: Formula, scopeLabel?: string) => {
       const outcome = writeCellFormulas(configs, input.datasets, cells, formula);
       if (!outcome.appliedCells.length) {
-        notify("Tanlangan kataklar himoyalangan yoki topilmadi.", "info");
+        notify("Выбранные ячейки защищены или не найдены.", "info");
         return 0;
       }
       commitConfigs(outcome.configs);
       notify(
-        `${scopeLabel ? `${scopeLabel}: ` : ""}${outcome.appliedCells.length} ta katakka formula qo‘llandi.`
+        `${scopeLabel ? `${scopeLabel}: ` : ""}формула применена к ${outcome.appliedCells.length} ячейкам.`
       );
       return outcome.appliedCells.length;
     },
@@ -114,7 +115,7 @@ export function useProposalEdits({
     setConfigs(previous);
     setHistory((h) => h.slice(0, -1));
     void persistServer(previous);
-    notify("Oxirgi o‘zgartirish bekor qilindi", "info");
+    notify("Последнее изменение отменено", "info");
   }, [history, setConfigs, setHistory, persistServer, notify]);
 
   const changeContext = useCallback(
@@ -127,7 +128,7 @@ export function useProposalEdits({
       setRemoved([]);
       setDraftMeta(null);
       clearSelection();
-      notify(`${periodLabel(next.target)} konteksti yuklanmoqda…`, "info");
+      notify(`Загрузка контекста ${periodLabelRu(next.target)}…`, "info");
     },
     [
       context,

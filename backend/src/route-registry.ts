@@ -43,6 +43,7 @@ import { registerReportRoutes } from "./modules/reports/reports.route";
 import { registerSalesDirectionRoutes } from "./modules/sales-directions/sales-directions.route";
 import { registerSalesReturnRoutes } from "./modules/returns/sales-returns.route";
 import { registerStaffRoutes } from "./modules/staff/staff.route";
+import { registerStaffTransferRoutes } from "./modules/staff-transfer/staff-transfer.route";
 import { registerStockRoutes } from "./modules/stock/stock.route";
 import { registerRetailStockRoutes } from "./modules/stock/retail-stock.route";
 import { registerWarehouseBlockRoutes } from "./modules/stock/warehouse-blocks.route";
@@ -77,6 +78,7 @@ export const routeRegistrars: RouteRegistrar[] = [
   registerProductCatalogRoutes,
   registerProductRoutes,
   registerStaffRoutes,
+  registerStaffTransferRoutes,
   registerConsignmentRoutes,
   registerSalesDirectionRoutes,
   registerBonusRuleRoutes,

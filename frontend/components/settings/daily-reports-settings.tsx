@@ -70,7 +70,7 @@ export function DailyReportsSettings() {
     },
     onSuccess: async (settings) => {
       setDraft(toDraft(settings));
-      setMsg("Saqlandi.");
+      setMsg("Сохранено.");
       setErr(null);
       await qc.invalidateQueries({ queryKey: ["daily-reports", tenantSlug] });
     },
@@ -85,7 +85,7 @@ export function DailyReportsSettings() {
       await api.post(`/api/${tenantSlug}/settings/daily-reports/send`, { report: "both" });
     },
     onSuccess: async () => {
-      setMsg("Hisobotlar guruhga yuborildi.");
+      setMsg("Отчёты отправлены в группу.");
       setErr(null);
       await qc.invalidateQueries({ queryKey: ["daily-reports", tenantSlug] });
     },
@@ -96,12 +96,12 @@ export function DailyReportsSettings() {
   });
 
   if (!tenantSlug) return null;
-  if (query.isLoading || !view) return <p className="text-sm text-muted-foreground">Yuklanmoqda…</p>;
+  if (query.isLoading || !view) return <p className="text-sm text-muted-foreground">Загрузка…</p>;
   if (query.isError) return <p className="text-sm text-destructive">{getUserFacingError(query.error)}</p>;
 
   const tokenHint = query.data?.hasBotToken
-    ? `Token saqlangan, oxiri ${query.data.tokenTail}`
-    : "Token hali kiritilmagan";
+    ? `Токен сохранён, окончание ${query.data.tokenTail}`
+    : "Токен ещё не указан";
 
   return (
     <form
@@ -113,11 +113,11 @@ export function DailyReportsSettings() {
       }}
     >
       <div>
-        <h1 className="text-lg font-medium">Kunlik hisobotlar</h1>
+        <h1 className="text-lg font-medium">Ежедневные отчёты</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Har kuni belgilangan vaqtda kassa va savdo jadvallari Telegram guruhga rasm (PNG) sifatida
-          tushadi; savdo bilan birga ZP dashboard Excel ham ketadi. Ish haftasi 6 kun: dushanba
-          ertalab shanba yuboriladi, yakshanba tushmaydi.
+          Каждый день в заданное время таблицы кассы и продаж уходят в группу Telegram как картинка
+          (PNG); вместе с продажами отправляется Excel дашборда зарплаты. Рабочая неделя — 6 дней: в
+          понедельник утром уходит суббота, воскресенье не отправляется.
         </p>
       </div>
       <label className="flex items-center gap-2 text-sm">
@@ -126,10 +126,10 @@ export function DailyReportsSettings() {
           checked={view.enabled}
           onChange={(e) => setDraft({ ...view, enabled: e.target.checked })}
         />
-        Avtomatik yuborish yoqilgan
+        Автоматическая отправка включена
       </label>
       <label className="flex flex-col gap-1 text-sm">
-        Bot tokeni
+        Токен бота
         <input
           className="rounded-md border bg-background px-3 py-2"
           type="password"
@@ -146,11 +146,11 @@ export function DailyReportsSettings() {
             checked={view.clearBotToken}
             onChange={(e) => setDraft({ ...view, clearBotToken: e.target.checked, botToken: "" })}
           />
-          Saqlangan tokenni o‘chirish
+          Удалить сохранённый токен
         </label>
       ) : null}
       <label className="flex flex-col gap-1 text-sm">
-        Guruh ID lari
+        ID групп
         <textarea
           className="min-h-24 rounded-md border bg-background px-3 py-2"
           value={view.chatIds}
@@ -160,7 +160,7 @@ export function DailyReportsSettings() {
       </label>
       <div className="grid grid-cols-2 gap-3">
         <label className="flex flex-col gap-1 text-sm">
-          Kassa hisoboti
+          Отчёт кассы
           <input
             className="rounded-md border bg-background px-3 py-2"
             type="time"
@@ -169,7 +169,7 @@ export function DailyReportsSettings() {
           />
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          Savdo hisoboti
+          Отчёт продаж
           <input
             className="rounded-md border bg-background px-3 py-2"
             type="time"
@@ -180,17 +180,18 @@ export function DailyReportsSettings() {
       </div>
       {query.data?.lastKassaDate || query.data?.lastSalesDate ? (
         <p className="text-sm text-muted-foreground">
-          Oxirgi yuborilgan kun: kassa {query.data.lastKassaDate || "—"}, savdo {query.data.lastSalesDate || "—"}.
+          Последний отправленный день: касса {query.data.lastKassaDate || "—"}, продажи{" "}
+          {query.data.lastSalesDate || "—"}.
         </p>
       ) : null}
       {msg ? <p className="text-sm">{msg}</p> : null}
       {err ? <p className="text-sm text-destructive">{err}</p> : null}
       <div className="flex gap-2">
         <Button type="submit" disabled={save.isPending}>
-          Saqlash
+          Сохранить
         </Button>
         <Button type="button" variant="outline" disabled={sendNow.isPending} onClick={() => sendNow.mutate()}>
-          Hozir yuborish
+          Отправить сейчас
         </Button>
       </div>
     </form>

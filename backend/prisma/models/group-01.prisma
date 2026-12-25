@@ -165,6 +165,8 @@ model User {
   return_warehouse_id        Int?
   /// Agent / foydalanuvchi ustavi (supervisor) — klientlar ro‘yxatida filtr
   supervisor_user_id         Int?
+  /// Kadr o‘tkazish: bevosita rahbar (barcha rollar). Agentda bo‘sh bo‘lsa `supervisor_user_id` ishlatiladi.
+  manager_user_id            Int?
   email                      String?
   /// Bir nechta narx turi (mobil / cheklovlar); bo‘sh bo‘lsa `price_type` ishlatiladi
   agent_price_types          Json                    @default("[]")
@@ -229,6 +231,8 @@ model User {
   return_warehouse           Warehouse?              @relation("UserReturnWarehouse", fields: [return_warehouse_id], references: [id])
   supervisor                 User?                   @relation("UserSupervisor", fields: [supervisor_user_id], references: [id])
   supervisees                User[]                  @relation("UserSupervisor")
+  manager                    User?                   @relation("UserManager", fields: [manager_user_id], references: [id])
+  subordinates               User[]                  @relation("UserManager")
   tenant                     Tenant                  @relation(fields: [tenant_id], references: [id])
   trade_direction_row        TradeDirection?         @relation("UserTradeDirection", fields: [trade_direction_id], references: [id])
   warehouse                  Warehouse?              @relation("UserWarehouse", fields: [warehouse_id], references: [id])
@@ -308,6 +312,7 @@ model User {
   @@index([tenant_id, role, is_active])
   @@index([trade_direction_id])
   @@index([supervisor_user_id])
+  @@index([tenant_id, manager_user_id])
   @@index([tenant_id, is_active])
   @@map("users")
 }

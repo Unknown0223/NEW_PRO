@@ -32,9 +32,9 @@ export function buildOutcomeRows(
       employeeId: meta?.employeeId ?? (Number.isFinite(fallbackId) ? fallbackId : 0),
       code: meta?.code ?? "—",
       branchId: meta?.branchId ?? 0,
-      branch: meta?.branch ?? "Noma’lum filial",
+      branch: meta?.branch ?? "Неизвестный филиал",
       supervisorId: meta?.supervisorId ?? null,
-      supervisor: meta?.supervisor || "Supervayzersiz",
+      supervisor: meta?.supervisor || "Без супервайзера",
       kpiName: kpiNames.find((g) => g.id === cell.kpiGroupId)?.name ?? `KPI ${cell.kpiGroupId}`
     };
   });
@@ -77,11 +77,11 @@ export function closestMethod(
 }
 
 export const METHOD_SHORT: Record<OutcomeMethodId, string> = {
-  fact_10: "Fakt +10%",
-  fact_5: "Fakt +5%",
-  previous_plan: "Eski reja",
-  history_median: "3 oy med.",
-  draft: "Joriy draft"
+  fact_10: "Факт +10%",
+  fact_5: "Факт +5%",
+  previous_plan: "Старый план",
+  history_median: "Мед. 3 мес.",
+  draft: "Текущий черновик"
 };
 
 export type OutcomeAgentGroup = {

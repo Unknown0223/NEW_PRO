@@ -32,7 +32,7 @@ export function UserBubble({
         <div className="ai-bubble-user rounded-2xl rounded-br-md px-4 py-3 text-[12.5px] leading-relaxed text-white">
           {text}
         </div>
-        <p className="mt-1 text-right text-[9.5px] text-[var(--ai-faint)]">{time} · siz</p>
+        <p className="mt-1 text-right text-[9.5px] text-[var(--ai-faint)]">{time} · вы</p>
       </div>
       <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#4d8ff0] to-[#1e63c9] text-[10px] font-bold text-white">
         {initials}
@@ -107,7 +107,7 @@ export function AssistantMessage({
         <div className="mb-1.5 flex flex-wrap items-center gap-2">
           <span className="text-[12px] font-bold text-[var(--ai-text)]">SALEC AI</span>
           <span className="rounded-full bg-[var(--ai-teal-soft)] px-2 py-0.5 text-[9px] font-semibold text-[var(--ai-teal)]">
-            tahlil tugallandi
+            анализ завершён
           </span>
           <span className="ml-auto text-[10px] text-[var(--ai-faint)]">{message.time}</span>
         </div>
@@ -118,7 +118,7 @@ export function AssistantMessage({
           <div className="flex items-start gap-2">
             <AiSpark size={17} className="mt-0.5 text-[var(--ai-teal)]" />
             <h3 className="text-[15px] font-bold leading-snug tracking-tight text-[var(--ai-text)]">
-              {answer.title || "Javob"}
+              {answer.title || "Ответ"}
             </h3>
           </div>
           {lead ? (
@@ -162,14 +162,14 @@ export function AssistantMessage({
               className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[10.5px] font-medium text-[var(--ai-muted)] transition hover:bg-[var(--ai-surface-2)] hover:text-[var(--ai-teal)]"
             >
               {copied ? <Check size={13} /> : <Copy size={13} />}{" "}
-              {copied ? "Nusxalandi" : "Nusxalash"}
+              {copied ? "Скопировано" : "Копировать"}
             </button>
             <button
               type="button"
               onClick={onRegenerate}
               className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[10.5px] font-medium text-[var(--ai-muted)] transition hover:bg-[var(--ai-surface-2)] hover:text-[var(--ai-teal)]"
             >
-              <RefreshCw size={13} /> Qayta so‘rash
+              <RefreshCw size={13} /> Спросить снова
             </button>
             {canSpeak ? (
               <button
@@ -178,7 +178,7 @@ export function AssistantMessage({
                 className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[10.5px] font-medium text-[var(--ai-muted)] transition hover:bg-[var(--ai-surface-2)] hover:text-[var(--ai-teal)]"
               >
                 {speaking ? <VolumeX size={13} /> : <Volume2 size={13} />}
-                {speaking ? "To‘xtatish" : "Ovozda o‘qish"}
+                {speaking ? "Остановить" : "Прочитать вслух"}
               </button>
             ) : null}
             <span className="mx-1 h-3 w-px bg-[var(--ai-line)]" />
@@ -189,7 +189,7 @@ export function AssistantMessage({
                 "rounded-lg p-1.5 transition hover:bg-[var(--ai-surface-2)]",
                 liked === "up" ? "text-[var(--ai-teal)]" : "text-[var(--ai-faint)]"
               )}
-              aria-label="Foydali"
+              aria-label="Полезно"
             >
               <ThumbsUp size={13} />
             </button>
@@ -200,7 +200,7 @@ export function AssistantMessage({
                 "rounded-lg p-1.5 transition hover:bg-[var(--ai-surface-2)]",
                 liked === "down" ? "text-[#cf6242]" : "text-[var(--ai-faint)]"
               )}
-              aria-label="Foydasiz"
+              aria-label="Бесполезно"
             >
               <ThumbsDown size={13} />
             </button>

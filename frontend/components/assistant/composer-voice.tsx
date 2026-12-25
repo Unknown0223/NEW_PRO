@@ -26,9 +26,9 @@ export function ComposerVoiceControls({
           type="button"
           onClick={onStop}
           className="inline-flex items-center gap-1.5 rounded-xl border border-[#cf6242]/40 bg-[#fff4f0] px-2.5 py-2 text-[11px] font-semibold text-[#cf6242] dark:bg-[#3a221c]"
-          aria-label="Tinglashni to‘xtatish"
+          aria-label="Остановить прослушивание"
         >
-          <Square size={12} /> To‘xtatish
+          <Square size={12} /> Остановить
         </button>
       ) : (
         <button
@@ -38,9 +38,9 @@ export function ComposerVoiceControls({
           className={cn(
             "inline-flex items-center gap-1.5 rounded-xl border border-[var(--ai-line)] px-2.5 py-2 text-[11px] font-semibold text-[var(--ai-muted)] transition hover:text-[var(--ai-teal)] disabled:opacity-50"
           )}
-          aria-label="Ovozli savol"
+          aria-label="Голосовой вопрос"
         >
-          <Mic size={13} /> Gapirish
+          <Mic size={13} /> Говорить
         </button>
       )}
       {listening ? (

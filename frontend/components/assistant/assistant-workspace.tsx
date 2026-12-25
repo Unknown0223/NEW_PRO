@@ -70,7 +70,7 @@ export function AssistantWorkspace() {
   if (!permsLoading && !canChat) {
     return (
       <Forbidden403
-        deniedPage="AI Yordamchi"
+        deniedPage="AI Помощник"
         onRefresh={() => router.refresh()}
         onBack={() => router.push("/dashboard")}
         onRequestAccess={() => router.push("/access")}
@@ -91,7 +91,7 @@ export function AssistantWorkspace() {
             className="border-0 pb-0"
             title={
               <span className="inline-flex flex-wrap items-center gap-2 text-[var(--ai-text)]">
-                AI Yordamchi
+                AI Помощник
                 {nluBadge ? (
                   <span className="inline-flex items-center gap-1 rounded-full border border-[#bfe4dc] bg-[var(--ai-teal-soft)] px-2 py-0.5 text-[9px] font-bold text-[var(--ai-teal)]">
                     <span className="size-1.5 rounded-full bg-[var(--ai-teal)]" /> {nluBadge}
@@ -99,13 +99,13 @@ export function AssistantWorkspace() {
                 ) : null}
               </span>
             }
-            description="Savdo, qarz, kassa va ombor bo‘yicha savol bering — javob faqat sizning ruxsatingiz doirasidagi ma'lumotdan olinadi."
+            description="Задавайте вопросы о продажах, долгах, кассе и складе — ответ берётся только из данных в пределах ваших прав."
             actions={
               <div className="flex flex-wrap items-center gap-1.5">
                 {[
-                  { icon: LockKeyhole, label: "Tenant izolyatsiya" },
+                  { icon: LockKeyhole, label: "Изоляция тенанта" },
                   { icon: ShieldCheck, label: "RBAC" },
-                  { icon: History, label: "Audit" }
+                  { icon: History, label: "Аудит" }
                 ].map((b) => (
                   <span
                     key={b.label}
@@ -119,7 +119,7 @@ export function AssistantWorkspace() {
                   onClick={startNewChat}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-[#16233f] px-3 py-2 text-[10.5px] font-semibold text-white transition hover:bg-[#1e63c9]"
                 >
-                  <Plus size={13} /> Yangi suhbat
+                  <Plus size={13} /> Новый диалог
                 </button>
               </div>
             }
@@ -150,14 +150,14 @@ export function AssistantWorkspace() {
             </span>
             <div className="min-w-0">
               <h2 className="truncate text-[12.5px] font-bold text-[var(--ai-text)]">
-                {chat.activeConversation?.title ?? "Yangi suhbat"}
+                {chat.activeConversation?.title ?? "Новый диалог"}
               </h2>
               <p className="truncate text-[9.5px] text-[var(--ai-faint)]">
                 {chat.messages.length
-                  ? `${chat.messages.length} xabar · ${chat.activeConversation?.time}`
+                  ? `${chat.messages.length} сообщ. · ${chat.activeConversation?.time}`
                   : voice.asrSupported
-                    ? "Savolingizni yozing, gapiring yoki tayyor shablondan tanlang"
-                    : "Savolingizni yozing yoki tayyor shablondan tanlang"}
+                    ? "Напишите вопрос, произнесите его или выберите готовый шаблон"
+                    : "Напишите вопрос или выберите готовый шаблон"}
               </p>
             </div>
             <div className="ml-auto flex items-center gap-1.5">
@@ -166,14 +166,14 @@ export function AssistantWorkspace() {
                 onClick={() => chat.setConvOpen(true)}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--ai-line)] px-2.5 py-2 text-[10.5px] font-medium text-[var(--ai-muted)] transition hover:bg-[var(--ai-surface-2)] lg:hidden"
               >
-                <History size={13} /> Suhbatlar
+                <History size={13} /> Диалоги
               </button>
               <button
                 type="button"
                 onClick={startNewChat}
                 className="flex items-center gap-1.5 rounded-xl bg-[#16233f] px-3 py-2 text-[10.5px] font-semibold text-white transition hover:bg-[#1e63c9]"
               >
-                <Plus size={13} /> <span className="hidden sm:inline">Yangi</span>
+                <Plus size={13} /> <span className="hidden sm:inline">Новый</span>
               </button>
             </div>
           </div>
@@ -195,11 +195,11 @@ export function AssistantWorkspace() {
                     />
                   </div>
                   <h3 className="text-[18px] font-bold tracking-tight text-[var(--ai-text)]">
-                    Yangi suhbat
+                    Новый диалог
                   </h3>
                   <p className="mx-auto mt-1.5 max-w-[400px] text-[11.5px] leading-relaxed text-[var(--ai-muted)]">
-                    Savdo, qarz, kassa yoki ombor bo‘yicha savol bering. Quyidagi tayyor
-                    shablonlardan ham foydalanishingiz mumkin.
+                    Задайте вопрос о продажах, долгах, кассе или складе. Можно также
+                    воспользоваться готовыми шаблонами ниже.
                   </p>
                   <div className="mt-5 grid grid-cols-1 gap-2 text-left sm:grid-cols-2">
                     {visiblePrompts.slice(0, 6).map((p) => (
@@ -207,8 +207,8 @@ export function AssistantWorkspace() {
                     ))}
                   </div>
                   <div className="mt-4 flex items-center justify-center gap-1.5 text-[10px] text-[var(--ai-faint)]">
-                    <LockKeyhole size={12} /> Javoblar faqat sizning ruxsatingizdagi
-                    ma&apos;lumotlardan shakllanadi
+                    <LockKeyhole size={12} /> Ответы формируются только из данных,
+                    доступных по вашим правам
                   </div>
                 </div>
               </div>
@@ -250,15 +250,15 @@ export function AssistantWorkspace() {
                     chat.setLikes((prev) => ({ ...prev, [m.id]: v }));
                     chat.setToast(
                       v === "up"
-                        ? "Rahmat! Javob foydali deb belgilandi"
-                        : "Rahmat! Javob sifatini oshiramiz"
+                        ? "Спасибо! Ответ отмечен как полезный"
+                        : "Спасибо! Мы улучшим качество ответов"
                     );
                   }}
                   onTableCopy={chat.handleTableCopy}
                   onConfirm={(action) => void chat.confirmAction(m.id, action)}
                   onCancel={() => {
                     chat.setResolved((prev) => ({ ...prev, [m.id]: "cancelled" }));
-                    chat.setToast("Amal bekor qilindi — hech narsa o‘zgarmadi");
+                    chat.setToast("Действие отменено — ничего не изменилось");
                   }}
                 />
               )
@@ -270,7 +270,7 @@ export function AssistantWorkspace() {
                 onClick={chat.scrollToBottom}
                 className="ai-fade-in sticky bottom-2 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-[var(--ai-line)] bg-[var(--ai-surface)] px-3 py-1.5 text-[10px] font-semibold text-[var(--ai-muted)] shadow-[var(--ai-shadow-sm)] transition hover:text-[var(--ai-teal)]"
               >
-                <ChevronDown size={12} /> Pastga o‘tish
+                <ChevronDown size={12} /> К последнему сообщению
               </button>
             ) : null}
           </div>
@@ -308,7 +308,7 @@ export function AssistantWorkspace() {
         <>
           <button
             type="button"
-            aria-label="Yopish"
+            aria-label="Закрыть"
             onClick={() => chat.setConvOpen(false)}
             className="fixed inset-0 z-[55] bg-[#0b1725]/60 backdrop-blur-sm lg:hidden"
           />
@@ -318,6 +318,7 @@ export function AssistantWorkspace() {
               <button
                 type="button"
                 onClick={() => chat.setConvOpen(false)}
+                aria-label="Закрыть"
                 className="rounded-lg border border-[var(--ai-line)] p-1.5 text-[var(--ai-muted)]"
               >
                 <X size={15} />

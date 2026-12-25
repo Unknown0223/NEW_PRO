@@ -2,77 +2,77 @@ import type { QuickPrompt } from "@/components/assistant/types";
 
 export const QUICK_PROMPTS: QuickPrompt[] = [
   {
-    text: "Umumiy holat: savdo, qarz, kassa",
-    short: "Umumiy holat",
-    group: "Umumiy",
+    text: "Общая сводка: продажи, долги, касса",
+    short: "Общая сводка",
+    group: "Общее",
     icon: "layout",
     tools: ["dashboard.stats", "sales.summary", "finance.receivables", "finance.cash_desks"]
   },
-  { text: "Bugun savdo qancha bo‘ldi?", short: "Bugungi savdo", group: "Savdo", icon: "trend", tools: ["sales.summary"] },
-  { text: "Filial bo'yicha statistika", short: "Filial statistikasi", group: "Savdo", icon: "trend", tools: ["branch.stats"] },
+  { text: "Сколько продаж сегодня?", short: "Продажи сегодня", group: "Продажи", icon: "trend", tools: ["sales.summary"] },
+  { text: "Статистика по филиалу", short: "Статистика филиала", group: "Продажи", icon: "trend", tools: ["branch.stats"] },
   {
-    text: "Shu oy savdo va top agentlar",
-    short: "Oy savdosi + top agentlar",
-    group: "Savdo",
+    text: "Продажи за этот месяц и топ агентов",
+    short: "Месяц + топ агентов",
+    group: "Продажи",
     icon: "users",
     tools: ["sales.summary", "sales.by_agent"]
   },
-  { text: "Qarzdorlar ro‘yxati Excelda", short: "Qarzdorlar · Excel", group: "Moliya", icon: "file", tools: ["finance.receivables"] },
-  { text: "Oxirgi 7 kun to‘lovlar", short: "7 kunlik to‘lovlar", group: "Moliya", icon: "wallet", tools: ["payments.list"] },
-  { text: "Rasxodlar va foyda shu oy", short: "Rasxod va foyda", group: "Moliya", icon: "pie", tools: ["finance.expenses", "finance.pnl"] },
-  { text: "Ombordagi qoldiq", short: "Ombor qoldig‘i", group: "Ombor", icon: "box", tools: ["stock.balances"] },
-  { text: "Agentlar ro‘yxati", short: "Agentlar", group: "Jamoa", icon: "users", tools: ["staff.list"] },
-  { text: "Ish haqi shu oy", short: "Ish haqi", group: "Jamoa", icon: "wallet", tools: ["payroll.list"] },
-  { text: "SKU-001 narxini 150000 qil", short: "Narxni yangilash", group: "Amallar", icon: "shield", tools: ["write.set_price"] },
-  { text: "Bugungi buyurtmalar holati", short: "Buyurtmalar", group: "Savdo", icon: "box", tools: ["orders.list"] },
-  { text: "Kassa oqimi hisoboti", short: "Kassa oqimi", group: "Moliya", icon: "trend", tools: ["finance.cashflow"] }
+  { text: "Список должников в Excel", short: "Должники · Excel", group: "Финансы", icon: "file", tools: ["finance.receivables"] },
+  { text: "Платежи за последние 7 дней", short: "Платежи за 7 дней", group: "Финансы", icon: "wallet", tools: ["payments.list"] },
+  { text: "Расходы и прибыль за этот месяц", short: "Расходы и прибыль", group: "Финансы", icon: "pie", tools: ["finance.expenses", "finance.pnl"] },
+  { text: "Остатки на складе", short: "Остатки склада", group: "Склад", icon: "box", tools: ["stock.balances"] },
+  { text: "Список агентов", short: "Агенты", group: "Команда", icon: "users", tools: ["staff.list"] },
+  { text: "Зарплата за этот месяц", short: "Зарплата", group: "Команда", icon: "wallet", tools: ["payroll.list"] },
+  { text: "Установи цену SKU-001 на 150000", short: "Обновить цену", group: "Действия", icon: "shield", tools: ["write.set_price"] },
+  { text: "Статус заказов за сегодня", short: "Заказы", group: "Продажи", icon: "box", tools: ["orders.list"] },
+  { text: "Отчёт по движению кассы", short: "Движение кассы", group: "Финансы", icon: "trend", tools: ["finance.cashflow"] }
 ];
 
-export const PROMPT_GROUPS = ["Barchasi", "Umumiy", "Savdo", "Moliya", "Ombor", "Jamoa", "Amallar"];
+export const PROMPT_GROUPS = ["Все", "Общее", "Продажи", "Финансы", "Склад", "Команда", "Действия"];
 
 export const CAPABILITIES = [
   {
-    title: "Savdo tahlili",
-    desc: "Davrlar, mahsulotlar va agentlar kesimida",
+    title: "Анализ продаж",
+    desc: "По периодам, товарам и агентам",
     icon: "trend",
     tone: "teal",
-    question: "Shu oy savdo va top agentlar",
+    question: "Продажи за этот месяц и топ агентов",
     tools: ["sales.summary", "sales.by_agent"]
   },
   {
-    title: "Qarz va to‘lovlar",
-    desc: "Debitorlik, kassa oqimi, Excel eksport",
+    title: "Долги и платежи",
+    desc: "Дебиторка, движение кассы, экспорт в Excel",
     icon: "wallet",
     tone: "blue",
-    question: "Qarzdorlar ro‘yxati Excelda",
+    question: "Список должников в Excel",
     tools: ["finance.receivables"]
   },
   {
-    title: "Ombor va SKU",
-    desc: "Qoldiqlar, minimal chegara, ko‘chirishlar",
+    title: "Склад и SKU",
+    desc: "Остатки, минимальный порог, перемещения",
     icon: "box",
     tone: "amber",
-    question: "Ombordagi qoldiq",
+    question: "Остатки на складе",
     tools: ["stock.balances"]
   },
   {
-    title: "Xavfsiz amallar",
-    desc: "Yozish faqat tasdiq + audit bilan",
+    title: "Безопасные действия",
+    desc: "Запись только с подтверждением и аудитом",
     icon: "shield",
     tone: "violet",
-    question: "SKU-001 narxini 150000 qil",
+    question: "Установи цену SKU-001 на 150000",
     tools: ["write.set_price"]
   }
 ];
 
 export const SECTION_ACCESS = [
-  { name: "Dashboard", icon: "layout", question: "Umumiy holat: savdo, qarz, kassa", tools: ["dashboard.stats", "sales.summary"] },
-  { name: "Savdo", icon: "trend", question: "Bugun savdo qancha bo‘ldi?", tools: ["sales.summary"] },
-  { name: "Qarzlar", icon: "wallet", question: "Qarzdorlar ro‘yxati Excelda", tools: ["finance.receivables"] },
-  { name: "To‘lovlar", icon: "wallet", question: "Oxirgi 7 kun to‘lovlar", tools: ["payments.list"] },
-  { name: "Rasxodlar", icon: "pie", question: "Rasxodlar va foyda shu oy", tools: ["finance.expenses", "finance.pnl"] },
-  { name: "Buyurtmalar", icon: "box", question: "Bugungi buyurtmalar holati", tools: ["orders.list"] },
-  { name: "Mijozlar", icon: "users", question: "Agentlar ro‘yxati", tools: ["staff.list"] },
-  { name: "Ombor", icon: "box", question: "Ombordagi qoldiq", tools: ["stock.balances"] },
-  { name: "Ish haqi", icon: "wallet", question: "Ish haqi shu oy", tools: ["payroll.list"] }
+  { name: "Dashboard", icon: "layout", question: "Общая сводка: продажи, долги, касса", tools: ["dashboard.stats", "sales.summary"] },
+  { name: "Продажи", icon: "trend", question: "Сколько продаж сегодня?", tools: ["sales.summary"] },
+  { name: "Долги", icon: "wallet", question: "Список должников в Excel", tools: ["finance.receivables"] },
+  { name: "Платежи", icon: "wallet", question: "Платежи за последние 7 дней", tools: ["payments.list"] },
+  { name: "Расходы", icon: "pie", question: "Расходы и прибыль за этот месяц", tools: ["finance.expenses", "finance.pnl"] },
+  { name: "Заказы", icon: "box", question: "Статус заказов за сегодня", tools: ["orders.list"] },
+  { name: "Клиенты", icon: "users", question: "Список агентов", tools: ["staff.list"] },
+  { name: "Склад", icon: "box", question: "Остатки на складе", tools: ["stock.balances"] },
+  { name: "Зарплата", icon: "wallet", question: "Зарплата за этот месяц", tools: ["payroll.list"] }
 ];

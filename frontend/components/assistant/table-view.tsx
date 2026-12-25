@@ -6,9 +6,11 @@ import { displayTableColumn, emptyTableMessage } from "@/components/assistant/ta
 import { cn } from "@/lib/utils";
 
 function toneForCell(cell: string) {
-  if (/kritik|xavf|kechik|tasdiq kutmoqda|kutilmoqda/i.test(cell)) return "text-[#d97746]";
-  if (/kam|ogohlantir|limit/i.test(cell)) return "text-[var(--ai-amber)]";
-  if (/yetarli|o‘sish|tasdiqlangan|yetkazildi|barqaror|bajarildi/i.test(cell)) {
+  if (/kritik|xavf|kechik|tasdiq kutmoqda|kutilmoqda|критич|риск|просроч|ожидает подтвержд|ожидается/i.test(cell)) {
+    return "text-[#d97746]";
+  }
+  if (/kam|ogohlantir|limit|мало|предупред|лимит/i.test(cell)) return "text-[var(--ai-amber)]";
+  if (/yetarli|o‘sish|tasdiqlangan|yetkazildi|barqaror|bajarildi|достаточно|рост|подтвержд|доставлен|стабильн|выполнен/i.test(cell)) {
     return "text-[var(--ai-teal)]";
   }
   return "text-[var(--ai-muted)]";
@@ -30,7 +32,7 @@ export function TableView({
         <div className="flex min-w-0 items-center gap-2">
           <p className="truncate text-[12px] font-semibold text-[var(--ai-text)]">{table.title}</p>
           <span className="shrink-0 rounded-full bg-[var(--ai-surface)] px-1.5 py-0.5 text-[9px] font-semibold text-[var(--ai-faint)]">
-            {table.rows.length} qator
+            {table.rows.length} строк
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -43,7 +45,7 @@ export function TableView({
               onClick={() => onCopy(table)}
               className="flex shrink-0 items-center gap-1 rounded-lg border border-[var(--ai-line)] bg-[var(--ai-surface)] px-2 py-1 text-[9.5px] font-semibold text-[var(--ai-muted)] transition hover:text-[var(--ai-teal)]"
             >
-              <Copy size={11} /> Jadvalni nusxalash
+              <Copy size={11} /> Копировать таблицу
             </button>
           ) : null}
         </div>
@@ -87,7 +89,7 @@ export function TableView({
       )}
       {table.truncated ? (
         <div className="border-t border-[var(--ai-line)] bg-[var(--ai-surface-2)] px-4 py-2 text-[10.5px] text-[var(--ai-muted)]">
-          Qatorlar cheklangan. To‘liq ma’lumot uchun eksportdan foydalaning.
+          Строки ограничены. Для полных данных используйте экспорт.
         </div>
       ) : null}
     </div>

@@ -37,10 +37,10 @@ export function AssistantRightRail({
         <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Boxes size={14} className="text-[var(--ai-teal)]" />
-            <h3 className="text-[12px] font-bold text-[var(--ai-text)]">Bo‘limlar qamrovi</h3>
+            <h3 className="text-[12px] font-bold text-[var(--ai-text)]">Охват разделов</h3>
           </div>
           <span className="rounded-full bg-[var(--ai-teal-soft)] px-2 py-0.5 text-[9px] font-bold text-[var(--ai-teal)]">
-            {sections.length} ta
+            {sections.length}
           </span>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -65,9 +65,9 @@ export function AssistantRightRail({
         <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Boxes size={14} className="text-[var(--ai-teal)]" />
-            <h3 className="text-[12px] font-bold text-[var(--ai-text)]">Nima qila oladi</h3>
+            <h3 className="text-[12px] font-bold text-[var(--ai-text)]">Что умеет</h3>
           </div>
-          <span className="text-[9px] text-[var(--ai-faint)]">{cards.length} bo‘lim</span>
+          <span className="text-[9px] text-[var(--ai-faint)]">{cards.length} разд.</span>
         </div>
         <div className="space-y-1.5">
           {cards.map((c) => {
@@ -117,14 +117,14 @@ export function AssistantRightRail({
       <div className="ai-panel p-4">
         <div className="mb-3 flex items-center gap-2">
           <ShieldCheck size={14} className="text-[var(--ai-teal)]" />
-          <h3 className="text-[12px] font-bold text-[var(--ai-text)]">Xavfsizlik</h3>
+          <h3 className="text-[12px] font-bold text-[var(--ai-text)]">Безопасность</h3>
         </div>
         <div className="space-y-2">
           {[
-            "Faqat diler ma'lumotlari (tenant izolyatsiyasi)",
-            "Ruxsat (RBAC) tekshiruvi har bir so‘rovda",
-            "Yozish amallari token + tasdiq bilan",
-            "Barcha so‘rovlar audit jurnalida"
+            "Только данные дилера (изоляция тенанта)",
+            "Проверка прав (RBAC) на каждый запрос",
+            "Запись только с токеном и подтверждением",
+            "Все запросы в журнале аудита"
           ].map((t) => (
             <div key={t} className="flex items-start gap-2">
               <CheckCircle2 size={13} className="mt-0.5 shrink-0 text-[var(--ai-teal)]" />
@@ -133,7 +133,7 @@ export function AssistantRightRail({
           ))}
         </div>
         <div className="mt-3 flex items-center gap-2 rounded-xl bg-[var(--ai-teal-soft)] px-3 py-2 text-[10px] font-semibold text-[var(--ai-teal)]">
-          <LockKeyhole size={12} /> Ma&apos;lumot diler konturi ichida qoladi
+          <LockKeyhole size={12} /> Данные остаются внутри контура дилера
         </div>
       </div>
     </aside>
@@ -156,10 +156,10 @@ export function AssistantMobileSections({
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Boxes size={14} className="text-[var(--ai-teal)]" />
-          <h3 className="text-[12px] font-bold text-[var(--ai-text)]">Bo‘limlar qamrovi</h3>
+          <h3 className="text-[12px] font-bold text-[var(--ai-text)]">Охват разделов</h3>
         </div>
         <span className="rounded-full bg-[var(--ai-teal-soft)] px-2 py-0.5 text-[9px] font-bold text-[var(--ai-teal)]">
-          {sections.length} ta
+          {sections.length}
         </span>
       </div>
       <div className="ai-no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">

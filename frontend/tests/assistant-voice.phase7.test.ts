@@ -57,22 +57,22 @@ describe("speech support detection", () => {
 });
 
 describe("recognition locale fallback", () => {
-  it("avval uz-UZ ni tanlaydi", () => {
-    expect(initialRecognitionLang()).toBe("uz-UZ");
+  it("avval ru-RU ni tanlaydi", () => {
+    expect(initialRecognitionLang()).toBe("ru-RU");
   });
 
-  it("uz-UZ rad etilsa ru-RU, keyin brauzer default", () => {
-    expect(nextRecognitionLang("uz-UZ")).toBe("ru-RU");
-    expect(nextRecognitionLang("ru-RU")).toBe("");
+  it("ru-RU rad etilsa uz-UZ, keyin brauzer default", () => {
+    expect(nextRecognitionLang("ru-RU")).toBe("uz-UZ");
+    expect(nextRecognitionLang("uz-UZ")).toBe("");
     expect(nextRecognitionLang("")).toBeNull();
   });
 
-  it("uz-UZ network xatosida keyingi tilga o‘tadi", () => {
-    expect(recognitionErrorShouldRetry("network", "uz-UZ")).toBe(true);
-    expect(recognitionErrorShouldRetry("language-not-supported", "uz-UZ")).toBe(true);
+  it("ru-RU network xatosida keyingi tilga o‘tadi", () => {
     expect(recognitionErrorShouldRetry("network", "ru-RU")).toBe(true);
+    expect(recognitionErrorShouldRetry("language-not-supported", "ru-RU")).toBe(true);
+    expect(recognitionErrorShouldRetry("network", "uz-UZ")).toBe(true);
     expect(recognitionErrorShouldRetry("network", "")).toBe(false);
-    expect(recognitionErrorShouldRetry("not-allowed", "uz-UZ")).toBe(false);
+    expect(recognitionErrorShouldRetry("not-allowed", "ru-RU")).toBe(false);
   });
 });
 
@@ -83,12 +83,12 @@ describe("TTS voice pick", () => {
     { lang: "uz-UZ", name: "Uzbek" }
   ];
 
-  it("uz-UZ ovozini afzal ko‘radi", () => {
-    expect(pickTtsVoice(voices)?.lang).toBe("uz-UZ");
+  it("ru-RU ovozini afzal ko‘radi", () => {
+    expect(pickTtsVoice(voices)?.lang).toBe("ru-RU");
   });
 
-  it("o‘zbek yo‘q bo‘lsa ru-RU", () => {
-    expect(pickTtsVoice(voices.filter((v) => v.lang !== "uz-UZ"))?.lang).toBe("ru-RU");
+  it("ruscha yo‘q bo‘lsa uz-UZ", () => {
+    expect(pickTtsVoice(voices.filter((v) => v.lang !== "ru-RU"))?.lang).toBe("uz-UZ");
   });
 
   it("mos ovoz yo‘q bo‘lsa null — default ovoz", () => {
@@ -99,17 +99,17 @@ describe("TTS voice pick", () => {
 
 describe("Uzbek speech errors", () => {
   it("tinglash holati o‘zbekcha", () => {
-    expect(LISTENING_LABEL).toBe("Tinglanmoqda…");
+    expect(LISTENING_LABEL).toBe("Слушаю…");
   });
 
   it("mikrofon ruxsati yo‘q", () => {
-    expect(speechRecognitionErrorUz("not-allowed")).toMatch(/ruxsat/i);
-    expect(speechRecognitionErrorUz("service-not-allowed")).toMatch(/ruxsat/i);
+    expect(speechRecognitionErrorUz("not-allowed")).toMatch(/микрофон|доступ/i);
+    expect(speechRecognitionErrorUz("service-not-allowed")).toMatch(/микрофон|доступ/i);
   });
 
   it("qo‘llab-quvvatlanmagan brauzer", () => {
-    expect(speechUnsupportedUz()).toMatch(/brauzer/i);
-    expect(speechUnsupportedUz()).toMatch(/yozib/i);
+    expect(speechUnsupportedUz()).toMatch(/браузер/i);
+    expect(speechUnsupportedUz()).toMatch(/напишите/i);
   });
 
   it("bekor qilish xato emas", () => {
@@ -117,7 +117,7 @@ describe("Uzbek speech errors", () => {
   });
 
   it("noma’lum xato yozishga yo‘naltiradi", () => {
-    expect(speechRecognitionErrorUz("weird")).toMatch(/yozib/i);
+    expect(speechRecognitionErrorUz("weird")).toMatch(/напишите/i);
   });
 });
 

@@ -22,13 +22,13 @@ export function SettingsModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Hisob sozlamalari"
-      subtitle="Tanlangan KPI guruhi uchun manba maqomi, yaxlitlash va MTD prognozi."
+      title="Настройки расчёта"
+      subtitle="Статус источника, округление и прогноз MTD для выбранной группы KPI."
       wide
     >
-      <Field label="KPI GURUHI">
+      <Field label="ГРУППА KPI">
         <Select
-          aria-label="Sozlamalar KPI guruhi"
+          aria-label="Группа KPI настроек"
           value={kpiId}
           onChange={(e) => setKpiId(Number(e.target.value))}
         >
@@ -40,7 +40,7 @@ export function SettingsModal({
         </Select>
       </Field>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <Field label="OLDI REJA MAQOMI">
+        <Field label="СТАТУС СТАРОГО ПЛАНА">
           <Select
             value={s.sourceStatus}
             onChange={(e) =>
@@ -49,11 +49,11 @@ export function SettingsModal({
               })
             }
           >
-            <option value="approved_only">Faqat «Tasdiqlangan»</option>
-            <option value="official">Tasdiqlangan + tasdiqlashga yuborilgan</option>
+            <option value="approved_only">Только «Утверждён»</option>
+            <option value="official">Утверждён + отправлен на утверждение</option>
           </Select>
         </Field>
-        <Field label="YAKUNIY YAXLITLASH">
+        <Field label="ИТОГОВОЕ ОКРУГЛЕНИЕ">
           <Select
             value={s.roundingStep}
             onChange={(e) =>
@@ -62,13 +62,13 @@ export function SettingsModal({
               })
             }
           >
-            <option value="100">1 so‘mgacha</option>
-            <option value="10000">100 so‘mgacha</option>
-            <option value="100000">1 000 so‘mgacha</option>
-            <option value="1000000">10 000 so‘mgacha</option>
+            <option value="100">До 1 сум</option>
+            <option value="10000">До 100 сум</option>
+            <option value="100000">До 1 000 сум</option>
+            <option value="1000000">До 10 000 сум</option>
           </Select>
         </Field>
-        <Field label="KATTA O‘SISH OGOHLANTIRISHI, %">
+        <Field label="ПРЕДУПРЕЖДЕНИЕ О БОЛЬШОМ РОСТЕ, %">
           <input
             type="number"
             min={0}
@@ -85,7 +85,7 @@ export function SettingsModal({
             }
           />
         </Field>
-        <Field label="OUTLIER UCHUN TARIX OYLARI">
+        <Field label="МЕСЯЦЫ ИСТОРИИ ДЛЯ OUTLIER">
           <input
             type="number"
             min={0}
@@ -111,14 +111,14 @@ export function SettingsModal({
               d.settings.projection.enabled = enabled;
             })
           }
-          label="MTDni ish kunlariga prognozlash"
-          description="Faqat to‘liq bo‘lmagan faktga. Eski rejaga ta’sir qilmaydi."
+          label="Прогнозировать неполный месяц по рабочим дням"
+          description="Только для неполного факта. На старый план не влияет."
         />
         {s.projection.enabled && (
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <Field label="O‘TGAN ISH KUNI">
+            <Field label="ПРОШЕДШИЕ РАБОЧИЕ ДНИ">
               <input
-                aria-label="O‘tgan ish kuni"
+                aria-label="Прошедшие рабочие дни"
                 type="number"
                 min={0}
                 max={s.projection.totalWorkingDays}
@@ -134,9 +134,9 @@ export function SettingsModal({
                 }
               />
             </Field>
-            <Field label="JAMI ISH KUNI">
+            <Field label="ВСЕГО РАБОЧИХ ДНЕЙ">
               <input
-                aria-label="Jami ish kuni"
+                aria-label="Всего рабочих дней"
                 type="number"
                 min={Math.max(1, s.projection.elapsedWorkingDays)}
                 max={31}
@@ -161,13 +161,13 @@ export function SettingsModal({
             c.updateAllConfigs((d) => {
               d.settings = JSON.parse(JSON.stringify(s));
             });
-            c.notify("Sozlamalar barcha KPI guruhlariga qo‘llandi");
+            c.notify("Настройки применены ко всем группам KPI");
           }}
         >
-          Barcha KPIlarga qo‘llash
+          Применить ко всем KPI
         </Button>
         <Button variant="primary" onClick={onClose}>
-          <Settings2 size={13} /> Yopish
+          <Settings2 size={13} /> Закрыть
         </Button>
       </div>
     </Modal>

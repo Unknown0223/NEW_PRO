@@ -3,10 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuthStore, useAuthStoreHydrated } from "@/lib/auth-store";
 import { api } from "@/lib/api";
-import {
-  staffPickerDisplayName,
-  staffPickerSearchText
-} from "@/lib/person-display";
+import { staffPickerDisplayName, staffPickerSearchText } from "@/lib/person-display";
 
 type PartnerRow = { id: number; partner_user_id: number; name: string };
 type ExpeditorOpt = {
@@ -33,13 +30,12 @@ export default function ExpeditorPartnersPage() {
   const loadExpeditors = useCallback(async () => {
     if (!tenantSlug) return;
     try {
-      const { data } = await api.get<{ data: ExpeditorOpt[] }>(
-        `/api/${tenantSlug}/expeditors`,
-        { params: { picker: "1" } }
-      );
+      const { data } = await api.get<{ data: ExpeditorOpt[] }>(`/api/${tenantSlug}/expeditors`, {
+        params: { picker: "1" }
+      });
       setExpeditors(data.data ?? []);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Ekspeditorlar yuklanmadi");
+      setError(e instanceof Error ? e.message : "Не удалось загрузить экспедиторов");
     }
   }, [tenantSlug]);
 
@@ -57,7 +53,7 @@ export default function ExpeditorPartnersPage() {
       setMode(data.data.mode);
       setPartners(data.data.partners ?? []);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Yuklash xato");
+      setError(e instanceof Error ? e.message : "Ошибка загрузки");
     }
   }, [tenantSlug, ownerId]);
 
@@ -84,22 +80,22 @@ export default function ExpeditorPartnersPage() {
   }, [expeditors, ownerId, partnerQuery]);
 
   if (!hydrated || !tenantSlug) {
-    return <p className="text-sm text-muted-foreground">Sessiya…</p>;
+    return <p className="text-sm text-muted-foreground">Загрузка сессии…</p>;
   }
 
   return (
     <div className="mx-auto max-w-2xl space-y-4 p-4">
-      <h1 className="text-xl font-semibold">Ulashish partnyorlari</h1>
+      <h1 className="text-xl font-semibold">Партнёры экспедиторов</h1>
       <p className="text-sm text-muted-foreground">
-        Bo‘sh ro‘yxat — qabulchi sifatida faqat o‘z ombori ekspeditorlari.
-        Partnyor qo‘shilsa — faqat shular.
+        Пустой список — получателем могут быть только экспедиторы своего склада. Если партнёр добавлен —
+        только они.
       </p>
 
       <label className="block text-sm">
-        Ekspeditor (egasi)
+        Экспедитор (владелец)
         <input
           className="mt-1 w-full rounded border px-3 py-2"
-          placeholder="Qidiruv (nom / login)"
+          placeholder="Поиск (имя / логин)"
           value={ownerQuery}
           onChange={(e) => setOwnerQuery(e.target.value)}
         />
@@ -112,7 +108,7 @@ export default function ExpeditorPartnersPage() {
             setPartnerId("");
           }}
         >
-          <option value="">Tanlang…</option>
+          <option value="">Выберите…</option>
           {filteredOwners.map((e) => (
             <option key={e.id} value={e.id}>
               {staffPickerDisplayName(e)}
@@ -127,33 +123,28 @@ export default function ExpeditorPartnersPage() {
         onClick={() => void load()}
         disabled={ownerId === ""}
       >
-        Yuklash
+        Загрузить
       </button>
 
       {mode === "own_warehouse" ? (
-        <p className="text-sm">Rejim: o‘z ombori (partnyor yo‘q)</p>
+        <p className="text-sm">Режим: свой склад (партнёров нет)</p>
       ) : mode === "partners" ? (
-        <p className="text-sm">Rejim: faqat partnyorlar</p>
+        <p className="text-sm">Режим: только партнёры</p>
       ) : null}
 
       <ul className="space-y-2">
         {partners.map((p) => (
-          <li
-            key={p.id}
-            className="flex items-center justify-between rounded border px-3 py-2"
-          >
+          <li key={p.id} className="flex items-center justify-between rounded border px-3 py-2">
             <span>{p.name?.trim() || "—"}</span>
             <button
               type="button"
               className="text-sm text-red-700"
               onClick={async () => {
-                await api.delete(
-                  `/api/${tenantSlug}/staff/expeditors/${ownerId}/share-partners/${p.id}`
-                );
+                await api.delete(`/api/${tenantSlug}/staff/expeditors/${ownerId}/share-partners/${p.id}`);
                 await load();
               }}
             >
-              O‘chirish
+              Удалить
             </button>
           </li>
         ))}
@@ -162,7 +153,7 @@ export default function ExpeditorPartnersPage() {
       <div className="space-y-2">
         <input
           className="w-full rounded border px-3 py-2"
-          placeholder="Partnyor qidiruv (nom)"
+          placeholder="Поиск партнёра (имя)"
           value={partnerQuery}
           onChange={(e) => setPartnerQuery(e.target.value)}
           disabled={ownerId === ""}
@@ -177,7 +168,7 @@ export default function ExpeditorPartnersPage() {
             }}
             disabled={ownerId === ""}
           >
-            <option value="">Partnyor tanlang…</option>
+            <option value="">Выберите партнёра…</option>
             {filteredPartners.map((e) => (
               <option key={e.id} value={e.id}>
                 {staffPickerDisplayName(e)}
@@ -190,15 +181,14 @@ export default function ExpeditorPartnersPage() {
             disabled={ownerId === "" || partnerId === ""}
             onClick={async () => {
               if (ownerId === "" || partnerId === "") return;
-              await api.post(
-                `/api/${tenantSlug}/staff/expeditors/${ownerId}/share-partners`,
-                { partner_user_id: partnerId }
-              );
+              await api.post(`/api/${tenantSlug}/staff/expeditors/${ownerId}/share-partners`, {
+                partner_user_id: partnerId
+              });
               setPartnerId("");
               await load();
             }}
           >
-            Qo‘shish
+            Добавить
           </button>
         </div>
       </div>

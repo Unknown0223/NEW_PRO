@@ -47,7 +47,7 @@ export function PromptCard({
         <span className="block truncate text-[11.5px] font-semibold text-[var(--ai-text)]">
           {prompt.short}
         </span>
-        <span className="mt-0.5 block text-[9.5px] text-[var(--ai-faint)]">{prompt.group} bo‘limi</span>
+        <span className="mt-0.5 block text-[9.5px] text-[var(--ai-faint)]">Раздел {prompt.group}</span>
       </span>
       <ArrowUpRight
         size={13}
@@ -77,7 +77,7 @@ export function TypingIndicator() {
           ))}
         </div>
         <span className="text-[11px] text-[var(--ai-muted)]">
-          So‘rov tushunilmoqda · ruxsat tekshirilmoqda · ma&apos;lumot yig‘ilmoqda…
+          Разбираем запрос · проверяем права · собираем данные…
         </span>
       </div>
     </div>

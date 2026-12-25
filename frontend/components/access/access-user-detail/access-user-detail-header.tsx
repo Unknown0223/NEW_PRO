@@ -8,6 +8,8 @@ import { treeKeys } from "@/lib/access-operations-tree";
 import { accessRoleLabel } from "@/lib/access-role-label";
 import { useAccessOperationsTree } from "@/components/access/permission-tree/use-access-operations-tree";
 import type { AccessUserDetailVm } from "./hooks/use-access-user-detail-panel";
+import { StaffManagerField } from "@/components/staff-transfer/staff-manager-field";
+import { StaffRoleHistoryRibbon } from "@/components/staff-transfer/staff-role-history";
 
 export type AccessUserDetailTab =
   | "operations"
@@ -110,6 +112,9 @@ export function AccessUserDetailHeader({ vm, onBack }: { vm: AccessUserDetailVm;
                 </dd>
               </div>
             </dl>
+            <div className="mt-2">
+              <StaffManagerField tenantSlug={vm.tenantSlug} userId={user.id} />
+            </div>
           </div>
         </div>
         {controls ? (
@@ -138,6 +143,7 @@ export function AccessUserDetailHeader({ vm, onBack }: { vm: AccessUserDetailVm;
           </div>
         ) : null}
       </div>
+      <StaffRoleHistoryRibbon tenantSlug={vm.tenantSlug} userId={user.id} />
     </div>
   );
 }

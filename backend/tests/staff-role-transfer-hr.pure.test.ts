@@ -63,6 +63,7 @@ describe("HR roli va rol o'tkazish ruxsatlari", () => {
     expect(matchRule("POST", "/api/:slug/staff-transfers")?.anyOf).toEqual(["staff.perevody.create"]);
     expect(matchRule("POST", "/api/:slug/staff-transfers/preview")?.anyOf).toEqual(["staff.perevody.create"]);
     expect(matchRule("POST", "/api/:slug/staff-transfers/:id/cancel")?.anyOf).toEqual(["staff.perevody.update"]);
+    expect(matchRule("POST", "/api/:slug/staff-transfers/:id/resubmit")?.anyOf).toEqual(["staff.perevody.update"]);
     expect(matchRule("POST", "/api/:slug/staff-transfers/:id/approve")?.anyOf).toEqual(["staff.perevody.approve"]);
     expect(matchRule("POST", "/api/:slug/staff-transfers/:id/return")?.anyOf).toEqual(["staff.perevody.approve"]);
     expect(matchRule("GET", "/api/:slug/staff-transfers")?.anyOf).toEqual(
