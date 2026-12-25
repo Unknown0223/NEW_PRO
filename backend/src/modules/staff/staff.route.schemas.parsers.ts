@@ -85,7 +85,8 @@ export const operatorLikeRoleEnum = z.enum([
   "manager",
   "regional_manager",
   "accountant",
-  "warehouse_manager"
+  "warehouse_manager",
+  "hr"
 ]);
 
 export const createOperatorBodySchema = z

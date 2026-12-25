@@ -61,6 +61,7 @@ const ROLE_RU: Record<string, string> = {
   sales_director: "Коммерческий директор",
   regional_manager: "Региональный менеджер",
   warehouse_manager: "Заведующий складом",
+  hr: "HR (кадры)",
   admin: "Администратор"
 };
 

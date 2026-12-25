@@ -14,7 +14,8 @@ export const DISTRIBUTION_WEB_STAFF_ROLES = [
   "manager",
   "regional_manager",
   "accountant",
-  "warehouse_manager"
+  "warehouse_manager",
+  "hr"
 ] as const;
 
 export type DistributionWebStaffRole = (typeof DISTRIBUTION_WEB_STAFF_ROLES)[number];

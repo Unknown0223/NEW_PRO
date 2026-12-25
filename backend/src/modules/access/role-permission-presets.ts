@@ -90,6 +90,11 @@ function assistantChatReports(): string[] {
   return uniq(sec("assistant", "chat"), sec("assistant", "reports"));
 }
 
+/** Rol o‘tkazish so‘rovini ko‘rish va tasdiqlash (ierarxiyadagi rahbarlar). */
+function staffTransferApprover(): string[] {
+  return secOnly("staff", "perevody", ["view", "approve"]);
+}
+
 /** AI Помощник: chat + otchyot + vazifalar. */
 function assistantFull(): string[] {
   return mod("assistant");
@@ -155,7 +160,8 @@ const PRESET_BUILDERS: Record<string, () => string[]> = {
       tabelLeadView(),
       secOnly("tabel", "statistika", ["view", "export"]),
       secOnly("tabel", "otmetki", ["view", "export"]),
-      secOnly("settings", "tabel_pravila", ["view"])
+      secOnly("settings", "tabel_pravila", ["view"]),
+      staffTransferApprover()
     ),
 
   sales_director: () =>
@@ -169,7 +175,8 @@ const PRESET_BUILDERS: Record<string, () => string[]> = {
       secOnly("work_slots", "raboche_mesto", ["view", "update", "history"]),
       sec("staff", "zadachi_spisok"),
       sec("staff", "avans"),
-      tabelLeadView()
+      tabelLeadView(),
+      staffTransferApprover()
     ),
 
   regional_manager: () =>
@@ -184,7 +191,8 @@ const PRESET_BUILDERS: Record<string, () => string[]> = {
       sec("plans", "taklifiy_reja"),
       sec("staff", "zadachi_spisok"),
       sec("staff", "avans"),
-      tabelLeadView()
+      tabelLeadView(),
+      staffTransferApprover()
     ),
 
 
@@ -196,7 +204,8 @@ const PRESET_BUILDERS: Record<string, () => string[]> = {
       modViewOnly("orders"),
       modViewOnly("clients"),
       plansFull(),
-      tabelLeadView()
+      tabelLeadView(),
+      staffTransferApprover()
     ),
 
   accountant: () =>
@@ -304,7 +313,8 @@ const PRESET_BUILDERS: Record<string, () => string[]> = {
       sec("staff", "zadachi_spisok"),
       sec("staff", "avans"),
       assistantChatReports(),
-      tabelLeadView()
+      tabelLeadView(),
+      staffTransferApprover()
     ),
 
   expeditor: () =>
@@ -360,7 +370,17 @@ const PRESET_BUILDERS: Record<string, () => string[]> = {
       secOnly("staff", "konsignatsiya", ["view"]),
       sec("staff", "zadachi_spisok"),
       sec("staff", "avans"),
-      tabelLeadView()
+      tabelLeadView(),
+      staffTransferApprover()
+    ),
+  /** HR — so‘rov yozadi/bekor qiladi; tasdiqlay olmaydi, sozlamani faqat ko‘radi. */
+  hr: () =>
+    uniq(
+      secOnly("staff", "sotrudniki", ["view"]),
+      secOnly("staff", "perevody", ["view", "create", "update"]),
+      secOnly("staff", "perevody_nastroyki", ["view"]),
+      secOnly("work_slots", "raboche_mesto", ["view"]),
+      tabelOwnPunch()
     ),
   partner: () => uniq(modViewOnly("orders"), modViewOnly("clients")),
   storekeeper_view: () => modViewOnly("warehouse")

@@ -13,7 +13,8 @@ export const WORK_SLOT_TYPES = [
   "manager",
   "regional_manager",
   "accountant",
-  "warehouse_manager"
+  "warehouse_manager",
+  "hr"
 ] as const;
 
 export type WorkSlotType = (typeof WORK_SLOT_TYPES)[number];
@@ -25,7 +26,8 @@ export const OPERATOR_LIKE_SLOT_TYPES = [
   "manager",
   "regional_manager",
   "accountant",
-  "warehouse_manager"
+  "warehouse_manager",
+  "hr"
 ] as const;
 
 export type OperatorLikeSlotType = (typeof OPERATOR_LIKE_SLOT_TYPES)[number];
@@ -48,7 +50,8 @@ export const SLOT_TYPE_CODE_PREFIX: Record<WorkSlotType, string> = {
   manager: "M",
   regional_manager: "R",
   accountant: "B",
-  warehouse_manager: "W"
+  warehouse_manager: "W",
+  hr: "H"
 };
 
 const SMART_CODE_RE = /^([A-Z])-([A-Z0-9]+)-(\d{1,6})$/;

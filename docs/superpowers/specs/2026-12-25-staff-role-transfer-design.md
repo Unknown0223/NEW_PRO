@@ -1,7 +1,6 @@
 # Xodimni boshqa rolga o‘tkazish («Перевод сотрудника») — dizayn
 
-> Sana: 2026-12-25. Holat: **qoralama**. Suhbatda kelishilganlar yozilgan.
-> Ochiq savollar yopilmaguncha kod yozilmaydi.
+> Sana: 2026-12-25. Holat: **savollar yopildi**, reja tasdig‘i kutilmoqda.
 > Reja: `docs/superpowers/plans/2026-12-25-staff-role-transfer.md`
 
 ## Nima uchun
@@ -99,40 +98,30 @@ bo‘limida.
 9. Tasdiq tugagach, sana kelsa yoki «darhol» bo‘lsa, o‘tkazish bajariladi.
 10. Xodim qayta kirganda yangi rolda bo‘ladi.
 
-## Takliflar (hali tasdiqlanmagan)
+## Qabul qilingan takliflar
 
-- Kassir uchun ish o‘rni o‘rniga kassa bog‘lanishi.
-- Oylik bo‘linishi 2-bosqich.
+- Kassir uchun ish o‘rni o‘rniga kassa bog‘lanishi (10-savol).
+- Oylik bo‘linishi 2-bosqich (11-savol).
 - Rahbarsiz xodimga so‘rov yuborilmaydi.
 - Bo‘sh joy so‘rov ochiq turganda band qilinadi.
 - Mobil → veb o‘tishda login bor; yangi parol faqat kerak bo‘lsa.
 
-## Ochiq savollar
+## Qarorlar (2026-12-25, savollar yopildi)
 
-Suhbatda ochiq qolgan:
-
-1. «Hamma tasdiqlasin» da direktor, bevosita rahbar hali tasdiqlamagan bo‘lsa,
-   o‘z tasdig‘ini bera oladimi, yoki navbat pastdan yuqoriga ketma-ketmi?
-
-Asl rejadagi savollar:
-
-2. Tasdiqlash zanjiri hamma filialda bir xilmi, yoki har filial o‘zi sozlaydimi?
-3. Sinov muddatidagi oylik to‘liq yangi stavkadami, yoki foiz bilanmi?
-4. Standart sinov muddati 30, 60 yoki 90 kunmi? Har rol uchun alohidami?
-5. Eslatmalar faqat tizim ichidami, yoki Telegramga ham yuborilsinmi?
-6. Pastga tushganda oylik o‘sha kundanmi, yoki keyingi oy boshidanmi?
-7. Ishga qabul va bo‘shatish ham shu so‘rov tartibiga o‘tkazilsinmi?
-
-Moslikdan chiqqan savollar:
-
-8. Ierarxiya faqat agent → supervisor bo‘lib qoladimi, yoki operator, kassir,
-   skladchik, ekspeditor uchun ham bevosita rahbar majburiymi?
-9. HR o‘zi ham tasdiqlovchi bo‘la oladimi?
-10. Kassir o‘tkazilganda «ish o‘rni» o‘rniga nima yoziladi?
-11. Oy o‘rtasida o‘tganda oylik birinchi relizda bo‘linadimi, yoki keyingi
-    bosqichdami?
+1. `all` rejimida tasdiq **ketma-ket, pastdan yuqoriga**: navbatdagi tasdiqlovchi
+   faqat pastdagi tasdiqlagandan keyin tasdiqlay oladi.
+2. Tasdiqlash qoidasi **hamma filialda bir xil** (tenant sozlamasi).
+3. Sinov muddatida oylik **to‘liq yangi stavka**.
+4. Sinov muddati **har rol uchun sozlamada** (kun); so‘rovda o‘zgartirish mumkin.
+5. Eslatma **faqat tizim ichida** (`InAppNotification`).
+6. Pastga tushganda oylik **keyingi oy boshidan**.
+7. Ishga qabul/bo‘shatish **bu oqimga kirmaydi** (keyingi bosqich).
+8. Bevosita rahbar **barcha xodimlar uchun majburiy** (eng yuqori rahbardan tashqari).
+9. HR **tasdiqlovchi bo‘la olmaydi**.
+10. Kassirga o‘tishda **so‘rovda kassa tanlanadi**, kuchga kirganda ulanadi.
+11. Oy o‘rtasida oylik bo‘linishi **keyingi bosqich**.
 
 ## Quruvchiga
 
-Ochiq savollar yopilgach fayl nomlari va aniq testlar reja faylida to‘ldiriladi.
-Hozircha kod yozilmaydi.
+Fayl nomlari va aniq testlar reja faylida to‘ldiriladi. Reja tasdiqlangach
+2-vazifadan boshlab kod yoziladi.

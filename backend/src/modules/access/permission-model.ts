@@ -12,6 +12,7 @@ import { ASSISTANT_PERMISSION_SECTIONS } from "./permission-assistant-sections";
 import { CLIENT_PERMISSION_SECTIONS } from "./permission-client-sections";
 import { ORDER_PERMISSION_SECTIONS } from "./permission-order-sections";
 import { REPORT_PERMISSION_SECTIONS } from "./permission-report-sections";
+import { STAFF_TRANSFER_PERMISSION_SECTIONS } from "./permission-staff-transfer-sections";
 import { TABEL_GROUP_RU, TABEL_PERMISSION_SECTIONS } from "./permission-tabel-sections";
 
 export { TABEL_GROUP_RU };
@@ -225,6 +226,7 @@ export const PERMISSION_SECTIONS: PermissionSectionDef[] = [
   { module: "staff", section: "zadachi_spisok", labelRu: "Задачи (поручения сотрудникам)", actions: ["view", "create", "update", "delete", "export"] },
   { module: "settings", section: "tipy_zadach", labelRu: "Типы задач (справочник)", actions: DICT_CRUD, groupRu: "Пользователи" },
   { module: "staff", section: "zadachi", labelRu: "Уведомления (колокольчик)", actions: ["view", "update"] },
+  ...STAFF_TRANSFER_PERMISSION_SECTIONS,
   ...TABEL_PERMISSION_SECTIONS,
 
   // ── GPS — har bir xodim turi alohida (GPS мониторинг xaritasi) ──

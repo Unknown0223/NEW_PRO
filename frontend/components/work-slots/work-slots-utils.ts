@@ -18,7 +18,8 @@ export const SLOT_TYPE_OPTIONS: { value: WorkSlotType; label: string }[] = [
   { value: "manager", label: "Менеджер" },
   { value: "regional_manager", label: "Региональный менеджер" },
   { value: "accountant", label: "Бухгалтер" },
-  { value: "warehouse_manager", label: "Менеджер склада" }
+  { value: "warehouse_manager", label: "Менеджер склада" },
+  { value: "hr", label: "HR (кадры)" }
 ];
 
 export type ActiveStatusFilter = "active" | "inactive" | "all";

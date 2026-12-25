@@ -31,6 +31,7 @@ import {
 } from "../orders/order-edit-permissions";
 import { PAYROLL_ROUTE_PERMISSION_RULES } from "./route-permission-guard.payroll";
 import { SETTINGS_PROFILE_WRITE_KEYS } from "./permission-settings-write";
+import { STAFF_TRANSFER_ROUTE_PERMISSION_RULES } from "./route-permission-guard.staff-transfer";
 import { TABEL_ROUTE_PERMISSION_RULES } from "./route-permission-guard.tabel";
 import { CLIENT_BULK_PATCH_PERMISSIONS, CLIENT_GROUP_TAGS_PERMISSION } from "../clients/client-bulk-permissions";
 import { GPS_MONITORING_VIEW_PERMISSIONS } from "../gps-monitoring/gps-monitoring.access";
@@ -182,6 +183,7 @@ export const TRADE_DIRECTION_PICKER_VIEW_KEYS = [
 const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
   ...PAYROLL_ROUTE_PERMISSION_RULES,
   ...TABEL_ROUTE_PERMISSION_RULES,
+  ...STAFF_TRANSFER_ROUTE_PERMISSION_RULES,
   // ─────────── Заказы (orders) ───────────
   r(
     READ,

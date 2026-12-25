@@ -119,7 +119,8 @@ export const TIMESHEET_EDIT_ROLES = new Set([
   "manager",
   "regional_manager",
   "accountant",
-  "warehouse_manager"
+  "warehouse_manager",
+  "hr"
 ]);
 
 export function canEditTimesheet(role: string | null | undefined): boolean {
@@ -380,6 +381,7 @@ export const TIMESHEET_ROLE_LABELS: Record<string, string> = {
   regional_manager: "Региональный менеджер",
   accountant: "Бухгалтер",
   warehouse_manager: "Менеджер склада",
+  hr: "HR (кадры)",
   cashier: "Кассир"
 };
 
