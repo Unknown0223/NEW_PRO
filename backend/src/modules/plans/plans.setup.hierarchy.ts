@@ -97,6 +97,17 @@ function branchDisplayName(branchKey: string): string {
   return branchKey === UNASSIGNED_BRANCH_KEY ? "Без филиала" : branchKey;
 }
 
+/** Daraxtda SVR tuguni chiqadigan bo‘lsa, shu id; aks holda agent filialga ulanadi. */
+function visibleSupervisorId(
+  supervisorId: number | null,
+  userById: Map<number, HierarchyUser>
+): number | null {
+  if (supervisorId == null || supervisorId <= 0) return null;
+  const supervisor = userById.get(supervisorId);
+  if (!supervisor || supervisor.role !== "supervisor") return null;
+  return supervisorId;
+}
+
 /**
  * Ko‘rsatish daraxti (yuqoridan pastga):
  * Filial → Supervayzerlar (config tartibi) → Agentlar.
@@ -136,10 +147,14 @@ export function buildPlanningEmployeeNodes(input: BuildHierarchyInput): Planning
   }
 
   const supervisorIdsFromAgents = new Set(
-    agents.map((a) => a.supervisor_user_id).filter((id): id is number => id != null && id > 0)
+    agents
+      .map((a) => visibleSupervisorId(a.supervisor_user_id, userById))
+      .filter((id): id is number => id != null)
   );
   const supervisorIds = [...new Set([...configSupervisorIds, ...supervisorIdsFromAgents])];
-  const agentsWithoutSupervisor = agents.filter((a) => a.supervisor_user_id == null);
+  const agentsWithoutSupervisor = agents.filter(
+    (a) => visibleSupervisorId(a.supervisor_user_id, userById) == null
+  );
 
   const branchKeys = [
     ...new Set([
@@ -170,9 +185,10 @@ export function buildPlanningEmployeeNodes(input: BuildHierarchyInput): Planning
     if (levelChainUserIds.has(a.id)) continue;
     const u = userById.get(a.id);
     if (!u) continue;
+    const supervisorId = visibleSupervisorId(a.supervisor_user_id, userById);
     const parentId =
-      a.supervisor_user_id != null
-        ? a.supervisor_user_id
+      supervisorId != null
+        ? supervisorId
         : ensureFilialNode(normalizeUserBranchToCatalog(u.branch ?? a.branch, branchLookup));
     out.push({
       id: u.id,
