@@ -21,6 +21,7 @@ import { isTenantAdminRole } from "../../lib/tenant-user-roles";
 import { loadActorDimensionBounds, maskScopeForActor, retainHiddenScopeOnPatch } from "./access-dimension-actor";
 import { getAccessUser } from "../auth/auth.prehandlers";
 import { syncEmploymentAfterActiveChange } from "../staff/staff.employment-sync";
+import { loadAccessSupervisees } from "./access-supervisee-patch";
 
 export async function registerAccessUsersWriteRoutes(app: FastifyInstance) {
   app.get("/api/:slug/access/users/:id/detail", { preHandler: [...adminOrAccessManager] }, async (request, reply) => {
@@ -62,15 +63,7 @@ export async function registerAccessUsersWriteRoutes(app: FastifyInstance) {
         where: { user_id: id, role: { tenant_id: tenantId } },
         select: { role: { select: { key: true } } }
       }),
-      prisma.user.findMany({
-        where: {
-          tenant_id: tenantId,
-          OR: [{ supervisor_user_id: id }, { staff_links_as_staff: { some: { user_id: id } } }]
-        },
-        select: { id: true, login: true, name: true, code: true, role: true, is_active: true },
-        orderBy: { name: "asc" },
-        take: 500
-      }),
+      loadAccessSupervisees(tenantId, id),
       prisma.userBranchLink.findMany({ where: { user_id: id, tenant_id: tenantId }, select: { branch_code: true } }),
       prisma.warehouseUserLink.findMany({ where: { user_id: id }, select: { warehouse_id: true, link_role: true } }),
       prisma.cashDeskUserLink.findMany({ where: { user_id: id }, select: { cash_desk_id: true } }),
