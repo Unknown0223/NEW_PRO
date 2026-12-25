@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../../agent/orders/order_create_models.dart' show formatMoneySpaced;
 import '../shared/tezyuk_expeditor_chrome.dart';
@@ -124,7 +124,7 @@ class TezyukReturnItemCard extends StatelessWidget {
           const SizedBox(height: 8),
           Row(
             children: [
-              _Mode(sumMode: sumMode, onMode: onMode),
+              _Mode(sumMode: sumMode, locked: locked, onMode: onMode),
               const Spacer(),
               if (!sumMode)
                 _Stepper(
@@ -139,7 +139,7 @@ class TezyukReturnItemCard extends StatelessWidget {
                   width: 110,
                   child: TezyukReturnSumField(
                     cash: cash,
-                    enabled: !busy,
+                    enabled: !busy && !locked,
                     onCash: onCash,
                   ),
                 ),
@@ -170,15 +170,20 @@ class TezyukReturnItemCard extends StatelessWidget {
 
 class _Mode extends StatelessWidget {
   final bool sumMode;
+  final bool locked;
   final ValueChanged<bool> onMode;
-  const _Mode({required this.sumMode, required this.onMode});
+  const _Mode({
+    required this.sumMode,
+    required this.locked,
+    required this.onMode,
+  });
 
   @override
   Widget build(BuildContext context) {
     Widget chip(String label, bool sum) {
       final on = sumMode == sum;
       return InkWell(
-        onTap: () => onMode(sum),
+        onTap: locked ? null : () => onMode(sum),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
@@ -239,7 +244,8 @@ class _Stepper extends StatelessWidget {
       children: [
         _Sq(
           label: '-',
-          onTap: busy || value <= 0 ? null : () => onChanged(value - 1),
+          onTap:
+              busy || locked || value <= 0 ? null : () => onChanged(value - 1),
         ),
         SizedBox(
           width: 28,
@@ -251,7 +257,7 @@ class _Stepper extends StatelessWidget {
         ),
         _Sq(
           label: '+',
-          onTap: busy || (!locked && value >= max)
+          onTap: busy || locked || value >= max
               ? null
               : () => onChanged(value + 1),
         ),

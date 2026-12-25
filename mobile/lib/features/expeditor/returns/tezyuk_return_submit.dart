@@ -43,27 +43,42 @@ Future<bool> submitTezyukReturn({
     final id = p['product_id'] as int;
     final price = (p['price'] as num?)?.toDouble() ?? 0;
     final max = (p['max_qty'] as num?)?.toDouble() ?? 0;
-    if (kind == TezyukReturnKind.toliq) {
-      saleQty[id] = max;
-    } else {
-      final cash = saleCash[id] ?? 0;
-      final extra = qtyFromMoney(cash, price, max);
-      if (price > 0 && cash - extra * price > 0.5) {
-        toast(
-          expeditorLabel(
-            'Сумма должна соответствовать целому количеству шт',
-            'Summa butun donaga to\'g\'ri kelishi kerak',
-          ),
-        );
-        return false;
-      }
-      saleQty[id] = ((saleQty[id] ?? 0) + extra).clamp(0, max).toDouble();
+    final cash = saleCash[id] ?? 0;
+    final extra = qtyFromMoney(cash, price, max);
+    if (kind != TezyukReturnKind.toliq &&
+        price > 0 &&
+        cash - extra * price > 0.5) {
+      toast(
+        expeditorLabel(
+          'Сумма должна соответствовать целому количеству шт',
+          'Summa butun donaga to\'g\'ri kelishi kerak',
+        ),
+      );
+      return false;
+    }
+    saleQty[id] = saleSubmitPaidQty(
+      qty: saleQty[id] ?? 0,
+      cash: cash,
+      price: price,
+      maxQty: max,
+      full: kind == TezyukReturnKind.toliq,
+    );
+  }
+  final bonusQtyOut = Map<int, double>.from(bonusQty);
+  final bonusCashOut = Map<int, double>.from(bonusCashMap);
+  if (kind == TezyukReturnKind.toliq) {
+    for (final p in cat.bonus) {
+      final id = p['product_id'] as int;
+      bonusQtyOut[id] = fullReturnSubmitBonusQty(
+        (p['max_qty'] as num?)?.toDouble() ?? 0,
+      );
+      bonusCashOut[id] = 0;
     }
   }
   var lines = buildTezyukReturnLines(
     saleQty: saleQty,
-    bonusQty: bonusQty,
-    bonusCash: bonusCashMap,
+    bonusQty: bonusQtyOut,
+    bonusCash: bonusCashOut,
     peresort: peresort,
   );
   if (lines.isEmpty) {
@@ -103,8 +118,8 @@ Future<bool> submitTezyukReturn({
   if (!ok || !context.mounted) return false;
   lines = buildTezyukReturnLines(
     saleQty: saleQty,
-    bonusQty: bonusQty,
-    bonusCash: bonusCashMap,
+    bonusQty: bonusQtyOut,
+    bonusCash: bonusCashOut,
     peresort: peresort,
   );
   final policy = ExpeditorConfigPolicy.fromMobileConfig(
