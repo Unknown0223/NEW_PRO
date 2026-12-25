@@ -139,9 +139,15 @@ export function buildPlanningEmployeeNodes(input: BuildHierarchyInput): Planning
     agents.map((a) => a.supervisor_user_id).filter((id): id is number => id != null && id > 0)
   );
   const supervisorIds = [...new Set([...configSupervisorIds, ...supervisorIdsFromAgents])];
+  const agentsWithoutSupervisor = agents.filter((a) => a.supervisor_user_id == null);
 
   const branchKeys = [
-    ...new Set(supervisorIds.map((supId) => resolveSupervisorBranch(supId, agents, userById, branchLookup)))
+    ...new Set([
+      ...supervisorIds.map((supId) => resolveSupervisorBranch(supId, agents, userById, branchLookup)),
+      ...agentsWithoutSupervisor.map((a) =>
+        normalizeUserBranchToCatalog(userById.get(a.id)?.branch ?? a.branch, branchLookup)
+      )
+    ])
   ].sort((a, b) => a.localeCompare(b, "ru"));
   for (const branchKey of branchKeys) ensureFilialNode(branchKey);
 
@@ -161,16 +167,19 @@ export function buildPlanningEmployeeNodes(input: BuildHierarchyInput): Planning
   }
 
   for (const a of agents) {
-    if (a.supervisor_user_id == null) continue;
     if (levelChainUserIds.has(a.id)) continue;
     const u = userById.get(a.id);
     if (!u) continue;
+    const parentId =
+      a.supervisor_user_id != null
+        ? a.supervisor_user_id
+        : ensureFilialNode(normalizeUserBranchToCatalog(u.branch ?? a.branch, branchLookup));
     out.push({
       id: u.id,
       name: personName(u),
       code: u.code,
       role: u.role,
-      parent_id: a.supervisor_user_id,
+      parent_id: parentId,
       supervisor_config_index: null,
       chain_level: null
     });

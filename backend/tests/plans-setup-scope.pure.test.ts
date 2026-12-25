@@ -35,4 +35,20 @@ describe("plans.setup.scope", () => {
     });
     expect(filtered.map((n) => n.id).sort((a, b) => a - b)).toEqual([-1, 2075, 2085]);
   });
+
+  it("keeps a field agent who sits directly under the filial", () => {
+    const nodes = [
+      { id: -1, role: "branch", parent_id: null },
+      { id: 150, role: "agent", parent_id: -1 }
+    ];
+    const filtered = filterPlanningHierarchyNodes({
+      nodes,
+      leaderIds: [],
+      scopedRows: [],
+      fieldAgentIds: new Set([150]),
+      supervisorIdsWithAgents: new Set(),
+      userMatchesDirection: () => true
+    });
+    expect(filtered.map((n) => n.id).sort((a, b) => a - b)).toEqual([-1, 150]);
+  });
 });

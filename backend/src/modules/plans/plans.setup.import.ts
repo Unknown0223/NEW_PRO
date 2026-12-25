@@ -10,6 +10,11 @@ import {
 } from "./plans.setup.scope";
 import { AUTO_CHAIN_ROLES_ABOVE_SUPERVISOR } from "./plans.setup.roles";
 import { userMatchesTradeDirection } from "./plans.setup.direction";
+import {
+  admitPlanningAgent,
+  findDirectionAgentsForPlanning,
+  loadActiveAgentSlots
+} from "./plans.setup.slot-agents";
 import { ensurePlansAndTargets } from "./plans.setup.create";
 import {
   findKpiGroupAgentUserIds,
@@ -27,34 +32,6 @@ import {
   type UserRow
 } from "./plans.setup.shared";
 import { loadTenantBranchesForAccess } from "../tenant-settings/tenant-settings.profile.read";
-
-/** Yo'nalish bo'yicha agentlar (FK yoki matn bo'yicha). */
-async function findAgentsInDirection(
-  tenantId: number,
-  direction: PlanningDirection
-): Promise<UserRow[]> {
-  const values = [direction.name, direction.code].filter(
-    (v): v is string => typeof v === "string" && v.trim().length > 0
-  );
-  const base: Prisma.UserWhereInput = {
-    tenant_id: tenantId,
-    is_active: true,
-    role: "agent",
-    supervisor_user_id: { not: null }
-  };
-
-  const or: Prisma.UserWhereInput[] = [{ trade_direction_id: direction.id }];
-  if (values.length > 0) {
-    or.push(...values.map((v) => ({ trade_direction: { equals: v, mode: "insensitive" as const } })));
-  }
-
-  const rows = await prisma.user.findMany({
-    where: { ...base, OR: or },
-    select: USER_SELECT,
-    orderBy: [{ name: "asc" }, { login: "asc" }]
-  });
-  return rows;
-}
 
 /** Yo'nalish bo'yicha SVR ustidagi rollar (approver config bo'sh bo'lsa avtomatik zanjir). */
 async function findAutoManagersInDirection(
@@ -128,7 +105,7 @@ async function buildPlanningHierarchy(
 
   const [directionAgents, configSupervisees, autoManagers, tenantBranches, kpiGroupAgents] =
     await Promise.all([
-      findAgentsInDirection(tenantId, direction),
+      findDirectionAgentsForPlanning(tenantId, direction),
       loadSuperviseesOf(tenantId, configSupervisorIds),
       findAutoManagersInDirection(tenantId, direction),
       loadTenantBranchesForAccess(tenantId),
@@ -137,12 +114,20 @@ async function buildPlanningHierarchy(
   const branchLookup = buildActiveBranchLookup(tenantBranches);
   const kpiGroupAgentIds = new Set(kpiGroupAgents.map((a) => a.id));
 
+  const candidateIds = [
+    ...new Set([...directionAgents, ...configSupervisees, ...kpiGroupAgents].map((a) => a.id))
+  ];
+  const slots = await loadActiveAgentSlots(tenantId, candidateIds);
+
   const agentMap = new Map<number, UserRow>();
-  for (const a of [...directionAgents, ...configSupervisees, ...kpiGroupAgents]) {
-    if (a.supervisor_user_id == null) continue;
-    const fromKpiGroup = kpiGroupAgentIds.has(a.id);
-    if (!fromKpiGroup && !userMatchesTradeDirection(a, direction)) continue;
-    agentMap.set(a.id, a);
+  for (const raw of [...directionAgents, ...configSupervisees, ...kpiGroupAgents]) {
+    const admitted = admitPlanningAgent(
+      raw,
+      slots.get(raw.id),
+      direction,
+      kpiGroupAgentIds.has(raw.id)
+    );
+    if (admitted) agentMap.set(admitted.id, admitted);
   }
 
   if (agentMap.size > 0) {
@@ -151,15 +136,19 @@ async function buildPlanningHierarchy(
         tenant_id: tenantId,
         id: { in: [...agentMap.keys()] },
         role: "agent",
-        is_active: true,
-        supervisor_user_id: { not: null }
+        is_active: true
       },
       select: USER_SELECT
     });
     agentMap.clear();
-    for (const a of fresh) {
-      const fromKpiGroup = kpiGroupAgentIds.has(a.id);
-      if (fromKpiGroup || userMatchesTradeDirection(a, direction)) agentMap.set(a.id, a);
+    for (const raw of fresh) {
+      const admitted = admitPlanningAgent(
+        raw,
+        slots.get(raw.id),
+        direction,
+        kpiGroupAgentIds.has(raw.id)
+      );
+      if (admitted) agentMap.set(admitted.id, admitted);
     }
   }
 
