@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../agent/orders/order_create_models.dart' show formatMoneySpaced;
 import '../shared/tezyuk_expeditor_chrome.dart';
+import 'tezyuk_return_category.dart';
 import 'tezyuk_return_form.pure.dart';
 import 'tezyuk_return_kind.dart';
-import 'tezyuk_return_item_card.dart';
 import 'tezyuk_return_tokens.dart';
 
-class TezyukReturnBonusSection extends StatelessWidget {
+class TezyukReturnBonusSection extends StatefulWidget {
   final TezyukReturnKind kind;
   final List<Map<String, dynamic>> items;
   final Map<int, double> qty;
@@ -40,7 +40,19 @@ class TezyukReturnBonusSection extends StatelessWidget {
   });
 
   @override
+  State<TezyukReturnBonusSection> createState() =>
+      _TezyukReturnBonusSectionState();
+}
+
+class _TezyukReturnBonusSectionState extends State<TezyukReturnBonusSection> {
+  int _openCat = 0;
+
+  @override
   Widget build(BuildContext context) {
+    final items = widget.items;
+    final kind = widget.kind;
+    final qty = widget.qty;
+    final cash = widget.cash;
     if (items.isEmpty) return const SizedBox.shrink();
     var dona = 0.0;
     var sum = 0.0;
@@ -122,27 +134,35 @@ class TezyukReturnBonusSection extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          for (final p in items)
-            TezyukReturnItemCard(
-              product: {
-                ...p,
-                'max_qty': p['max_qty'],
-                'price': p['price'],
-              },
-              qty: qty[p['product_id'] as int] ?? 0,
-              cash: cash[p['product_id'] as int] ?? 0,
-              sumMode: sumMode[p['product_id'] as int] == true,
-              peresortName: peresortName[p['product_id'] as int],
-              locked: kind == TezyukReturnKind.toliq,
-              bonus: true,
-              busy: busy,
-              onQty: (v) => onQty(p['product_id'] as int, v),
-              onCash: (v) => onCash(p['product_id'] as int, v),
-              onMode: (s) => onMode(p['product_id'] as int, s),
-              onMagnet: () => onMagnet(p['product_id'] as int),
-              onPeresort: () => onPeresort(p),
-              onUndo: () => onUndoPeresort(p['product_id'] as int),
-            ),
+          ...() {
+            final groups = groupReturnItemsByCategory(
+              items,
+              emptyLabel: expeditorLabel('Без категории', 'Kategoriyasiz'),
+            );
+            return [
+              for (var i = 0; i < groups.length; i++)
+                TezyukReturnCategoryAccordion(
+                  title: groups[i].name,
+                  items: groups[i].items,
+                  open: _openCat == i,
+                  kind: kind,
+                  qty: qty,
+                  cash: cash,
+                  sumMode: widget.sumMode,
+                  peresortName: widget.peresortName,
+                  busy: widget.busy,
+                  bonus: true,
+                  onToggle: () =>
+                      setState(() => _openCat = _openCat == i ? -1 : i),
+                  onQty: widget.onQty,
+                  onCash: widget.onCash,
+                  onMode: widget.onMode,
+                  onMagnet: widget.onMagnet,
+                  onPeresort: widget.onPeresort,
+                  onUndoPeresort: widget.onUndoPeresort,
+                ),
+            ];
+          }(),
         ],
       ),
     );

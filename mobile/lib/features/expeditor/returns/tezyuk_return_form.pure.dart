@@ -78,6 +78,28 @@ List<Map<String, dynamic>> buildTezyukReturnLines({
 String returnQtyText(double v) =>
     v == v.roundToDouble() ? '${v.toInt()}' : v.toStringAsFixed(2);
 
+class ReturnCategoryGroup {
+  final String name;
+  final List<Map<String, dynamic>> items;
+  const ReturnCategoryGroup({required this.name, required this.items});
+}
+
+/// Kategoriya nomi bo'yicha guruh: birinchi ko'ringan tartib saqlanadi.
+List<ReturnCategoryGroup> groupReturnItemsByCategory(
+  List<Map<String, dynamic>> items, {
+  required String emptyLabel,
+}) {
+  final groups = <String, List<Map<String, dynamic>>>{};
+  for (final p in items) {
+    final raw = (p['category_name']?.toString() ?? '').trim();
+    groups.putIfAbsent(raw.isEmpty ? emptyLabel : raw, () => []).add(p);
+  }
+  return [
+    for (final e in groups.entries)
+      ReturnCategoryGroup(name: e.key, items: e.value),
+  ];
+}
+
 Map<String, dynamic>? findReturnProduct(
   List<Map<String, dynamic>> rows,
   int id,

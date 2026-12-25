@@ -68,6 +68,24 @@ void main() {
     expect(orderDiscountPct(discountSum: 0, paidValue: 9500), 0);
   });
 
+  test('groupReturnItemsByCategory keeps first-seen order and empty fallback',
+      () {
+    final groups = groupReturnItemsByCategory(
+      [
+        {'product_id': 1, 'category_name': 'GIGA'},
+        {'product_id': 2, 'category_name': 'TURSIK'},
+        {'product_id': 3, 'category_name': 'GIGA'},
+        {'product_id': 4, 'category_name': '  '},
+      ],
+      emptyLabel: 'Без категории',
+    );
+    expect(groups.map((g) => g.name).toList(),
+        ['GIGA', 'TURSIK', 'Без категории']);
+    expect(groups[0].items.map((p) => p['product_id']).toList(), [1, 3]);
+    expect(groups[1].items.single['product_id'], 2);
+    expect(groups[2].items.single['product_id'], 4);
+  });
+
   test('returnReviewRows keeps zero bonus lines when asked', () {
     final rows = returnReviewRows(
       products: [
