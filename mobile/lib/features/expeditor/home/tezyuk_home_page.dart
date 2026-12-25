@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import '../../../core/auth/session.dart';
 import '../config/expeditor_config_enforcement.dart';
 import '../expeditor_providers.dart';
+import '../payments/expeditor_returned_payments_banner.dart';
 import '../shared/tezyuk_expeditor_chrome.dart';
 import '../shared/tezyuk_stitch.dart';
 import '../shell/expeditor_drawer.dart';
@@ -77,13 +78,24 @@ class TezyukHomePage extends ConsumerWidget {
         color: TzColors.primary,
         onRefresh: () async {
           ref.invalidate(expeditorDashboardProvider);
-          await ref.read(expeditorDashboardProvider.future);
+          ref.invalidate(expeditorReturnedPaymentsProvider);
+          await Future.wait([
+            ref.read(expeditorDashboardProvider.future),
+            ref.read(expeditorReturnedPaymentsProvider.future),
+          ]);
         },
         child: dash.when(
           skipLoadingOnReload: true,
           loading: () => ListView(
             physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(
+              TzSpace.page,
+              TzSpace.lg,
+              TzSpace.page,
+              24,
+            ),
             children: const [
+              ExpeditorReturnedPaymentsBanner(),
               SizedBox(height: 180),
               Center(
                 child: CircularProgressIndicator(color: TzColors.primary),
@@ -92,8 +104,9 @@ class TezyukHomePage extends ConsumerWidget {
           ),
           error: (e, _) => ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 120, 16, 24),
+            padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
             children: [
+              const ExpeditorReturnedPaymentsBanner(),
               Text(
                 expeditorLabel('Главная', 'Bosh sahifa'),
                 style: TzText.titleLg.copyWith(fontFamily: TzFonts.display),
@@ -149,6 +162,7 @@ class TezyukHomePage extends ConsumerWidget {
                         ),
                         const SizedBox(height: TzSpace.lg),
                       ],
+                      const ExpeditorReturnedPaymentsBanner(),
                       TezyukDailyPlanHero(plan: plan),
                       const SizedBox(height: TzSpace.md),
                       TezyukMetricTiles(

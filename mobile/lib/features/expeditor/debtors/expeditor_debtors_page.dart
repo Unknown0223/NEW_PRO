@@ -35,6 +35,14 @@ class _ExpeditorDebtorsPageState extends ConsumerState<ExpeditorDebtorsPage> {
   static const _filterKeys = ['all', 'overdue'];
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.invalidate(expeditorReturnedPaymentsProvider);
+    });
+  }
+
+  @override
   void dispose() {
     _searchCtrl.dispose();
     super.dispose();

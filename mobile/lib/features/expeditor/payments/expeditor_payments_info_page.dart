@@ -5,6 +5,7 @@ import '../expeditor_providers.dart';
 import '../shared/tezyuk_expeditor_chrome.dart';
 import '../shared/tezyuk_stitch.dart';
 import 'expeditor_payment_list_widgets.dart';
+import 'expeditor_returned_payments_banner.dart';
 import 'tezyuk_pay_chrome.dart';
 
 class ExpeditorPaymentsInfoPage extends ConsumerStatefulWidget {
@@ -20,6 +21,14 @@ class _ExpeditorPaymentsInfoPageState
   int _tab = 0;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.invalidate(expeditorReturnedPaymentsProvider);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final groupBy = _tab == 0 ? 'list' : 'clients';
     final data = ref.watch(expeditorPaymentsSummaryProvider(groupBy));
@@ -32,8 +41,14 @@ class _ExpeditorPaymentsInfoPageState
       ),
       body: RefreshIndicator(
         color: TzColors.primary,
-        onRefresh: () async =>
-            ref.invalidate(expeditorPaymentsSummaryProvider(groupBy)),
+        onRefresh: () async {
+          ref.invalidate(expeditorPaymentsSummaryProvider(groupBy));
+          ref.invalidate(expeditorReturnedPaymentsProvider);
+          await Future.wait([
+            ref.read(expeditorPaymentsSummaryProvider(groupBy).future),
+            ref.read(expeditorReturnedPaymentsProvider.future),
+          ]);
+        },
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(
@@ -43,6 +58,7 @@ class _ExpeditorPaymentsInfoPageState
             TzSpace.xl,
           ),
           children: [
+            const ExpeditorReturnedPaymentsBanner(),
             TzSegmentTabs(
               labels: [
                 expeditorLabel('Список оплат', 'To\'lovlar ro\'yxati'),
