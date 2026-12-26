@@ -12,8 +12,10 @@ import { AUTO_CHAIN_ROLES_ABOVE_SUPERVISOR } from "./plans.setup.roles";
 import { userMatchesTradeDirection } from "./plans.setup.direction";
 import {
   admitPlanningAgent,
+  admitPlanningSupervisor,
   findDirectionAgentsForPlanning,
-  loadActiveAgentSlots
+  loadActiveAgentSlots,
+  loadActiveSupervisorSlots
 } from "./plans.setup.slot-agents";
 import { ensurePlansAndTargets } from "./plans.setup.create";
 import {
@@ -188,6 +190,16 @@ async function buildPlanningHierarchy(
     if (missing.size === 0) break;
     const extra = await loadHierarchyUsers(tenantId, missing);
     for (const [k, v] of extra) userById.set(k, v);
+  }
+
+  const supervisorIds = [...userById.values()]
+    .filter((u) => u.role === "supervisor")
+    .map((u) => u.id);
+  const supervisorSlots = await loadActiveSupervisorSlots(tenantId, supervisorIds);
+  for (const id of supervisorIds) {
+    const raw = userById.get(id);
+    if (!raw) continue;
+    if (admitPlanningSupervisor(raw, supervisorSlots.get(id)) == null) userById.delete(id);
   }
 
   const nodes = buildPlanningEmployeeNodes({

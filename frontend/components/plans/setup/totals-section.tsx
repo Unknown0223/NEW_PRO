@@ -10,9 +10,12 @@ import {
 } from "./planning-blocks";
 import {
   formatNumber,
+  parsePlanningNumber,
   getPlanningRoleLabel,
   getRoleLabel,
   isPlanningKpiCellEditable,
+  planningCodeLabel,
+  planningRowClass,
   sumDescendantAgentMetric
 } from "./planning-utils";
 
@@ -44,17 +47,17 @@ export function TotalsSection({
     if (!target) return 0;
     switch (metric) {
       case "Сумма":
-        return Number.parseFloat(target.cost || "0");
+        return parsePlanningNumber(target.cost || "0");
       case "Количество":
-        return Number.parseFloat(target.count || "0");
+        return parsePlanningNumber(target.count || "0");
       case "Объем":
-        return Number.parseFloat(target.volume || "0");
+        return parsePlanningNumber(target.volume || "0");
       case "АКБ":
-        return Number.parseFloat(target.acb || "0");
+        return parsePlanningNumber(target.acb || "0");
       case "Кол-во-заказов":
         return target.order_count || 0;
       default:
-        return Number.parseFloat(target.cost || "0");
+        return parsePlanningNumber(target.cost || "0");
     }
   };
 
@@ -162,7 +165,7 @@ export function TotalsSection({
             ) : (
               sections.map((section) => (
                 <section key={section.key} className="space-y-3">
-                  <header className="flex flex-wrap items-baseline gap-2 border-b border-slate-200 pb-2">
+                  <header className="flex flex-wrap items-baseline gap-2 rounded-md border-b border-sky-200 bg-sky-50 px-2 pb-2 pt-1">
                     <h2 className="text-base font-semibold text-slate-900">{section.title}</h2>
                     {section.subtitle ? (
                       <span className="text-xs text-slate-500">{section.subtitle}</span>
@@ -237,7 +240,10 @@ export function TotalsSection({
                                   return (
                                     <tr
                                       key={emp.id}
-                                      className="border-b border-slate-50 hover:bg-slate-50/30"
+                                      className={cn(
+                                        "border-b border-slate-50 hover:brightness-[0.98]",
+                                        planningRowClass(emp.role)
+                                      )}
                                     >
                                       <td className="px-3 py-2 text-xs text-slate-700">
                                         <span
@@ -248,7 +254,7 @@ export function TotalsSection({
                                         </span>
                                       </td>
                                       <td className="px-3 py-2 text-xs text-slate-400">
-                                        {emp.code ?? "—"}
+                                        {planningCodeLabel(emp.code)}
                                       </td>
                                       <td className="whitespace-nowrap px-3 py-2 text-xs text-slate-500">
                                         {getPlanningRoleLabel(emp)}

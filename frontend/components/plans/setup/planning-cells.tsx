@@ -11,7 +11,7 @@ import {
   Pencil,
   Sigma
 } from "lucide-react";
-import { formatNumber } from "./planning-utils";
+import { formatNumber, parsePlanningNumber } from "./planning-utils";
 
 export type MetricField = "cost" | "count" | "volume" | "acb" | "order_count";
 
@@ -26,10 +26,7 @@ export const metricFields: Record<string, MetricField> = {
 };
 
 export function numericValue(value: string | number | null | undefined) {
-  if (typeof value === "number") return value;
-  const normalized = String(value ?? "0").replace(/\s/g, "").replace(/,/g, ".");
-  const parsed = Number.parseFloat(normalized);
-  return Number.isFinite(parsed) ? parsed : 0;
+  return parsePlanningNumber(value);
 }
 
 export function KpiCell({
@@ -54,7 +51,8 @@ export function KpiCell({
 
   const commit = () => {
     setEditing(false);
-    if (local !== value && onChange) onChange(local);
+    const next = String(parsePlanningNumber(local));
+    if (next !== String(parsePlanningNumber(value)) && onChange) onChange(next);
   };
 
   const displayValue = numericValue(value) === 0 ? "" : formatNumber(value);

@@ -96,6 +96,52 @@ export function agentFitsPlanningDirection(
   return slot?.direction_id === direction.id;
 }
 
+/** SVR reja daraxtiga kiradimi: faol supervayzer ish o‘rni bor. */
+export function admitPlanningSupervisor(
+  raw: UserRow,
+  slot: ActiveAgentSlot | undefined
+): UserRow | null {
+  if (raw.role !== "supervisor") return raw;
+  if (slot == null) return null;
+  return raw;
+}
+
+/** Faol supervayzer ish o‘rinlari: user → slot. */
+export async function loadActiveSupervisorSlots(
+  tenantId: number,
+  userIds: number[]
+): Promise<Map<number, ActiveAgentSlot>> {
+  if (userIds.length === 0) return new Map();
+  const links = await prisma.slotUserLink.findMany({
+    where: {
+      tenant_id: tenantId,
+      user_id: { in: userIds },
+      ended_at: null,
+      slot: { tenant_id: tenantId, is_active: true, deleted_at: null, slot_type: "supervisor" }
+    },
+    select: {
+      user_id: true,
+      slot: {
+        select: {
+          direction_id: true,
+          supervisor_user_id: true,
+          branch_code: true
+        }
+      }
+    }
+  });
+  const map = new Map<number, ActiveAgentSlot>();
+  for (const link of links) {
+    map.set(link.user_id, {
+      user_id: link.user_id,
+      direction_id: link.slot.direction_id,
+      supervisor_user_id: link.slot.supervisor_user_id,
+      branch_code: link.slot.branch_code
+    });
+  }
+  return map;
+}
+
 /** Reja daraxtiga kiradimi: faol agent ish o‘rni bor, va yo‘nalish mos. */
 export function admitPlanningAgent(
   raw: UserRow,

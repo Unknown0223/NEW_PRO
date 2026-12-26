@@ -50,7 +50,7 @@ export async function assignUserToSlot(
   newUserId: number,
   actorId: number | null,
   note?: string | null,
-  opts?: { force?: boolean }
+  opts?: { force?: boolean; vacantOnly?: boolean }
 ) {
   return prisma.$transaction((tx) =>
     assignUserToSlotTx(tx, tenantId, slotId, newUserId, actorId, note, opts)
@@ -65,7 +65,7 @@ export async function assignUserToSlotTx(
   newUserId: number,
   actorId: number | null,
   note?: string | null,
-  opts?: { force?: boolean }
+  opts?: { force?: boolean; vacantOnly?: boolean }
 ) {
   {
     const slot = await tx.workSlot.findFirst({
@@ -104,6 +104,7 @@ export async function assignUserToSlotTx(
     if (current?.user_id === newUserId) {
       return current;
     }
+    if (opts?.vacantOnly && current) throw new Error("SLOT_OCCUPIED");
 
     const currentUser = current
       ? await tx.user.findFirst({
