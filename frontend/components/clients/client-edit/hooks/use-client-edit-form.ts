@@ -330,11 +330,14 @@ export function useClientEditForm({
   );
   const cityOpts = useMemo(() => {
     if (creatorScoped && creatorCities.length > 0) {
-      const base = creatorCities.map((o) => ({ value: o.value, label: o.label }));
+      const cityOptions = refsQ.data?.city_options;
+      const base = creatorCities.map((o) => ({
+        value: o.value,
+        label: cityFilterDisplayLabel(o.value, cityOptions ?? [{ value: o.value, label: o.label }])
+      }));
       const cur = city.trim();
       if (cur && !base.some((o) => o.value === cur)) {
-        const fromRefs = refsQ.data?.city_options?.find((o) => o.value === cur);
-        return [{ value: cur, label: fromRefs?.label ?? cur }, ...base];
+        return [{ value: cur, label: cityFilterDisplayLabel(cur, cityOptions) }, ...base];
       }
       return base;
     }
