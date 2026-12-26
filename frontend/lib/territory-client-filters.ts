@@ -10,6 +10,8 @@ import {
   type RefSelectOption
 } from "@/lib/ref-select-options";
 import { collectActiveNamesAtDepth, type TerritoryNode } from "@/lib/territory-tree";
+import { cityFilterDisplayLabel, cityFilterMatchKeys } from "@/lib/city-filter-picker";
+import { looksLikeTerritoryStoredCode } from "@/lib/city-territory-hint";
 import { normKeyTerritoryMatch } from "@shared/territory-lalaku-seed";
 
 /** Mijoz kartochkasi / to‘lov filtri: maydonlar (махалля filtri olib tashlangan). */
@@ -622,7 +624,20 @@ export function buildZoneRegionCityCascadeOptions(
       zones: zoneList,
       regions: regionList
     });
-    return live ? intersectCascadeOptionsWithLive(treeOnly, live) : treeOnly;
+    const labeled = {
+      ...treeOnly,
+      cities: treeOnly.cities.map((o) => ({
+        value: o.value,
+        label: cityOptionLabel(o.value, o.label)
+      }))
+    };
+    if (!live) return labeled;
+    return intersectCascadeOptionsWithLive(
+      labeled,
+      live,
+      refs?.city_options,
+      zoneList.length === 0 && regionList.length === 0
+    );
   }
 
   const tree = collectTreeZoneRegionCity(territoryNodes, current.zone, current.region);
@@ -690,18 +705,74 @@ function optionInLiveSet(
   return false;
 }
 
+function allowedCityMatchKeys(
+  names: string[],
+  cityOptions?: { value?: string | null; label?: string | null }[]
+): Set<string> {
+  const s = new Set<string>();
+  for (const n of names) {
+    for (const k of cityFilterMatchKeys(n)) s.add(k);
+    const hit = (cityOptions ?? []).find((o) => String(o.value ?? "").trim() === n.trim());
+    if (hit?.label) {
+      for (const k of cityFilterMatchKeys(String(hit.label))) s.add(k);
+    }
+  }
+  return s;
+}
+
+function optionInLiveCitySet(opt: RefSelectOption, allowed: Set<string>): boolean {
+  if (allowed.size === 0) return false;
+  return cityFilterMatchKeys(opt.value, opt.label).some((k) => allowed.has(k));
+}
+
+function cityOptionLabel(value: string, label: string): string {
+  if (looksLikeTerritoryStoredCode(value) || looksLikeTerritoryStoredCode(label)) {
+    return cityFilterDisplayLabel(value, [{ value, label }]);
+  }
+  return label || value;
+}
+
+function appendUnmatchedLiveCities(
+  cities: RefSelectOption[],
+  liveCities: string[],
+  cityOptions: { value: string; label?: string | null }[] | undefined
+): RefSelectOption[] {
+  const matched = new Set<string>();
+  for (const o of cities) {
+    for (const k of cityFilterMatchKeys(o.value, o.label)) matched.add(k);
+  }
+  const extra: RefSelectOption[] = [];
+  for (const live of liveCities) {
+    const raw = trimText(live);
+    if (!raw) continue;
+    const label = cityFilterDisplayLabel(raw, cityOptions);
+    const keys = [...cityFilterMatchKeys(raw, label), ...cityFilterMatchKeys(label)];
+    if (keys.some((k) => matched.has(k))) continue;
+    extra.push({ value: raw, label });
+    for (const k of keys) matched.add(k);
+  }
+  return extra.length === 0 ? cities : [...cities, ...extra];
+}
+
 /** Data-screen: daraxt variantlarini faqat live (has-data) to‘plami bilan kesish. */
 export function intersectCascadeOptionsWithLive(
   cascade: { zones: RefSelectOption[]; regions: RefSelectOption[]; cities: RefSelectOption[] },
-  live: ClientBalanceTerritoryOptions
+  live: ClientBalanceTerritoryOptions,
+  cityOptions?: { value: string; label?: string | null }[],
+  keepUnmatchedLiveCities = false
 ): { zones: RefSelectOption[]; regions: RefSelectOption[]; cities: RefSelectOption[] } {
   const zoneKeys = allowedNormKeys(live.zones ?? []);
   const regionKeys = allowedNormKeys(live.regions ?? []);
-  const cityKeys = allowedNormKeys(live.cities ?? []);
+  const cityKeys = allowedCityMatchKeys(live.cities ?? [], cityOptions);
+  const cities = cascade.cities
+    .filter((o) => optionInLiveCitySet(o, cityKeys))
+    .map((o) => ({ value: o.value, label: cityOptionLabel(o.value, o.label) }));
   return {
     zones: cascade.zones.filter((o) => optionInLiveSet(o, zoneKeys)),
     regions: cascade.regions.filter((o) => optionInLiveSet(o, regionKeys)),
-    cities: cascade.cities.filter((o) => optionInLiveSet(o, cityKeys))
+    cities: keepUnmatchedLiveCities
+      ? appendUnmatchedLiveCities(cities, live.cities ?? [], cityOptions)
+      : cities
   };
 }
 
@@ -760,7 +831,10 @@ export function buildTerritoryTreeOnlyCascade(
   return {
     zones: toOpts(Array.from(zones)),
     regions: toOpts(Array.from(regions)),
-    cities: toOpts(Array.from(cities))
+    cities: toOpts(Array.from(cities)).map((o) => ({
+      value: o.value,
+      label: cityOptionLabel(o.value, o.label)
+    }))
   };
 }
 

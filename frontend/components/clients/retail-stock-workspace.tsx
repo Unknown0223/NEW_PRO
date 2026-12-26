@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import { ExcelDropTarget } from "@/components/ui/excel-file-drop-zone";
 import { pickFirstExcelFile } from "@/lib/excel-file-pick";
 import { priceTypeOptionsFromResponse, type PriceTypeOption } from "@/lib/price-type-label";
+import { cityFilterDisplayLabel } from "@/lib/city-filter-picker";
 
 type ProductRow = { id: number; name: string; sku: string };
 type CategoryRow = { id: number; name: string };
@@ -270,7 +271,7 @@ export function RetailStockWorkspace() {
         </select>
         <select className="h-9 rounded-md border bg-background px-2 text-sm" value={territory3} onChange={(e) => setTerritory3(e.target.value)}>
           <option value="">Город</option>
-          {cities.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+          {cities.map((c) => <option key={c.value} value={c.value}>{cityFilterDisplayLabel(c.value, cities)}</option>)}
         </select>
         </div>
       </CardContent></Card>

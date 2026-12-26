@@ -11,10 +11,12 @@ import {
 import { api } from "@/lib/api";
 import { STALE } from "@/lib/query-stale";
 import { useAuthStore, useAuthStoreHydrated } from "@/lib/auth-store";
+import { useCityFilterOptions } from "@/lib/use-city-filter-options";
 import {
   appendParams,
   applyOptionsDefaults,
   buildEmptyDraft,
+  mapFilterFieldMultiOptions,
   mapMultiOptions,
   mapSelectOptions
 } from "@/components/reports/flat-report/flat-report-helpers";
@@ -37,6 +39,7 @@ type DatasetPayload = {
 export function useInventoryDashboardPivot(fieldsOpen: boolean) {
   const cfg = INVENTORY_DASHBOARD_PIVOT_FILTER_CONFIG;
   const tenantSlug = useAuthStore((s) => s.tenantSlug);
+  const cityFilterOptions = useCityFilterOptions();
   const hydrated = useAuthStoreHydrated();
   const from0 = "";
   const to0 = "";
@@ -59,7 +62,7 @@ export function useInventoryDashboardPivot(fieldsOpen: boolean) {
     if (!filtersQ.data) return;
     setDraft((d) => applyOptionsDefaults(d, cfg.filterFields, filtersQ.data));
     setApplied((a) => applyOptionsDefaults(a, cfg.filterFields, filtersQ.data));
-  }, [filtersQ.data, cfg.filterFields]);
+  }, [filtersQ.data, cfg.filterFields, cityFilterOptions]);
 
   const datasetQ = useQuery({
     queryKey: ["report-inventory-dashboard-dataset", tenantSlug, applied],
@@ -122,10 +125,10 @@ export function useInventoryDashboardPivot(fieldsOpen: boolean) {
     const map: Record<string, ReturnType<typeof mapMultiOptions>> = {};
     for (const field of cfg.filterFields) {
       if (field.kind !== "multiSelect") continue;
-      map[field.paramKey] = mapMultiOptions(opts?.[field.optionsFrom]);
+      map[field.paramKey] = mapFilterFieldMultiOptions(field.paramKey, opts?.[field.optionsFrom], cityFilterOptions);
     }
     return map;
-  }, [filtersQ.data, cfg.filterFields]);
+  }, [filtersQ.data, cfg.filterFields, cityFilterOptions]);
 
   const dateTypeField = cfg.filterFields.find(
     (f): f is FlatReportSelectField => f.kind === "select" && f.paramKey === "date_type"

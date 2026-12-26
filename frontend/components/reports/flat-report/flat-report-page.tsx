@@ -8,6 +8,7 @@ import { api } from "@/lib/api";
 import { usePermissions } from "@/lib/use-permissions";
 import { STALE } from "@/lib/query-stale";
 import { useAuthStore, useAuthStoreHydrated } from "@/lib/auth-store";
+import { useCityFilterOptions } from "@/lib/use-city-filter-options";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { filterSelectClassName } from "@/components/ui/filter-select";
@@ -23,7 +24,7 @@ import {
   applyTerritoryCascadeToMultiItems,
   buildEmptyDraft,
   filterRowsByClientSearch,
-  mapMultiOptions,
+  mapFilterFieldMultiOptions,
   mapSelectOptions,
   money,
   pruneTerritoryCascadeDraft,
@@ -52,6 +53,7 @@ export function FlatReportPage(config: FlatReportConfig) {
   const exportLimit = config.exportLimit ?? 5000;
   const canExport = usePermissions().has(config.exportPermission);
   const tenantSlug = useAuthStore((s) => s.tenantSlug);
+  const cityFilterOptions = useCityFilterOptions();
   const hydrated = useAuthStoreHydrated();
   const { from: from0, to: to0 } = monthToDateRange();
   const [exporting, setExporting] = useState(false);
@@ -153,11 +155,11 @@ export function FlatReportPage(config: FlatReportConfig) {
     const map: Record<string, MultiItem[]> = {};
     for (const field of config.filterFields) {
       if (field.kind !== "multiSelect") continue;
-      map[field.paramKey] = mapMultiOptions(opts?.[field.optionsFrom]);
+      map[field.paramKey] = mapFilterFieldMultiOptions(field.paramKey, opts?.[field.optionsFrom], cityFilterOptions);
     }
     if (!config.territoryCascade) return map;
     return applyTerritoryCascadeToMultiItems(draft, opts, map);
-  }, [config.filterFields, config.territoryCascade, filtersQ.data, draft]);
+  }, [config.filterFields, config.territoryCascade, filtersQ.data, draft, cityFilterOptions]);
 
   const setDraftWithCascade: typeof setDraft = (updater) => {
     setDraft((prev) => {
@@ -166,7 +168,11 @@ export function FlatReportPage(config: FlatReportConfig) {
       const base: Record<string, MultiItem[]> = {};
       for (const field of config.filterFields) {
         if (field.kind !== "multiSelect") continue;
-        base[field.paramKey] = mapMultiOptions(filtersQ.data?.[field.optionsFrom]);
+        base[field.paramKey] = mapFilterFieldMultiOptions(
+          field.paramKey,
+          filtersQ.data?.[field.optionsFrom],
+          cityFilterOptions
+        );
       }
       const cascaded = applyTerritoryCascadeToMultiItems(next, filtersQ.data, base);
       return pruneTerritoryCascadeDraft(next, cascaded);

@@ -1,7 +1,6 @@
 "use client";
 
 import { VirtualPivotPageHeader } from "@/components/reports/virtual-pivot-page-header";
-
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
@@ -16,12 +15,14 @@ import { api } from "@/lib/api";
 import { usePermissions } from "@/lib/use-permissions";
 import { STALE } from "@/lib/query-stale";
 import { useAuthStore, useAuthStoreHydrated } from "@/lib/auth-store";
+import { useCityFilterOptions } from "@/lib/use-city-filter-options";
 import { monthToDateRange } from "@/components/dashboard/shared/date-ranges";
 import { FlatReportFilters } from "@/components/reports/flat-report/flat-report-filters";
 import {
   appendParams,
   applyOptionsDefaults,
   buildEmptyDraft,
+  mapFilterFieldMultiOptions,
   mapMultiOptions
 } from "@/components/reports/flat-report/flat-report-helpers";
 import { PivotChart } from "@/components/pivot/PivotChart";
@@ -54,11 +55,11 @@ type DatasetPayload = {
   total: number;
   truncated: boolean;
 };
-
 export function TasksVirtualPivotWorkspace() {
   const cfg = TASKS_FILTER_CONFIG;
   const canExport = usePermissions().has(cfg.exportPermission);
   const tenantSlug = useAuthStore((s) => s.tenantSlug);
+  const cityFilterOptions = useCityFilterOptions();
   const hydrated = useAuthStoreHydrated();
   const { from: from0, to: to0 } = monthToDateRange();
   const [fieldsOpen, setFieldsOpen] = useState(false);
@@ -103,7 +104,7 @@ export function TasksVirtualPivotWorkspace() {
     if (!filtersQ.data) return;
     setDraft((d) => applyOptionsDefaults(d, cfg.filterFields, filtersQ.data));
     setApplied((a) => applyOptionsDefaults(a, cfg.filterFields, filtersQ.data));
-  }, [filtersQ.data, cfg.filterFields]);
+  }, [filtersQ.data, cfg.filterFields, cityFilterOptions]);
 
   const datasetQ = useQuery({
     queryKey: ["report-tasks-dataset", tenantSlug, applied],
@@ -192,10 +193,10 @@ export function TasksVirtualPivotWorkspace() {
     const map: Record<string, ReturnType<typeof mapMultiOptions>> = {};
     for (const field of cfg.filterFields) {
       if (field.kind !== "multiSelect") continue;
-      map[field.paramKey] = mapMultiOptions(opts?.[field.optionsFrom]);
+      map[field.paramKey] = mapFilterFieldMultiOptions(field.paramKey, opts?.[field.optionsFrom], cityFilterOptions);
     }
     return map;
-  }, [filtersQ.data, cfg.filterFields]);
+  }, [filtersQ.data, cfg.filterFields, cityFilterOptions]);
 
   const stamp = () => new Date().toISOString().slice(0, 10);
 

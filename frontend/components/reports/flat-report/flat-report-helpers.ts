@@ -1,4 +1,5 @@
 import { quickRangeToDates } from "@/components/dashboard/shared/date-ranges";
+import { cityFilterPickerItems } from "@/lib/city-filter-picker";
 import { formatNumberGrouped } from "@/lib/format-numbers";
 import { ORDER_STATUS_LABELS } from "@/lib/order-status";
 import type {
@@ -162,6 +163,20 @@ export function mapMultiOptions(raw: unknown): MultiItem[] {
     }
     return { id: String(item), title: String(item) };
   });
+}
+
+/** Shahar filtri: ko‘rinish nom, saqlangan qiymat id. */
+export function mapFilterFieldMultiOptions(
+  paramKey: string,
+  raw: unknown,
+  cityOptions?: Array<{ value?: string | null; label?: string | null }> | null
+): MultiItem[] {
+  const items = mapMultiOptions(raw);
+  if (paramKey !== "territory_3_list") return items;
+  return cityFilterPickerItems(
+    items.map((x) => x.id),
+    cityOptions
+  );
 }
 
 function asStringList(v: unknown): string[] {

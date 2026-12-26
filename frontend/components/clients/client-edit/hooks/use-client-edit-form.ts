@@ -17,6 +17,7 @@ import { dropClientProfilePhotoCache } from "@/components/clients/client-profile
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { cityFilterDisplayLabel } from "@/lib/city-filter-picker";
 import { pickCityTerritoryHint } from "@/lib/city-territory-hint";
 import { mergeRefOptions } from "@/lib/merge-ref-options";
 import { mergeRefSelectOptions } from "@/lib/ref-select-options";
@@ -340,9 +341,15 @@ export function useClientEditForm({
     const d = refsQ.data;
     if (!d) return [];
     if (d.city_options?.length) {
-      return mergeRefSelectOptions(city, d.city_options, d.cities);
+      return mergeRefSelectOptions(city, d.city_options, d.cities).map((o) => ({
+        value: o.value,
+        label: cityFilterDisplayLabel(o.value, d.city_options)
+      }));
     }
-    return mergeRefOptions(city, d.cities).map((v) => ({ value: v, label: v }));
+    return mergeRefOptions(city, d.cities).map((v) => ({
+      value: v,
+      label: cityFilterDisplayLabel(v, d.city_options)
+    }));
   }, [city, creatorCities, creatorScoped, refsQ.data]);
   const zoneOpts = useMemo(() => {
     if (creatorScoped && creatorZones.length > 0) {

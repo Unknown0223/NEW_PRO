@@ -8,6 +8,8 @@ import { FilterSearchableSelect } from "@/components/ui/filter-searchable-select
 import { api } from "@/lib/api";
 import { usePermissions } from "@/lib/use-permissions";
 import { useAuthStore, useAuthStoreHydrated } from "@/lib/auth-store";
+import { cityFilterSelectOptions } from "@/lib/city-filter-picker";
+import { useCityFilterOptions } from "@/lib/use-city-filter-options";
 import { cityStoredCodeToDisplayLabel } from "@/lib/city-territory-hint";
 import { formatNumberGrouped } from "@/lib/format-numbers";
 import {
@@ -97,6 +99,7 @@ function downloadBlob(blob: Blob, fileName: string) {
 export function IncomeReportWorkspace() {
   const canExport = usePermissions().has("cash.otchety.export");
   const tenantSlug = useAuthStore((s) => s.tenantSlug);
+  const cityFilterOptions = useCityFilterOptions();
   const hydrated = useAuthStoreHydrated();
   const enabled = Boolean(tenantSlug && hydrated);
   const tradeDirectionsCatalog = useActiveTradeDirectionsCatalog(tenantSlug, "income-report");
@@ -463,7 +466,7 @@ export function IncomeReportWorkspace() {
                 emptyLabel="Город"
                 value={draft.t3}
                 onValueChange={(value) => setDraft((prev) => ({ ...prev, t3: value }))}
-                options={territory3Options.map((x) => ({ value: x, label: x }))}
+                options={cityFilterSelectOptions(territory3Options, cityFilterOptions)}
                 searchable
                 className="h-9 rounded-md px-2 text-sm"
               />

@@ -16,6 +16,7 @@ import {
   type SupervisorDashboardQueryInput
 } from "@/lib/dashboard-supervisor-query";
 import { useAuthStore, useAuthStoreHydrated, useEffectiveRole } from "@/lib/auth-store";
+import { cityFilterPickerItems } from "@/lib/city-filter-picker";
 import { staffDashboardMultiItem } from "@/lib/order-picker-labels";
 import { resolvePaymentMethodDisplayLabel } from "@/lib/payment-method-options";
 import { STALE } from "@/lib/query-stale";
@@ -226,14 +227,13 @@ export function DashboardHome({
       for (const r of draft.territory_2_list) {
         for (const c of reportFilters.territory_3_by_2[r] ?? []) set.add(c);
       }
-      return uniqSorted([...set]).map((c) => ({ id: c, title: c, searchText: c }));
+      return cityFilterPickerItems(uniqSorted([...set]), clientRefs?.city_options);
     }
-    return uniqSorted(reportFilters?.territory_3 ?? clientRefs?.cities ?? []).map((c) => ({
-      id: c,
-      title: c,
-      searchText: c
-    }));
-  }, [draft.territory_2_list, reportFilters, clientRefs?.cities]);
+    return cityFilterPickerItems(
+      uniqSorted(reportFilters?.territory_3 ?? clientRefs?.cities ?? []),
+      clientRefs?.city_options
+    );
+  }, [draft.territory_2_list, reportFilters, clientRefs?.cities, clientRefs?.city_options]);
 
   const dateSlot = (
     <>

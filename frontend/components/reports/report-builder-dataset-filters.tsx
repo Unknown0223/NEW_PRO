@@ -15,6 +15,7 @@ import {
   type DatasetFiltersPayload,
   type ReportBuilderDateMode
 } from "@/lib/report-builder-wdr-migrate";
+import { cityFilterDisplayLabel } from "@/lib/city-filter-picker";
 import { territoryFallbackFromProfile, type TerritoryFallback } from "@/lib/report-builder-territory";
 
 export type ReportBuilderFilterOptions = {
@@ -182,13 +183,17 @@ export function ReportBuilderDatasetFiltersPanel({
     const base = filterOptions?.territory_level_3 ?? [];
     const all = base.length > 0 ? base : territoryFallback.territory3.map((id) => ({ id, label: id }));
     const map = (filterOptions?.territory_3_by_2 ?? territoryFallback.territory3By2) as Record<string, string[]>;
-    if (filters.territoryLevel2Values.length === 0) return all.map((t) => ({ id: t.id, title: t.label }));
+    const toItem = (t: { id: string; label: string }) => ({
+      id: t.id,
+      title: cityFilterDisplayLabel(t.id, [{ value: t.id, label: t.label }])
+    });
+    if (filters.territoryLevel2Values.length === 0) return all.map(toItem);
     const allowed = new Set<string>();
     for (const oblast of filters.territoryLevel2Values) {
       for (const city of map[oblast] ?? []) allowed.add(city);
     }
     const scoped = all.filter((t) => allowed.has(t.id));
-    return (scoped.length > 0 ? scoped : all).map((t) => ({ id: t.id, title: t.label }));
+    return (scoped.length > 0 ? scoped : all).map(toItem);
   }, [
     filterOptions?.territory_level_3,
     filterOptions?.territory_3_by_2,

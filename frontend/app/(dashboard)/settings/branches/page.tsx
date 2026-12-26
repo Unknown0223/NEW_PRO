@@ -22,6 +22,8 @@ import {
 import { filterSelectClassName } from "@/components/ui/filter-select";
 import { saveProfileReferenceArrayItem, saveProfileReferenceArrayMerged } from "@/lib/settings-profile-save";
 import { api } from "@/lib/api";
+import { cityFilterDisplayLabel } from "@/lib/city-filter-picker";
+import { useCityFilterOptions } from "@/lib/use-city-filter-options";
 import {
   firstMessagePerField,
   firstValidationUserHint,
@@ -152,6 +154,7 @@ function formatCompactListLabels(
 
 export default function BranchesSettingsPage() {
   const tenantSlug = useAuthStore((s) => s.tenantSlug);
+  const cityFilterOptions = useCityFilterOptions();
   const hydrated = useAuthStoreHydrated();
   const canEdit = usePermissions().has("settings.filial.update");
   const qc = useQueryClient();
@@ -264,8 +267,8 @@ export default function BranchesSettingsPage() {
   }, [territoryOptions]);
 
   const cityPanelItems = useMemo((): SearchableMultiSelectItem<string>[] => {
-    return cityOptions.map((v) => ({ id: v, title: v }));
-  }, [cityOptions]);
+    return cityOptions.map((v) => ({ id: v, title: cityFilterDisplayLabel(v, cityFilterOptions) }));
+  }, [cityOptions, cityFilterOptions]);
 
   const warehousesQ = useQuery({
     queryKey: ["warehouses", tenantSlug, "branches-picker"],

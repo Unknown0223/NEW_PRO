@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { DateRangePopover, formatDateRangeButton } from "@/components/ui/date-range-popover";
 import { cn } from "@/lib/utils";
 import { Multi } from "./multi";
+import { cityFilterPickerItems } from "@/lib/city-filter-picker";
+import { useCityFilterOptions } from "@/lib/use-city-filter-options";
 import type { Filters, Opt, SdcDraft } from "./types";
 
 const asOpt = (rows: Array<{ id: string | number; title: string }>): Opt[] => rows.map((r) => ({ id: String(r.id), title: r.title }));
@@ -18,6 +20,7 @@ const DEFAULT_DATE_TYPES = [
 ];
 
 export function SdcFiltersBar({ opts, draft, setDraft, onApply, onReset }: { opts: Filters | undefined; draft: SdcDraft; setDraft: (next: SdcDraft) => void; onApply: () => void; onReset: () => void }) {
+  const cityFilterOptions = useCityFilterOptions();
   const dateAnchorRef = useRef<HTMLButtonElement>(null);
   const [dateOpen, setDateOpen] = useState(false);
   const statusItems = (opts?.statuses ?? []).map((x) => ({ id: x.id, title: x.label }));
@@ -58,7 +61,7 @@ export function SdcFiltersBar({ opts, draft, setDraft, onApply, onReset }: { opt
         <Multi placeholder="Категория клиента" searchPlaceholder="Поиск категории клиента" items={(opts?.client_categories ?? []).map((x) => ({ id: x, title: x }))} values={draft.client_categories} onChange={(client_categories) => setDraft({ ...draft, client_categories })} />
         <Multi placeholder="Тип цен" searchPlaceholder="Поиск типа цен" items={(opts?.price_type_options ?? (opts?.price_types ?? []).map((x) => ({ id: x, label: x }))).map((x) => ({ id: x.id, title: x.label }))} values={draft.price_types} onChange={(price_types) => setDraft({ ...draft, price_types })} />
         <Multi placeholder="Сегменты" searchPlaceholder="Поиск сегмента" items={asOpt((opts?.segments ?? []).map((x) => ({ id: x.id, title: x.name })))} values={draft.segment_ids} onChange={(segment_ids) => setDraft({ ...draft, segment_ids })} />
-        <Multi placeholder="Город" searchPlaceholder="Поиск города" items={(opts?.territory_3 ?? []).map((x) => ({ id: x, title: x }))} values={draft.territory_3_list} onChange={(territory_3_list) => setDraft({ ...draft, territory_3_list: territory_3_list.slice(0, 1) })} />
+        <Multi placeholder="Город" searchPlaceholder="Поиск города" items={cityFilterPickerItems(opts?.territory_3 ?? [], cityFilterOptions)} values={draft.territory_3_list} onChange={(territory_3_list) => setDraft({ ...draft, territory_3_list: territory_3_list.slice(0, 1) })} />
         <div className="flex items-center justify-end gap-2">
           <Button variant="outline" size="icon" onClick={onReset}>
             <RotateCcw className="h-4 w-4" />

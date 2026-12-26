@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { TableColumnSettingsDialog } from "@/components/data-table/table-column-settings-dialog";
 import { useUserTablePrefs } from "@/hooks/use-user-table-prefs";
 import { api } from "@/lib/api";
+import { cityFilterDisplayLabel } from "@/lib/city-filter-picker";
 import { usePermissions } from "@/lib/use-permissions";
 import { useAuthStore } from "@/lib/auth-store";
 import { downloadXlsxSheet } from "@/lib/download-xlsx";
@@ -170,7 +171,12 @@ export function EquipmentWorkspace({ view = "equipment" }: { view?: "equipment" 
       setPage(data.page ?? pageArg);
       setRegionOptions(refs.region_options ?? []);
       setZoneOptions(refs.zones ?? []);
-      setCityOptions(refs.city_options ?? []);
+      setCityOptions(
+        (refs.city_options ?? []).map((o) => ({
+          value: o.value,
+          label: cityFilterDisplayLabel(o.value, refs.city_options)
+        }))
+      );
       setTypeOptions(refs.equipment_filter_values ?? []);
     } finally {
       setLoading(false);

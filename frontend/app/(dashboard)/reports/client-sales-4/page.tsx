@@ -16,6 +16,7 @@ import { formatNumberGrouped } from "@/lib/format-numbers";
 import { cn } from "@/lib/utils";
 import { MonthYearPickerPopover, formatReportPeriodButtonRu } from "@/components/ui/month-year-picker-popover";
 import { TableColumnSettingsDialog, type ColumnDefItem } from "@/components/data-table/table-column-settings-dialog";
+import { cityFilterPickerItems } from "@/lib/city-filter-picker";
 
 type FilterOptions = {
   statuses: Array<{ id: string; label: string }>;
@@ -208,7 +209,7 @@ export default function ReportClientSales4Page() {
     .map((x) => String(x?.label ?? x?.value ?? "").trim())
     .filter(Boolean);
   const refCities = (clientRefsQ.data?.city_options ?? [])
-    .map((x) => String(x?.label ?? x?.value ?? "").trim())
+    .map((x) => String(x?.value ?? "").trim())
     .filter(Boolean);
 
   const territory1Source = (clientRefsQ.data?.zones?.length ? clientRefsQ.data?.zones : opts?.territory_1) ?? [];
@@ -229,7 +230,7 @@ export default function ReportClientSales4Page() {
     const region = draft.territory_2_list[0] ?? "";
     if (!region) {
       const source = (clientRefsQ.data?.cities?.length ? clientRefsQ.data?.cities : refCities.length ? refCities : opts?.territory_3) ?? [];
-      return source.map((x) => ({ id: x, title: x }));
+      return cityFilterPickerItems(source, clientRefsQ.data?.city_options);
     }
     let cities = opts?.cities_by_zone_region?.[`${zone}|||${region}`] ?? [];
     if (cities.length === 0 && opts?.territory_tree?.length) {
@@ -249,7 +250,7 @@ export default function ReportClientSales4Page() {
       cities = [...fromRefs, ...fromRefOptions, ...fromOpts];
     }
     cities = Array.from(new Set(cities)).sort((a, b) => a.localeCompare(b, "ru"));
-    return cities.map((x) => ({ id: x, title: x }));
+    return cityFilterPickerItems(cities, clientRefsQ.data?.city_options);
   }, [
     draft.territory_1_list,
     draft.territory_2_list,
@@ -257,7 +258,8 @@ export default function ReportClientSales4Page() {
     opts?.cities_by_zone_region,
     opts?.territory_tree,
     opts?.territory_3,
-    refCities
+    refCities,
+    clientRefsQ.data?.city_options
   ]);
 
   const statusItems = (opts?.statuses ?? []).map((x) => ({ id: x.id, title: x.label }));

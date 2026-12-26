@@ -13,6 +13,8 @@ import { DateRangePopover, formatDateRangeButton } from "@/components/ui/date-ra
 import { monthToDateRange } from "@/components/dashboard/shared/date-ranges";
 import { CalendarDays } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { cityFilterPickerItems } from "@/lib/city-filter-picker";
+import { useCityFilterOptions } from "@/lib/use-city-filter-options";
 import { ORDER_STATUS_LABELS } from "@/lib/order-status";
 import { orderTypeLabel } from "@/lib/order-types";
 
@@ -137,6 +139,7 @@ function kpiCardTone(status: string): { head: string; body: string } {
 
 export default function ReportAgentOrdersPage() {
   const tenantSlug = useAuthStore((s) => s.tenantSlug);
+  const cityFilterOptions = useCityFilterOptions();
   const hydrated = useAuthStoreHydrated();
   const { from: from0, to: to0 } = monthToDateRange();
 
@@ -253,7 +256,7 @@ export default function ReportAgentOrdersPage() {
     for (const region of selectedRegions) for (const city of byRegion[region] ?? []) set.add(city);
     return [...set].sort((a, b) => a.localeCompare(b, "ru"));
   })();
-  const territory3Items = territory3Allowed.map((x) => ({ id: x, title: x }));
+  const territory3Items = cityFilterPickerItems(territory3Allowed, cityFilterOptions);
   const tradeDirectionItems = (opts?.trade_directions ?? []).map((x) => ({ id: x.id, title: x.name }));
   const categoryItems = (opts?.categories ?? []).map((x) => ({ id: String(x.id), title: x.name }));
   const statusItems = (opts?.statuses ?? []).map((x) => ({ id: x.id, title: ORDER_STATUS_LABELS[x.id] ?? x.label ?? x.id }));

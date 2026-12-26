@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useClientBulkActive, useClientBulkPatch } from "@/hooks/use-client-bulk-patch";
 import { api } from "@/lib/api";
+import { cityFilterDisplayLabel } from "@/lib/city-filter-picker";
 import { chunkClientIds } from "@/lib/client-bulk-patch";
 import {
   appendClientListFilterParams,
@@ -396,7 +397,10 @@ export function ClientGroupProcessingWorkspace() {
     ? refs.sales_channel_options
     : strOpts(refs?.sales_channels);
   const regionOpts = refs?.region_options?.length ? refs.region_options : strOpts(refs?.regions);
-  const cityOpts = refs?.city_options?.length ? refs.city_options : strOpts(refs?.cities);
+  const cityOpts = (refs?.city_options?.length ? refs.city_options : strOpts(refs?.cities)).map((o) => ({
+    value: o.value,
+    label: cityFilterDisplayLabel(o.value, refs?.city_options)
+  }));
 
   const pending = bulkPatch.isPending || bulkActive.isPending;
 

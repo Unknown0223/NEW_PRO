@@ -8,6 +8,7 @@ import { api } from "@/lib/api";
 import { usePermissions } from "@/lib/use-permissions";
 import { STALE } from "@/lib/query-stale";
 import { useAuthStore, useAuthStoreHydrated } from "@/lib/auth-store";
+import { useCityFilterOptions } from "@/lib/use-city-filter-options";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { filterSelectClassName } from "@/components/ui/filter-select";
@@ -23,7 +24,7 @@ import {
   applyOptionsDefaults,
   buildEmptyDraft,
   filterRowsByClientSearch,
-  mapMultiOptions,
+  mapFilterFieldMultiOptions,
   mapSelectOptions,
   resolveReportRows,
   type MultiItem
@@ -52,6 +53,7 @@ export function ExcelExportWorkspace() {
   const cfg = EXCEL_EXPORT_FILTER_CONFIG;
   const canExport = usePermissions().has(cfg.exportPermission);
   const tenantSlug = useAuthStore((s) => s.tenantSlug);
+  const cityFilterOptions = useCityFilterOptions();
   const hydrated = useAuthStoreHydrated();
   const { from: from0, to: to0 } = monthToDateRange();
   const [exporting, setExporting] = useState(false);
@@ -78,7 +80,7 @@ export function ExcelExportWorkspace() {
     if (!filtersQ.data) return;
     setDraft((d) => applyOptionsDefaults(d, cfg.filterFields, filtersQ.data));
     setApplied((a) => applyOptionsDefaults(a, cfg.filterFields, filtersQ.data));
-  }, [filtersQ.data, cfg.filterFields]);
+  }, [filtersQ.data, cfg.filterFields, cityFilterOptions]);
 
   const reportQ = useQuery({
     queryKey: ["report-excel-export", tenantSlug, applied],
@@ -132,7 +134,7 @@ export function ExcelExportWorkspace() {
     const map: Record<string, MultiItem[]> = {};
     for (const field of cfg.filterFields) {
       if (field.kind !== "multiSelect") continue;
-      map[field.paramKey] = mapMultiOptions(opts?.[field.optionsFrom]);
+      map[field.paramKey] = mapFilterFieldMultiOptions(field.paramKey, opts?.[field.optionsFrom], cityFilterOptions);
     }
     return map;
   }, [cfg.filterFields, filtersQ.data]);

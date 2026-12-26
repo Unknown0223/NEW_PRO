@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { DateRangePopover, formatDateRangeButton } from "@/components/ui/date-range-popover";
 import { cn } from "@/lib/utils";
 import { Multi } from "../client-sales-sdc/multi";
+import { cityFilterPickerItems } from "@/lib/city-filter-picker";
 import type { ClientRefs, Cs2Draft, FilterOptions } from "./types";
 
 const DATE_TYPES = [
@@ -66,7 +67,7 @@ export function Cs2FiltersBar({
   const patch = (p: Partial<Cs2Draft>) => setDraft((d) => ({ ...d, ...p }));
 
   const refRegions = (refs?.region_options ?? []).map((x) => String(x?.label ?? x?.value ?? "").trim()).filter(Boolean);
-  const refCities = (refs?.city_options ?? []).map((x) => String(x?.label ?? x?.value ?? "").trim()).filter(Boolean);
+  const refCities = (refs?.city_options ?? []).map((x) => String(x?.value ?? "").trim()).filter(Boolean);
   const orderTypeOptions = Array.from(new Set([...(opts?.order_types ?? []), "order", "return", "exchange", "return_by_order"])).map((id) => ({ id, label: ORDER_TYPE_LABELS[id] ?? id }));
   const priceTypeItems = opts?.price_type_options?.length
     ? opts.price_type_options.map((x) => ({ id: x.id, title: x.label }))
@@ -128,7 +129,7 @@ export function Cs2FiltersBar({
         <Multi placeholder="Сегменты" searchPlaceholder="Поиск сегмента" items={nameItems(opts?.segments)} values={draft.segment_ids} onChange={(segment_ids) => patch({ segment_ids })} />
         <Multi placeholder="Зона" searchPlaceholder="Поиск зоны" items={asItems((refs?.zones?.length ? refs.zones : opts?.territory_1) ?? [])} values={draft.territory_1_list} onChange={(v) => patch({ territory_1_list: v.slice(0, 1), territory_2_list: [], territory_3_list: [] })} />
         <Multi placeholder="Область" searchPlaceholder="Поиск области" items={asItems(territoryRegions(draft, opts, refs, refRegions))} values={draft.territory_2_list} onChange={(v) => patch({ territory_2_list: v.slice(0, 1), territory_3_list: [] })} />
-        <Multi placeholder="Город" searchPlaceholder="Поиск города" items={asItems(territoryCities(draft, opts, refs, refCities))} values={draft.territory_3_list} onChange={(v) => patch({ territory_3_list: v.slice(0, 1) })} />
+        <Multi placeholder="Город" searchPlaceholder="Поиск города" items={cityFilterPickerItems(territoryCities(draft, opts, refs, refCities), refs?.city_options)} values={draft.territory_3_list} onChange={(v) => patch({ territory_3_list: v.slice(0, 1) })} />
         {brandItems.length > 0 ? <Multi placeholder="Бренд" searchPlaceholder="Поиск бренда" items={brandItems} values={draft.brand_ids} onChange={(brand_ids) => patch({ brand_ids })} /> : null}
         {tagItems.length > 0 ? <Multi placeholder="Теги клиента" searchPlaceholder="Поиск тега" items={tagItems} values={draft.client_tag_ids} onChange={(client_tag_ids) => patch({ client_tag_ids })} /> : null}
         <input type="text" inputMode="decimal" aria-label="Мин. сумма" placeholder="Мин. сумма" className={sumInputClass} value={draft.sum_from} onChange={(e) => patch({ sum_from: sumValue(e.target.value) })} />

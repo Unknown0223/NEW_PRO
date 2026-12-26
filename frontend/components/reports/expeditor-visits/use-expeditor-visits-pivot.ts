@@ -11,11 +11,13 @@ import {
 import { api } from "@/lib/api";
 import { STALE } from "@/lib/query-stale";
 import { useAuthStore, useAuthStoreHydrated } from "@/lib/auth-store";
+import { useCityFilterOptions } from "@/lib/use-city-filter-options";
 import { monthToDateRange } from "@/components/dashboard/shared/date-ranges";
 import {
   appendParams,
   applyOptionsDefaults,
   buildEmptyDraft,
+  mapFilterFieldMultiOptions,
   mapMultiOptions
 } from "@/components/reports/flat-report/flat-report-helpers";
 import { usePivot } from "@/hooks/pivot/usePivot";
@@ -36,6 +38,7 @@ type DatasetPayload = {
 export function useExpeditorVisitsPivot(fieldsOpen: boolean) {
   const cfg = EXPEDITOR_VISITS_FILTER_CONFIG;
   const tenantSlug = useAuthStore((s) => s.tenantSlug);
+  const cityFilterOptions = useCityFilterOptions();
   const hydrated = useAuthStoreHydrated();
   const { from: from0, to: to0 } = monthToDateRange();
   const [draft, setDraft] = useState(() => buildEmptyDraft(cfg.filterFields, from0, to0, 50));
@@ -57,7 +60,7 @@ export function useExpeditorVisitsPivot(fieldsOpen: boolean) {
     if (!filtersQ.data) return;
     setDraft((d) => applyOptionsDefaults(d, cfg.filterFields, filtersQ.data));
     setApplied((a) => applyOptionsDefaults(a, cfg.filterFields, filtersQ.data));
-  }, [filtersQ.data, cfg.filterFields]);
+  }, [filtersQ.data, cfg.filterFields, cityFilterOptions]);
 
   const datasetQ = useQuery({
     queryKey: ["report-expeditor-visits-dataset", tenantSlug, applied],
@@ -120,10 +123,10 @@ export function useExpeditorVisitsPivot(fieldsOpen: boolean) {
     const map: Record<string, ReturnType<typeof mapMultiOptions>> = {};
     for (const field of cfg.filterFields) {
       if (field.kind !== "multiSelect") continue;
-      map[field.paramKey] = mapMultiOptions(opts?.[field.optionsFrom]);
+      map[field.paramKey] = mapFilterFieldMultiOptions(field.paramKey, opts?.[field.optionsFrom], cityFilterOptions);
     }
     return map;
-  }, [filtersQ.data, cfg.filterFields]);
+  }, [filtersQ.data, cfg.filterFields, cityFilterOptions]);
 
   return {
     cfg,
