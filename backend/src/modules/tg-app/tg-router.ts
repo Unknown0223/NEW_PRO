@@ -36,6 +36,8 @@ import {
   staffTeam,
   staffToday
 } from "./tg-staff-screens";
+import { tryStaffAssistantMessage } from "./tg-ai.handler";
+import { telegramVoiceFile } from "./tg-ai.pure";
 import { L, t } from "./tg-text";
 import { btn, cb, kb, parseCb } from "./tg-ui.pure";
 
@@ -142,6 +144,9 @@ async function onMessage(tenantId: number, msg: TgMessage): Promise<void> {
       default:
         await clearState(ctx);
     }
+  }
+  if (!ctx.state.step && (telegramVoiceFile(msg) || (msg.text ?? "").trim())) {
+    if (await tryStaffAssistantMessage(ctx, msg)) return;
   }
   await dropIncoming(ctx, msg.message_id);
   await goHome(ctx, true);

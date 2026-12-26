@@ -12,6 +12,7 @@ import '../config/mobile_config_policy.dart';
 import '../config/sync_policy_provider.dart';
 import '../connectivity/connectivity_service.dart';
 import '../database/app_database.dart';
+import '../../features/agent/home/sync_count_provider.dart';
 import '../errors/error_reporter.dart';
 import '../gps/gps_ping_queue.dart';
 import '../time/work_region_time.dart';
@@ -68,7 +69,8 @@ class SyncEngine {
   static bool isFullCatalogSync(String? lastSyncAt) =>
       lastSyncAt == null || lastSyncAt.isEmpty;
 
-  Future<void> _applySyncProducts(SyncFullResult result, {bool replaceCatalog = false}) async {
+  Future<void> _applySyncProducts(SyncFullResult result,
+      {bool replaceCatalog = false}) async {
     if (_userRole == 'agent' && replaceCatalog) {
       await _db.clearProducts();
     }
@@ -76,19 +78,27 @@ class SyncEngine {
       await _db.upsertProducts(result.products.map((p) => p.toMap()).toList());
     }
     if (result.prices.isNotEmpty) {
-      await _db.upsertPrices(result.prices.map((p) => {
-            'product_id': p.productId,
-            'price_type': p.priceType ?? 'default',
-            'price': p.price,
-          },).toList(),);
+      await _db.upsertPrices(
+        result.prices
+            .map(
+              (p) => {
+                'product_id': p.productId,
+                'price_type': p.priceType ?? 'default',
+                'price': p.price,
+              },
+            )
+            .toList(),
+      );
     }
   }
 
   /// Delta sync — single entity bucket since last sync.
-  Future<SyncFullResult> syncDelta({String? lastSyncAt, required String entityType}) async {
+  Future<SyncFullResult> syncDelta(
+      {String? lastSyncAt, required String entityType}) async {
     final last = lastSyncAt ?? await _db.getLastSyncAt();
     final device = await MobileDeviceInfo.syncPayload();
-    final result = await _mobileApi.syncDelta(_slug, lastSyncAt: last, entityType: entityType, device: device);
+    final result = await _mobileApi.syncDelta(_slug,
+        lastSyncAt: last, entityType: entityType, device: device);
     applyWorkRegionFromServer(
       timezoneId: result.workTimezone,
       utcOffsetHours: result.workUtcOffsetHours,
@@ -213,7 +223,8 @@ class SyncEngine {
   }
 
   /// Oflayn saqlangan foto hisobotlarni serverga yuborish.
-  Future<PhotoFlushResult> flushPendingPhotoReports({PhotoConfig? photoConfig}) async {
+  Future<PhotoFlushResult> flushPendingPhotoReports(
+      {PhotoConfig? photoConfig}) async {
     return PhotoReportQueue.flush(
       api: _mobileApi,
       slug: _slug,
@@ -255,7 +266,8 @@ class SyncEngine {
   }
 
   /// Flush server-side pending_sync orders (agent).
-  Future<Map<String, dynamic>?> flushServerPending({SyncConfig? policySync}) async {
+  Future<Map<String, dynamic>?> flushServerPending(
+      {SyncConfig? policySync}) async {
     if (policySync != null && !evaluateSyncPolicy(policySync).allowed) {
       return null;
     }
@@ -279,14 +291,16 @@ class FlushResult {
   final int sent;
   final int failed;
   final bool skippedByPolicy;
-  FlushResult({required this.sent, required this.failed, this.skippedByPolicy = false});
+  FlushResult(
+      {required this.sent, required this.failed, this.skippedByPolicy = false});
 }
 
 /// Sync engine provider
 final syncEngineProvider = Provider<SyncEngine?>((ref) {
   final slug = ref.watch(sessionProvider.select((s) => s.tenantSlug));
   final role = ref.watch(sessionProvider.select((s) => s.user?.role));
-  final syncCfg = ref.watch(sessionProvider.select((s) => s.mobileConfig?.sync ?? const SyncConfig()));
+  final syncCfg = ref.watch(sessionProvider
+      .select((s) => s.mobileConfig?.sync ?? const SyncConfig()));
   if (slug == null || slug.isEmpty) return null;
 
   return SyncEngine(
@@ -304,7 +318,8 @@ final autoFlushProvider = Provider<void>((ref) {
   final isOnline = ref.watch(isOnlineProvider);
   final syncEngine = ref.read(syncEngineProvider);
   final policy = ref.watch(syncPolicyProvider);
-  final syncCfg = ref.watch(sessionProvider.select((s) => s.mobileConfig?.sync ?? const SyncConfig()));
+  final syncCfg = ref.watch(sessionProvider
+      .select((s) => s.mobileConfig?.sync ?? const SyncConfig()));
 
   isOnline.whenData((online) async {
     if (!online || syncEngine == null) return;
@@ -319,6 +334,7 @@ final autoFlushProvider = Provider<void>((ref) {
       final photoPending = await AppDatabase().pendingPhotoReportCount();
       if (photoPending > 0) {
         await syncEngine.flushPendingPhotoReports(photoConfig: photoCfg);
+        ref.invalidate(pendingPhotoCountProvider);
       }
       if (!policy.allowed) return;
       final count = await syncEngine.pendingCount();

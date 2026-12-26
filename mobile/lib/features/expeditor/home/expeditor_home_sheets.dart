@@ -9,8 +9,12 @@ import '../../../core/ui/agent_ui_extended.dart';
 import '../../agent/orders/order_create_models.dart' show formatMoneySpaced;
 import '../expeditor_providers.dart';
 import '../expeditor_status_labels.dart';
+import '../shared/tezyuk_expeditor_chrome.dart';
 
-String _money(num v) => "${formatMoneySpaced(v.toDouble())} so'm";
+String _money(num v) =>
+    "${formatMoneySpaced(v.toDouble())} ${expeditorLabel('сум', 'so\'m')}";
+
+String _emptyLabel() => expeditorLabel('Пока здесь пусто', 'Hozircha bo\'sh');
 
 /// Bosh ekran bottom-sheet qobig'i (tutqich + sarlavha + yopish).
 Future<void> _showExpeditorSheet(
@@ -75,7 +79,7 @@ Future<void> _showExpeditorSheet(
 Future<void> showExpeditorDeliveryByClientsSheet(BuildContext context) {
   return _showExpeditorSheet(
     context,
-    title: 'Доставка по клиентам',
+    title: expeditorLabel('Доставка по клиентам', 'Mijozlar bo\'yicha yetkazish'),
     child: const _DeliveryByClientsView(),
   );
 }
@@ -84,7 +88,10 @@ Future<void> showExpeditorDeliveryByClientsSheet(BuildContext context) {
 Future<void> showExpeditorDeliveryByProductsSheet(BuildContext context) {
   return _showExpeditorSheet(
     context,
-    title: 'Доставка по продуктам',
+    title: expeditorLabel(
+      'Доставка по продуктам',
+      'Mahsulotlar bo\'yicha yetkazish',
+    ),
     child: const _DeliveryByProductsView(),
   );
 }
@@ -93,7 +100,7 @@ Future<void> showExpeditorDeliveryByProductsSheet(BuildContext context) {
 Future<void> showExpeditorPaymentsSheet(BuildContext context) {
   return _showExpeditorSheet(
     context,
-    title: 'Оплаты',
+    title: expeditorLabel('Оплаты', 'To\'lovlar'),
     child: const _PaymentsSheetView(),
   );
 }
@@ -107,7 +114,7 @@ class _DeliveryByClientsView extends ConsumerWidget {
     return deliveries.when(
       data: (rows) {
         if (rows.isEmpty) {
-          return AgentEmptyState.fill(message: 'Пока здесь пусто');
+          return AgentEmptyState.fill(message: _emptyLabel());
         }
         final groups = <String, _ClientAgg>{};
         for (final r in rows) {
@@ -156,7 +163,7 @@ class _DeliveryByClientsView extends ConsumerWidget {
                                 const TextStyle(fontWeight: FontWeight.w700),),
                         const SizedBox(height: 2),
                         Text(
-                            'Доставлено: ${e.value.delivered} / ${e.value.count}',
+                            '${expeditorLabel('Доставлено', 'Yetkazildi')}: ${e.value.delivered} / ${e.value.count}',
                             style: AppTypography.caption,),
                       ],
                     ),
@@ -174,7 +181,7 @@ class _DeliveryByClientsView extends ConsumerWidget {
       },
       loading: () => const Center(
           child: CircularProgressIndicator(color: AppColors.expeditorAccent),),
-      error: (e, _) => AgentEmptyState.fill(message: 'Пока здесь пусто'),
+      error: (e, _) => AgentEmptyState.fill(message: _emptyLabel()),
     );
   }
 }
@@ -201,7 +208,7 @@ class _DeliveryByProductsView extends ConsumerWidget {
                 ((r['sum'] as num?) ?? 0) != 0,)
             .toList();
         if (products.isEmpty) {
-          return AgentEmptyState.fill(message: 'Пока здесь пусто');
+          return AgentEmptyState.fill(message: _emptyLabel());
         }
         return ListView.separated(
           padding: const EdgeInsets.all(12),
@@ -218,7 +225,8 @@ class _DeliveryByProductsView extends ConsumerWidget {
                         r['label']?.toString() ?? r['type']?.toString() ?? '—',
                         style: const TextStyle(fontWeight: FontWeight.w700),),
                   ),
-                  Text('${r['qty'] ?? 0} шт', style: AppTypography.caption),
+                  Text('${r['qty'] ?? 0} ${expeditorLabel('шт', 'dona')}',
+                      style: AppTypography.caption,),
                   const SizedBox(width: 12),
                   Text(_money((r['sum'] as num?) ?? 0),
                       style: const TextStyle(
@@ -232,7 +240,7 @@ class _DeliveryByProductsView extends ConsumerWidget {
       },
       loading: () => const Center(
           child: CircularProgressIndicator(color: AppColors.expeditorAccent),),
-      error: (e, _) => AgentEmptyState.fill(message: 'Пока здесь пусто'),
+      error: (e, _) => AgentEmptyState.fill(message: _emptyLabel()),
     );
   }
 }
@@ -267,9 +275,9 @@ class _PaymentsSheetViewState extends ConsumerState<_PaymentsSheetView>
           labelColor: AppColors.expeditorAccent,
           unselectedLabelColor: AppColors.textSecondary,
           indicatorColor: AppColors.expeditorAccent,
-          tabs: const [
-            Tab(text: 'Список оплат'),
-            Tab(text: 'По клиентам'),
+          tabs: [
+            Tab(text: expeditorLabel('Список оплат', 'To\'lovlar ro\'yxati')),
+            Tab(text: expeditorLabel('По клиентам', 'Mijozlar bo\'yicha')),
           ],
         ),
         Expanded(
@@ -277,7 +285,7 @@ class _PaymentsSheetViewState extends ConsumerState<_PaymentsSheetView>
             data: (payload) {
               final rows = (payload['data'] as List?) ?? [];
               if (rows.isEmpty) {
-                return AgentEmptyState.fill(message: 'Пока здесь пусто');
+                return AgentEmptyState.fill(message: _emptyLabel());
               }
               if (groupBy == 'list') {
                 return ListView.separated(
@@ -354,7 +362,7 @@ class _PaymentsSheetViewState extends ConsumerState<_PaymentsSheetView>
                                       fontWeight: FontWeight.w700,),),
                               const SizedBox(height: 2),
                               Text(
-                                  'Платежей: ${(c['payments'] as List?)?.length ?? 0}',
+                                  '${expeditorLabel('Платежей', 'To\'lovlar')}: ${(c['payments'] as List?)?.length ?? 0}',
                                   style: AppTypography.caption,),
                             ],
                           ),
@@ -374,7 +382,7 @@ class _PaymentsSheetViewState extends ConsumerState<_PaymentsSheetView>
             loading: () => const Center(
                 child: CircularProgressIndicator(
                     color: AppColors.expeditorAccent,),),
-            error: (e, _) => AgentEmptyState.fill(message: 'Пока здесь пусто'),
+            error: (e, _) => AgentEmptyState.fill(message: _emptyLabel()),
           ),
         ),
       ],

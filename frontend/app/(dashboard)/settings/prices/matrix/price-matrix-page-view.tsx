@@ -178,7 +178,7 @@ export function PriceMatrixPageView(props: PriceMatrixPageState) {
                 <Button
                   size="default"
                   disabled={!isAdmin || changeCount === 0}
-                  className="min-w-[10rem] bg-emerald-600 text-white hover:bg-emerald-500 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                  className="min-w-[10rem] bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-status-success)] dark:bg-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-status-success)]"
                   onClick={() => setSaveDialogOpen(true)}
                 >
                   Сохранить

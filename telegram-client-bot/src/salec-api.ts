@@ -1,3 +1,4 @@
+import { staffTenantMatchesBot } from "./staff-tenant.pure.js";
 import type { BotUser } from "./types.js";
 
 export type StaffApiFail = {
@@ -55,7 +56,9 @@ function failFrom(status: number, json: Record<string, unknown>): StaffApiFail {
   };
 }
 
-function userFrom(json: Record<string, unknown>): Omit<BotUser, "telegram_id"> | null {
+function userFrom(
+  json: Record<string, unknown>
+): (Omit<BotUser, "telegram_id"> & { tenant_slug: string }) | null {
   const wrapped = json.user as Record<string, unknown> | undefined;
   const u = wrapped ?? json;
   if (typeof u.salec_user_id !== "number" || typeof u.login !== "string") return null;
@@ -66,6 +69,7 @@ function userFrom(json: Record<string, unknown>): Omit<BotUser, "telegram_id"> |
     typeof u.can_download_intake === "boolean" ? u.can_download_intake : role !== "agent";
   return {
     tenant_id: Number(u.tenant_id),
+    tenant_slug: String(u.tenant_slug ?? ""),
     salec_user_id: Number(u.salec_user_id),
     role,
     can_add_clients: canAdd,
@@ -76,6 +80,15 @@ function userFrom(json: Record<string, unknown>): Omit<BotUser, "telegram_id"> |
     display_name: u.display_name == null ? null : String(u.display_name),
     supervisor_user_id: u.supervisor_user_id == null ? null : Number(u.supervisor_user_id)
   };
+}
+
+function botUserForTenant(
+  cfg: ApiCfg,
+  user: Omit<BotUser, "telegram_id"> & { tenant_slug: string }
+): Omit<BotUser, "telegram_id"> | null {
+  if (!staffTenantMatchesBot(user.tenant_slug, cfg.tenantSlug)) return null;
+  const { tenant_slug: _slug, ...bot } = user;
+  return bot;
 }
 
 export async function apiLookupStaff(
@@ -89,7 +102,9 @@ export async function apiLookupStaff(
     if (status === 200) {
       const user = userFrom(json);
       if (!user) return { ok: false, reason: "bad_payload", message: "API javobi noto‘g‘ri." };
-      return { ok: true, user };
+      const bot = botUserForTenant(cfg, user);
+      if (!bot) return { ok: false, reason: "unbound", message: "Xodim boshqa tenantga bog‘langan." };
+      return { ok: true, user: bot };
     }
     const f = failFrom(status, json);
     if (f.reason === "unbound" || status === 404) {
@@ -116,7 +131,9 @@ export async function apiRegisterStaff(
     if (status === 200) {
       const user = userFrom(json);
       if (!user) return { ok: false, reason: "bad_payload", message: "API javobi noto‘g‘ri." };
-      return { ok: true, user };
+      const bot = botUserForTenant(cfg, user);
+      if (!bot) return { ok: false, reason: "wrong_tenant", message: "Xodim boshqa tenantga tegishli." };
+      return { ok: true, user: bot };
     }
     return failFrom(status, json);
   } catch {

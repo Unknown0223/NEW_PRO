@@ -19,6 +19,10 @@ import { usePermissions } from "@/lib/use-permissions";
 import { downloadXlsxSheet } from "@/lib/download-xlsx";
 import { getUserFacingError } from "@/lib/error-utils";
 import { formatNumberGrouped } from "@/lib/format-numbers";
+import {
+  resolvePaymentMethodDisplayLabel,
+  type ProfilePaymentMethodEntry
+} from "@/lib/payment-method-options";
 import { STALE } from "@/lib/query-stale";
 import { cn } from "@/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -109,6 +113,19 @@ export function OrdersConsignmentTransfersWorkspace({ tenantSlug }: Props) {
   const [dueOpen, setDueOpen] = useState(false);
   const dueAnchor = useRef<HTMLButtonElement>(null);
   const [modalErr, setModalErr] = useState<string | null>(null);
+
+  const profileQ = useQuery({
+    queryKey: ["settings-profile-payment-methods", tenantSlug],
+    enabled: Boolean(tenantSlug),
+    queryFn: async () => {
+      const { data } = await api.get<{
+        references?: { payment_method_entries?: ProfilePaymentMethodEntry[] };
+      }>(`/api/${tenantSlug}/settings/profile`);
+      return data.references?.payment_method_entries ?? [];
+    }
+  });
+  const paymentLabel = (raw: string | null | undefined) =>
+    raw?.trim() ? resolvePaymentMethodDisplayLabel(raw, profileQ.data) : "—";
 
   const settingsQ = useQuery({
     queryKey: ["orders-consignment-auto-settings", tenantSlug],
@@ -268,7 +285,7 @@ export function OrdersConsignmentTransfersWorkspace({ tenantSlug }: Props) {
           r.unpaid,
           formatDt(r.delivered_at),
           r.days_since_delivered,
-          r.payment_method_ref ?? "",
+          paymentLabel(r.payment_method_ref),
           r.status
         ]),
         { colWidths: [14, 24, 18, 18, 12, 12, 16, 8, 12, 12] }
@@ -297,7 +314,7 @@ export function OrdersConsignmentTransfersWorkspace({ tenantSlug }: Props) {
           parts.push(`Экспедитор: ${sample.expeditor_name ?? "—"}`);
           break;
         case "payment_method":
-          parts.push(`Оплата: ${sample.payment_method_ref ?? "—"}`);
+          parts.push(`Оплата: ${paymentLabel(sample.payment_method_ref)}`);
           break;
         case "total_sum":
           parts.push(`Сумма: ${formatNumberGrouped(sample.total_sum, { maxFractionDigits: 2 })}`);
@@ -356,7 +373,7 @@ export function OrdersConsignmentTransfersWorkspace({ tenantSlug }: Props) {
           <Button
             type="button"
             size="sm"
-            className="bg-emerald-600 hover:bg-emerald-700"
+            className="bg-[var(--salec-color-action-primary)] hover:bg-[var(--salec-color-action-primary-hover)]"
             disabled={selected.size === 0}
             onClick={() => {
               setModalErr(null);
@@ -517,7 +534,7 @@ export function OrdersConsignmentTransfersWorkspace({ tenantSlug }: Props) {
                 <td className="px-2 py-2 text-right align-top tabular-nums font-semibold">
                   {r.days_since_delivered}
                 </td>
-                <td className="px-2 py-2 align-top text-xs">{r.payment_method_ref ?? "—"}</td>
+                <td className="px-2 py-2 align-top text-xs">{paymentLabel(r.payment_method_ref)}</td>
               </tr>
             ))}
           </tbody>
@@ -636,7 +653,7 @@ export function OrdersConsignmentTransfersWorkspace({ tenantSlug }: Props) {
             </Button>
             <Button
               type="button"
-              className="bg-emerald-600 hover:bg-emerald-700"
+              className="bg-[var(--salec-color-action-primary)] hover:bg-[var(--salec-color-action-primary-hover)]"
               disabled={convertMut.isPending || selected.size === 0}
               onClick={() => void convertMut.mutateAsync()}
             >

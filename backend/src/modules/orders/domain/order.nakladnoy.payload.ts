@@ -63,6 +63,8 @@ type OrderNakladnoyDb = {
     street: string | null;
     house_number: string | null;
     phone: string | null;
+    latitude: Prisma.Decimal | null;
+    longitude: Prisma.Decimal | null;
     client_balances: { balance: Prisma.Decimal }[];
   };
   items: Array<{
@@ -127,6 +129,10 @@ export function mapOrderToNakladnoyPayload(o: OrderNakladnoyDb): NakladnoyOrderP
     .filter(Boolean);
   const clientAddress = (o.client.address?.trim() || addrParts.join(", ") || "").trim();
   const clientLandmark = o.client.landmark?.trim() || null;
+  const latN = o.client.latitude != null ? Number(o.client.latitude) : NaN;
+  const lngN = o.client.longitude != null ? Number(o.client.longitude) : NaN;
+  const clientLat = Number.isFinite(latN) ? latN : null;
+  const clientLng = Number.isFinite(lngN) ? lngN : null;
   const orderComment = o.comment?.trim() || null;
   const discountSum = Number(o.discount_sum?.toString?.() ?? o.discount_sum ?? 0);
 
@@ -218,6 +224,8 @@ export function mapOrderToNakladnoyPayload(o: OrderNakladnoyDb): NakladnoyOrderP
     clientBalanceNum: bal,
     clientAddress,
     clientLandmark,
+    clientLat,
+    clientLng,
     orderComment,
     discountSum: Number.isFinite(discountSum) && discountSum > 0 ? discountSum : 0,
     currencyLabel: "сум (UZS)",
@@ -302,6 +310,8 @@ export async function loadBulkNakladnoyOrderPayloads(
           street: true,
           house_number: true,
           phone: true,
+          latitude: true,
+          longitude: true,
           client_balances: {
             where: { tenant_id: tenantId },
             take: 1,

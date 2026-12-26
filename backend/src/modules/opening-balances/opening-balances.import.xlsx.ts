@@ -1,4 +1,5 @@
 import * as XLSX from "xlsx";
+import { sheetFromAoa } from "../../lib/excel-aoa";
 import { prisma } from "../../config/database";
 import {
   classifyFlexibleImportId,
@@ -290,7 +291,7 @@ export function buildOpeningBalanceImportTemplateBuffer(): Buffer {
     "Код агента из Excel используется для баланса, если найден. Иначе — агент из карточки.",
     "Клиент без агента (и Excel-код не найден) — не принимается. Дата = момент импорта."
   ];
-  const ws = XLSX.utils.aoa_to_sheet([[...OPENING_BALANCE_IMPORT_HEADERS], example, [], note]);
+  const ws = sheetFromAoa([[...OPENING_BALANCE_IMPORT_HEADERS], example, [], note]);
   ws["!cols"] = [{ wch: 16 }, { wch: 18 }, { wch: 14 }, { wch: 14 }];
   XLSX.utils.book_append_sheet(wb, ws, "Нач. балансы");
   return XLSX.write(wb, { type: "buffer", bookType: "xlsx" }) as Buffer;

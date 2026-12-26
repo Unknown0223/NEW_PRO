@@ -13,7 +13,7 @@ import { ADVANCE_STATUS, fmtDateTime, money, payrollApi, roleLabel, ymLabel, typ
 import { downloadXlsx } from "@/lib/payroll/payroll-xlsx";
 import { cn } from "@/lib/utils";
 import { StatusBadge, useNotice, useSelection } from "@/components/payroll/payroll-ui";
-import { PayrollFilterCard, PayrollFloatInput, PayrollFloatSelect, PayrollRelatedBar, PayrollSegmentedTabs } from "@/components/payroll/kit/payroll-kit-layout";
+import { PayrollFilterCard, PayrollFloatInput, PayrollFloatSelect, PayrollSegmentedTabs } from "@/components/payroll/kit/payroll-kit-layout";
 import {
   PAYROLL_TABLE,
   PAYROLL_TD as TD,
@@ -161,7 +161,6 @@ export function PayrollAdvanceApprovalsWorkspace() {
 
   return (
     <PageShell className="payroll-template">
-      <PayrollRelatedBar current="approvals" />
       <PayrollFilterCard
         title="Утверждение авансов"
         description="Авансы, отправленные руководителями. Утверждённые попадают в очередь кассира филиала по времени утверждения."
@@ -249,7 +248,7 @@ export function PayrollAdvanceApprovalsWorkspace() {
                   </td>
                   <td className={TD}>
                     <div className="font-medium text-foreground">{r.fio}</div>
-                    <div className="text-[11px] text-muted-foreground">{roleLabel(r.role)}{r.code ? ` · ${r.code}` : ""}</div>
+                    <div className="text-[11px] text-muted-foreground">{roleLabel(r.role)}</div>
                     {r.comment ? <div className="text-[11px] text-muted-foreground">{r.comment}</div> : null}
                   </td>
                   <td className={cn(TD, "text-muted-foreground")}>{r.branch ?? "—"}</td>

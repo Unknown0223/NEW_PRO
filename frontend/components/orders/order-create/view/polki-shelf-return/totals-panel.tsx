@@ -55,14 +55,14 @@ export const TotalsPanel = memo(function TotalsPanel({ vm }: { vm: OrderCreateVm
       />
       <SummaryCard
         icon={<Cuboid className="h-5 w-5 text-white" aria-hidden />}
-        iconBg="bg-emerald-500"
+        iconBg="bg-[var(--salec-color-status-success)]"
         value={`${formatNumberGrouped(polkiVolumeM3, { maxFractionDigits: 2 })} м³`}
         label="Общий объём"
       />
       <div
         className={cn(
           polkiCard,
-          "flex items-center justify-between gap-3 border-2 border-[#0a8f7e]/25 bg-gradient-to-br from-teal-50/80 to-white p-4"
+          "flex items-center justify-between gap-3 border-2 border-[#0a8f7e]/25 bg-gradient-to-br from-[var(--salec-color-soft-success)]/80 to-white p-4"
         )}
       >
         <div className="min-w-0">
@@ -74,7 +74,7 @@ export const TotalsPanel = memo(function TotalsPanel({ vm }: { vm: OrderCreateVm
           </div>
           <div className="text-[11px] text-slate-500">К возврату на склад / баланс</div>
         </div>
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#0a8f7e] text-white shadow-md shadow-teal-900/10">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#0a8f7e] text-white shadow-md">
           <Wallet className="h-6 w-6" aria-hidden />
         </div>
       </div>

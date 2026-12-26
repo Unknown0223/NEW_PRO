@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { TableColumnSettingsDialog } from "@/components/data-table/table-column-settings-dialog";
 import { useUserTablePrefs } from "@/hooks/use-user-table-prefs";
 import { api } from "@/lib/api";
+import { cityFilterDisplayLabel } from "@/lib/city-filter-picker";
 import { usePermissions } from "@/lib/use-permissions";
 import { useAuthStore } from "@/lib/auth-store";
 import { downloadXlsxSheet } from "@/lib/download-xlsx";
@@ -170,7 +171,12 @@ export function EquipmentWorkspace({ view = "equipment" }: { view?: "equipment" 
       setPage(data.page ?? pageArg);
       setRegionOptions(refs.region_options ?? []);
       setZoneOptions(refs.zones ?? []);
-      setCityOptions(refs.city_options ?? []);
+      setCityOptions(
+        (refs.city_options ?? []).map((o) => ({
+          value: o.value,
+          label: cityFilterDisplayLabel(o.value, refs.city_options)
+        }))
+      );
       setTypeOptions(refs.equipment_filter_values ?? []);
     } finally {
       setLoading(false);
@@ -304,7 +310,7 @@ export function EquipmentWorkspace({ view = "equipment" }: { view?: "equipment" 
                 <CalendarDays className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
               </button>
               <Button
-                className="h-8 bg-teal-600 px-3 text-xs text-white hover:bg-teal-700"
+                className="h-8 bg-[var(--salec-color-action-primary)] px-3 text-xs text-white hover:bg-[var(--salec-color-action-primary-hover)]"
                 onClick={() => void load(1)}
                 disabled={loading}
               >
@@ -390,7 +396,7 @@ export function EquipmentWorkspace({ view = "equipment" }: { view?: "equipment" 
                 </Link>
               ) : null}
               {!isHistory ? (
-                <Button className="h-8 bg-teal-600 px-3 text-xs text-white hover:bg-teal-700" onClick={() => setAddOpen(true)}>
+                <Button className="h-8 bg-[var(--salec-color-action-primary)] px-3 text-xs text-white hover:bg-[var(--salec-color-action-primary-hover)]" onClick={() => setAddOpen(true)}>
                   <Plus className="mr-1.5 h-3.5 w-3.5" />
                   Добавить
                 </Button>
@@ -569,7 +575,7 @@ export function EquipmentWorkspace({ view = "equipment" }: { view?: "equipment" 
                 <Button variant="outline" onClick={() => setAddOpen(false)}>
                   Отмена
                 </Button>
-                <Button className="bg-teal-600 text-white hover:bg-teal-700" disabled={addSaving} onClick={() => void createManualEquipment()}>
+                <Button className="bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)]" disabled={addSaving} onClick={() => void createManualEquipment()}>
                   {addSaving ? "Сохранение..." : "Сохранить"}
                 </Button>
               </div>

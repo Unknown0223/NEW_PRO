@@ -8,9 +8,9 @@ export function KpiColumns({ c }: { c: ProposalController }) {
     <div
       className="flex flex-wrap items-center gap-1.5"
       role="group"
-      aria-label="Ko‘rinadigan KPI ustunlari"
+      aria-label="Видимые столбцы KPI"
     >
-      <span className="mr-1 text-[10px] font-semibold text-[#8a998f]">KPI ustunlari:</span>
+      <span className="mr-1 text-[10px] font-semibold text-[#8a998f]">Столбцы KPI:</span>
       {c.allKpiIds.map((id) => {
         const visible = c.visibleKpiIds.includes(id);
         return (

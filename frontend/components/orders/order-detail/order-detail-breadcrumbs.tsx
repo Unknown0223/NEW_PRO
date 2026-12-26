@@ -23,7 +23,7 @@ export function OrderDetailBreadcrumbs({
           {"href" in item && item.href ? (
             <Link
               href={item.href}
-              className="text-muted-foreground transition-colors hover:text-teal-600"
+              className="text-muted-foreground transition-colors hover:text-[var(--salec-color-action-primary)]"
             >
               {item.label}
             </Link>

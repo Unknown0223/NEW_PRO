@@ -41,35 +41,35 @@ export function BlocksView({
   };
   const toggleBlock = (key: string) => setOpenBlock((old) => (old === key ? null : key));
   return (
-    <section className="card min-w-0 overflow-hidden" aria-label="Filial bloklari bo‘yicha taklif">
+    <section className="card min-w-0 overflow-hidden" aria-label="Предложение по блокам филиалов">
       <div className="flex flex-wrap items-center gap-2 border-b border-[#eef2ef] px-4 py-3">
         <div className="relative">
           <Search size={13} className="absolute top-1/2 left-2.5 -translate-y-1/2 text-[#9ba79f]" />
           <input
-            aria-label="Agent qidirish"
+            aria-label="Поиск агента"
             className="h-8 w-52 rounded-lg border border-[#e3e9e5] bg-[#fcfdfc] pr-2 pl-8 text-[11px]"
-            placeholder="Agent, kod yoki filial…"
+            placeholder="Агент, код или филиал…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
         <Select
-          aria-label="Holat filtri"
+          aria-label="Фильтр статуса"
           className="h-8 w-auto py-0 pl-2 text-[10px]"
           value={status}
           onChange={(e) => setStatus(e.target.value as StatusFilter)}
         >
-          <option value="all">Barcha holatlar</option>
-          <option value="ready">Tayyor</option>
-          <option value="warning">Tekshirish kerak</option>
-          <option value="blocked">Ma’lumot kerak</option>
-          <option value="manual">Qo‘lda kiritilgan</option>
-          <option value="excluded">Chiqarilgan</option>
+          <option value="all">Все статусы</option>
+          <option value="ready">Готово</option>
+          <option value="warning">Нужна проверка</option>
+          <option value="blocked">Нужны данные</option>
+          <option value="manual">Введено вручную</option>
+          <option value="excluded">Исключён</option>
         </Select>
         {(search || status !== "all") && (
           <button
             className="icon-btn size-6"
-            title="Filtrlarni tozalash"
+            title="Сбросить фильтры"
             onClick={() => {
               setSearch("");
               setStatus("all");
@@ -79,7 +79,7 @@ export function BlocksView({
           </button>
         )}
         <span className="ml-auto text-[10px] text-[#93a198]">
-          {filtered.length} agent · {branches.length} filial
+          {filtered.length} агент · {branches.length} филиал
         </span>
         <Button
           className="h-7 px-2 text-[10px]"
@@ -88,7 +88,7 @@ export function BlocksView({
             setOpenBlock(null);
           }}
         >
-          Hammasini yig‘ish
+          Свернуть всё
         </Button>
       </div>
       <div className="divide-y divide-[#e8eee9]">
@@ -105,7 +105,7 @@ export function BlocksView({
                 )}
               >
                 <SelectionCheckbox
-                  label={`${branch.branch} filialidagi kataklarni tanlash`}
+                  label={`Выбрать ячейки филиала ${branch.branch}`}
                   checked={branchSelection.checked}
                   indeterminate={branchSelection.indeterminate}
                   disabled={!keys.length}
@@ -124,18 +124,18 @@ export function BlocksView({
                   <span className="truncate text-xs font-semibold text-[#3d5548]">
                     {branch.branch}
                   </span>
-                  <Badge tone="neutral">{branch.rows.length} agent</Badge>
+                  <Badge tone="neutral">{branch.rows.length} агент</Badge>
                   {branch.totals.blockers > 0 && (
-                    <Badge tone="red">{branch.totals.blockers} to‘siq</Badge>
+                    <Badge tone="red">{branch.totals.blockers} блок.</Badge>
                   )}
                 </button>
                 <div className="numeric ml-auto text-right">
                   <p className="text-[13px] font-bold text-brand-700">
                     {fmt(branch.totals.proposed)}{" "}
-                    <span className="text-[9px] font-normal text-[#93a198]">so‘m</span>
+                    <span className="text-[9px] font-normal text-[#93a198]">сум</span>
                   </p>
                   <p className="text-[9px] text-[#93a198]">
-                    {branch.totals.ready}/{branch.totals.eligible} tayyor katak
+                    {branch.totals.ready}/{branch.totals.eligible} готовых ячеек
                   </p>
                 </div>
               </div>
@@ -168,7 +168,7 @@ export function BlocksView({
                           )}
                         >
                           <SelectionCheckbox
-                            label={`${block.supervisor} blokidagi kataklarni tanlash`}
+                            label={`Выбрать ячейки блока ${block.supervisor}`}
                             checked={blockSelection.checked}
                             indeterminate={blockSelection.indeterminate}
                             disabled={!blockKeys.length}
@@ -214,8 +214,8 @@ export function BlocksView({
         })}
         {branches.length === 0 && (
           <EmptyState
-            title="Mos agent topilmadi"
-            description="Qidiruv yoki filtrlarni o‘zgartiring."
+            title="Подходящий агент не найден"
+            description="Измените поиск или фильтры."
             action={
               <Button
                 onClick={() => {
@@ -223,7 +223,7 @@ export function BlocksView({
                   setStatus("all");
                 }}
               >
-                Filtrlarni tozalash
+                Сбросить фильтры
               </Button>
             }
           />
@@ -231,10 +231,10 @@ export function BlocksView({
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#e4ebe6] bg-[#fafcfb] px-4 py-3 text-[10px] text-[#8d9a91]">
         <span>
-          KPI ustunida sof fakt / eski reja — shu blok×KPI. Pastdagi jami — tayyor taklif.
+          В столбце KPI — чистый факт / старый план этого блока×KPI. Итог внизу — готовое предложение.
         </span>
         <span className="numeric text-sm font-bold text-brand-700">
-          {fmt(c.visibleResult.totals.proposed)} so‘m
+          {fmt(c.visibleResult.totals.proposed)} сум
         </span>
       </div>
     </section>

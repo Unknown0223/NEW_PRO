@@ -221,4 +221,15 @@ describe("staffTerritoriesMatchAddress (work-slot multi-city)", () => {
       })
     ).toBe(false);
   });
+
+  it("sameOblastFallback: BO'STON dastavchik → XIVA mijoz (bir viloyat)", () => {
+    const boston = ["SOUTH-WEST / XORAZM VILOYATI / BO'STON"];
+    expect(staffTerritoriesMatchAddress(boston, xiv)).toBe(false);
+    expect(staffTerritoriesMatchAddress(boston, xiv, { sameOblastFallback: true })).toBe(true);
+    expect(
+      staffTerritoriesMatchAddress(["SOUTH-WEST / BUXORO VILOYATI / VOBKENT"], xiv, {
+        sameOblastFallback: true
+      })
+    ).toBe(false);
+  });
 });

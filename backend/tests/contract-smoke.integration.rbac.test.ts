@@ -167,8 +167,8 @@ describe.skipIf(!contractSmokeDbReady)("contract smoke (RBAC)", () => {
       expect(res.status).toBe(403);
       expectErrorContract(res);
       expect(res.body.error).toBe("ForbiddenPermission");
-      const body = res.body as { permission?: string };
-      expect(body.permission).toBe("access.manage");
+      const body = res.body as { permissions?: string[] };
+      expect(body.permissions).toEqual(expect.arrayContaining(["access.upravlenie.view"]));
     });
 
     it("admin PATCH /settings/profile — yaroqsiz name — 400 ValidationError", async () => {

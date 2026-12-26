@@ -75,7 +75,7 @@ export function OrderCreateViewFooter({ vm }: { vm: OrderCreateVm }) {
               type="button"
               disabled={!canSubmit}
               onClick={() => requestSubmit()}
-              className="bg-teal-600 text-white hover:bg-teal-700 disabled:opacity-50 dark:bg-teal-600 dark:hover:bg-teal-700"
+              className="bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)] disabled:opacity-50 dark:bg-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-action-primary-hover)]"
             >
               {mutation.isPending
                 ? isPolkiSheet

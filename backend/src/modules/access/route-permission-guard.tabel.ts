@@ -39,7 +39,7 @@ export const TABEL_ROUTE_PERMISSION_RULES: TabelRoutePermissionRule[] = [
   r(["POST"], /\/mobile\/attendance\/(punch|video-punch)$/, "tabel.mobilnaya_otmetka.create", "staff.tabel.update"),
   r(["POST"], /\/mobile\/attendance\/kiosk-punch$/, "tabel.ustroystva.assign"),
   r(["POST"], /\/mobile\/attendance\/my-requests$/, "tabel.mobilnaya_otmetka.create", "tabel.zayavki.create", "staff.tabel.update"),
-  r(READ, /\/mobile\/attendance\/kiosk-team$/, "tabel.ustroystva.assign", "tabel.mobilnaya_otmetka.view"),
+  r(READ, /\/mobile\/attendance\/kiosk-team$/, "tabel.ustroystva.assign"),
   r(READ, /\/mobile\/attendance\/(state|day-code|my-timesheet|my-requests)$/, "tabel.mobilnaya_otmetka.view", "staff.tabel.view"),
 
   r(["POST"], /\/tabel\/shifts(\/|$)/, "tabel.smeny.create", "tabel.smeny.update", "staff.rabochie_dni.update"),
@@ -51,7 +51,7 @@ export const TABEL_ROUTE_PERMISSION_RULES: TabelRoutePermissionRule[] = [
   r(DEL, /\/tabel\/locations(\/|$)/, "settings.tabel_pravila.update", "tabel.smeny.delete"),
   r(READ, /\/tabel\/locations(\/|$)/, "settings.tabel_pravila.view", "tabel.smeny.view", "staff.tabel.view"),
 
-  r(["POST"], /\/tabel\/absence-requests\/[^/]+\/(approve|reject)$/, "tabel.zayavki.approve", "staff.tabel.update"),
+  r(["POST"], /\/tabel\/absence-requests\/(?:[^/]+\/(?:approve|reject)|:id\/:id)$/, "tabel.zayavki.approve", "staff.tabel.update"),
   r(["POST"], /\/tabel\/absence-requests(\/|$)/, "tabel.zayavki.create", "tabel.zayavki.approve", "staff.tabel.update"),
   r(WRITE, /\/tabel\/absence-requests(\/|$)/, "tabel.zayavki.approve", "tabel.zayavki.create", "staff.tabel.update"),
   r(DEL, /\/tabel\/absence-requests(\/|$)/, "tabel.zayavki.delete", "staff.tabel.update"),
@@ -65,6 +65,7 @@ export const TABEL_ROUTE_PERMISSION_RULES: TabelRoutePermissionRule[] = [
 
   r(["POST"], /\/tabel\/devices\/:id\/issue-token$/, "tabel.ustroystva.update"),
   r(["POST"], /\/tabel\/devices\/:id\/sync-faces$/, "tabel.ustroystva.assign", "tabel.ustroystva.update"),
+  r(["POST"], /\/tabel\/devices\/:id\/confirm$/, "tabel.ustroystva.update", "tabel.ustroystva.assign"),
   r(["POST"], /\/tabel\/devices(\/|$)/, "tabel.ustroystva.create", "tabel.ustroystva.update"),
   r(WRITE, /\/tabel\/devices(\/|$)/, "tabel.ustroystva.update"),
   r(DEL, /\/tabel\/devices(\/|$)/, "tabel.ustroystva.update"),

@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { sendApiError, zodValidationExtras } from "../../lib/api-error";
 import { ensureTenantContext } from "../../lib/tenant-context";
 import { actorUserIdOrNull } from "../../lib/request-actor";
+import { replyStaffCreateFaceError } from "./staff-create-face-error";
 import { DIRECTORY_READ_ROLES, jwtAccessVerify, requireRoles } from "../auth/auth.prehandlers";
 import type { BulkAgentsInput, ListStaffFilters } from "./staff.service";
 import {
@@ -35,7 +36,7 @@ import {
   revokeStaffSessions,
   type StaffKind
 } from "./staff.service";
-import { catalogRoles, adminRoles } from "./staff.route.shared";
+import { catalogRoles } from "./staff.route.shared";
 import {
   agentEntitlementsPayloadSchema,
   agentEntitlementsSchema,
@@ -69,12 +70,14 @@ import {
 } from "./staff.route.schemas";
 import { registerKomandaBulkRoute } from "./staff.route.komanda-bulk";
 
+const SKLADCHIK_READ_ROLES = [...DIRECTORY_READ_ROLES, "skladchik"] as const;
+
 export async function registerStaffSkladchikRoutes(app: FastifyInstance) {
   registerKomandaBulkRoute(app, "skladchik");
 
   app.get(
     "/api/:slug/skladchik/meta/filter-options",
-    { preHandler: [jwtAccessVerify, requireRoles(...adminRoles)] },
+    { preHandler: [jwtAccessVerify, requireRoles(...SKLADCHIK_READ_ROLES)] },
     async (request, reply) => {
       if (!ensureTenantContext(request, reply)) return;
       const data = await listSkladchikFilterOptions(request.tenant!.id);
@@ -84,7 +87,7 @@ export async function registerStaffSkladchikRoutes(app: FastifyInstance) {
 
   app.get(
     "/api/:slug/skladchik",
-    { preHandler: [jwtAccessVerify, requireRoles(...adminRoles)] },
+    { preHandler: [jwtAccessVerify, requireRoles(...SKLADCHIK_READ_ROLES)] },
     async (request, reply) => {
       if (!ensureTenantContext(request, reply)) return;
       const q = request.query as Record<string, string | undefined>;
@@ -96,7 +99,7 @@ export async function registerStaffSkladchikRoutes(app: FastifyInstance) {
 
   app.post(
     "/api/:slug/skladchik/bulk/sessions/revoke",
-    { preHandler: [jwtAccessVerify, requireRoles(...adminRoles)] },
+    { preHandler: [jwtAccessVerify, requireRoles(...catalogRoles)] },
     async (request, reply) => {
       if (!ensureTenantContext(request, reply)) return;
       const parsed = bulkWebPanelRevokeBody.safeParse(request.body);
@@ -121,7 +124,7 @@ export async function registerStaffSkladchikRoutes(app: FastifyInstance) {
 
   app.post(
     "/api/:slug/skladchik/bulk/max-sessions",
-    { preHandler: [jwtAccessVerify, requireRoles(...adminRoles)] },
+    { preHandler: [jwtAccessVerify, requireRoles(...catalogRoles)] },
     async (request, reply) => {
       if (!ensureTenantContext(request, reply)) return;
       const parsed = bulkWebPanelMaxSessionsBody.safeParse(request.body);
@@ -148,7 +151,7 @@ export async function registerStaffSkladchikRoutes(app: FastifyInstance) {
 
   app.get(
     "/api/:slug/skladchik/:id(\\d+)",
-    { preHandler: [jwtAccessVerify, requireRoles(...adminRoles)] },
+    { preHandler: [jwtAccessVerify, requireRoles(...SKLADCHIK_READ_ROLES)] },
     async (request, reply) => {
       if (!ensureTenantContext(request, reply)) return;
       const id = Number.parseInt((request.params as { id: string }).id, 10);
@@ -165,7 +168,7 @@ export async function registerStaffSkladchikRoutes(app: FastifyInstance) {
 
   app.post(
     "/api/:slug/skladchik",
-    { preHandler: [jwtAccessVerify, requireRoles(...adminRoles)] },
+    { preHandler: [jwtAccessVerify, requireRoles(...catalogRoles)] },
     async (request, reply) => {
       if (!ensureTenantContext(request, reply)) return;
       const parsed = createSkladchikBodySchema.safeParse(request.body);
@@ -186,6 +189,7 @@ export async function registerStaffSkladchikRoutes(app: FastifyInstance) {
         if (msg === "BAD_PASSWORD") return sendApiError(reply, request, 400, "BadPassword");
         if (msg === "BAD_FIRST_NAME") return sendApiError(reply, request, 400, "BadFirstName");
         if (msg === "LOGIN_EXISTS") return sendApiError(reply, request, 409, "LoginExists");
+        if (replyStaffCreateFaceError(reply, request, msg)) return;
         if (msg === "BAD_WAREHOUSE") return sendApiError(reply, request, 400, "BadWarehouse");
         if (msg === "WORKPLACE_ON_SLOT") {
           return sendApiError(
@@ -213,7 +217,7 @@ export async function registerStaffSkladchikRoutes(app: FastifyInstance) {
 
   app.patch(
     "/api/:slug/skladchik/:id(\\d+)",
-    { preHandler: [jwtAccessVerify, requireRoles(...adminRoles)] },
+    { preHandler: [jwtAccessVerify, requireRoles(...catalogRoles)] },
     async (request, reply) => {
       if (!ensureTenantContext(request, reply)) return;
       const id = Number.parseInt((request.params as { id: string }).id, 10);
@@ -233,6 +237,7 @@ export async function registerStaffSkladchikRoutes(app: FastifyInstance) {
         if (msg === "BAD_PASSWORD") return sendApiError(reply, request, 400, "BadPassword");
         if (msg === "BAD_LOGIN") return sendApiError(reply, request, 400, "BadLogin");
         if (msg === "LOGIN_EXISTS") return sendApiError(reply, request, 409, "LoginExists");
+        if (replyStaffCreateFaceError(reply, request, msg)) return;
         if (msg === "BAD_MAX_SESSIONS") return sendApiError(reply, request, 400, "BadMaxSessions");
         if (msg === "BAD_ENTITLEMENT_KEY") return sendApiError(reply, request, 400, "BadEntitlementKey");
         throw e;
@@ -242,7 +247,7 @@ export async function registerStaffSkladchikRoutes(app: FastifyInstance) {
 
   app.get(
     "/api/:slug/skladchik/:id(\\d+)/sessions",
-    { preHandler: [jwtAccessVerify, requireRoles(...adminRoles)] },
+    { preHandler: [jwtAccessVerify, requireRoles(...SKLADCHIK_READ_ROLES)] },
     async (request, reply) => {
       if (!ensureTenantContext(request, reply)) return;
       const id = Number.parseInt((request.params as { id: string }).id, 10);
@@ -262,7 +267,7 @@ export async function registerStaffSkladchikRoutes(app: FastifyInstance) {
 
   app.post(
     "/api/:slug/skladchik/:id(\\d+)/sessions/revoke",
-    { preHandler: [jwtAccessVerify, requireRoles(...adminRoles)] },
+    { preHandler: [jwtAccessVerify, requireRoles(...catalogRoles)] },
     async (request, reply) => {
       if (!ensureTenantContext(request, reply)) return;
       const id = Number.parseInt((request.params as { id: string }).id, 10);

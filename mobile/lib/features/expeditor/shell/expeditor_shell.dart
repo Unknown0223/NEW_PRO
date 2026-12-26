@@ -10,6 +10,8 @@ import '../../../core/ui/agent_ui.dart';
 import '../../agent/sync/brand_sync_view.dart';
 import '../../auth/auth_provider.dart';
 import '../expeditor_providers.dart';
+import '../payments/expeditor_returned_payments_poller.dart';
+import '../shared/tezyuk_expeditor_chrome.dart';
 import '../sync/expeditor_brand_sync_adapter.dart';
 import '../sync/expeditor_sync_provider.dart';
 
@@ -65,6 +67,7 @@ class _ExpeditorShellState extends ConsumerState<ExpeditorShell>
     ref.invalidate(expeditorVisitsProvider);
     ref.invalidate(expeditorDebtorsProvider);
     ref.invalidate(expeditorHomeStatsProvider);
+    ref.invalidate(expeditorReturnedPaymentsProvider);
   }
 
   @override
@@ -79,7 +82,10 @@ class _ExpeditorShellState extends ConsumerState<ExpeditorShell>
       if (next.status == ExpeditorSyncStatus.error) {
         final msg = next.errorInfo?.summary ??
             next.result?.error ??
-            'Не удалось обновить данные';
+            expeditorLabel(
+              'Не удалось обновить данные',
+              'Ma\'lumotlarni yangilab bo\'lmadi',
+            );
         showAgentToast(context, msg, accentColor: AppColors.error);
         ref.read(expeditorSyncProvider.notifier).reset();
       }
@@ -87,7 +93,7 @@ class _ExpeditorShellState extends ConsumerState<ExpeditorShell>
 
     return Stack(
       children: [
-        widget.child,
+        ExpeditorReturnedPaymentsPoller(child: widget.child),
         if (showBrandSync)
           Positioned.fill(
             child: BrandSyncView(

@@ -16,6 +16,7 @@ export function ReturnParamsGrid({ vm }: { vm: OrderCreateVm }) {
     isPolkiByOrder,
     isPolkiFree,
     polkiReturnCategories,
+    polkiRowsAll,
     polkiContextQ,
     selectedCategoryIds,
     setSelectedCategoryIds,
@@ -71,7 +72,9 @@ export function ReturnParamsGrid({ vm }: { vm: OrderCreateVm }) {
             canShowPolkiGrid={canShowPolkiGrid}
             categories={polkiReturnCategories}
             contextLoading={polkiContextQ.isLoading}
-            contextEmpty={polkiContextQ.isSuccess && (polkiReturnCategories?.length ?? 0) === 0}
+            contextEmpty={
+              polkiContextQ.isSuccess && !polkiContextQ.isLoading && polkiRowsAll.length === 0
+            }
             selectedCategoryIds={selectedCategoryIds}
             disabled={mutation.isPending}
             onSelectAll={onSelectAll}

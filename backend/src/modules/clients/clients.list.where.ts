@@ -3,13 +3,17 @@ import { prisma } from "../../config/database";
 import type { ListClientsQuery } from "./clients.types";
 import { buildClientListSearchOrClause } from "./clients.list.search";
 import type { ScopedReportActor } from "../access/access-agent-scope";
-import { intersectRequestedAgentIds } from "../access/access-agent-scope";
+import {
+  buildClientAccessScopeWhereForActor,
+  intersectRequestedAgentIds
+} from "../access/access-agent-scope";
 import {
   clientWhereForCityFilter,
   clientWhereForRegionFilter,
   clientWhereForZoneFilter,
   loadClientTerritoryFilterBundle
 } from "./clients.territory-filter";
+import { expandTradeDirectionMatchTokens } from "../sales-directions/trade-direction-display.pure";
 
 export async function clientIdsWithVisitWeekday(tenantId: number, day: number): Promise<number[]> {
   const d = Math.floor(day);
@@ -120,8 +124,14 @@ export async function buildClientListWhereInput(
     ...(q.sales_channel?.trim() ? [q.sales_channel.trim()] : [])
   ];
   const channelKeys = [...new Set(channels)];
-  if (channelKeys.length === 1) andList.push({ sales_channel: channelKeys[0] });
-  else if (channelKeys.length > 1) andList.push({ sales_channel: { in: channelKeys } });
+  if (channelKeys.length > 0) {
+    const channelRows = await prisma.salesChannelRef.findMany({
+      where: { tenant_id: tenantId, is_active: true },
+      select: { code: true, name: true }
+    });
+    const expanded = expandTradeDirectionMatchTokens(channelKeys, channelRows);
+    andList.push({ sales_channel: { in: expanded } });
+  }
 
   const agentIds = [
     ...(q.agent_ids?.filter((n) => Number.isFinite(n) && n > 0) ?? []),
@@ -129,10 +139,29 @@ export async function buildClientListWhereInput(
   ];
   let uniqAgentIds = [...new Set(agentIds)];
   if (actorScope) {
+    const hasExplicitAgents = uniqAgentIds.length > 0;
     const scoped = intersectRequestedAgentIds(uniqAgentIds, actorScope);
     if (scoped.restricted) {
-      uniqAgentIds = scoped.agentIds;
-      if (uniqAgentIds.length === 0) return null;
+      if (hasExplicitAgents) {
+        uniqAgentIds = scoped.agentIds;
+        if (uniqAgentIds.length === 0) return null;
+      } else {
+        const accessWhere = await buildClientAccessScopeWhereForActor(tenantId, actorScope);
+        if (accessWhere == null) {
+          /* admin — cheklov yo‘q */
+        } else if (
+          typeof accessWhere.id === "object" &&
+          accessWhere.id != null &&
+          "in" in accessWhere.id &&
+          Array.isArray(accessWhere.id.in) &&
+          accessWhere.id.in.length === 0
+        ) {
+          return null;
+        } else {
+          andList.push(accessWhere);
+        }
+        uniqAgentIds = [];
+      }
     }
   }
 

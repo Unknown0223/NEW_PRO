@@ -6,11 +6,11 @@ import 'tenant_references.dart';
 
 /// Rad sabablari — bootstrap `tenant_references` yoki seed.
 final photoCategoryEntriesProvider = Provider<List<RefEntry>>((ref) {
-  return ref.watch(sessionProvider).tenantReferences?.photoCategoryEntries ?? const [];
+  return ref.watch(sessionProvider.select((s) => s.tenantReferences))?.photoCategoryEntries ?? const [];
 });
 
 final refusalReasonsProvider = Provider<List<RefEntry>>((ref) {
-  final fromSession = ref.watch(sessionProvider).tenantReferences?.refusalReasonEntries ?? [];
+  final fromSession = ref.watch(sessionProvider.select((s) => s.tenantReferences))?.refusalReasonEntries ?? [];
   if (fromSession.isNotEmpty) return fromSession;
   return const [
     RefEntry(id: 'seed-ref-client', name: 'Mijoz rad etdi'),
@@ -20,7 +20,7 @@ final refusalReasonsProvider = Provider<List<RefEntry>>((ref) {
 });
 
 final paymentMethodsProvider = Provider<List<PaymentMethodRef>>((ref) {
-  return ref.watch(sessionProvider).tenantReferences?.paymentMethods ?? const [];
+  return ref.watch(sessionProvider.select((s) => s.tenantReferences))?.paymentMethods ?? const [];
 });
 
 /// Mijoz formasi uchun tenant spravochniklari.
@@ -48,7 +48,7 @@ class ClientFormTenantRefs {
 }
 
 final sessionTenantRefsProvider = Provider<ClientFormTenantRefs>((ref) {
-  final refs = ref.watch(sessionProvider).tenantReferences;
+  final refs = ref.watch(sessionProvider.select((s) => s.tenantReferences));
   return ClientFormTenantRefs(
     clientCategories: refs?.clientCategories ?? const [],
     clientTypeCodes: refs?.clientTypeCodes ?? const [],

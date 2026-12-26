@@ -52,9 +52,9 @@ export function PayrollModal({
           className
         )}
       >
-        <div className="flex items-center justify-between gap-3 px-5 pb-1 pt-4">
-          <DialogTitle className="text-[16px] font-bold leading-snug tracking-[-0.01em]">{title}</DialogTitle>
-          {headerExtra ? <div className="ml-auto">{headerExtra}</div> : null}
+        <div className="flex items-start justify-between gap-3 px-5 pb-1 pt-4">
+          <DialogTitle className="min-w-0 flex-1 text-[16px] font-bold leading-snug tracking-[-0.01em]">{title}</DialogTitle>
+          {headerExtra ? <div className="ml-auto shrink-0">{headerExtra}</div> : null}
           <DialogClose
             aria-label="Закрыть"
             className="shrink-0 rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
@@ -98,10 +98,10 @@ export function PayrollModalField({
 }
 
 /** Bordered box with a small caption, e.g. a group of checkboxes. */
-export function PayrollModalSection({ title, children, className }: { title?: string; children: ReactNode; className?: string }) {
+export function PayrollModalSection({ title, children, className }: { title?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <div className={cn("rounded-lg border border-[var(--pr-border)] p-3", className)}>
-      {title ? <p className="mb-2 text-[12px] font-medium text-muted-foreground">{title}</p> : null}
+      {title ? <div className="mb-2 text-[12px] font-medium text-muted-foreground">{title}</div> : null}
       {children}
     </div>
   );

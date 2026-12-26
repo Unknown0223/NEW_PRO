@@ -11,18 +11,25 @@ import '../../../core/api/mobile_api.dart';
 import '../../../core/auth/biometric_transaction_confirm.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/gps/gps_tracker.dart';
+import '../../../core/config/app_product.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/ui/agent_ui.dart';
 import '../../../core/utils/external_actions.dart';
 import '../../../core/format/money_display.dart';
-import '../../agent/orders/order_create_models.dart' show formatMoneySpaced;
 import '../config/expeditor_config_enforcement.dart';
 import '../expeditor_providers.dart';
 import '../expeditor_status_labels.dart';
-import '../payments/expeditor_payment_sheet.dart';
+import '../shared/expeditor_client_scope.dart';
+import '../shared/tezyuk_expeditor_chrome.dart';
+import '../shared/tezyuk_stitch.dart';
+import 'expeditor_client_detail_tezyuk.dart';
 import 'expeditor_photo_flow.dart';
 import 'expeditor_photo_section.dart';
+import 'expeditor_return_reason_sheet.dart';
+import 'expeditor_visit_dialogs.dart';
+import 'expeditor_visit_step_gate.dart';
+import 'tezyuk_order_action_card.dart';
 
 /// Ekspeditor mijoz kartasi (Маршруты → mijoz) + vizit sessiyasi.
 class ExpeditorClientDetailPage extends ConsumerStatefulWidget {
@@ -43,6 +50,7 @@ class _ExpeditorClientDetailPageState
   bool _busy = false;
   bool _visitStarted = false;
   int _photoRefreshTick = 0;
+  int _photoToday = 0;
   DateTime? _sessionStart;
   Duration _elapsed = Duration.zero;
   Timer? _timer;
@@ -50,7 +58,9 @@ class _ExpeditorClientDetailPageState
   Map<String, dynamic> get _d => widget.data ?? const {};
 
   String get _name =>
-      _d['client_name']?.toString() ?? _d['name']?.toString() ?? 'Клиент';
+      _d['client_name']?.toString() ??
+      _d['name']?.toString() ??
+      expeditorLabel('Клиент', 'Mijoz');
   double get _balance =>
       (_d['balance'] as num?)?.toDouble() ??
       (_d['total_balance'] as num?)?.toDouble() ??
@@ -70,11 +80,13 @@ class _ExpeditorClientDetailPageState
 
   Future<void> _call() async {
     if (!hasDialablePhone(_phone)) {
-      _toast('Номер телефона не указан');
+      _toast(expeditorLabel('Номер телефона не указан', 'Telefon raqami yo\'q'));
       return;
     }
     final ok = await launchPhoneCall(_phone!);
-    if (!ok) _toast('Не удалось позвонить');
+    if (!ok) {
+      _toast(expeditorLabel('Не удалось позвонить', 'Qo\'ng\'iroq qilib bo\'lmadi'));
+    }
   }
 
   Future<void> _location() async {
@@ -88,7 +100,10 @@ class _ExpeditorClientDetailPageState
       },);
       return;
     }
-    _toast('Координаты клиента не указаны');
+    _toast(expeditorLabel(
+      'Координаты клиента не указаны',
+      'Mijoz koordinatasi yo\'q',
+    ),);
   }
 
   /// Konfiguratsiya talab qilsa — vizit boshlashdan oldin bugungi fotohisobot
@@ -113,10 +128,12 @@ class _ExpeditorClientDetailPageState
     final ok = await _confirmDialog(
       icon: Icons.photo_camera_outlined,
       iconColor: AppColors.expeditorAccent,
-      title: 'Нужен фотоотчёт',
-      message:
-          'Перед началом визита необходимо добавить фотоотчёт. Сделать фото сейчас?',
-      confirmText: 'Сделать фото',
+      title: expeditorLabel('Нужен фотоотчёт', 'Foto otchot kerak'),
+      message: expeditorLabel(
+        'Перед началом визита необходимо добавить фотоотчёт. Сделать фото сейчас?',
+        'Tashrifni boshlashdan oldin foto otchot qo\'shish kerak. Hozir suratga olasizmi?',
+      ),
+      confirmText: expeditorLabel('Сделать фото', 'Foto olish'),
       confirmColor: AppColors.expeditorAccent,
     );
     if (ok != true) return false;
@@ -162,12 +179,22 @@ class _ExpeditorClientDetailPageState
             longitude: lng,
           );
       if (!mounted) return;
-      _toast('Визит начат: $_name', color: AppColors.success);
+      _toast(
+        expeditorLabel('Визит начат: $_name', 'Tashrif boshlandi: $_name'),
+        color: AppColors.success,
+      );
       _beginSession();
     } on ApiException catch (e) {
-      if (mounted) _toast('Ошибка: ${e.message}', color: AppColors.error);
+      if (mounted) {
+        _toast(
+          expeditorLabel('Ошибка: ${e.message}', 'Xatolik: ${e.message}'),
+          color: AppColors.error,
+        );
+      }
     } catch (e) {
-      if (mounted) _toast('Ошибка: $e', color: AppColors.error);
+      if (mounted) {
+        _toast(expeditorLabel('Ошибка: $e', 'Xatolik: $e'), color: AppColors.error);
+      }
     } finally {
       if (mounted) setState(() => _starting = false);
     }
@@ -190,16 +217,21 @@ class _ExpeditorClientDetailPageState
     final ok = await _confirmDialog(
       icon: Icons.priority_high_rounded,
       iconColor: AppColors.error,
-      title: 'Завершить визит?',
-      message:
-          'После завершения визита вы не сможете внести изменения. Вы уверены, что хотите завершить визит?',
-      confirmText: 'Завершить',
+      title: expeditorLabel('Завершить визит?', 'Vizitni yakunlash?'),
+      message: expeditorLabel(
+        'После завершения визита вы не сможете внести изменения. Вы уверены, что хотите завершить визит?',
+        'Yakunlagach o\'zgartirish kiritib bo\'lmaydi. Vizitni yakunlaysizmi?',
+      ),
+      confirmText: expeditorLabel('Завершить', 'Yakunlash'),
       confirmColor: AppColors.error,
     );
     if (ok != true) return;
     _timer?.cancel();
     if (!mounted) return;
-    _toast('Визит завершён', color: AppColors.success);
+    _toast(
+      expeditorLabel('Визит завершён', 'Vizit yakunlandi'),
+      color: AppColors.success,
+    );
     if (context.canPop()) context.pop();
   }
 
@@ -207,17 +239,26 @@ class _ExpeditorClientDetailPageState
     final ok = await _confirmDialog(
       icon: Icons.priority_high_rounded,
       iconColor: AppColors.expeditorAccent,
-      title: 'Внимание!',
-      message:
-          'Если вы отмените визит, все связанные с ним действия будут удалены.',
-      confirmText: 'Отменить визит',
+      title: expeditorLabel('Внимание!', 'Diqqat!'),
+      message: expeditorLabel(
+        'Если вы отмените визит, все связанные с ним действия будут удалены.',
+        'Tashrifni bekor qilsangiz, unga bog\'liq amallar o\'chiriladi.',
+      ),
+      confirmText: expeditorLabel('Отменить визит', 'Tashrifni bekor qilish'),
       confirmColor: AppColors.expeditorAccent,
     );
     if (ok != true) return;
     _timer?.cancel();
     if (!mounted) return;
-    _toast('Визит отменён');
+    _toast(expeditorLabel('Визит отменён', 'Tashrif bekor qilindi'));
     if (context.canPop()) context.pop();
+  }
+
+  Color _tone(Color c) {
+    if (!useTezyukExpeditorUi) return c;
+    if (c == AppColors.error) return TzColors.error;
+    if (c == AppColors.success) return TzColors.success;
+    return TzColors.primary;
   }
 
   Future<bool?> _confirmDialog({
@@ -227,80 +268,24 @@ class _ExpeditorClientDetailPageState
     required String message,
     required String confirmText,
     required Color confirmColor,
-  }) {
-    return showDialog<bool>(
-      context: context,
-      builder: (ctx) => Dialog(
-        backgroundColor: AppColors.surface,
-        shape:
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(color: iconColor, shape: BoxShape.circle),
-                child: Icon(icon, color: Colors.white, size: 30),
-              ),
-              const SizedBox(height: 16),
-              Text(title,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                      fontSize: 18, fontWeight: FontWeight.w800,),),
-              const SizedBox(height: 8),
-              Text(message,
-                  textAlign: TextAlign.center,
-                  style: AppTypography.bodyMedium
-                      .copyWith(color: AppColors.textSecondary),),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: confirmColor,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                  ),
-                  onPressed: () => Navigator.pop(ctx, true),
-                  child: Text(confirmText,
-                      style: const TextStyle(fontWeight: FontWeight.w700),),
-                ),
-              ),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.tonal(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.background,
-                    foregroundColor: AppColors.textSecondary,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                  ),
-                  onPressed: () => Navigator.pop(ctx, false),
-                  child: const Text('Закрыть',
-                      style: TextStyle(fontWeight: FontWeight.w700),),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  }) =>
+      showExpeditorVisitConfirm(
+        context,
+        icon: icon,
+        iconColor: _tone(iconColor),
+        title: title,
+        message: message,
+        confirmText: confirmText,
+        confirmColor: _tone(confirmColor),
+      );
 
   Future<void> _addPayment() async {
+    await context.push(expeditorVisitPaymentsPath(widget.clientId));
+    if (!mounted) return;
     final orderId = _orderId;
-    if (orderId == null) {
-      _toast('Нет заказа для оплаты');
-      return;
-    }
-    final added = await showExpeditorPaymentSheet(context, orderId: orderId);
-    if (added == true && mounted) {
+    if (orderId != null) {
       ref.invalidate(expeditorPaymentContextProvider(orderId));
       ref.invalidate(expeditorOrderDetailProvider(orderId));
-      _toast('Оплата отправлена. Ожидает подтверждения кассой',
-          color: AppColors.success,);
     }
   }
 
@@ -318,17 +303,25 @@ class _ExpeditorClientDetailPageState
 
   @override
   Widget build(BuildContext context) {
+    if (useTezyukExpeditorUi) return _buildTezyuk();
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(_readOnly ? 'Завершённый визит' : 'Клиент'),
+        title: Text(
+          _readOnly
+              ? expeditorLabel('Завершённый визит', 'Yakunlangan tashrif')
+              : expeditorLabel('Клиент', 'Mijoz'),
+        ),
         actions: [
           PopupMenuButton<String>(
             onSelected: (v) {
               if (v == 'location') _location();
             },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'location', child: Text('Локация')),
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: 'location',
+                child: Text(expeditorLabel('Карта', 'Xarita')),
+              ),
             ],
           ),
         ],
@@ -368,7 +361,10 @@ class _ExpeditorClientDetailPageState
                                       fontWeight: FontWeight.w800,),),
                               const SizedBox(height: 4),
                               Text.rich(TextSpan(
-                                text: 'Общий баланс: ',
+                                text: expeditorLabel(
+                                  'Общий баланс: ',
+                                  'Umumiy balans: ',
+                                ),
                                 style: const TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
@@ -396,12 +392,19 @@ class _ExpeditorClientDetailPageState
                       children: [
                         Expanded(
                             child:
-                                _action(Icons.phone_outlined, 'Вызов', _call),),
+                                _action(
+                                  Icons.phone_outlined,
+                                  expeditorLabel('Позвонить', 'Qo\'ng\'iroq qilish'),
+                                  _call,
+                                ),),
                         const VerticalDivider(
                             width: 1, color: AppColors.borderLight,),
                         Expanded(
-                            child: _action(Icons.location_on_outlined,
-                                'Локация', _location,),),
+                            child: _action(
+                              Icons.location_on_outlined,
+                              expeditorLabel('Карта', 'Xarita'),
+                              _location,
+                            ),),
                       ],
                     ),
                   ),
@@ -423,8 +426,8 @@ class _ExpeditorClientDetailPageState
         ExpeditorPhotoSection(
             key: ValueKey(_photoRefreshTick), clientId: widget.clientId,),
         const SizedBox(height: 16),
-        const Text('Заказы',
-            style: TextStyle(
+        Text(expeditorLabel('Заказы', 'Buyurtmalar'),
+            style: const TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w800,
                 color: AppColors.expeditorAccent,),),
@@ -435,7 +438,7 @@ class _ExpeditorClientDetailPageState
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 24),
             child: Center(
-              child: Text('Пока здесь пусто',
+              child: Text(expeditorLabel('Пока здесь пусто', 'Hozircha bo\'sh'),
                   style: AppTypography.bodyMedium
                       .copyWith(color: AppColors.textMuted),),
             ),
@@ -450,10 +453,10 @@ class _ExpeditorClientDetailPageState
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Общая сумма',
+              Text(expeditorLabel('Общая сумма', 'Umumiy summa'),
                   style: AppTypography.bodyMedium
                       .copyWith(color: AppColors.textSecondary),),
-              Text("${formatMoneySpaced(_orderSum)} So'm",
+              Text(formatMoneySpaced(_orderSum),
                   style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
@@ -490,10 +493,14 @@ class _ExpeditorClientDetailPageState
                 ],
               ),
               const SizedBox(height: 10),
-              _orderRow('Тип заказа:', 'Заказ'),
+              _orderRow(
+                expeditorLabel('Тип заказа:', 'Zakaz turi:'),
+                expeditorLabel('Заказ', 'Zakaz'),
+              ),
               const SizedBox(height: 6),
               _orderRow(
-                  'Сумма:', "${formatMoneySpaced(_orderSum)} So'm",
+                  expeditorLabel('Сумма:', 'Summa:'),
+                  formatMoneySpaced(_orderSum),
                   valueColor: AppColors.expeditorAccent,),
             ],
           ),
@@ -505,6 +512,25 @@ class _ExpeditorClientDetailPageState
         ],
       ],
     );
+  }
+
+  (String, List<String>, bool) _orderActions(Map<String, dynamic> o) {
+    final status = o['status']?.toString() ?? '';
+    final next = ((o['allowed_next_statuses'] as List?) ?? const [])
+        .map((e) => e.toString())
+        .where((s) =>
+            s != 'picking' &&
+            s != 'confirmed' &&
+            s != 'new' &&
+            // «Отмена» — faqat ombor/zav.sklad uchun (skladdan chiqmaganini
+            // bildiradi). Dastavchik buni qila olmaydi.
+            s != 'cancelled',)
+        .toList();
+    final policy = ExpeditorConfigPolicy.fromMobileConfig(
+        ref.read(sessionProvider).mobileConfig,);
+    final showShelfReturn =
+        status == 'delivered' && policy.allowReturnFromShelf;
+    return (status, next, showShelfReturn);
   }
 
   /// Buyurtma holatini o'zgartirish amallari (Доставлено / Возврат / С полки).
@@ -520,21 +546,7 @@ class _ExpeditorClientDetailPageState
       ),
       error: (_, __) => const SizedBox.shrink(),
       data: (o) {
-        final status = o['status']?.toString() ?? '';
-        final next = ((o['allowed_next_statuses'] as List?) ?? const [])
-            .map((e) => e.toString())
-            .where((s) =>
-                s != 'picking' &&
-                s != 'confirmed' &&
-                s != 'new' &&
-                // «Отмена» — faqat ombor/zav.sklad uchun (skladdan chiqmaganini
-                // bildiradi). Dastavchik buni qila olmaydi.
-                s != 'cancelled',)
-            .toList();
-        final policy = ExpeditorConfigPolicy.fromMobileConfig(
-            ref.read(sessionProvider).mobileConfig,);
-        final showShelfReturn =
-            status == 'delivered' && policy.allowReturnFromShelf;
+        final (status, next, showShelfReturn) = _orderActions(o);
 
         return Container(
           padding: const EdgeInsets.all(14),
@@ -548,7 +560,7 @@ class _ExpeditorClientDetailPageState
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Статус заказа',
+                  Text(expeditorLabel('Статус заказа', 'Zakaz holati'),
                       style: AppTypography.bodyMedium
                           .copyWith(color: AppColors.textSecondary),),
                   _statusBadge(status),
@@ -556,7 +568,7 @@ class _ExpeditorClientDetailPageState
               ),
               if (next.isEmpty && !showShelfReturn) ...[
                 const SizedBox(height: 10),
-                Text('Нет доступных действий',
+                Text(expeditorLabel('Нет доступных действий', 'Amal yo\'q'),
                     style: AppTypography.caption
                         .copyWith(color: AppColors.textMuted),),
               ] else ...[
@@ -568,7 +580,11 @@ class _ExpeditorClientDetailPageState
                           size: 16, color: AppColors.textMuted,),
                       const SizedBox(width: 6),
                       Expanded(
-                        child: Text('Сначала начните визит',
+                        child: Text(
+                            expeditorLabel(
+                              'Сначала начните визит',
+                              'Avval tashrifni boshlang',
+                            ),
                             style: AppTypography.caption
                                 .copyWith(color: AppColors.textMuted),),
                       ),
@@ -584,7 +600,7 @@ class _ExpeditorClientDetailPageState
                       const SizedBox(height: 8),
                     ],
                     if (showShelfReturn)
-                      SizedBox(width: double.infinity, child: _shelfReturnButton(orderId)),
+                      SizedBox(width: double.infinity, child: _shelfReturnButton()),
                   ],
                 ),
               ],
@@ -620,30 +636,105 @@ class _ExpeditorClientDetailPageState
     );
   }
 
+  String _statusActionLabel(String status) => switch (status) {
+        'delivered' => expeditorLabel('Доставлено', 'Yetkazildi'),
+        'returned' => expeditorLabel('Возврат', 'Qaytarish'),
+        'delivering' => expeditorLabel('Отгрузить', 'Yuklash'),
+        'cancelled' => expeditorLabel('Отменить', 'Bekor qilish'),
+        _ => expeditorStatusLabel(status),
+      };
+
+  Widget _buildTezyuk() {
+    final orderId = _orderId;
+    final detail = orderId == null || _readOnly
+        ? null
+        : ref.watch(expeditorOrderDetailProvider(orderId));
+    final o = detail?.valueOrNull;
+    final acts = o == null ? null : _orderActions(o);
+    final canAct = !_busy && _visitStarted;
+    final actions = <TzOrderAction>[
+      if (acts != null) ...[
+        for (final s in acts.$2)
+          TzOrderAction(
+            _statusActionLabel(s),
+            switch (s) {
+              'delivered' => TzOrderActionTone.primary,
+              'returned' => TzOrderActionTone.warning,
+              'delivering' => TzOrderActionTone.secondary,
+              _ => TzOrderActionTone.neutral,
+            },
+            canAct ? () => _confirmAndSetStatus(s, _statusActionLabel(s)) : null,
+          ),
+        if (acts.$3)
+          TzOrderAction(
+            expeditorLabel('Возврат с полки', 'Polkadan qaytarish'),
+            TzOrderActionTone.error,
+            canAct
+                ? () => context.push(expeditorVisitReturnsPath(widget.clientId, clientName: _name))
+                : null,
+          ),
+      ],
+    ];
+    final items = (_d['item_count'] as num?)?.toInt();
+    final step = _readOnly
+        ? VisitUiStep.statusPayment
+        : nextVisitUiStep(visitStarted: _visitStarted, photoOk: _photoToday > 0);
+    final e = _elapsed;
+    String two(int v) => v.toString().padLeft(2, '0');
+
+    return ExpeditorClientDetailTezyukView(
+      name: _name,
+      address: _d['address']?.toString(),
+      photoUrl: _d['photo_url']?.toString(),
+      rowStatus: _d['status']?.toString(),
+      readOnly: _readOnly,
+      started: _visitStarted,
+      starting: _starting,
+      elapsed:
+          '${two(e.inHours)}:${two(e.inMinutes.remainder(60))}:${two(e.inSeconds.remainder(60))}',
+      balance: _balance,
+      stepIndex: step.index,
+      onCall: _call,
+      onLocation: _location,
+      onStart: _startVisit,
+      onFinish: _confirmFinish,
+      onCancel: _confirmCancel,
+      photoSection: ExpeditorPhotoSection(
+        key: ValueKey(_photoRefreshTick),
+        clientId: widget.clientId,
+        visitStarted: _visitStarted,
+        onTodayCountChanged: (n) {
+          if (mounted && n != _photoToday) setState(() => _photoToday = n);
+        },
+      ),
+      orderCard: orderId == null
+          ? null
+          : TzOrderActionCard(
+              orderNumber: _d['order_number']?.toString() ?? '$orderId',
+              title: items != null
+                  ? expeditorLabel('$items товаров', '$items ta mahsulot')
+                  : expeditorLabel('Заказ', 'Zakaz'),
+              statusLabel: acts == null ? null : expeditorStatusLabel(acts.$1),
+              orderSum: _orderSum,
+              locked: !_readOnly && !_visitStarted,
+              loading: detail?.isLoading ?? false,
+              actions: actions,
+              emptyText: acts != null && actions.isEmpty
+                  ? expeditorLabel('Нет доступных действий', 'Amal yo\'q')
+                  : null,
+              onPayment: _readOnly ? null : _addPayment,
+            ),
+    );
+  }
+
   Widget _statusButton(String status) {
-    late final Color color;
-    late final String label;
-    switch (status) {
-      case 'delivered':
-        color = AppColors.success;
-        label = 'Доставлено';
-        break;
-      case 'returned':
-        color = AppColors.error;
-        label = 'Возврат';
-        break;
-      case 'delivering':
-        color = AppColors.expeditorAccent;
-        label = 'Отгрузить';
-        break;
-      case 'cancelled':
-        color = AppColors.textSecondary;
-        label = 'Отменить';
-        break;
-      default:
-        color = AppColors.textSecondary;
-        label = expeditorStatusLabel(status);
-    }
+    final label = _statusActionLabel(status);
+    final color = switch (status) {
+      'delivered' => AppColors.success,
+      'returned' => AppColors.error,
+      'delivering' => AppColors.expeditorAccent,
+      _ => AppColors.textSecondary,
+    };
     return SizedBox(
       height: 42,
       child: ElevatedButton(
@@ -666,13 +757,13 @@ class _ExpeditorClientDetailPageState
     );
   }
 
-  Widget _shelfReturnButton(int orderId) {
+  Widget _shelfReturnButton() {
     return SizedBox(
       height: 42,
       child: OutlinedButton.icon(
         onPressed: (_busy || !_visitStarted)
             ? null
-            : () => context.push('/exp-return-by-order/$orderId'),
+            : () => context.push(expeditorVisitReturnsPath(widget.clientId, clientName: _name)),
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.expeditorAccent,
           disabledForegroundColor: AppColors.textMuted,
@@ -685,8 +776,8 @@ class _ExpeditorClientDetailPageState
           padding: const EdgeInsets.symmetric(horizontal: 14),
         ),
         icon: const Icon(Icons.assignment_return_outlined, size: 18),
-        label: const Text('Возврат с полки',
-            style: TextStyle(fontWeight: FontWeight.w700),),
+        label: Text(expeditorLabel('Возврат с полки', 'Polkadan qaytarish'),
+            style: const TextStyle(fontWeight: FontWeight.w700),),
       ),
     );
   }
@@ -703,7 +794,10 @@ class _ExpeditorClientDetailPageState
           ? AppColors.error
           : AppColors.expeditorAccent,
       title: '$label?',
-      message: 'Изменить статус заказа на «$label»?',
+      message: expeditorLabel(
+        'Изменить статус заказа на «$label»?',
+        'Zakaz holatini «$label» qilinsinmi?',
+      ),
       confirmText: label,
       confirmColor: status == 'cancelled'
           ? AppColors.error
@@ -729,7 +823,7 @@ class _ExpeditorClientDetailPageState
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
       ),
-      builder: (_) => _ReturnReasonSheet(required: required),
+      builder: (_) => ExpeditorReturnReasonSheet(required: required),
     );
   }
 
@@ -743,8 +837,8 @@ class _ExpeditorClientDetailPageState
       final policy = ExpeditorConfigPolicy.fromMobileConfig(
           ref.read(sessionProvider).mobileConfig,);
       final reason = status == 'delivered'
-          ? 'Подтвердите доставку'
-          : 'Подтвердите возврат';
+          ? expeditorLabel('Подтвердите доставку', 'Yetkazishni tasdiqlang')
+          : expeditorLabel('Подтвердите возврат', 'Qaytarishni tasdiqlang');
       final ok = await BiometricTransactionConfirm.confirm(
         ref,
         context: context,
@@ -764,11 +858,23 @@ class _ExpeditorClientDetailPageState
       ref.invalidate(expeditorVisitsProvider('active'));
       ref.invalidate(expeditorVisitsProvider('completed'));
       ref.invalidate(expeditorDashboardProvider);
-      if (mounted) _toast('Статус: $label', color: AppColors.success);
+      if (mounted) {
+        _toast(
+          expeditorLabel('Статус: $label', 'Holat: $label'),
+          color: AppColors.success,
+        );
+      }
     } on ApiException catch (e) {
-      if (mounted) _toast('Ошибка: ${e.message}', color: AppColors.error);
+      if (mounted) {
+        _toast(
+          expeditorLabel('Ошибка: ${e.message}', 'Xatolik: ${e.message}'),
+          color: AppColors.error,
+        );
+      }
     } catch (e) {
-      if (mounted) _toast('Ошибка: $e', color: AppColors.error);
+      if (mounted) {
+        _toast(expeditorLabel('Ошибка: $e', 'Xatolik: $e'), color: AppColors.error);
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -818,7 +924,11 @@ class _ExpeditorClientDetailPageState
             textStyle:
                 const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
           ),
-          child: Text(_starting ? 'Начинаем…' : 'Начать визит'),
+          child: Text(
+            _starting
+                ? expeditorLabel('Начинаем…', 'Boshlanmoqda…')
+                : expeditorLabel('Начать визит', 'Tashrifni boshlash'),
+          ),
         ),
       );
 
@@ -843,7 +953,7 @@ class _ExpeditorClientDetailPageState
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text.rich(TextSpan(
-                    text: 'Время сеанса: ',
+                    text: expeditorLabel('Время сеанса: ', 'Seans vaqti: '),
                     style: AppTypography.bodyMedium
                         .copyWith(color: AppColors.textSecondary),
                     children: [
@@ -866,8 +976,8 @@ class _ExpeditorClientDetailPageState
                     padding: const EdgeInsets.symmetric(horizontal: 18),
                   ),
                   onPressed: _confirmFinish,
-                  child: const Text('Завершить',
-                      style: TextStyle(fontWeight: FontWeight.w700),),
+                  child: Text(expeditorLabel('Завершить', 'Yakunlash'),
+                      style: const TextStyle(fontWeight: FontWeight.w700),),
                 ),
               ),
             ],
@@ -888,7 +998,7 @@ class _ExpeditorClientDetailPageState
                     const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
               ),
               icon: const Icon(Icons.add),
-              label: const Text('Добавить оплату'),
+              label: Text(expeditorLabel('Добавить оплату', 'To\'lov qo\'shish')),
             ),
           ),
         ],
@@ -928,167 +1038,4 @@ class _ExpeditorClientDetailPageState
           ),
         ),
       );
-}
-
-/// «Причина возврата» — qaytarish sababini tanlash oynasi.
-/// `required` bo'lsa — sabab kiritmasdan tasdiqlab bo'lmaydi.
-class _ReturnReasonSheet extends StatefulWidget {
-  final bool required;
-  const _ReturnReasonSheet({required this.required});
-
-  @override
-  State<_ReturnReasonSheet> createState() => _ReturnReasonSheetState();
-}
-
-class _ReturnReasonSheetState extends State<_ReturnReasonSheet> {
-  static const _presets = <String>[
-    'Клиент отказался',
-    'Брак / повреждение товара',
-    'Неверный товар',
-    'Истёк срок годности',
-    'Нет денег у клиента',
-  ];
-
-  String? _selected;
-  final _customCtrl = TextEditingController();
-
-  @override
-  void dispose() {
-    _customCtrl.dispose();
-    super.dispose();
-  }
-
-  String get _effectiveReason {
-    if (_selected == '__other__') return _customCtrl.text.trim();
-    return _selected ?? '';
-  }
-
-  bool get _canConfirm {
-    if (!widget.required) return true;
-    return _effectiveReason.isNotEmpty;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding:
-          EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const AgentSheetHandle(),
-              const SizedBox(height: 6),
-              Stack(
-                alignment: Alignment.center,
-                children: [
-                  const Text('Причина возврата',
-                      style:
-                          TextStyle(fontSize: 16, fontWeight: FontWeight.w800),),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: IconButton(
-                      icon: const Icon(Icons.close, color: AppColors.textMuted),
-                      onPressed: () => Navigator.pop(context),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                widget.required
-                    ? 'Выберите причину возврата заказа (обязательно).'
-                    : 'Выберите причину возврата заказа (необязательно).',
-                style: AppTypography.caption.copyWith(color: AppColors.textMuted),
-              ),
-              const SizedBox(height: 8),
-              Flexible(
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (final r in _presets)
-                        RadioListTile<String>(
-                          value: r,
-                          groupValue: _selected,
-                          onChanged: (v) => setState(() => _selected = v),
-                          activeColor: AppColors.error,
-                          contentPadding: EdgeInsets.zero,
-                          dense: true,
-                          title: Text(r),
-                        ),
-                      RadioListTile<String>(
-                        value: '__other__',
-                        groupValue: _selected,
-                        onChanged: (v) => setState(() => _selected = v),
-                        activeColor: AppColors.error,
-                        contentPadding: EdgeInsets.zero,
-                        dense: true,
-                        title: const Text('Другое'),
-                      ),
-                      if (_selected == '__other__')
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4, bottom: 4),
-                          child: TextField(
-                            controller: _customCtrl,
-                            autofocus: true,
-                            maxLines: 2,
-                            onChanged: (_) => setState(() {}),
-                            decoration: InputDecoration(
-                              hintText: 'Укажите причину',
-                              border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(10),),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
-                                borderSide: const BorderSide(
-                                    color: AppColors.error, width: 1.5,),
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: FilledButton.tonal(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.surfaceVariant,
-                        foregroundColor: AppColors.textSecondary,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                      ),
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('Отмена',
-                          style: TextStyle(fontWeight: FontWeight.w700),),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.error,
-                        disabledBackgroundColor: AppColors.surfaceVariant,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                      ),
-                      onPressed: _canConfirm
-                          ? () => Navigator.pop(context, _effectiveReason)
-                          : null,
-                      child: const Text('Оформить возврат',
-                          style: TextStyle(fontWeight: FontWeight.w700),),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }

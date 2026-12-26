@@ -171,7 +171,7 @@ export function AccessRoleDefaultsByRole({
           <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground">
             <button
               type="button"
-              className="font-medium text-teal-700 hover:underline"
+              className="font-medium text-[var(--salec-color-status-success)] hover:underline"
               onClick={() =>
                 setRoleIds((prev) => {
                   const ids = filteredRoles.map((r) => r.id);
@@ -200,7 +200,7 @@ export function AccessRoleDefaultsByRole({
                 >
                   <input
                     type="checkbox"
-                    className="h-4 w-4 accent-teal-700"
+                    className="h-4 w-4 accent-[var(--salec-color-action-primary)]"
                     checked={picked}
                     onChange={(e) =>
                       setRoleIds((prev) => {
@@ -248,7 +248,7 @@ export function AccessRoleDefaultsByRole({
           </div>
           <button
             type="button"
-            className="text-[11px] font-medium text-teal-700 hover:underline"
+            className="text-[11px] font-medium text-[var(--salec-color-status-success)] hover:underline"
             disabled={visibleOpKeys.length === 0}
             onClick={() => setKeys(visibleOpKeys, !allVisibleOpsOn)}
           >
@@ -312,7 +312,7 @@ export function AccessRoleDefaultsByRole({
           )}
         </div>
         {error ? <p className="px-3 pb-2 text-xs text-destructive" role="alert">{error}</p> : null}
-        {okMsg ? <p className="px-3 pb-2 text-xs text-teal-800 dark:text-teal-300" role="status">{okMsg}</p> : null}
+        {okMsg ? <p className="px-3 pb-2 text-xs text-[var(--salec-color-soft-on-success)] dark:text-[var(--salec-color-action-primary)]" role="status">{okMsg}</p> : null}
         <div className="shrink-0 space-y-2 border-t border-border/70 bg-card px-3 py-2.5">
           <p className="text-[11px] text-muted-foreground">
             {canBind
@@ -323,7 +323,7 @@ export function AccessRoleDefaultsByRole({
             <Button
               type="button"
               size="sm"
-              className="h-9 gap-1.5 bg-teal-700 text-white hover:bg-teal-800"
+              className="h-9 gap-1.5 bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)]"
               disabled={!canBind}
               onClick={() => void bindMut.mutateAsync("attach")}
             >

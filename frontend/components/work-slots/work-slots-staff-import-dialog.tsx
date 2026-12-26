@@ -305,7 +305,7 @@ export function WorkSlotsStaffImportDialog({
                 className="flex h-10 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-medium text-gray-700 transition-colors hover:bg-muted disabled:opacity-60"
                 onClick={() => void downloadTemplate()}
               >
-                <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
+                <FileSpreadsheet className="h-4 w-4 text-[var(--salec-color-action-primary)]" />
                 Скачать шаблон
               </button>
             </div>
@@ -352,7 +352,7 @@ export function WorkSlotsStaffImportDialog({
                     ) : null}
                   </ul>
                 ) : (
-                  <p className="mt-1 text-xs text-emerald-700">Импорт завершён без ошибок.</p>
+                  <p className="mt-1 text-xs text-[var(--salec-color-status-success)]">Импорт завершён без ошибок.</p>
                 )}
                 <div className="mt-3 flex gap-2">
                   <button
@@ -369,7 +369,7 @@ export function WorkSlotsStaffImportDialog({
                   </button>
                   <button
                     type="button"
-                    className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-600"
+                    className="rounded-lg bg-[var(--salec-color-status-success)] px-3 py-1.5 text-xs font-bold text-white hover:bg-[var(--salec-color-action-primary)]"
                     onClick={close}
                   >
                     Закрыть
@@ -425,7 +425,7 @@ export function WorkSlotsStaffImportDialog({
                       {current.headers.map((_, ci) => (
                         <td key={ci} className="border border-border p-0">
                           <input
-                            className="h-8 w-full min-w-[7rem] bg-transparent px-2 text-xs outline-none focus:bg-emerald-50"
+                            className="h-8 w-full min-w-[7rem] bg-transparent px-2 text-xs outline-none focus:bg-[var(--salec-color-soft-success)]"
                             value={row[ci] ?? ""}
                             disabled={busy}
                             onChange={(e) =>
@@ -478,7 +478,7 @@ export function WorkSlotsStaffImportDialog({
                     className={cn(
                       "shrink-0 rounded-t-md border px-3 py-1.5 text-xs font-medium transition-colors",
                       i === activeSheet
-                        ? "border-b-card border-border bg-card text-emerald-800 shadow-sm"
+                        ? "border-b-card border-border bg-card text-[var(--salec-color-soft-on-success)] shadow-sm"
                         : "border-transparent text-slate-600 hover:bg-white/80"
                     )}
                   >
@@ -515,8 +515,8 @@ export function WorkSlotsStaffImportDialog({
                 className={cn(
                   "flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-bold text-white transition-colors",
                   busy || sheets.every((s) => s.rows.length === 0)
-                    ? "cursor-not-allowed bg-emerald-300"
-                    : "bg-emerald-500 hover:bg-emerald-600"
+                    ? "cursor-not-allowed bg-[color-mix(in_srgb,var(--salec-color-status-success)_55%,white)]"
+                    : "bg-[var(--salec-color-status-success)] hover:bg-[var(--salec-color-action-primary)]"
                 )}
                 onClick={() => void confirmImport()}
               >

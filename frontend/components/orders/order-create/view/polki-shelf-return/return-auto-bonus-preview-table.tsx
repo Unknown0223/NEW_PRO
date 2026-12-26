@@ -30,7 +30,6 @@ export function ReturnAutoBonusPreviewTable({ lines }: { lines: PolkiAutoBonusPr
             <tr key={l.product_id} className="border-t border-border/60">
               <td className="px-2 py-1.5">
                 <div className="font-medium text-foreground">{l.name}</div>
-                <div className="font-mono text-muted-foreground">{l.sku}</div>
               </td>
               <td className="px-2 py-1.5 text-right tabular-nums">
                 {formatNumberGrouped(l.return_qty, { maxFractionDigits: 0 })}

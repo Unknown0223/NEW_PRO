@@ -42,7 +42,7 @@ export function AccessRoleDefaultsOpPickTree({
       <label key={op.key} className="flex items-center gap-2 rounded px-2 py-1 text-[12px] hover:bg-muted/50">
         <input
           type="checkbox"
-          className="h-3.5 w-3.5 accent-teal-700"
+          className="h-3.5 w-3.5 accent-[var(--salec-color-action-primary)]"
           checked={isOn(op.key)}
           onChange={(e) => onToggleKey(op.key, e.target.checked)}
         />
@@ -62,7 +62,7 @@ export function AccessRoleDefaultsOpPickTree({
           <IndeterminateCheckbox
             checked={st.all}
             indeterminate={st.some}
-            className="h-3.5 w-3.5 accent-teal-700"
+            className="h-3.5 w-3.5 accent-[var(--salec-color-action-primary)]"
             onChange={() => onToggleView(sec.operations, st.some || st.all ? false : true)}
           />
           <button type="button" className="min-w-0 flex-1 truncate text-left text-[12px] font-medium" onClick={() => onToggleOpen(sec.id)}>
@@ -92,7 +92,7 @@ export function AccessRoleDefaultsOpPickTree({
                 <IndeterminateCheckbox
                   checked={st.all}
                   indeterminate={st.some}
-                  className="h-3.5 w-3.5 accent-teal-700"
+                  className="h-3.5 w-3.5 accent-[var(--salec-color-action-primary)]"
                   onChange={() => onToggleView(allOps, st.some || st.all ? false : true)}
                 />
                 Выбрать все

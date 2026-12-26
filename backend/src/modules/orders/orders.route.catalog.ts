@@ -21,6 +21,7 @@ import {
   SKLADCHIK_ORDER_FLOW_ANY,
   SKLADCHIK_ORDER_META_ANY
 } from "../staff/skladchik-access.prehandler";
+import { scopeAllowsClient } from "../linkage/linkage.scope-allow";
 import { parseSelectedMastersFromQuery, resolveConstraintScope } from "../linkage/linkage.service";
 import { getExchangeSourceAvailability } from "./exchange-source-limits.service";
 import { getOrderCreateCatalogBundle, getOrderCreateContextBundle } from "./order-create-context.service";
@@ -135,7 +136,7 @@ export async function registerOrderCatalogRoutes(app: FastifyInstance) {
       }
       const selected = parseSelectedMastersFromQuery(q);
       const scope = await resolveConstraintScope(request.tenant!.id, selected);
-      if (scope.constrained && !scope.client_ids.includes(clientId)) {
+      if (!scopeAllowsClient(scope, clientId)) {
         return sendApiError(reply, request, 400, "BadClientScope");
       }
       const raw = q.order_ids?.trim();

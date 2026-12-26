@@ -28,7 +28,7 @@ export function ColumnEditor({
   const name = kpiLabel(c, kpiId);
   const sourceStatus = c.configs[String(kpiId)]?.settings.sourceStatus ?? "approved_only";
   const basisTotal = sumBlockBasis(rows, kpiId, fields.basis, sourceStatus);
-  const basisLabel = fields.basis === "fact" ? "Sof fakt" : "Eski reja";
+  const basisLabel = fields.basis === "fact" ? "Чистый факт" : "Старый план";
   const apply = () => {
     const formula = fields.read();
     if (!formula) return;
@@ -38,7 +38,7 @@ export function ColumnEditor({
   return (
     <div
       role="group"
-      aria-label={`${name} ustun blok editori`}
+      aria-label={`Редактор блока столбца ${name}`}
       className="animate-expand mt-1.5 space-y-1 rounded-md border border-brand-200 bg-white p-1.5 normal-case tracking-normal shadow-[inset_2px_0_0_#28735b]"
       onKeyDown={(e) => e.key === "Escape" && onClose()}
     >
@@ -47,18 +47,18 @@ export function ColumnEditor({
           className="min-w-0 flex-1 truncate text-[10px] font-semibold text-brand-800"
           title={blockLabel}
         >
-          Butun blokka · {name}
+          На весь блок · {name}
         </p>
         <span
           className="shrink-0 rounded bg-brand-50 px-1 text-[8px] leading-4 text-brand-700"
-          title="Faqat shu KPI · shu blok; qo‘lda/chiqarilgan kataklar o‘zgarmaydi"
+          title="Только этот KPI · этот блок; ручные/исключённые ячейки не меняются"
         >
-          {cells.length} katak
+          {cells.length} яч.
         </span>
         <button
           className="icon-btn size-5 shrink-0"
-          aria-label="Ustun editorini yopish"
-          title="Yopish (Escape)"
+          aria-label="Закрыть редактор столбца"
+          title="Закрыть (Escape)"
           onClick={onClose}
         >
           <X size={11} />
@@ -67,12 +67,12 @@ export function ColumnEditor({
       <p className="numeric px-0.5 text-[9px] text-[#5d7264]">
         <span className="font-semibold text-brand-700">{fmt(basisTotal.toString())}</span>
         <span className="ml-1 text-[#93a198]">
-          {basisLabel} jami (shu KPI mahsulotlari)
+          {basisLabel} итого (товары этого KPI)
         </span>
       </p>
       <FormulaFields
         state={fields}
-        labelPrefix={`${name} ustuni`}
+        labelPrefix={`Столбец ${name}`}
         autoFocus
         onEnter={apply}
         trailing={
@@ -80,10 +80,10 @@ export function ColumnEditor({
             type="button"
             disabled={!cells.length}
             onClick={apply}
-            title="Faqat shu blokning ochiq kataklariga qo‘llanadi"
+            title="Применяется только к открытым ячейкам этого блока"
             className="flex h-6 items-center gap-1 rounded-md bg-brand-700 px-2 text-[9px] font-semibold text-white hover:bg-brand-800 disabled:opacity-40"
           >
-            <Check size={10} /> Blokka qo‘llash
+            <Check size={10} /> Применить к блоку
           </button>
         }
       />

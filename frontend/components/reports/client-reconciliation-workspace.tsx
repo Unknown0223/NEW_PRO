@@ -378,7 +378,7 @@ export function ClientReconciliationWorkspace() {
             <Button
               type="button"
               size="sm"
-              className="h-10 min-w-[7.5rem] bg-teal-600 font-medium text-white shadow-sm hover:bg-teal-700"
+              className="h-10 min-w-[7.5rem] bg-[var(--salec-color-action-primary)] font-medium text-white shadow-sm hover:bg-[var(--salec-color-action-primary-hover)]"
               onClick={apply}
               disabled={!clientDraft}
             >

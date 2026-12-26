@@ -216,7 +216,13 @@ export const createPaymentBodySchema = z.object({
   /** Ixtiyoriy: har qanday matnli to‘lov ID (ks_1652, PAY-9…) */
   number: z.string().trim().min(1).max(64).optional().nullable(),
   /** Offline/retry UUID — bir xil kalit → mavjud to‘lov */
-  client_uuid: z.string().trim().uuid().max(64).optional().nullable()
+  client_uuid: z.string().trim().uuid().max(64).optional().nullable(),
+  /**
+   * Snapshot yo‘nalish: son = aniq yo‘nalish, `null` = Без направления.
+   * Yo‘q (optional) → `createPayment` ledger agent `trade_direction_id` dan oladi
+   * (bulk «Оплаты» modal agent yo‘nalishini shu yo‘l bilan saqlaydi).
+   */
+  trade_direction_id: z.union([z.number().int().positive(), z.null()]).optional()
 });
 
 /** PATCH `/api/:slug/payments/:id` */
@@ -247,6 +253,37 @@ export const patchPaymentBodySchema = z
 /** POST `/api/:slug/payments/:id/reject` */
 export const rejectPaymentBodySchema = z.object({
   reason: z.string().max(500).optional()
+});
+
+/** POST `/api/:slug/payments/batch` */
+export const batchCreatePaymentsBodySchema = z.object({
+  items: z.array(createPaymentBodySchema).min(1).max(500)
+});
+
+/** POST `/api/:slug/payments/batch-patch` */
+export const batchPatchPaymentsBodySchema = z.object({
+  items: z
+    .array(
+      z.object({
+        id: z.number().int().positive(),
+        patch: patchPaymentBodySchema
+      })
+    )
+    .min(1)
+    .max(100)
+});
+
+/** POST `/api/:slug/payments/batch-confirm-review` */
+export const batchConfirmReviewPaymentsBodySchema = z.object({
+  items: z
+    .array(
+      z.object({
+        id: z.number().int().positive(),
+        patch: patchPaymentBodySchema.optional()
+      })
+    )
+    .min(1)
+    .max(100)
 });
 
 /** POST `/api/:slug/payments/batch-confirm` */

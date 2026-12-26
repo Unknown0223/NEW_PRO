@@ -22,6 +22,7 @@ import {
   paymentListInclude
 } from "./payment.query.mappers";
 import { loadClientBalanceView } from "../client-balances/client-balance-view";
+import { resolvePaymentCreatedByName } from "./payment-created-by.pure";
 
 export async function getPaymentDetail(
   tenantId: number,
@@ -31,7 +32,7 @@ export async function getPaymentDetail(
     where: { id: paymentId, tenant_id: tenantId },
     include: {
       ...paymentListInclude(tenantId),
-      created_by: { select: { name: true } }
+      created_by: { select: { name: true, login: true } }
     }
   });
   if (!p) return null;
@@ -45,14 +46,17 @@ export async function getPaymentDetail(
   const unallocated = rawUnalloc.lt(0) ? new Prisma.Decimal(0) : rawUnalloc;
 
   const base = (await withClientCardBalance(tenantId, [mapPaymentToListRow(p, tenantId)]))[0]!;
+  const creatorUser = p.created_by as { name?: string | null; login?: string | null } | null | undefined;
   return {
     payment: {
       ...base,
       created_by_user_id: p.created_by_user_id,
-      created_by_name:
-        (p as { source_created_by?: string | null }).source_created_by?.trim() ||
-        p.created_by?.name ||
-        null,
+      created_by_name: resolvePaymentCreatedByName({
+        createdByUserId: p.created_by_user_id,
+        userName: creatorUser?.name,
+        userLogin: creatorUser?.login,
+        sourceCreatedBy: (p as { source_created_by?: string | null }).source_created_by
+      }),
       deleted_by_name: p.deleted_by?.name ?? null
     },
     allocations,
@@ -237,6 +241,11 @@ export type CreatePaymentInput = {
   number?: string | null;
   /** Offline/retry UUID */
   client_uuid?: string | null;
+  /**
+   * Snapshot yo‘nalish. HTTP create da majburiy (null = Без направления).
+   * Ichki chaqiriqlar omit qilsa — ledger agent direction ga fallback.
+   */
+  trade_direction_id?: number | null;
 };
 
 export async function resolveLedgerAgentId(

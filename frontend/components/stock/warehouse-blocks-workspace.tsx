@@ -21,6 +21,7 @@ import { TableColumnSettingsDialog } from "@/components/data-table/table-column-
 import { TableRowActionGroup } from "@/components/data-table/table-row-actions";
 import { useUserTablePrefs } from "@/hooks/use-user-table-prefs";
 import { usePermissions } from "@/lib/use-permissions";
+import { staffPickerDisplayName } from "@/lib/person-display";
 import { TableSearchField } from "@/components/ui/table-search-field";
 import { DEFAULT_TABLE_PAGE_SIZES } from "@/lib/table-page-sizes";
 import { getUserFacingError, withApiSupportLine } from "@/lib/error-utils";
@@ -239,8 +240,7 @@ function BlockFormDialog({
               <option value="">— не назначен —</option>
               {(formOptions?.expeditorCandidates ?? []).map((u) => (
                 <option key={u.id} value={String(u.id)}>
-                  {u.name}
-                  {u.login ? ` (${u.login})` : ""}
+                  {staffPickerDisplayName(u)}
                 </option>
               ))}
             </select>
@@ -259,8 +259,7 @@ function BlockFormDialog({
               <option value="">— не назначен —</option>
               {(formOptions?.gruzchikCandidates ?? []).map((u) => (
                 <option key={u.id} value={String(u.id)}>
-                  {u.name}
-                  {u.login ? ` (${u.login})` : ""}
+                  {staffPickerDisplayName(u)}
                 </option>
               ))}
             </select>
@@ -298,7 +297,7 @@ function BlockFormDialog({
           <label className="flex cursor-pointer items-center gap-3 text-sm">
             <input
               type="checkbox"
-              className="size-4 cursor-pointer accent-teal-600"
+              className="size-4 cursor-pointer accent-[var(--salec-color-action-primary)]"
               checked={form.is_active}
               onChange={(e) => setForm((f) => ({ ...f, is_active: e.target.checked }))}
             />
@@ -311,7 +310,7 @@ function BlockFormDialog({
           </Button>
           <Button
             type="button"
-            className="bg-teal-600 text-white hover:bg-teal-700"
+            className="bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)]"
             disabled={saveMut.isPending || !form.name.trim() || !form.warehouse_id}
             onClick={() => saveMut.mutate()}
           >
@@ -467,7 +466,7 @@ export function WarehouseBlocksWorkspace({ tenantSlug, canWrite }: Props) {
               <Button
                 type="button"
                 size="sm"
-                className="bg-teal-600 text-white hover:bg-teal-700"
+                className="bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)]"
                 onClick={() => {
                   setEditing(null);
                   setFormOpen(true);
@@ -515,7 +514,7 @@ export function WarehouseBlocksWorkspace({ tenantSlug, canWrite }: Props) {
               <Button
                 type="button"
                 size="sm"
-                className="h-9 bg-teal-600 text-white hover:bg-teal-700"
+                className="h-9 bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)]"
                 onClick={() => setAppliedWarehouseId(draftWarehouseId)}
               >
                 Применить
@@ -694,7 +693,7 @@ export function WarehouseBlocksWorkspace({ tenantSlug, canWrite }: Props) {
                             <Button
                               type="button"
                               size="sm"
-                              className="h-8 whitespace-normal bg-teal-600 px-2 text-[11px] leading-tight text-white hover:bg-teal-700"
+                              className="h-8 whitespace-normal bg-[var(--salec-color-action-primary)] px-2 text-[11px] leading-tight text-white hover:bg-[var(--salec-color-action-primary-hover)]"
                               disabled={confirmEmptyMut.isPending}
                               onClick={() => confirmEmptyMut.mutate(r.id)}
                             >

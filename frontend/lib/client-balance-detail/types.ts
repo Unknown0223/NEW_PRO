@@ -24,6 +24,8 @@ export type BalanceDetailCard = {
   /** API spravochnik bo‘yicha haqiqiy qatorlar (Naqd / Perechis / Terminal yoki xom label) */
   paymentSubLines: KpiPaymentSubLine[];
   agentId: number | null;
+  /** Snapshot направление (dir: kartochkalar); agent filter o‘rniga. */
+  directionId?: number | null;
 };
 
 export type BalanceDetailFilters = {

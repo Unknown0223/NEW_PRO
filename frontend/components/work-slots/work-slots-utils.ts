@@ -1,4 +1,5 @@
 import { appTzLocaleOpts } from "@/lib/app-timezone";
+import { branchVisibleName } from "@/lib/branch-options";
 import {
   isOperatorLikeSlotType,
   type WorkSlotType
@@ -17,7 +18,8 @@ export const SLOT_TYPE_OPTIONS: { value: WorkSlotType; label: string }[] = [
   { value: "manager", label: "Менеджер" },
   { value: "regional_manager", label: "Региональный менеджер" },
   { value: "accountant", label: "Бухгалтер" },
-  { value: "warehouse_manager", label: "Менеджер склада" }
+  { value: "warehouse_manager", label: "Менеджер склада" },
+  { value: "hr", label: "HR (кадры)" }
 ];
 
 export type ActiveStatusFilter = "active" | "inactive" | "all";
@@ -53,13 +55,22 @@ export function slotTypeLabel(t: string): string {
   return SLOT_TYPE_OPTIONS.find((o) => o.value === t)?.label ?? t;
 }
 
-export function formatSlotBranches(slot: {
-  branch_code?: string | null;
-  branch_codes?: string[] | null;
-}): string {
+export function formatSlotBranches(
+  slot: {
+    branch_code?: string | null;
+    branch_codes?: string[] | null;
+  },
+  lookup?: Map<string, string>
+): string {
   const codes = (slot.branch_codes ?? []).map((c) => c.trim()).filter(Boolean);
-  if (codes.length) return codes.join(", ");
-  return slot.branch_code?.trim() || "—";
+  const raw = codes.length ? codes : slot.branch_code?.trim() ? [slot.branch_code.trim()] : [];
+  if (!raw.length) return "—";
+  const labels = [
+    ...new Set(
+      raw.map((c) => (lookup ? branchVisibleName(c, lookup) : c) ?? c).filter(Boolean)
+    )
+  ];
+  return labels.length ? labels.join(", ") : "—";
 }
 
 export function staffApiPath(slotType: string): string {
@@ -312,24 +323,13 @@ export function buildWorkSlotsQuery(filters: WorkSlotsQueryFilters): string {
 
 export type ViewMode = "grid" | "list";
 
-/** v4: «Требовать Face ID» ustuni. */
-export const WORK_SLOTS_TABLE_ID = "work-slots.list.v4";
+/** v5: «Вход» login-qulf ustuni. */
+export const WORK_SLOTS_TABLE_ID = "work-slots.list.v5";
 
 export const WORK_SLOTS_COLUMN_IDS = [
-  "code",
-  "label",
-  "role",
-  "branch",
-  "employee",
-  "warehouse",
-  "territory_zone",
-  "territory_oblast",
-  "territory_city",
-  "cash_desk",
-  "active_sessions",
-  "max_sessions",
-  "require_face_login",
-  "status"
+  "code", "label", "role", "branch", "employee", "login_lock", "warehouse",
+  "territory_zone", "territory_oblast", "territory_city", "cash_desk",
+  "active_sessions", "max_sessions", "require_face_login", "status"
 ] as const;
 
 export type WorkSlotsColumnId = (typeof WORK_SLOTS_COLUMN_IDS)[number];
@@ -340,6 +340,7 @@ export const WORK_SLOTS_COLUMNS: { id: WorkSlotsColumnId; label: string }[] = [
   { id: "role", label: "Роль" },
   { id: "branch", label: "Филиал" },
   { id: "employee", label: "Сотрудник" },
+  { id: "login_lock", label: "Вход" },
   { id: "warehouse", label: "Склад" },
   { id: "territory_zone", label: "Зона" },
   { id: "territory_oblast", label: "Область" },
@@ -355,10 +356,7 @@ export const WORK_SLOTS_COLUMN_LABEL_BY_ID = new Map<string, string>(
   WORK_SLOTS_COLUMNS.map((c) => [c.id, c.label])
 );
 
-/**
- * Rolga mos boshlang‘ich yashirin ustunlar (Agents vs Expeditors farqi kabi).
- * Foydalanuvchi «Столбцы» orqali o‘zgartirishi mumkin.
- */
+/** Rolga mos default yashirin ustunlar; «Столбцы» bilan o‘zgartiriladi. */
 export function workSlotsDefaultHiddenColumns(slotType: WorkSlotType | string): string[] {
   switch (slotType) {
     case "agent":

@@ -1,5 +1,4 @@
 "use client";
-
 import {
   SupervisorPhotoProAgentList,
   type SupervisorPhotoAgentRow
@@ -16,6 +15,8 @@ import { PageHeader } from "@/components/dashboard/page-header";
 import { PageShell } from "@/components/dashboard/page-shell";
 import { DatePickerPopover, formatRuDateButton, localYmd } from "@/components/ui/date-picker-popover";
 import { api } from "@/lib/api";
+import { cityFilterDisplayLabel } from "@/lib/city-filter-picker";
+import { useCityFilterOptions } from "@/lib/use-city-filter-options";
 import { useAuthStore, useAuthStoreHydrated } from "@/lib/auth-store";
 import { STALE } from "@/lib/query-stale";
 import { useQuery } from "@tanstack/react-query";
@@ -62,6 +63,7 @@ export function SupervisorPhotoProPage({
   initialAgentId?: string;
 }) {
   const tenantSlug = useAuthStore((s) => s.tenantSlug);
+  const cityFilterOptions = useCityFilterOptions();
   const hydrated = useAuthStoreHydrated();
   const [date, setDate] = useState(() => initialDate || localYmd(new Date()));
   const [dateOpen, setDateOpen] = useState(false);
@@ -88,8 +90,8 @@ export function SupervisorPhotoProPage({
   const feedQ = useQuery({
     queryKey: ["dashboard-supervisor", "photo-feed", tenantSlug, date, queryDebounced],
     enabled: Boolean(tenantSlug) && hydrated,
-    staleTime: STALE.report,
-    refetchOnWindowFocus: false,
+    staleTime: STALE.live,
+    refetchOnWindowFocus: true,
     queryFn: async () => {
       const q = new URLSearchParams({ date, limit: "500" });
       if (queryDebounced) q.set("search", queryDebounced);
@@ -266,7 +268,7 @@ export function SupervisorPhotoProPage({
                 <option value="">Все города</option>
                 {cities.map((c) => (
                   <option key={c} value={c}>
-                    {c}
+                    {cityFilterDisplayLabel(c, cityFilterOptions)}
                   </option>
                 ))}
               </select>

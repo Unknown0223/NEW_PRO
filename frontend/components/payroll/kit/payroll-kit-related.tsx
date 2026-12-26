@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 
 export type PayrollSection =
   | "salary"
+  | "module"
   | "schemes"
   | "role-salaries"
   | "formulas"
@@ -28,8 +29,11 @@ type RelatedLink = { id: PayrollSection; label: string; href: string };
 const FLOW: RelatedLink[] = [
   { id: "items", label: "1. Надбавки", href: "/settings/payroll/adjustments" },
   { id: "formulas", label: "2. Формулы", href: "/users/salary/formulas" },
+  { id: "bonus", label: "2б. Бонусы", href: "/users/bonus-and-salary-settings" },
+  { id: "schemes", label: "2в. Схемы", href: "/users/salary/schemes" },
   { id: "role-salaries", label: "3. Оклады", href: "/users/salary/role-salaries" },
   { id: "salary", label: "4. Зарплата", href: "/users/salary" },
+  { id: "module", label: "4б. Параметры", href: "/settings/payroll" },
   { id: "advances", label: "5. Аванс", href: "/users/advances" },
   { id: "approvals", label: "6. Утверждение", href: "/finance/advances/approval" },
   { id: "cashier", label: "7. Выдача", href: "/finance/cashier-queue" },

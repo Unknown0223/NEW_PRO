@@ -165,7 +165,7 @@ export function AutomationBadgeListCompact({
           <button
             ref={triggerRef}
             type="button"
-            className="shrink-0 whitespace-nowrap text-xs font-medium text-teal-600 hover:text-teal-800 hover:underline"
+            className="shrink-0 whitespace-nowrap text-xs font-medium text-[var(--salec-color-action-primary)] hover:text-[var(--salec-color-soft-on-success)] hover:underline"
             onClick={(e) => {
               e.stopPropagation();
               setOpen((v) => !v);
@@ -197,7 +197,7 @@ export function ReadOnlyText({
   }
   if (link) {
     return (
-      <span className="text-sm text-teal-600 hover:text-teal-800 hover:underline cursor-default">
+      <span className="text-sm text-[var(--salec-color-action-primary)] hover:text-[var(--salec-color-soft-on-success)] hover:underline cursor-default">
         {children}
       </span>
     );

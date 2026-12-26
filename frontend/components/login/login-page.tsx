@@ -9,6 +9,10 @@ import { useAuthStore } from "@/lib/auth-store";
 import { describeDevice, getOrCreateDeviceId } from "@/lib/device-id";
 import { getUserFacingError, withApiSupportLine } from "@/lib/error-utils";
 import {
+  formatLoginLockoutMessageRu,
+  remainingLockMs
+} from "@/lib/login-lockout-message";
+import {
   readRememberLoginPreference,
   clearWebSessionStarted,
   safePostLoginPath,
@@ -216,7 +220,7 @@ function LoginInput({
       <label className="block text-sm font-semibold text-slate-700" htmlFor={id}>
         {label}
       </label>
-      <div className={`group relative transition-all duration-300 ${focused ? "scale-[1.01]" : ""}`}>
+      <div className={`group relative transition-colors duration-300 ${focused ? "scale-[1.01]" : ""}`}>
         <div
           className={`absolute -inset-0.5 rounded-xl bg-gradient-to-r from-blue-500 to-indigo-500 opacity-0 blur transition-opacity duration-500 ${focused ? "opacity-25" : ""}`}
         />
@@ -236,7 +240,7 @@ function LoginInput({
             placeholder={placeholder}
             autoComplete={autoComplete}
             required={required}
-            className="block w-full rounded-xl border border-slate-200 bg-white py-3 pl-11 pr-11 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 transition-all focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 sm:text-sm"
+            className="block w-full rounded-xl border border-slate-200 bg-white py-3 pl-11 pr-11 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 transition-colors focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 sm:text-sm"
           />
           {rightElement ? (
             <div className="absolute inset-y-0 right-0 flex items-center pr-3">{rightElement}</div>
@@ -258,6 +262,8 @@ export function LoginPage() {
   const [showPass, setShowPass] = useState(false);
   const [remember, setRemember] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  /** Epoch ms — ACCOUNT_LOCKED tugaguncha countdown. */
+  const [lockUntilMs, setLockUntilMs] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [faceGate, setFaceGate] = useState<FaceLoginGateResponse | null>(null);
   /** SSR va client vaqti farq qilmasin — faqat mount dan keyin yangilanadi. */
@@ -313,9 +319,26 @@ export function LoginPage() {
     return () => clearInterval(timer);
   }, []);
 
+  useEffect(() => {
+    if (lockUntilMs == null) return;
+    const tick = () => {
+      const left = remainingLockMs(lockUntilMs);
+      if (left <= 0) {
+        setLockUntilMs(null);
+        setError(null);
+        return;
+      }
+      setError(formatLoginLockoutMessageRu(left));
+    };
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [lockUntilMs]);
+
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    setLockUntilMs(null);
     setLoading(true);
     try {
       const { data } = await api.post("/auth/login", {
@@ -338,7 +361,23 @@ export function LoginPage() {
     } catch (err: unknown) {
       if (isAxiosError(err)) {
         const st = err.response?.status;
-        const body = err.response?.data as { error?: string; message?: string } | undefined;
+        const body = err.response?.data as {
+          error?: string;
+          message?: string;
+          retry_after_ms?: number;
+          retry_after_seconds?: number;
+        } | undefined;
+        if (st === 429 || body?.error === "ACCOUNT_LOCKED") {
+          const ms =
+            typeof body?.retry_after_ms === "number" && body.retry_after_ms > 0
+              ? body.retry_after_ms
+              : typeof body?.retry_after_seconds === "number" && body.retry_after_seconds > 0
+                ? body.retry_after_seconds * 1000
+                : 30_000;
+          setLockUntilMs(Date.now() + ms);
+          setError(body?.message?.trim() || formatLoginLockoutMessageRu(ms));
+          return;
+        }
         if (st === 401 || body?.error === "INVALID_CREDENTIALS") {
           setError("Неверный логин или пароль. Проверьте данные и попробуйте снова.");
           return;
@@ -457,7 +496,7 @@ export function LoginPage() {
             {FEATURE_PILLS.map((item) => (
               <span
                 key={item}
-                className="cursor-default rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-slate-300 backdrop-blur-sm transition-all hover:border-cyan-500/30 hover:bg-white/10 hover:text-white"
+                className="cursor-default rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-slate-300 backdrop-blur-sm transition-colors hover:border-cyan-500/30 hover:bg-white/10 hover:text-white"
               >
                 {item}
               </span>
@@ -583,7 +622,7 @@ export function LoginPage() {
               <button
                 type="submit"
                 disabled={loading || Boolean(faceGate)}
-                className="group relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 px-4 py-3.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/25 transition-all hover:from-blue-700 hover:to-blue-800 hover:shadow-xl hover:shadow-blue-600/40 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
+                className="group relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 px-4 py-3.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/25 transition-colors hover:from-blue-700 hover:to-blue-800 hover:shadow-xl hover:shadow-blue-600/40 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
               >
                 <span className="absolute inset-0 h-full w-full -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-1000 group-hover:translate-x-full" />
                 {loading ? (

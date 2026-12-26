@@ -107,7 +107,7 @@ class MobileApi {
           responseType: ResponseType.plain,
         ),
       );
-      return compute(parseSyncPayload, r.data ?? '{}');
+      return await compute(parseSyncPayload, r.data ?? '{}');
     } on DioException catch (e) {
       throw _map(e);
     }
@@ -153,7 +153,7 @@ class MobileApi {
         data: _jsonBody(body),
         options: Options(responseType: ResponseType.plain),
       );
-      return compute(parseSyncFullResultJson, r.data ?? '{}');
+      return await compute(parseSyncFullResultJson, r.data ?? '{}');
     } on DioException catch (e) { throw _map(e); }
   }
 

@@ -107,7 +107,7 @@ export function TimezoneSettingsDialog({ open, onOpenChange }: Props) {
       >
         <DialogHeader className="shrink-0 space-y-1 border-b px-4 py-3 pr-12">
           <DialogTitle className="flex items-center gap-2 text-base">
-            <Clock className="h-4 w-4 text-teal-700" aria-hidden />
+            <Clock className="h-4 w-4 text-[var(--salec-color-status-success)]" aria-hidden />
             Часовой пояс
           </DialogTitle>
           <DialogDescription className="text-xs leading-snug">
@@ -148,7 +148,7 @@ export function TimezoneSettingsDialog({ open, onOpenChange }: Props) {
                   className={cn(
                     "shrink-0 rounded-md border px-3 py-2 text-left text-xs transition-colors",
                     timezone === deviceTz
-                      ? "border-teal-600/50 bg-teal-50 text-teal-950"
+                      ? "border-[color-mix(in_srgb,var(--salec-color-action-primary)_50%,transparent)] bg-[var(--salec-color-soft-success)] text-[var(--salec-color-soft-on-success)]"
                       : "border-border bg-muted/40 text-muted-foreground hover:bg-muted"
                   )}
                 >
@@ -191,7 +191,7 @@ export function TimezoneSettingsDialog({ open, onOpenChange }: Props) {
                           >
                             <span className="mt-0.5 w-4 shrink-0">
                               {active ? (
-                                <Check className="size-4 text-teal-700" aria-hidden />
+                                <Check className="size-4 text-[var(--salec-color-status-success)]" aria-hidden />
                               ) : null}
                             </span>
                             <span className="min-w-0 flex-1">
@@ -224,7 +224,7 @@ export function TimezoneSettingsDialog({ open, onOpenChange }: Props) {
               {msg ? (
                 <p
                   className={
-                    saveMut.isError ? "text-sm text-destructive" : "text-sm text-teal-800"
+                    saveMut.isError ? "text-sm text-destructive" : "text-sm text-[var(--salec-color-soft-on-success)]"
                   }
                 >
                   {msg}

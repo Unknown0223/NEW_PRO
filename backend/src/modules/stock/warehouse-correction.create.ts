@@ -149,7 +149,17 @@ export async function createWarehouseCorrectionBulk(
       total_volume_m3: true,
       total_amount: true,
       line_count: true,
-      currency: true
+      currency: true,
+      comment: true,
+      lines: {
+        orderBy: { id: "asc" },
+        select: {
+          product_id: true,
+          qty_delta: true,
+          price_unit: true,
+          product: { select: { name: true } }
+        }
+      }
     }
   });
   wcLog.info(
@@ -179,7 +189,14 @@ export async function createWarehouseCorrectionBulk(
       warehouse_id: input.warehouse_id,
       kind: input.kind,
       line_count: input.items.length,
-      price_type: input.price_type ?? null
+      price_type: input.price_type ?? null,
+      comment: summary?.comment ?? null,
+      lines: (summary?.lines ?? []).map((line) => ({
+        product_id: line.product_id,
+        name: line.product.name,
+        qty_delta: line.qty_delta.toString(),
+        price_unit: line.price_unit?.toString() ?? null
+      }))
     }
   });
 

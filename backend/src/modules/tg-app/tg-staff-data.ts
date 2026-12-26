@@ -5,6 +5,7 @@ import { actorHasUnrestrictedDataScope, resolveAllowedAgentIdsForActor } from ".
 import { computeAgentConsignmentOutstanding, parseYearMonth, utcMonthStart } from "../consignment/consignment.service";
 import type { StaffIdentity } from "./tg-identity";
 import { todayYmd, ymdToUtcEnd, ymdToUtcStart } from "./tg-ui.pure";
+import { payrollRecordUnique } from "../payroll/payroll-record-key";
 
 export type StaffScope = { agentIds: number[] | null; cashDeskIds: number[] | null; warehouseIds: number[] | null };
 
@@ -253,7 +254,7 @@ export async function loadMyTasks(tenantId: number, userId: number) {
 export async function loadMyPayroll(tenantId: number, userId: number, year: number, month: number) {
   const [record, advances] = await Promise.all([
     prisma.payrollRecord.findUnique({
-      where: { tenant_id_user_id_year_month: { tenant_id: tenantId, user_id: userId, year, month } },
+      where: payrollRecordUnique(tenantId, userId, year, month),
       select: {
         base_salary: true,
         worked_days: true,

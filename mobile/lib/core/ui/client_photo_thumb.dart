@@ -70,6 +70,7 @@ class ClientPhotoThumb extends StatelessWidget {
         cacheWidth: px,
         cacheHeight: px,
         filterQuality: FilterQuality.low,
+        gaplessPlayback: true,
         errorBuilder: (_, __, ___) => _placeholder(),
       );
     }

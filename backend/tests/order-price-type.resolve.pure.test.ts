@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   isUnsetOrderPriceType,
-  resolveEffectiveOrderPriceType
+  resolveEffectiveOrderPriceType,
+  saleCatalogPriceTypeKeys
 } from "../src/modules/orders/order-price-type.resolve.pure";
 
 describe("order-price-type.resolve", () => {
@@ -59,6 +60,38 @@ describe("order-price-type.resolve", () => {
         requested: null,
         clientPriceType: "default",
         catalogPriceTypes: ["default", "retail"]
+      })
+    ).toBe("retail");
+  });
+
+  it("saleCatalogPriceTypeKeys keeps active sale codes (aksit 1/2/3)", () => {
+    expect(
+      saleCatalogPriceTypeKeys([
+        { kind: "sale", active: true, code: "1", name: "Naxt" },
+        { kind: "sale", active: true, code: "2", name: "Terminal" },
+        { kind: "sale", active: false, code: "Naxt_B", name: "Naxt_B" },
+        { kind: "purchase", active: true, code: null, name: "ostatka" },
+        { kind: "sale", active: true, code: "default", name: "default" }
+      ])
+    ).toEqual(["1", "2"]);
+  });
+
+  it("ignores legacy mobile retail when catalog has no retail (aksit)", () => {
+    expect(
+      resolveEffectiveOrderPriceType({
+        requested: "retail",
+        clientPriceType: null,
+        catalogPriceTypes: ["1", "2", "3"]
+      })
+    ).toBe("1");
+  });
+
+  it("keeps retail when catalog includes it", () => {
+    expect(
+      resolveEffectiveOrderPriceType({
+        requested: "retail",
+        clientPriceType: null,
+        catalogPriceTypes: ["retail", "wholesale"]
       })
     ).toBe("retail");
   });

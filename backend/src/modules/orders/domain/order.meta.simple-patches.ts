@@ -37,25 +37,29 @@ export async function patchOrderMetaPaymentMethodOnly(
     input.payment_method_ref === null
       ? null
       : (input.payment_method_ref ?? "").trim().slice(0, 64) || null;
+  const pmPrev = existing.payment_method_ref ?? null;
+  const logUserId =
+    actorUserId != null && Number.isFinite(actorUserId) && actorUserId > 0 ? actorUserId : null;
   const updated = await prisma.$transaction(async (tx) => {
     await tx.order.update({
       where: { id: orderId },
       data: { payment_method_ref: pmNext }
     });
-    await tx.orderChangeLog.create({
-      data: {
-        order_id: orderId,
-        user_id:
-          actorUserId != null && Number.isFinite(actorUserId) && actorUserId > 0 ? actorUserId : null,
-        action: "meta",
-        payload: {
-          payment_method_ref: {
-            from: existing.payment_method_ref ?? null,
-            to: pmNext
-          }
-        } as Prisma.InputJsonObject
-      }
-    });
+    if (String(pmPrev ?? "") !== String(pmNext ?? "")) {
+      await tx.orderChangeLog.create({
+        data: {
+          order_id: orderId,
+          user_id: logUserId,
+          action: "meta",
+          payload: {
+            payment_method_ref: {
+              from: pmPrev,
+              to: pmNext
+            }
+          } as Prisma.InputJsonObject
+        }
+      });
+    }
     return tx.order.findFirstOrThrow({
       where: { id: orderId, tenant_id: tenantId },
       include: orderDetailInclude
@@ -70,16 +74,37 @@ export async function patchOrderMetaCommentOnly(
   orderId: number,
   existing: OrderMetaPatchExisting,
   input: UpdateOrderMetaInput,
+  actorUserId: number | null | undefined,
   viewerRole?: string
 ): Promise<OrderDetailRow> {
   if (existing.status === "cancelled") {
     throw new Error("ORDER_NOT_EDITABLE");
   }
   const c = input.comment === null ? null : input.comment!.trim() || null;
-  const updated = await prisma.order.update({
-    where: { id: orderId },
-    data: { comment: c },
-    include: orderDetailInclude
+  const prev = existing.comment ?? null;
+  const logUserId =
+    actorUserId != null && Number.isFinite(actorUserId) && actorUserId > 0 ? actorUserId : null;
+  const updated = await prisma.$transaction(async (tx) => {
+    await tx.order.update({
+      where: { id: orderId },
+      data: { comment: c }
+    });
+    if (String(prev ?? "") !== String(c ?? "")) {
+      await tx.orderChangeLog.create({
+        data: {
+          order_id: orderId,
+          user_id: logUserId,
+          action: "meta",
+          payload: {
+            comment: { from: prev, to: c }
+          } as Prisma.InputJsonObject
+        }
+      });
+    }
+    return tx.order.findFirstOrThrow({
+      where: { id: orderId, tenant_id: tenantId },
+      include: orderDetailInclude
+    });
   });
   emitOrderUpdated(tenantId, orderId);
   return enrichOrderDetailRow(tenantId, updated as unknown as OrderDetailLoaded, viewerRole);

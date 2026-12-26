@@ -2,7 +2,7 @@
 
 > **Maqsad:** chat orqali SalesArena ma'lumotlarini o'qish va o'zgartirish (preview→confirm), xavfsiz RBAC bilan.
 >
-> **Audited:** Barcha endpointlar real repo code'dan tekshirilgan (grep kontakts). Noto'g'ri path qolmagan.
+> **Audited (Phase 6, 2026-12-19):** Tool path’lar registrdagi koddan. To‘liq intent jadvali: `docs/AI_ASSISTANT_PHASE0_TRUTH.md`. Jonli NLU: `understand()` (qoidalar + lokal intent model). Javob UX: `docs/AI_ASSISTANT_PHASE4.md`. Web UX: `docs/AI_ASSISTANT_PHASE5.md`. Rollar: `docs/AI_ASSISTANT_PHASE6.md`. Ovoz: `docs/AI_ASSISTANT_PHASE7.md`. Mobil chat: `docs/AI_ASSISTANT_PHASE8.md`. Xavfsizlik / runbook: `docs/AI_ASSISTANT_PHASE9.md`. Qayta o‘qitish: `docs/AI_ASSISTANT_PHASE3.md`. Phase 10 (ixtiyoriy FAQ RAG): `docs/AI_ASSISTANT_PHASE10.md`.
 
 ---
 
@@ -36,7 +36,7 @@
 | 24 | returns.detail | GET /reports/expeditor-returns/orders/:id | GET /reports/expeditor-returns/orders/:id | reports.vozvrat_ekspeditora.view | ✅ |
 | 25 | consignment.list | GET /consignment/agents | GET /consignment/agents | staff.konsignatsiya.view | ✅ |
 | 26 | reports.visits | — | GET /reports/visits-2 | reports.vizity.view | ✅ YANGI |
-| 27 | tabel.marks | GET /tabel ❌ | GET /tabel/marks | tabel.otmetki.view, staff.tabel.view | ✅ FIXED |
+| 27 | tabel.marks | GET /tabel ❌ | GET /tabel/marks?from&to | tabel.otmetki.view, staff.tabel.view | ✅ Phase 1: query `from`/`to` |
 | 28 | kpi.plan | GET /reports/kpi-plan ❌ | GET /reports/agent-kpi | reports.view + guruh | ✅ FIXED |
 | 29 | price.matrix | GET /price-matrix ❌ | GET /price-matrix/lookup | settings.tovar.view, settings.tsena.view | ✅ FIXED |
 | 30 | stock.transfer | — | GET /orders/consignment-transfers | warehouse.ostatki.view | ✅ YANGI |
@@ -50,13 +50,18 @@
 | 38 | write.update_settings | PATCH /settings/profile | PATCH /settings/profile | settings.profil_kompanii.update | ✅ |
 | 39 | write.create_task | POST /tasks | POST /tasks | staff.zadachi_spisok.create | ✅ |
 | 40 | write.update_product | PATCH /products/:id | PATCH /products/:id | settings.tovar.update | ✅ YANGI |
-| 41 | write.order_status | — | PATCH /orders/:id | orders.zakaz.update | ✅ YANGI |
+| 41 | write.order_status | PATCH /orders/:id | PATCH /orders/:id/status | orders.zakaz.update | ✅ Phase 1 |
+| 42 | branch.stats | — | GET /dashboard/dealers-daily?date= | dashboard.view, dashboard.supervayzer.view, dashboard.supervayzer, dashboard.prodazhi.view, dashboard.plan_fakt.view | ✅ Phase 1 |
+| 43 | tabel.list | — | GET /timesheet?month=YYYY-MM | staff.tabel.view | ✅ Phase 1 |
+| 44 | inventory.turnover | — | GET /stock/material-report?date_from&date_to | warehouse.materialnyy_otchet.view, warehouse.ostatki.view, warehouse.ostatki_tovarov.view | ✅ Phase 1 |
 
-**Jami: 31 o'qish + 10 yozish = 41 tool**
+**Jami registrda: 34 o'qish + 10 yozish = 44 tool.** `dashboard.finance` katalogda. `export.table` plan-only (`sales.summary`). `GET /reports/inventory` ishlatilmaydi.
 
 ---
 
 ## ✅ Qila oladi (o'qish)
+
+Phase 1 dan keyin katalogdagi o‘qish intentlari registrdagi tool’ga bog‘langan.
 
 | Bo'lim | Savol misoli | Tool |
 |--------|-------------|------|
@@ -79,12 +84,17 @@
 | Qaytarish | "Vozvratlar ro'yxati" | returns.list |
 | Konsignatsiya | "Konsignatsiya qarzlari" | consignment.list |
 | Ziyorat | "Bozori ziyoratlar" | reports.visits |
-| Tabel | "Tabel marks shu oy" | tabel.marks |
-| KPI | "KPI plan-rasto" | kpi.plan |
+| Davomat belgilari | "Davomat belgilari shu oy" | tabel.marks |
+| Filial | "Filial bo'yicha statistika" | branch.stats |
+| Tabel oy | "Tabel shu oy" | tabel.list |
+| Ombor aylanishi | "Ombor aylanishi" | inventory.turnover |
+| Moliya dashbord | "Moliya holati" | dashboard.finance |
+| Reja | "Reja bajarilishi" | kpi.plan |
 | Narx matritsa | "Narx matritsasi" | price.matrix |
 | Narx sana | "Narx bo'yicha sana 2026-11-01" | price.as-of |
 | Ombor transfer | "Ombor transfer shu oy" | stock.transfer |
 | Yordam | "Nima qila olasan?" | help.capabilities |
+| FAQ | "Excel faylni qanday yuklab olaman?" | rag.faq (ixtiyoriy RAG) |
 
 ## ✅ Qila oladi (yozish — faqat preview → confirm)
 
@@ -107,9 +117,11 @@
 |---------|------|-----------------|
 | O'chirish (`DELETE`) | Delete tool'i yo'q | "O'chirish yordamchi orqali mumkin emas" |
 | Boshqa foydalanuvchi ma'lumoti (agent rol) | `user_id` o'ziga majburiy yangilanadi | Faqat o'z ma'lumoti |
-| Ruxsat yo'q tool | `anyOf` mos kelmasa | `denied` sabab bilan |
+| Ruxsat yo'q tool | `anyOf` mos kelmasa | O‘zbekcha rad, mavzu nomi; o‘qish inject qilinmaydi |
 | Ixtiyoriy URL | Faqat registry tool'lari | Tool topilmadi |
 | LLM noto'g'ri plan | Qoidalar (rules) fallback'ga o'tadi | Rules natijasi ishlatiladi |
+| Noma'lum tool | Registrda yo'q | `Tool topilmadi: …` |
+| Begona savol (ob-havo) | FAQ mos kelmasa | «tushunmadim», tool chaqirilmaydi |
 | Token takroriy ishlatish | `SET NX` bir martalik | "Token allaqachon ishlatilgan" |
 | Muddati o'tgan token | TTL 300s (confirm), 600s (export) | "Token muddati tugagan" |
 
@@ -119,7 +131,7 @@
 
 Har bir yangi tool uchun quyidagi barcha qadamlarni bajaring:
 
-1. [ ] **Intent qo'shish** — `ai.intent.ts` da `READ_INTENTS` yoki `WRITE_INTENTS` ga kalit so'zlar (uz + ru) bilan
+1. [ ] **Intent qo'shish** — `ai.intent.catalog.ts` da `READ_INTENTS` yoki `WRITE_INTENTS` ga kalit so'zlar (uz + ru) bilan
 2. [ ] **Slot ajratish** — `ai.intent.ts` da `extractSlots` ga yangi maydon (agar kerak bo'lsa)
 3. [ ] **Tool spec** — `ai.tools.read.*.ts` yoki `ai.tools.write.ts` ga `AiToolSpec` qo'shish (`anyOf`, `schema`, `path`, `body`, `format`, `preview`)
 4. [ ] **Plan mapping** — `ai.plan.ts` da `buildReadCalls` / `buildWriteDraft` switch'iga case qo'shish
@@ -136,6 +148,10 @@ Har bir yangi tool uchun quyidagi barcha qadamlarni bajaring:
 
 | Tur | Soni |
 |-----|------|
-| O'qish (read) | 31 ta |
-| Yozish (write) | 10 ta |
-| Jami | 41 ta |
+| O'qish (read) registrda | 34 ta |
+| Yozish (write) registrda | 10 ta |
+| Jami registr | 44 ta |
+| Katalog intent, tool yo'q | 0 (`help`/`overview` kompozit; `export.table` plan-only) |
+| Mobil chat | Phase 8: agent/supervayzer Flutter, bir xil `/ai/ask` |
+| Xavfsizlik / runbook | Phase 9: kill-switch, replay, intent smoke, `docs/SALEC_LOCAL_AI_RUNBOOK.md` |
+| RAG (FAQ) | Phase 10: ixtiyoriy lokal/pgvector FAQ; `docs/AI_ASSISTANT_PHASE10.md` |

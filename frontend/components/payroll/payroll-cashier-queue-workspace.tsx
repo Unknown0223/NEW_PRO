@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { TonePill, useNotice } from "@/components/payroll/payroll-ui";
 import { PayrollPayDialog, type PayMethod, type QueueRow } from "@/components/payroll/payroll-pay-dialog";
 import { PayrollPayoutsHistory } from "@/components/payroll/payroll-payouts-history";
-import { PayrollFilterCard, PayrollFloatSelect, PayrollRelatedBar, PayrollSegmentedTabs } from "@/components/payroll/kit/payroll-kit-layout";
+import { PayrollFilterCard, PayrollFloatSelect, PayrollSegmentedTabs } from "@/components/payroll/kit/payroll-kit-layout";
 import {
   PAYROLL_TABLE,
   PAYROLL_TD as TD,
@@ -100,7 +100,6 @@ export function PayrollCashierQueueWorkspace() {
 
   return (
     <PageShell className="payroll-template">
-      <PayrollRelatedBar current="cashier" />
       <PayrollFilterCard
         title="Выдача зарплаты и авансов"
         description="Очередь по времени утверждения. Выдача уменьшает остаток кассы и автоматически создаёт утверждённый расход."
@@ -167,7 +166,7 @@ export function PayrollCashierQueueWorkspace() {
                         </td>
                         <td className={TD}>
                           <div className="font-medium text-foreground">{r.fio}</div>
-                          <div className="text-[11px] text-muted-foreground">{roleLabel(r.role)}{r.code ? ` · ${r.code}` : ""}</div>
+                          <div className="text-[11px] text-muted-foreground">{roleLabel(r.role)}</div>
                         </td>
                         <td className={cn(TD, "text-muted-foreground")}>
                           {r.branch ?? "—"}

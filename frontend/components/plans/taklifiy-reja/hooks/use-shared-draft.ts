@@ -55,7 +55,7 @@ export function useSharedDraft(): SharedDraftApi {
     try {
       writeSharedDrafts(next, key === undefined ? activeKeyRef.current : key);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Umumiy draftni saqlab bo‘lmadi");
+      setError(e instanceof Error ? e.message : "Не удалось сохранить общий черновик");
     }
   }, []);
 
@@ -131,10 +131,10 @@ export function useSharedDraft(): SharedDraftApi {
             kpiGroupId: null,
             cellKey: null,
             employeeName: null,
-            field: "JSON import",
+            field: "Импорт JSON",
             before: draft.name,
             after: draft.name,
-            summary: `«${draft.name}» JSON fayldan umumiy draftga yuklandi`
+            summary: `«${draft.name}» загружен из JSON-файла в общий черновик`
           }
         ],
         draft.key,

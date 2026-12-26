@@ -1,11 +1,16 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import request from "supertest";
 import { buildApp } from "../src/app";
 import { loginForIntegrationTest } from "./test-auth.helpers";
 
+const marker = join(__dirname, ".db-integration-ready");
+const dbReady = existsSync(marker) && readFileSync(marker, "utf8").trim() === "1";
+
 const app = buildApp();
 
-describe("mobile bonus-preview", () => {
+describe.skipIf(!dbReady)("mobile bonus-preview", () => {
   beforeAll(async () => {
     await app.ready();
   });

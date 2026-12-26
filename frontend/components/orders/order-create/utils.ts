@@ -101,8 +101,8 @@ export function buildPolkiPairRows(
     unit: string;
     max_paid: number;
     max_bonus: number;
-    unit_price_paid: number;
-    unit_price_bonus: number;
+    paid_value: number;
+    bonus_value: number;
     category_id: number | null;
   };
   const groups = new Map<string, Acc>();
@@ -127,8 +127,8 @@ export function buildPolkiPairRows(
         unit: it.unit,
         max_paid: 0,
         max_bonus: 0,
-        unit_price_paid: up,
-        unit_price_bonus: up,
+        paid_value: 0,
+        bonus_value: 0,
         category_id: it.category_id ?? null
       };
       groups.set(key, g);
@@ -138,10 +138,10 @@ export function buildPolkiPairRows(
     }
     if (it.is_bonus) {
       g.max_bonus += q;
-      g.unit_price_bonus = up;
+      g.bonus_value += q * up;
     } else {
       g.max_paid += q;
-      g.unit_price_paid = up;
+      g.paid_value += q * up;
     }
   }
 
@@ -158,8 +158,8 @@ export function buildPolkiPairRows(
         unit: g.unit,
         max_paid: polkiPieceQtyFromNumber(g.max_paid),
         max_bonus: polkiPieceQtyFromNumber(g.max_bonus),
-        unit_price_paid: g.unit_price_paid,
-        unit_price_bonus: g.unit_price_bonus,
+        unit_price_paid: g.max_paid > 0 ? g.paid_value / g.max_paid : 0,
+        unit_price_bonus: g.max_bonus > 0 ? g.bonus_value / g.max_bonus : 0,
         category_id: g.category_id ?? p?.category_id ?? null,
         volume_m3: p?.volume_m3
       };
@@ -184,7 +184,7 @@ export function capPolkiQtyToRow(
 }
 
 export function polkiProductMaxReturnPool(
-  rows: PolkiPairRowModel[],
+  rows: ReadonlyArray<PolkiPairRowModel>,
   productId: number
 ): number {
   let s = 0;

@@ -9,7 +9,13 @@ import { jwtAccessVerify, requireRoles } from "../auth/auth.prehandlers";
 import { readTabelAudit } from "../tabel/tabel-audit";
 import { getAgentNormSettings, saveAgentNormSettings } from "./timesheet.norm-settings";
 
-const readRoles = [...ADMIN_AND_OPERATOR_LIKE_ROLES, "supervisor"] as const;
+const readRoles = [
+  ...ADMIN_AND_OPERATOR_LIKE_ROLES,
+  "supervisor",
+  "commercial_director",
+  "dispatcher",
+  "logist"
+] as const;
 const writeRoles = ADMIN_AND_OPERATOR_LIKE_ROLES;
 
 const overrideBody = z
@@ -49,7 +55,7 @@ const normBody = z
   })
   .strict();
 
-/** Tarixda ko‘rinadigan muallif: «FIO (login)». */
+/** Tarixda ko‘rinadigan muallif: ism, ism bo‘lmasa login. */
 export async function timesheetActorLabel(request: FastifyRequest): Promise<string> {
   const u = request.user as { role?: string; login?: string } | undefined;
   const uid = actorUserIdOrNull(request);
@@ -57,13 +63,12 @@ export async function timesheetActorLabel(request: FastifyRequest): Promise<stri
     const row = await prisma.user.findUnique({ where: { id: uid }, select: { name: true, login: true } });
     const name = row?.name?.trim();
     const login = row?.login?.trim() || u?.login?.trim();
-    if (name && login) return `${name} (${login})`;
-    if (name || login) return (name || login)!;
+    if (name) return name;
+    if (login) return login;
   }
-  const role = u?.role?.trim();
   const login = u?.login?.trim();
-  if (role && login) return `${role} (${login})`;
-  return role || login || "система";
+  if (login) return login;
+  return u?.role?.trim() || "система";
 }
 
 export async function registerTimesheetNormRoutes(app: FastifyInstance) {

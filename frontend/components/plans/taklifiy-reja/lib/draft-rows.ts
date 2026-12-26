@@ -54,7 +54,7 @@ export function buildDraftRows(c: ProposalController): DraftRow[] {
         branchId: employee.branchId,
         branch: employee.branch,
         supervisorId: employee.supervisorId,
-        supervisor: employee.supervisor || "Supervayzersiz",
+        supervisor: employee.supervisor || "Без супервайзера",
         kpiName: kpiLabel(c, dataset.kpiGroupId),
         fact: employee.fact?.net ?? null,
         factUsable: hasUsableFact(employee),

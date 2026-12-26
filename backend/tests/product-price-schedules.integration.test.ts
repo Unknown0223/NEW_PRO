@@ -110,4 +110,43 @@ describe.skipIf(!dbReady)("product price schedules (database)", () => {
       expect(res.body.data[0]).toHaveProperty("category_name");
     }
   });
+
+  it("GET matrix hides inactive products", async () => {
+    const loginResponse = await request(app.server).post("/api/auth/login").send({
+      slug: "test1",
+      login: "admin",
+      password: "secret123"
+    });
+    expect(loginResponse.status).toBe(200);
+    const token = loginResponse.body.accessToken as string;
+
+    const tenant = await prisma.tenant.findUnique({ where: { slug: "test1" } });
+    expect(tenant).toBeTruthy();
+    const cat = await prisma.productCategory.findFirst({
+      where: { tenant_id: tenant!.id, name: "Ichimliklar" }
+    });
+    expect(cat).toBeTruthy();
+
+    const sku = `MX-VOID-${Date.now()}`;
+    const inactive = await prisma.product.create({
+      data: {
+        tenant_id: tenant!.id,
+        sku,
+        name: "Matrix inactive",
+        category_id: cat!.id,
+        is_active: false
+      }
+    });
+
+    try {
+      const res = await request(app.server)
+        .get(`/api/test1/products/prices/matrix?category_id=${cat!.id}&price_type=retail`)
+        .set("Authorization", `Bearer ${token}`);
+      expect(res.status).toBe(200);
+      const ids = (res.body.data as { product_id: number }[]).map((r) => r.product_id);
+      expect(ids).not.toContain(inactive.id);
+    } finally {
+      await prisma.product.deleteMany({ where: { id: inactive.id, tenant_id: tenant!.id } });
+    }
+  });
 });

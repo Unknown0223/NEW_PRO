@@ -8,6 +8,8 @@ import { treeKeys } from "@/lib/access-operations-tree";
 import { accessRoleLabel } from "@/lib/access-role-label";
 import { useAccessOperationsTree } from "@/components/access/permission-tree/use-access-operations-tree";
 import type { AccessUserDetailVm } from "./hooks/use-access-user-detail-panel";
+import { StaffManagerField } from "@/components/staff-transfer/staff-manager-field";
+import { StaffRoleHistoryRibbon } from "@/components/staff-transfer/staff-role-history";
 
 export type AccessUserDetailTab =
   | "operations"
@@ -101,7 +103,7 @@ export function AccessUserDetailHeader({ vm, onBack }: { vm: AccessUserDetailVm;
                     className={cn(
                       "rounded-full px-2 py-0.5 text-[11px] font-medium",
                       active
-                        ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
+                        ? "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-status-success)]"
                         : "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200"
                     )}
                   >
@@ -110,6 +112,9 @@ export function AccessUserDetailHeader({ vm, onBack }: { vm: AccessUserDetailVm;
                 </dd>
               </div>
             </dl>
+            <div className="mt-2">
+              <StaffManagerField tenantSlug={vm.tenantSlug} userId={user.id} />
+            </div>
           </div>
         </div>
         {controls ? (
@@ -129,7 +134,7 @@ export function AccessUserDetailHeader({ vm, onBack }: { vm: AccessUserDetailVm;
             <Button
               type="button"
               size="sm"
-              className={cn("h-8 text-xs text-white", active ? "bg-rose-600 hover:bg-rose-700" : "bg-emerald-600 hover:bg-emerald-700")}
+              className={cn("h-8 text-xs text-white", active ? "bg-rose-600 hover:bg-rose-700" : "bg-[var(--salec-color-status-success)] hover:bg-[color-mix(in_srgb,var(--salec-color-status-success)_85%,black)]")}
               disabled={controls.togglePending}
               onClick={controls.onToggle}
             >
@@ -138,6 +143,7 @@ export function AccessUserDetailHeader({ vm, onBack }: { vm: AccessUserDetailVm;
           </div>
         ) : null}
       </div>
+      <StaffRoleHistoryRibbon tenantSlug={vm.tenantSlug} userId={user.id} />
     </div>
   );
 }

@@ -1,0 +1,135 @@
+.dealers-daily-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 16px 8px;
+}
+
+.dealers-daily-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dealers-daily-holidays {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.dealers-daily-loading {
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.dealers-daily-msg {
+  margin: 0 16px 12px;
+  font-size: 13px;
+  color: var(--muted, #6d83aa);
+}
+
+.dealers-daily-error {
+  color: #c0392b;
+}
+
+.dealers-daily-scroll {
+  overflow-x: auto;
+  padding: 0 10px 14px;
+}
+
+.dealers-daily-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 1100px;
+  font-size: 12.5px;
+}
+
+.dealers-daily-table th,
+.dealers-daily-table td {
+  padding: 8px 10px;
+  text-align: right;
+  border-bottom: 1px solid rgba(146, 170, 202, 0.16);
+  white-space: nowrap;
+  color: #315078;
+}
+
+.dealers-daily-table th:first-child,
+.dealers-daily-table td:first-child {
+  text-align: left;
+  position: sticky;
+  left: 0;
+  background: #fff;
+  z-index: 1;
+}
+
+.dealers-daily-table thead th {
+  background: #f5f8fc;
+  color: #6b81a5;
+  font-weight: 650;
+  font-size: 8.5px;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  border-bottom: none;
+}
+
+.dealers-daily-table thead th:first-child {
+  background: #f5f8fc;
+  z-index: 2;
+}
+
+.dealers-daily-table tbody tr:hover td {
+  background: rgba(226, 239, 255, 0.5);
+}
+
+.dealers-daily-table tbody tr:hover td:first-child {
+  background: #eef5ff;
+}
+
+.dealers-daily-name {
+  font-weight: 600;
+  color: var(--ink, #102b5e);
+}
+
+.dealers-daily-table tfoot td {
+  font-weight: 700;
+  background: #f5f8fc;
+  border-top: 2px solid rgba(146, 170, 202, 0.28);
+  color: #183667;
+}
+
+.dealers-daily-table tfoot td:first-child {
+  background: #f5f8fc;
+}
+
+.dealers-daily-index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 12px;
+  color: #fff;
+  background: #9e9e9e;
+}
+
+.dealers-daily-index.good {
+  background: #12bd95;
+}
+
+.dealers-daily-index.warn {
+  background: #fb8c00;
+}
+
+.dealers-daily-index.bad {
+  background: #e53935;
+}
+
+.dealers-daily-index.neutral {
+  background: #90a4ae;
+}

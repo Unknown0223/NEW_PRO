@@ -9,26 +9,9 @@ import '../l10n/app_strings_ru.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 import '../../routing/app_router.dart';
+import 'app_update_flow.dart';
 import 'app_update_info.dart';
 import 'app_update_installer.dart';
-
-int _compareSemver(String a, String b) {
-  List<int> parts(String v) {
-    final core = v.replaceFirst(RegExp(r'^v', caseSensitive: false), '').split(RegExp(r'[+-]')).first;
-    return core.split('.').map((x) => int.tryParse(x) ?? 0).toList();
-  }
-
-  final pa = parts(a);
-  final pb = parts(b);
-  final len = [pa.length, pb.length, 3].reduce((x, y) => x > y ? x : y);
-  for (var i = 0; i < len; i++) {
-    final da = i < pa.length ? pa[i] : 0;
-    final db = i < pb.length ? pb[i] : 0;
-    if (da > db) return 1;
-    if (da < db) return -1;
-  }
-  return 0;
-}
 
 Completer<bool>? _inFlightUpdateDialog;
 
@@ -119,6 +102,10 @@ class _AppUpdateDialogState extends State<_AppUpdateDialog> with WidgetsBindingO
   bool _busy = false;
   bool _waitingInstall = false;
   bool _signatureRecovery = false;
+  /// Resume da PackageInstaller oynasini bir marta qayta ochamiz (spam bo‘lmasin).
+  bool _didAutoRetryInstall = false;
+  bool _didEscalateDownloads = false;
+  bool _blockedByPermission = false;
   double _progress = 0;
   String? _status;
   String? _recoveryMessage;
@@ -157,18 +144,19 @@ class _AppUpdateDialogState extends State<_AppUpdateDialog> with WidgetsBindingO
   Future<void> _onResumedAfterInstall() async {
     if (!mounted) return;
 
+    AppBuildInfo.clearCache();
+    MobileDeviceInfo.clearApkCache();
+    final current = await MobileDeviceInfo.apkVersion;
+    final latest = widget.info.latestVersion?.trim();
+    if (latest != null &&
+        latest.isNotEmpty &&
+        compareAppSemver(current, latest) >= 0) {
+      if (!mounted) return;
+      Navigator.pop(context, true);
+      return;
+    }
+
     if (_signatureRecovery) {
-      AppBuildInfo.clearCache();
-      MobileDeviceInfo.clearApkCache();
-      final current = await MobileDeviceInfo.apkVersion;
-      final latest = widget.info.latestVersion?.trim();
-      if (latest != null &&
-          latest.isNotEmpty &&
-          _compareSemver(current, latest) >= 0) {
-        if (!mounted) return;
-        Navigator.pop(context, true);
-        return;
-      }
       if (!mounted) return;
       setState(() {
         _busy = false;
@@ -178,21 +166,111 @@ class _AppUpdateDialogState extends State<_AppUpdateDialog> with WidgetsBindingO
       return;
     }
 
-    if (!_waitingInstall) return;
-    AppBuildInfo.clearCache();
-    MobileDeviceInfo.clearApkCache();
-    final current = await MobileDeviceInfo.apkVersion;
-    final latest = widget.info.latestVersion?.trim();
-    if (latest != null && latest.isNotEmpty && _compareSemver(current, latest) >= 0) {
+    // Ruxsat sozlamasidan qaytgan — yangilashni davom ettiramiz.
+    if (_blockedByPermission) {
+      final canInstall = await AppUpdateInstaller.canInstallPackages();
+      if (shouldResumeUpdateAfterPermission(
+        wasBlockedByPermission: true,
+        canInstallPackagesNow: canInstall,
+        currentVersion: current,
+        latestVersion: latest,
+      )) {
+        _blockedByPermission = false;
+        if (!mounted) return;
+        unawaited(_startUpdate());
+        return;
+      }
       if (!mounted) return;
-      Navigator.pop(context, true);
+      setState(() {
+        _busy = false;
+        _status =
+            'Noma’lum manbalardan o‘rnatish hali o‘chiq. Sozlamada yoqing, keyin qayting.';
+      });
       return;
     }
+
+    if (!_waitingInstall) return;
+
+    final apkPath = await AppUpdateInstaller.resolveDownloadedApkPath();
+    final apkExists = apkPath != null;
+
+    // 1) PackageInstaller oynasini bir marta qayta ochish.
+    if (!_didAutoRetryInstall &&
+        shouldRetryApkInstallAfterResume(
+          waitingInstall: true,
+          currentVersion: current,
+          latestVersion: latest,
+          apkFileExists: apkExists,
+        )) {
+      _didAutoRetryInstall = true;
+      if (!mounted) return;
+      setState(() {
+        _status =
+            'Android o‘rnatish oynasi qayta ochilmoqda… «Обновить» / «Установить» ni bosing.';
+      });
+      try {
+        final ok = await AppUpdateInstaller.installApk(apkPath!);
+        if (!mounted) return;
+        if (ok) {
+          setState(() {
+            _waitingInstall = true;
+            _busy = false;
+            _status =
+                'Android o‘rnatish oynasida «Обновить» ni tasdiqlang. '
+                'Oyna chiqmasa ilova Downloads orqali o‘rnatishga o‘tadi.';
+          });
+          return;
+        }
+      } catch (_) {}
+      // installApk false — shu zahoti Downloads zaxirasiga o‘tamiz.
+    }
+
+    // 2) Hali o‘rnatilmagan — Downloads zaxira yo‘li.
+    if (!_didEscalateDownloads &&
+        shouldEscalateToDownloadsFallback(
+          waitingInstall: true,
+          alreadyAutoRetried: _didAutoRetryInstall,
+          currentVersion: current,
+          latestVersion: latest,
+          apkFileExists: apkExists,
+        )) {
+      _didEscalateDownloads = true;
+      if (!mounted) return;
+      setState(() {
+        _busy = true;
+        _status = 'Tizim oynasi ochilmadi — APK Downloads ga saqlanmoqda…';
+      });
+      try {
+        final exported =
+            await AppUpdateInstaller.installViaDownloadsFallback(apkPath!);
+        if (!mounted) return;
+        final name = exported['displayName'] ?? 'SalesArena-update.apk';
+        final opened = exported['opened'] == '1';
+        setState(() {
+          _busy = false;
+          _waitingInstall = true;
+          _exportedUri = exported['uri'];
+          _exportedPath = exported['path'];
+          _exportedDisplayName = name;
+          _status = opened
+              ? 'Downloads/$name o‘rnatish oynasi ochildi. «Обновить» ni bosing. '
+                  'PIN va kesh saqlanadi.'
+              : 'APK saqlandi: Downloads/$name. Faylni ochib «Обновить» ni bosing.';
+        });
+        return;
+      } catch (_) {
+        // pastga — qo‘lda
+      }
+    }
+
     if (!mounted) return;
     setState(() {
       _waitingInstall = false;
+      _busy = false;
       _status =
-          'Hali o‘rnatilmadi (hozir: $current). «Обновить» ni qayta bosing va Android oynasida «Yangilash» ni tasdiqlang.';
+          'Ещё не установлено (сейчас: $current). '
+          '«Обновить» ni qayta bosing. Oyna chiqmasa Downloads/'
+          '${_exportedDisplayName ?? 'SalesArena-update.apk'} ni oching.';
     });
   }
 
@@ -308,18 +386,25 @@ class _AppUpdateDialogState extends State<_AppUpdateDialog> with WidgetsBindingO
       _busy = true;
       _progress = 0;
       _waitingInstall = false;
+      _didAutoRetryInstall = false;
+      _didEscalateDownloads = false;
+      _blockedByPermission = false;
       _status = widget.inApp ? 'Yuklanmoqda…' : null;
     });
 
     if (widget.inApp) {
       try {
+        final current = await MobileDeviceInfo.apkVersion;
         final ok = await AppUpdateInstaller.downloadAndInstall(
           widget.info,
+          currentVersion: current,
           onProgress: (p) {
             if (!mounted) return;
             setState(() {
               _progress = p;
-              _status = 'Yuklanmoqda ${(p * 100).toStringAsFixed(0)}%';
+              _status = p >= 1
+                  ? 'O‘rnatish tayyorlanmoqda…'
+                  : 'Yuklanmoqda ${(p * 100).toStringAsFixed(0)}%';
             });
           },
         );
@@ -329,8 +414,8 @@ class _AppUpdateDialogState extends State<_AppUpdateDialog> with WidgetsBindingO
             _busy = false;
             _waitingInstall = true;
             _status =
-                'Android o‘rnatish oynasi ochildi. «Yangilash» / «Установить» ni bosing. '
-                'O‘rnatilgach ilova qayta ochiladi — PIN va kesh saqlanadi.';
+                'Android o‘rnatish oynasi ochildi. «Обновить» / «Установить» ni bosing '
+                '(ilova emas — tizim oynasi). O‘rnatilgach ilova qayta ochiladi — PIN va kesh saqlanadi.';
           });
           if (!widget.blocking) {
             Navigator.pop(context, true);
@@ -340,7 +425,14 @@ class _AppUpdateDialogState extends State<_AppUpdateDialog> with WidgetsBindingO
         setState(() {
           _busy = false;
           _status =
-              'Yuklab/o‘rnatib bo‘lmadi. Sozlamalarda «Noma’lum manbalardan o‘rnatish» ruxsatini yoqing va qayta urinib ko‘ring.';
+              'Yuklab/o‘rnatib bo‘lmadi. «Обновить» ni qayta bosing yoki noma’lum manbalar ruxsatini tekshiring.';
+        });
+      } on AppUpdatePermissionException catch (e) {
+        if (!mounted) return;
+        setState(() {
+          _busy = false;
+          _blockedByPermission = true;
+          _status = e.toString();
         });
       } on AppUpdateSignatureException catch (e) {
         if (!mounted) return;

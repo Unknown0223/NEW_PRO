@@ -1,6 +1,9 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../../config/database";
-import { orderListPriceTypeLabel } from "../../tenant-settings/finance-refs";
+import {
+  orderListPriceTypeLabel,
+  resolvePriceTypeKeyToLabel
+} from "../../tenant-settings/finance-refs";
 import {
   loadPaymentMethodEntriesForResolve,
   loadPriceTypeEntriesForResolve
@@ -15,23 +18,31 @@ import { loadOrdersFinanceEnrichment } from "./order.detail-finance";
 import { parseAppliedBonusRulesSnapshot } from "../../bonus-rules/bonus-rules.snapshot";
 import { applyOrderLevelDiscountPctToItems } from "../order-merchandise-net";
 import { enrichItemsBonusDisplay } from "./order.detail-items-bonus";
+import {
+  normalizeOrderBonusSumMoney,
+  sumBonusLineTotal
+} from "./order.bonus-sum.pure";
 import type { OrderDetailLoaded, OrderDetailRow, OrderItemRow } from "./order.types";
 import {
   normalizeStoredCreationChannel,
   resolveOrderCreatedByDisplay
 } from "./order.creation-channel";
+import {
+  loadSalesChannelNameRows,
+  orderSalesChannelLabel,
+  orderTradeDirectionLabel
+} from "./order.display-names";
 
 export function toDetailRow(o: OrderDetailLoaded, viewerRole?: string): OrderDetailRow {
-  const agentDisplay = o.agent ? `${o.agent.login} (${o.agent.name})` : null;
+  const agentDisplay = o.agent?.name?.trim() || o.agent?.login?.trim() || null;
   const exp = o.expeditor_user;
   const expeditorDisplay = exp
     ? exp.name?.trim() || exp.login?.trim() || null
     : null;
-  const agentTradeDir =
-    o.agent?.trade_direction_row?.name?.trim() ||
-    o.agent?.trade_direction_row?.code?.trim() ||
-    o.agent?.trade_direction?.trim() ||
-    null;
+  const agentTradeDir = orderTradeDirectionLabel(
+    o.agent?.trade_direction_row,
+    o.agent?.trade_direction
+  );
   const cl = o.client;
   const statusLogsChrono = [...o.status_logs].reverse();
   const firstLogWithUser = statusLogsChrono.find((l) => l.user?.login?.trim());
@@ -40,6 +51,7 @@ export function toDetailRow(o: OrderDetailLoaded, viewerRole?: string): OrderDet
     creationChannel: o.creation_channel,
     agentName: o.agent?.name,
     agentLogin: o.agent?.login,
+    firstLogName: firstLogWithUser?.user?.name,
     firstLogLogin: firstLogWithUser?.user?.login,
     firstLogAtMs: firstLogWithUser?.created_at?.getTime() ?? null,
     orderCreatedAtMs: o.created_at.getTime()
@@ -109,7 +121,11 @@ export function toDetailRow(o: OrderDetailLoaded, viewerRole?: string): OrderDet
     discount_sum: o.discount_sum.toString(),
     discount_alert: o.discount_alert ?? null,
     bonus_alert: o.bonus_alert ?? null,
-    bonus_sum: o.bonus_sum.toString(),
+    bonus_sum: normalizeOrderBonusSumMoney({
+      bonusSum: o.bonus_sum.toString(),
+      bonusQty: sumBonusQty(o.items),
+      bonusLineTotal: sumBonusLineTotal(o.items)
+    }),
     balance: null,
     debt: null,
     price_type: null,
@@ -125,6 +141,7 @@ export function toDetailRow(o: OrderDetailLoaded, viewerRole?: string): OrderDet
       from_status: l.from_status,
       to_status: l.to_status,
       user_login: l.user?.login ?? null,
+      user_name: l.user?.name?.trim() || null,
       created_at: l.created_at.toISOString()
     })),
     change_logs: [...o.change_logs].reverse().map((l) => ({
@@ -132,6 +149,7 @@ export function toDetailRow(o: OrderDetailLoaded, viewerRole?: string): OrderDet
       action: l.action,
       payload: l.payload,
       user_login: l.user?.login ?? null,
+      user_name: l.user?.name?.trim() || null,
       created_at: l.created_at.toISOString()
     })),
     client_gps_text: cl.gps_text?.trim() || null,
@@ -223,9 +241,10 @@ export async function enrichOrderDetailRow(
   viewerRole?: string
 ): Promise<OrderDetailRow> {
   const base = toDetailRow(o, viewerRole);
-  const [pmEntries, ptEntries] = await Promise.all([
+  const [pmEntries, ptEntries, salesChannelRows] = await Promise.all([
     loadPaymentMethodEntriesForResolve(tenantId),
-    loadPriceTypeEntriesForResolve(tenantId)
+    loadPriceTypeEntriesForResolve(tenantId),
+    loadSalesChannelNameRows(tenantId)
   ]);
   const payment_method_label = orderListPriceTypeLabel(
     base.payment_method_ref,
@@ -294,11 +313,17 @@ export async function enrichOrderDetailRow(
   }
   return {
     ...base,
+    sales_channel: orderSalesChannelLabel(base.sales_channel, salesChannelRows),
     items,
     discount_sum: effectiveDiscountSum.toString(),
     discount_debt_note: discountDebtNote,
     payment_method_label,
-    price_type: o.price_type?.trim() || payment_method_label,
+    // Tip narx — katalog nomi (kod emas); bo‘sh bo‘lsa to‘lov usuli yorlig‘i
+    price_type:
+      resolvePriceTypeKeyToLabel(o.price_type?.trim() || null, ptEntries) ||
+      payment_method_label ||
+      o.price_type?.trim() ||
+      null,
     bonus_gift_selections,
     bonus_gift_swap_options: swap,
     shipped_at: x?.shipped_at ?? base.shipped_at,

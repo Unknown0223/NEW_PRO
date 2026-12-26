@@ -1,6 +1,7 @@
 /**
  * Dostup CRUD: markazlashgan route-permission-guard (RBAC_ENFORCE_PERMISSIONS=1).
- * Migratsiya + seed dan keyin agent orders ko‘ra oladi, sklad qoldiqlari — yo‘q.
+ * Migratsiya + seed dan keyin agent orders ko‘ra oladi.
+ * `warehouse.view` alias `warehouse.ostatki.view` ga ochiladi.
  */
 import { execSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -78,14 +79,13 @@ describe.skipIf(!dbReady)("RBAC enforcement (route-permission-guard)", () => {
     expect(res.body).toHaveProperty("data");
   });
 
-  it("agent GET /stock/balances — ruxsat yo‘q (403 ForbiddenPermission)", async () => {
+  it("agent GET /stock/balances — warehouse.view alias orqali 200", async () => {
     const token = await agentToken();
     const res = await request(app.server)
       .get("/api/test1/stock/balances?page=1&limit=2")
       .set("Authorization", `Bearer ${token}`);
-    expect(res.status).toBe(403);
-    expect(res.body.error).toBe("ForbiddenPermission");
-    expect(res.body.permissions).toEqual(expect.arrayContaining(["warehouse.ostatki.view"]));
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveProperty("data");
   });
 
   it("agent user deny orders.zakaz.view — GET /orders 403", async () => {

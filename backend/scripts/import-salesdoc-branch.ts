@@ -10,9 +10,13 @@ import bcrypt from "bcryptjs";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { prisma } from "../src/config/database";
 import { LIVE_CUTOFF, loadSalesDoc, sdLedgerDate, sdOrderNumber, sdPriceTypeName } from "./lib/salesdoc-andijon-load";
+import { salesDocProductLabel } from "./lib/salesdoc-andijon-dates";
+import { salesDocProductIdByCode } from "./lib/salesdoc-product-identity";
 import { applyClientDebtFile } from "./lib/salesdoc-client-debt";
 import { applySalesDocPriceCatalog } from "./lib/salesdoc-price-catalog";
 import { fillMissingMonthEndDue, salesDocInstant, salesDocMonthEnd } from "./lib/salesdoc-andijon-docs";
+import { salesDocOrderPaymentFieldsFromPriceType } from "../src/modules/payments/salesdoc-price-type-aliases.pure";
+import { salesDocCanonicalClientRegion } from "../src/modules/payments/salesdoc-branch-region.pure";
 
 const TENANT = 1;
 
@@ -107,7 +111,7 @@ async function main() {
       phone: "",
       agentCode: "",
       agentName: "",
-      region: branch,
+      region: salesDocCanonicalClientRegion(null, branch),
       territory: "",
       address: "",
       landmark: "",
@@ -133,13 +137,14 @@ async function main() {
       })
     ).map((c) => c.client_code)
   );
+  const clientRegion = salesDocCanonicalClientRegion(null, branch);
   const clientInserts: Prisma.ClientCreateManyInput[] = data.clients.filter((c) => !existingCodes.has(c.id.slice(0, 32))).map((c) => ({
     tenant_id: TENANT,
     client_code: c.id.slice(0, 32),
     name: c.name.slice(0, 300),
     legal_name: c.firm || null,
     phone: c.phone || null,
-    region: c.region || branch,
+    region: clientRegion,
     district: c.territory || null,
     address: c.address || null,
     is_active: c.active,
@@ -162,11 +167,7 @@ async function main() {
     select: { id: true, client_code: true }
   });
   const clientId = new Map(clientRows.map((c) => [c.client_code as string, c.id]));
-  const products = await prisma.product.findMany({
-    where: { tenant_id: TENANT, sell_code: { not: null } },
-    select: { id: true, sell_code: true }
-  });
-  const productBySd = new Map(products.map((p) => [p.sell_code as string, p.id]));
+  const productBySd = await salesDocProductIdByCode(prisma, TENANT, data.products);
 
   type Agg = {
     date: string;
@@ -212,6 +213,12 @@ async function main() {
   for (const [sdId, o] of orders) {
     const cid = clientId.get(o.clientId.slice(0, 32));
     if (!cid || o.sum === 0) continue;
+    const resolvedName = o.priceTypeId ? sdPriceTypeName(o.priceTypeId) : null;
+    const payFields = salesDocOrderPaymentFieldsFromPriceType({
+      priceTypeId: o.priceTypeId,
+      resolvedPriceTypeName: resolvedName,
+      fallbackComment: o.comment || null
+    });
     orderRows.push({
       tenant_id: TENANT,
       number: sdOrderNumber(sdId),
@@ -221,11 +228,12 @@ async function main() {
       order_type: "order",
       status: "delivered",
       total_sum: Math.round(o.sum * 100) / 100,
-      comment: o.comment || null,
+      comment: payFields.comment,
       created_at: salesDocInstant(sdLedgerDate(o.date, o.dateLoad, o.dateDeliver)),
       consignment_due_date: salesDocMonthEnd(sdLedgerDate(o.date, o.dateLoad, o.dateDeliver)),
-      payment_method_ref: "pm-naxt",
-      price_type: o.priceTypeId ? sdPriceTypeName(o.priceTypeId) : null
+      is_consignment: payFields.isConsignment,
+      payment_method_ref: payFields.paymentMethodRef,
+      price_type: payFields.priceType
     });
   }
   let ordersInserted = 0;
@@ -268,7 +276,7 @@ async function main() {
       data: [...missingProducts].map((code) => ({
         tenant_id: TENANT,
         sku: code.slice(0, 64),
-        name: code.slice(0, 300),
+        name: salesDocProductLabel(code, data.products.find((p) => p.id === code)?.name),
         sell_code: code.slice(0, 64),
         is_active: true
       })),

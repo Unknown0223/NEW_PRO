@@ -12,6 +12,11 @@ import {
   syncAssignmentSlotOneWithClientRow
 } from "./clients.agent-assignments";
 import { appendClientAuditLog } from "./clients.audit";
+import {
+  newAssignmentBatchId,
+  trackClientSections,
+  type AssignmentHistoryContext
+} from "./client-assignment-history.record";
 import type { ClientDetailRow } from "./clients.detail";
 import { getClientDetail } from "./clients.detail";
 import type { UpdateClientInput } from "./clients.write.types";
@@ -27,7 +32,8 @@ export async function updateClientFields(
   tenantId: number,
   id: number,
   input: UpdateClientInput,
-  actorUserId?: number | null
+  actorUserId?: number | null,
+  history?: Omit<AssignmentHistoryContext, "actorUserId">
 ): Promise<ClientDetailRow> {
   const existing = await prisma.client.findFirst({
     where: { id, tenant_id: tenantId, merged_into_client_id: null }
@@ -323,17 +329,35 @@ export async function updateClientFields(
 
   const addressTouched = clientUpdateTouchesAddress(input as Record<string, unknown>);
 
+  // Bitta saqlash — bitta batch: mijoz maydonlari va komanda tarixi bir paketda ko'rinadi.
+  const historyCtx: AssignmentHistoryContext = {
+    source: "other",
+    ...history,
+    actorUserId: actorUserId ?? null,
+    batchId: history?.batchId ?? newAssignmentBatchId()
+  };
+  // Legacy agent_id/visit_date yo'li tarixga o'zi yozmaydi — shu holatda komanda ham kuzatiladi.
+  const legacyTeamPath =
+    !hasAssignments && !skipLegacyAgentFields && (input.agent_id !== undefined || input.visit_date !== undefined);
+
   await prisma.$transaction(async (tx) => {
-    if (hasClientScalars) {
-      await tx.client.update({ where: { id }, data });
-    }
-    if (hasAssignments) {
-      await replaceClientAgentAssignments(tx, tenantId, id, input.agent_assignments!, {
-        merge: input.agent_assignments_merge === true
-      });
-    } else if (!skipLegacyAgentFields && (input.agent_id !== undefined || input.visit_date !== undefined)) {
-      await syncAssignmentSlotOneWithClientRow(tx, tenantId, id);
-    }
+    await trackClientSections(
+      tx,
+      { tenantId, clientId: id, keys: Object.keys(data), watchTeam: legacyTeamPath, ctx: historyCtx },
+      async () => {
+        if (hasClientScalars) {
+          await tx.client.update({ where: { id }, data });
+        }
+        if (hasAssignments) {
+          await replaceClientAgentAssignments(tx, tenantId, id, input.agent_assignments!, {
+            merge: input.agent_assignments_merge === true,
+            history: historyCtx
+          });
+        } else if (legacyTeamPath) {
+          await syncAssignmentSlotOneWithClientRow(tx, tenantId, id);
+        }
+      }
+    );
   });
 
   if (

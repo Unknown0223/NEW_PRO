@@ -31,6 +31,7 @@ import {
 } from "./plans.setup.schema";
 import { applyPlansSetupImport } from "./plans.setup.import-excel";
 import { PLAN_APPROVER_ROLES, PLAN_SETTER_ROLES } from "./plans.setup.roles";
+import { APPROVER_CONFIG_MANAGE_ROLES } from "./plans.approvers.roles";
 import {
   dailyKpiDayMatrixQuerySchema,
   dailyKpiDetailQuerySchema,
@@ -41,6 +42,7 @@ import { getDailyKpiDayMatrix } from "./plans.daily-kpi.day-matrix";
 import { getDailyKpiAgentDetail } from "./plans.daily-kpi.detail";
 import { resolveDailyKpiAllowedAgentIds } from "./plans.daily-kpi.scope";
 import { registerProposalRoutes } from "./proposals/proposals.routes";
+import { registerPaymentPlanRoutes } from "./plans.payment.route";
 
 
 function dailyKpiAllowedAgentIds(request: Parameters<typeof getAccessUser>[0]) {
@@ -51,7 +53,7 @@ function dailyKpiAllowedAgentIds(request: Parameters<typeof getAccessUser>[0]) {
   });
 }
 
-const manageRoles = [...ADMIN_AND_OPERATOR_LIKE_ROLES] as const;
+const manageRoles = [...APPROVER_CONFIG_MANAGE_ROLES] as const;
 const readRoles = [
   ...ADMIN_AND_OPERATOR_LIKE_ROLES,
   "supervisor",
@@ -371,5 +373,6 @@ export async function registerPlansRoutes(app: FastifyInstance) {
 
   // Taklifiy reja API (context / calculate / draft / apply / export)
   await registerProposalRoutes(app);
+  await registerPaymentPlanRoutes(app);
 }
 

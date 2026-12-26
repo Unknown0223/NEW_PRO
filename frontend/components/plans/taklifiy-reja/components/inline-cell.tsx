@@ -60,7 +60,7 @@ export const InlineCell = memo(function InlineCell({
       <div className="flex items-start gap-1.5">
         <SelectionCheckbox
           className="mt-2"
-          label={`${employeeName} KPI ${kpiGroupId} katagini tanlash`}
+          label={`Выбрать ячейку ${employeeName} KPI ${kpiGroupId}`}
           checked={c.selected.has(id)}
           disabled={!selectable}
           onChange={() => c.toggleCell(kpiGroupId, row.key)}
@@ -72,8 +72,8 @@ export const InlineCell = memo(function InlineCell({
           )}
           onClick={onExpand}
           aria-expanded={false}
-          aria-label={`${employeeName} KPI ${kpiGroupId} taklifini tahrirlash`}
-          title="Joyida kengaytirib tahrirlash"
+          aria-label={`Редактировать предложение ${employeeName} KPI ${kpiGroupId}`}
+          title="Раскрыть и редактировать на месте"
         >
           <span
             className={cx(
@@ -98,14 +98,14 @@ export const InlineCell = memo(function InlineCell({
             />
             <span className="truncate">
               {row.origin === "manual"
-                ? "Qo‘lda"
+                ? "Вручную"
                 : row.origin === "excluded"
-                  ? "Chiqarilgan"
+                  ? "Исключён"
                   : row.origin === "inline"
-                    ? "Jadval formula"
+                    ? "Формула таблицы"
                     : row.formula.basis === "fact"
-                      ? "Fakt"
-                      : "Eski reja"}
+                      ? "Факт"
+                      : "Старый план"}
             </span>
             {row.origin !== "manual" && row.origin !== "excluded" && (
               <span className="shrink-0 text-[#7f9185]">
@@ -117,7 +117,7 @@ export const InlineCell = memo(function InlineCell({
           </span>
           {showPreviousPlan && (
             <span className="mt-0.5 block truncate text-[8px] font-medium text-sky-700">
-              Eski reja {fmt(previousPlan!.value)} so‘m
+              Старый план {fmt(previousPlan!.value)} сум
             </span>
           )}
         </button>

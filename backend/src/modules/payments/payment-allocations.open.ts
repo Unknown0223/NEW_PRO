@@ -17,6 +17,24 @@ import {
   getAllocatedForOrder,
   normalizeAllocationMode
 } from "./payment-allocations.helpers";
+import {
+  allocationDirectionClause,
+  type AllocationDirectionClause
+} from "./payment-allocations.direction.pure";
+
+function sqlDirectionFilter(clause: AllocationDirectionClause): Prisma.Sql {
+  if (clause.mode === "any") return Prisma.empty;
+  if (clause.mode === "null") return Prisma.sql`AND o.trade_direction_id IS NULL`;
+  return Prisma.sql`AND o.trade_direction_id = ${clause.id}`;
+}
+
+function prismaDirectionWhere(
+  clause: AllocationDirectionClause
+): Prisma.IntNullableFilter | number | undefined {
+  if (clause.mode === "any") return undefined;
+  if (clause.mode === "null") return { equals: null };
+  return clause.id;
+}
 
 export type AllocationCandidateOrder = {
   id: number;
@@ -37,6 +55,8 @@ export async function listOpenOrdersForAllocation(
     client_id: number;
     agent_id?: number | null;
     mode?: AllocationMode;
+    /** undefined = filtr yo‘q; null = Без направления; number = shu direction */
+    trade_direction_id?: number | null;
   }
 ): Promise<OpenAllocationOrderRow[]> {
   const mode = normalizeAllocationMode(args.mode);
@@ -46,6 +66,7 @@ export async function listOpenOrdersForAllocation(
     args.agent_id != null && Number.isFinite(args.agent_id) && args.agent_id > 0
       ? Number(args.agent_id)
       : null;
+  const dirClause = allocationDirectionClause(args.trade_direction_id);
 
   const andMode =
     mode === "cash"
@@ -56,6 +77,7 @@ export async function listOpenOrdersForAllocation(
 
   const andAgent =
     agentId != null ? Prisma.sql`AND o.agent_id = ${agentId}` : Prisma.empty;
+  const andDirection = sqlDirectionFilter(dirClause);
 
   // Konsignatsiya: limit `new`…`delivered` ni band qiladi — to‘lov ham shu statuslarga yopilishi kerak.
   // Naqd / umumiy open-orders: klassik debitor — faqat delivered.
@@ -83,6 +105,7 @@ export async function listOpenOrdersForAllocation(
         AND o.status IN (${Prisma.join([...statusList])})
         ${andMode}
         ${andAgent}
+        ${andDirection}
     ),
     alloc AS (
       SELECT pa.order_id, SUM(pa.amount)::decimal(15,2) AS allocated
@@ -122,6 +145,8 @@ export async function getCandidateOrdersForAllocation(
     agent_id?: number | null;
     mode: AllocationMode;
     order_ids?: number[];
+    /** undefined = filtr yo‘q; null = Без направления; number = shu direction */
+    trade_direction_id?: number | null;
   }
 ): Promise<AllocationCandidateOrder[]> {
   const mode = normalizeAllocationMode(args.mode);
@@ -145,6 +170,11 @@ export async function getCandidateOrdersForAllocation(
   if (mode === "cash") where.is_consignment = false;
   if (mode === "consignment") where.is_consignment = true;
   if (orderIds.length > 0) where.id = { in: orderIds };
+
+  const dirWhere = prismaDirectionWhere(allocationDirectionClause(args.trade_direction_id));
+  if (dirWhere !== undefined) {
+    where.trade_direction_id = dirWhere;
+  }
 
   const rows = await tx.order.findMany({
     where,

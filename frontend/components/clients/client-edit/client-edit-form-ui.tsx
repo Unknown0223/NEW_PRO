@@ -10,7 +10,7 @@ export function Caption({ children, variant }: { children: ReactNode; variant?: 
       className={cn(
         "text-[11px] font-medium uppercase tracking-wide",
         variant === "write" && "text-blue-600 dark:text-blue-400",
-        variant === "pick" && "text-emerald-700 dark:text-emerald-400",
+        variant === "pick" && "text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]",
         !variant && "text-muted-foreground"
       )}
     >

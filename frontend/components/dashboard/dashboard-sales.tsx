@@ -165,7 +165,7 @@ export function DashboardSales() {
           {data ? (
             <>
               {isFetching && !isLoading ? (
-                <p className="text-xs font-medium text-teal-700">Обновление данных…</p>
+                <p className="text-xs font-medium text-[var(--salec-color-action-primary)]">Обновление данных…</p>
               ) : null}
               <SalesDashboardBody
                 data={data}

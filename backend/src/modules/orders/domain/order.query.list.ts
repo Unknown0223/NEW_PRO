@@ -75,6 +75,8 @@ import {
   loadOrdersListMetaEnrichment
 } from "./order.list-enrichment";
 import { normalizeStoredCreationChannel } from "./order.creation-channel";
+import { normalizeOrderBonusSumFromItems } from "./order.bonus-sum.pure";
+import { loadSalesChannelNameRows, orderSalesChannelLabel, orderTradeDirectionLabel } from "./order.display-names";
 import {
   orderDetailInclude,
   type ListOrdersQuery,
@@ -390,12 +392,10 @@ export async function listOrdersPaged(
   const pushDateRangeClause = (range: Prisma.DateTimeFilter) => {
     if (statusLogDate) {
       andClauses.push({
-        status_logs: {
-          some: {
-            to_status: statusLogDate,
-            created_at: range
-          }
-        }
+        OR: [
+          { status_logs: { some: { to_status: statusLogDate, created_at: range } } },
+          { AND: [{ created_at: range }, { status_logs: { none: { to_status: statusLogDate } } }] }
+        ]
       });
     } else {
       // «Дата заказа» / «Дата создания» — Order.created_at (UI: created_at / list_created_at)
@@ -406,14 +406,13 @@ export async function listOrdersPaged(
   if (parsedPeriods.length > 0) {
     if (statusLogDate) {
       andClauses.push({
-        OR: parsedPeriods.map((p) => ({
-          status_logs: {
-            some: {
-              to_status: statusLogDate,
-              created_at: { gte: p.from, lte: p.to }
-            }
-          }
-        }))
+        OR: parsedPeriods.flatMap((p) => {
+          const range = { gte: p.from, lte: p.to };
+          return [
+            { status_logs: { some: { to_status: statusLogDate, created_at: range } } },
+            { AND: [{ created_at: range }, { status_logs: { none: { to_status: statusLogDate } } }] }
+          ];
+        })
       });
     } else {
       andClauses.push({
@@ -476,7 +475,13 @@ export async function listOrdersPaged(
           }
         },
         warehouse: { select: { name: true } },
-        warehouse_block: { select: { id: true, name: true } },
+        warehouse_block: {
+          select: {
+            id: true,
+            name: true,
+            gruzchik_user: { select: { id: true, name: true } }
+          }
+        },
         agent: {
           select: {
             login: true,
@@ -491,6 +496,7 @@ export async function listOrdersPaged(
         items: {
           select: {
             qty: true,
+            total: true,
             is_bonus: true,
             product: { select: { volume_m3: true } }
           }
@@ -539,17 +545,15 @@ export async function listOrdersPaged(
       rows
         .filter((o) => {
           if (o.agent_id == null) return false;
-          const fromUser =
-            o.agent?.trade_direction_row?.name?.trim() ||
-            o.agent?.trade_direction_row?.code?.trim() ||
-            o.agent?.trade_direction?.trim() ||
-            null;
-          return !fromUser;
+          return !orderTradeDirectionLabel(o.agent?.trade_direction_row, o.agent?.trade_direction);
         })
         .map((o) => o.agent_id as number)
     )
   ];
-  const slotTradeDir = await loadAgentTradeDirectionFromSlots(tenantId, agentsMissingTradeDir);
+  const [slotTradeDir, salesChannelRows] = await Promise.all([
+    loadAgentTradeDirectionFromSlots(tenantId, agentsMissingTradeDir),
+    loadSalesChannelNameRows(tenantId)
+  ]);
 
   // «Тип цены» ustuni: xom ref (UUID/kod) o‘rniga spravochnikdagi nom.
   const priceTypeDisplayLabel = (storedKey: string | null, refRaw: string | null): string | null =>
@@ -626,7 +630,7 @@ export async function listOrdersPaged(
       client_inn: o.client.inn?.trim() || null,
       client_address: o.client.address?.trim() || null,
       order_location: o.client.landmark?.trim() || null,
-      sales_channel: o.client.sales_channel?.trim() || null,
+      sales_channel: orderSalesChannelLabel(o.client.sales_channel, salesChannelRows),
       volume_m3: sumOrderListVolumeM3(o.items),
       cumulative_bonus: null,
       consignment_due_date: o.consignment_due_date
@@ -636,14 +640,16 @@ export async function listOrdersPaged(
       warehouse_name: o.warehouse?.name ?? null,
       warehouse_block_id: (o as { warehouse_block_id?: number | null }).warehouse_block_id ?? null,
       warehouse_block_name: (o as { warehouse_block?: { name: string } | null }).warehouse_block?.name ?? null,
+      gruzchik_display:
+        (
+          o as {
+            warehouse_block?: { gruzchik_user?: { name: string | null } | null } | null;
+          }
+        ).warehouse_block?.gruzchik_user?.name?.trim() || null,
       agent_id: o.agent_id,
       agent_name: o.agent?.name ?? null,
       agent_code: o.agent?.code ?? null,
-      agent_trade_direction:
-        o.agent?.trade_direction_row?.name?.trim() ||
-        o.agent?.trade_direction_row?.code?.trim() ||
-        o.agent?.trade_direction?.trim() ||
-        (o.agent_id != null ? slotTradeDir.get(o.agent_id) ?? null : null),
+      agent_trade_direction: orderTradeDirectionLabel(o.agent?.trade_direction_row, o.agent?.trade_direction, o.agent_id != null ? slotTradeDir.get(o.agent_id) ?? null : null),
       expeditors: expeditorDisplay,
       expeditor_id: ex?.id ?? null,
       expeditor_display: expeditorDisplay,
@@ -677,7 +683,7 @@ export async function listOrdersPaged(
       discount_debt_note: discountDebtNote,
       discount_alert: (o as { discount_alert?: string | null }).discount_alert ?? null,
       bonus_alert: (o as { bonus_alert?: string | null }).bonus_alert ?? null,
-      bonus_sum: o.bonus_sum.toString(),
+      bonus_sum: normalizeOrderBonusSumFromItems(o.bonus_sum.toString(), o.items),
       balance: finRow?.balance ?? null,
       debt: finRow?.debt ?? null,
       price_type: priceTypeDisplayLabel(o.price_type?.trim() || null, o.payment_method_ref?.trim() || null),

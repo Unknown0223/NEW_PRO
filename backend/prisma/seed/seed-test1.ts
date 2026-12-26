@@ -4,6 +4,7 @@ import {
   ensureCategory,
   ensureClient,
   ensureDefaultInterchangeableGroup,
+  ensureTest1CashDesks,
   ensureWarehouse,
   mergeDefaultReasonReferences,
   prisma
@@ -176,6 +177,7 @@ export async function seedTest1Tenant() {
 
   const whMain = await ensureWarehouse(test1.id, "Asosiy ombor", "main");
   const whBranch = await ensureWarehouse(test1.id, "Filial ombor", "branch");
+  await ensureTest1CashDesks(prisma, test1.id);
 
   for (const wid of [whMain.id, whBranch.id]) {
     const agentLinkExisting = await prisma.warehouseUserLink.findFirst({

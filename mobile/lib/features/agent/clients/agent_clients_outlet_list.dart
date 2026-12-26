@@ -155,7 +155,7 @@ class _ClientListTile extends StatelessWidget {
 
     return AgentOutletCard(
       name: name,
-      subtitle: code.isNotEmpty ? code : (phone.isNotEmpty ? phone : '—'),
+      subtitle: phone.isNotEmpty ? phone : '—',
       grade: category.isNotEmpty ? category : 'B',
       photoUrl: firstClientPhotoUrl(client),
       trailing: debt,

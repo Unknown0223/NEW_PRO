@@ -22,7 +22,7 @@ import {
 import { writeApiRateLimitRouteOpts } from "../../lib/rate-limit-config";
 import { ensureTenantContext } from "../../lib/tenant-context";
 import { actorUserIdOrNull } from "../../lib/request-actor";
-import { ADMIN_AND_OPERATOR_LIKE_ROLES } from "../../lib/tenant-user-roles";
+import { PAYMENT_WEB_ROLES } from "../../lib/tenant-user-roles";
 import { getAccessUser, jwtAccessVerify, requireRoles } from "../auth/auth.prehandlers";
 import { assertOrderAgentAllowedForActor } from "../access/access-agent-scope";
 import { parseSelectedMastersFromQuery, resolveConstraintScope } from "../linkage/linkage.service";
@@ -48,7 +48,7 @@ import {
 import { createOrderCashInBatch } from "./payment.order-cash-in";
 import { registerPaymentAdminWriteRoutes } from "./payments.route.write.admin";
 
-const catalogRoles = ADMIN_AND_OPERATOR_LIKE_ROLES;
+const catalogRoles = PAYMENT_WEB_ROLES;
 export async function registerPaymentWriteRoutes(app: FastifyInstance) {
   app.patch(
     "/api/:slug/payments/:id",

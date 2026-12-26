@@ -16,13 +16,24 @@ import {
 
 const TRANSFER_PERMISSION = "staff.konsignatsiya_perekid.update";
 const BULK_PERMISSION = "staff.konsignatsiya_limity.update";
-const amountSchema = z.string().trim().regex(/^\d+(\.\d{1,2})?$/);
+const amountSchema = z
+  .string()
+  .trim()
+  .regex(/^\d+(\.\d{1,2})?$/);
 
-const transferSchema = z.object({
-  from_user_id: z.number().int().positive(),
-  to_user_id: z.number().int().positive(),
-  amount: amountSchema
-});
+const transferSchema = z
+  .object({
+    from_user_id: z.number().int().positive().optional(),
+    to_user_id: z.number().int().positive().optional(),
+    from_slot_id: z.number().int().positive().optional(),
+    to_slot_id: z.number().int().positive().optional(),
+    amount: amountSchema
+  })
+  .refine(
+    (v) =>
+      (v.from_slot_id != null || v.from_user_id != null) &&
+      (v.to_slot_id != null || v.to_user_id != null)
+  );
 
 const proposalSchema = z.object({
   source: z.enum(["month", "plan"]),
@@ -38,7 +49,18 @@ const proposalSchema = z.object({
 });
 
 const applySchema = z.object({
-  rows: z.array(z.object({ user_id: z.number().int().positive(), limit_amount: amountSchema })).min(1).max(500),
+  rows: z
+    .array(
+      z
+        .object({
+          slot_id: z.number().int().positive().optional(),
+          user_id: z.number().int().positive().optional(),
+          limit_amount: amountSchema
+        })
+        .refine((r) => r.slot_id != null || r.user_id != null)
+    )
+    .min(1)
+    .max(500),
   source: z.enum(["month", "plan"]),
   year_month: z.string().regex(/^\d{4}-\d{2}$/),
   percent: z.number().positive().optional()
@@ -74,9 +96,19 @@ export async function registerConsignmentLimitRoutes(app: FastifyInstance) {
     if (!ensureTenantContext(request, reply)) return;
     if (!(await ensureAnyPermission(request, reply, [TRANSFER_PERMISSION]))) return;
     const parsed = transferSchema.safeParse(request.body);
-    if (!parsed.success) return sendApiError(reply, request, 400, "ValidationError", undefined, zodValidationExtras(parsed.error));
+    if (!parsed.success)
+      return sendApiError(
+        reply,
+        request,
+        400,
+        "ValidationError",
+        undefined,
+        zodValidationExtras(parsed.error)
+      );
     try {
-      return reply.send({ data: await transferConsignmentLimit(request.tenant!.id, parsed.data, actorOf(request)) });
+      return reply.send({
+        data: await transferConsignmentLimit(request.tenant!.id, parsed.data, actorOf(request))
+      });
     } catch (e) {
       return handleError(e, request, reply);
     }
@@ -86,9 +118,21 @@ export async function registerConsignmentLimitRoutes(app: FastifyInstance) {
     if (!ensureTenantContext(request, reply)) return;
     if (!(await ensureAnyPermission(request, reply, [BULK_PERMISSION]))) return;
     const parsed = proposalSchema.safeParse(request.query ?? {});
-    if (!parsed.success) return sendApiError(reply, request, 400, "ValidationError", undefined, zodValidationExtras(parsed.error));
+    if (!parsed.success)
+      return sendApiError(
+        reply,
+        request,
+        400,
+        "ValidationError",
+        undefined,
+        zodValidationExtras(parsed.error)
+      );
     const { agents_without_supervisor: aw, ...q } = parsed.data;
-    const rows = await buildConsignmentLimitProposal(request.tenant!.id, { ...q, agents_without_supervisor: aw ? true : undefined }, actorOf(request));
+    const rows = await buildConsignmentLimitProposal(
+      request.tenant!.id,
+      { ...q, agents_without_supervisor: aw ? true : undefined },
+      actorOf(request)
+    );
     return reply.send({ data: rows });
   });
 
@@ -96,10 +140,20 @@ export async function registerConsignmentLimitRoutes(app: FastifyInstance) {
     if (!ensureTenantContext(request, reply)) return;
     if (!(await ensureAnyPermission(request, reply, [BULK_PERMISSION]))) return;
     const parsed = applySchema.safeParse(request.body);
-    if (!parsed.success) return sendApiError(reply, request, 400, "ValidationError", undefined, zodValidationExtras(parsed.error));
+    if (!parsed.success)
+      return sendApiError(
+        reply,
+        request,
+        400,
+        "ValidationError",
+        undefined,
+        zodValidationExtras(parsed.error)
+      );
     const { rows, ...meta } = parsed.data;
     try {
-      return reply.send({ data: await applyConsignmentLimits(request.tenant!.id, rows, actorOf(request), meta) });
+      return reply.send({
+        data: await applyConsignmentLimits(request.tenant!.id, rows, actorOf(request), meta)
+      });
     } catch (e) {
       return handleError(e, request, reply);
     }

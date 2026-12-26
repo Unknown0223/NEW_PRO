@@ -11,6 +11,7 @@ export type HistoryTimelineItem = {
   event_type?: string | null;
   actor_user_id: number | null;
   actor_login: string | null;
+  actor_name?: string | null;
   detail: unknown;
   created_at: string;
 };

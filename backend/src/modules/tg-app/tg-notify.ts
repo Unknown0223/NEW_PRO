@@ -20,6 +20,7 @@ export function classifyNotification(linkHref: string | null | undefined, title 
   if (h.includes("/tasks")) return "task";
   if (h.includes("/payments") || h.includes("/cash")) return "payment";
   if (h.includes("/orders")) return "order";
+  if (h.includes("/staff-transfers") || s.includes("испытательный")) return "reminder";
   return "other";
 }
 

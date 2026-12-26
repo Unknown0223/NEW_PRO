@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../expeditor/shared/tezyuk_expeditor_chrome.dart';
 import 'liveness_challenge.dart';
 
 class LivenessStepRail extends StatelessWidget {
@@ -29,7 +30,10 @@ class LivenessStepRail extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Движения', style: TextStyle(color: Colors.white54, fontSize: 11.5)),
+              Text(
+                expeditorLabel('Движения', 'Harakatlar'),
+                style: const TextStyle(color: Colors.white54, fontSize: 11.5),
+              ),
               Text(
                 '$done / $total',
                 style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 17),
@@ -202,7 +206,7 @@ class LivenessErrorPane extends StatelessWidget {
         children: [
           Text(text, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white)),
           const SizedBox(height: 16),
-          FilledButton(onPressed: onRetry, child: const Text('Повторить')),
+          FilledButton(onPressed: onRetry, child: Text(expeditorLabel('Повторить', 'Qayta urinish'))),
         ],
       ),
     );

@@ -10,8 +10,8 @@ export function MonitoringExecutionBar({ completion }: { completion: number | nu
       <div className="h-1.5 w-[100px] overflow-hidden rounded-full bg-muted">
         <div
           className={cn(
-            "h-full rounded-full transition-all",
-            p >= 100 ? "bg-emerald-500" : p >= 80 ? "bg-amber-500" : "bg-slate-300"
+            "h-full rounded-full transition-colors",
+            p >= 100 ? "bg-[var(--salec-color-status-success)]" : p >= 80 ? "bg-amber-500" : "bg-slate-300"
           )}
           style={{ width: `${p}%` }}
         />
@@ -19,7 +19,7 @@ export function MonitoringExecutionBar({ completion }: { completion: number | nu
       <span
         className={cn(
           "w-9 text-right text-[12px] tabular-nums",
-          p >= 100 ? "font-medium text-emerald-600" : "text-slate-600"
+          p >= 100 ? "font-medium text-[var(--salec-color-action-primary)]" : "text-slate-600"
         )}
       >
         {has ? `${p.toFixed(0)}%` : "—"}

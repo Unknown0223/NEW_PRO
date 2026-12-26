@@ -1,5 +1,7 @@
 "use client";
 
+import { cityFilterDisplayLabel } from "@/lib/city-filter-picker";
+import { useCityFilterOptions } from "@/lib/use-city-filter-options";
 import { StaffFilterSelect } from "@/components/staff/staff-workspace-shell";
 
 type Props = {
@@ -32,6 +34,7 @@ export function ExpeditorsFiltersRow({
   oblastOptions,
   cityOptions
 }: Props) {
+  const cityFilterOptions = useCityFilterOptions();
   return (
     <>
       <StaffFilterSelect
@@ -81,7 +84,7 @@ export function ExpeditorsFiltersRow({
       >
         {cityOptions.map((t) => (
           <option key={`city-${t}`} value={t}>
-            {t}
+            {cityFilterDisplayLabel(t, cityFilterOptions)}
           </option>
         ))}
       </StaffFilterSelect>

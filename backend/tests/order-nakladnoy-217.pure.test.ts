@@ -15,7 +15,12 @@ import {
   consignment217PaymentLabel,
   consignment217PersonBlock,
   consignment217SheetName,
+  consignment217SignAccepted,
+  consignment217SignReleased,
   consignment217TerritoryLine,
+  consignment217TotalBonusLabel,
+  consignment217TotalGoodsLabel,
+  consignment217TotalGrandLabel,
   formatNakladnoyClientPhone,
   isLoading520ShelfReturnType,
   LOADING_520_SHELF_RETURN_GROUP,
@@ -52,10 +57,10 @@ describe("nakladnoy 2.1.7 / 5.2.0 shablon matnlari", () => {
     );
     expect(consignment217ExpeditorLine("")).toBeNull();
     expect(consignment217PersonBlock("Агент", "Murodqulova Nargiza", "99899375125")).toBe(
-      "Агент: Murodqulova Nargiza\n99899375125"
+      "Агент: Murodqulova Nargiza · 99899375125"
     );
     expect(consignment217PersonBlock("Агент", "Murodqulova Nargiza", "998993751250")).toBe(
-      "Агент: Murodqulova Nargiza\n+998 (99) 375-12-50"
+      "Агент: Murodqulova Nargiza · +998 (99) 375-12-50"
     );
     expect(consignment217PersonBlock("Экспедитор", "ASQAROV AZIZBEK", null)).toBe(
       "Экспедитор: ASQAROV AZIZBEK"
@@ -69,6 +74,13 @@ describe("nakladnoy 2.1.7 / 5.2.0 shablon matnlari", () => {
     expect(consignment217OrderTitle("1657030", true)).toBe("Заказ (№1657030) - НА КОНСИГНАЦИЮ");
     expect(consignment217BonusTitle("1657030", true)).toBe("Бонус(№1657030) - НА КОНСИГНАЦИЮ");
     expect(consignment217OrderTitle("1", false)).toBe("Заказ (№1)");
+    expect(consignment217TotalGoodsLabel()).toBe("Итог товары:");
+    expect(consignment217TotalBonusLabel()).toBe("Итог бонус:");
+    expect(consignment217TotalGrandLabel()).toBe("Общий итог:");
+    expect(consignment217SignReleased()).toBe("Отпустил: ______");
+    expect(consignment217SignAccepted()).toBe("Принял: __________");
+    expect(consignment217MoneyWithPay(1442000, "NAQD PUL")).toMatch(/1\s442\s000 NAQD PUL/);
+    expect(consignment217PaymentLabel("ae09b57d-77ea-466a-b9ea-855eb836cc31")).toBe("NAQD PUL");
   });
 
   it("wraps long orient/comment without unbounded growth", () => {

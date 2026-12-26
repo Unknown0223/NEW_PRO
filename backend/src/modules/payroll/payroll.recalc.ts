@@ -13,16 +13,25 @@ import {
   type PayrollCalcContext
 } from "./payroll.calc-context";
 import { dropUnconfiguredDrafts, usersWithPaySetup } from "./payroll.calc-gate";
-import { enabledCached, nextYm, prevYm } from "./payroll.dirty";
-import { loadPayrollInputs, stableInputsJson, type AttendancePrep, type LoadedPayrollInputs, type PayrollUserSnapshot } from "./payroll.inputs";
+import { enabledCached, prevYm } from "./payroll.dirty";
+import { loadPayrollInputs, type AttendancePrep, type LoadedPayrollInputs, type PayrollUserSnapshot } from "./payroll.inputs";
+import { payrollRoleForSalaryMonth } from "../staff-transfer/staff-transfer-payroll.role";
+import { leftoverPayrollSegments, scaleKpiByShare } from "../staff-transfer/staff-transfer-payroll.pure";
+import { payrollRecordUnique } from "./payroll-record-key";
+import { stableInputsJson } from "./payroll.formula-vars";
 import type { PayrollMonthBundle } from "./payroll.month-shared";
 import { notifyPermissionHolders } from "./payroll.notify";
+import { clearDirty, handleFrozen, isMonthFrozen } from "./payroll.recalc-frozen";
 export type RecalcOpts = {
   trigger: string;
   force?: boolean;
   ctx?: PayrollCalcContext;
   /** Oy bo'yicha bir marta yuklangan ma'lumot. Berilsa har xodimga qayta so'rov ketmaydi. */
   shared?: PayrollMonthBundle & { attendance: AttendancePrep };
+  segment?: number;
+  roleOverride?: string;
+  dayShare?: number;
+  factsOnThisSegment?: boolean;
 };
 export type RecalcOutcome = {
   status: "skipped" | "unchanged" | "updated" | "frozen" | "error";
@@ -33,20 +42,6 @@ export type RecalcOutcome = {
 
 const ym = (y: number, m: number) => `${y}-${String(m).padStart(2, "0")}`;
 const dec = (v: unknown) => Number(v ?? 0);
-
-async function clearDirty(recordId: number, startedAt: Date) {
-  await prisma.$executeRaw(Prisma.sql`
-    UPDATE payroll_records SET dirty_at = NULL, dirty_reasons = '[]'::jsonb
-    WHERE id = ${recordId} AND (dirty_at IS NULL OR dirty_at <= ${startedAt})`);
-}
-
-async function isMonthFrozen(tenantId: number, year: number, month: number): Promise<boolean> {
-  const p = await prisma.payrollPeriod.findUnique({
-    where: { tenant_id_year_month: { tenant_id: tenantId, year, month } },
-    select: { status: true }
-  });
-  return p?.status === "closed";
-}
 
 function mapToObj(m: Map<number, unknown> | null | undefined): Record<string, unknown> | null {
   return m ? Object.fromEntries([...m.entries()].map(([k, v]) => [String(k), v])) : null;
@@ -112,11 +107,11 @@ async function sumSalaryPaid(tenantId: number, userId: number, year: number, mon
 
 async function carryFromPrev(tenantId: number, userId: number, year: number, month: number): Promise<number> {
   const p = prevYm({ year, month });
-  const prev = await prisma.payrollRecord.findUnique({
-    where: { tenant_id_user_id_year_month: { tenant_id: tenantId, user_id: userId, year: p.year, month: p.month } },
+  const prev = await prisma.payrollRecord.findMany({
+    where: { tenant_id: tenantId, user_id: userId, year: p.year, month: p.month },
     select: { balance: true }
   });
-  const b = dec(prev?.balance);
+  const b = prev.reduce((s, r) => s + dec(r.balance), 0);
   return b < 0 ? Math.round(-b * 100) / 100 : 0;
 }
 
@@ -130,11 +125,46 @@ export async function recalcPayrollRecord(
 ): Promise<RecalcOutcome> {
   const startedAt = new Date();
   if (!(await enabledCached(tenantId))) return { status: "skipped" };
+  if (opts.segment == null) {
+    const { payrollMonthSegments } = await import("../staff-transfer/staff-transfer-payroll.pure");
+    const hist = await prisma.staffRoleHistory.findMany({
+      where: { tenant_id: tenantId, user_id: userId },
+      select: { from_role: true, to_role: true, effective_date: true },
+      take: 50
+    });
+    const loadedForSeg = opts.shared?.users.get(userId) ?? (await loadPayrollUser(tenantId, userId));
+    const segs = payrollMonthSegments(loadedForSeg?.role ?? "", hist, year, month);
+    if (segs.length > 1) {
+      let last: RecalcOutcome = { status: "skipped" };
+      const days = segs[0]!.to_day + (segs[1]!.to_day - segs[1]!.from_day + 1);
+      for (const s of segs) {
+        const span = s.to_day - s.from_day + 1;
+        last = await recalcPayrollRecord(tenantId, userId, year, month, {
+          ...opts,
+          segment: s.segment,
+          roleOverride: s.role,
+          dayShare: span / days
+        });
+      }
+      return last;
+    }
+    const leftover = leftoverPayrollSegments(segs.map((s) => s.segment));
+    if (leftover.length > 0) {
+      await prisma.payrollRecord.deleteMany({
+        where: { tenant_id: tenantId, user_id: userId, year, month, segment: { in: leftover }, status: "draft" }
+      });
+    }
+  }
+  const segment = opts.segment ?? 0;
   const record = await prisma.payrollRecord.findUnique({
-    where: { tenant_id_user_id_year_month: { tenant_id: tenantId, user_id: userId, year, month } },
+    where: payrollRecordUnique(tenantId, userId, year, month, segment),
     include: { lines: true }
   });
-  const user = opts.shared?.users.get(userId) ?? (await loadPayrollUser(tenantId, userId));
+  const loadedUser = opts.shared?.users.get(userId) ?? (await loadPayrollUser(tenantId, userId));
+  const salaryRole = opts.roleOverride
+    ?? (loadedUser ? await payrollRoleForSalaryMonth(tenantId, loadedUser.id, loadedUser.role, year, month) : null);
+  const user =
+    loadedUser && salaryRole && salaryRole !== loadedUser.role ? { ...loadedUser, role: salaryRole } : loadedUser;
   if (!user || user.role === "admin") {
     if (record) await clearDirty(record.id, startedAt);
     return { status: "skipped", record_id: record?.id };
@@ -162,12 +192,23 @@ export async function recalcPayrollRecord(
   try {
     const shared = opts.shared;
     const loaded = await loadPayrollInputs(tenantId, user, year, month, ctx.env, ctx.productGroups, shared);
+    if (opts.dayShare != null && opts.dayShare < 1) {
+      loaded.inputs.plan_days = Math.round(loaded.inputs.plan_days * opts.dayShare * 100) / 100;
+      loaded.inputs.worked_days = Math.round(loaded.inputs.worked_days * opts.dayShare * 100) / 100;
+      loaded.base.base_full = Math.round(loaded.base.base_full * opts.dayShare * 100) / 100;
+      loaded.inputs.fact_total = scaleKpiByShare(loaded.inputs.fact_total, opts.dayShare);
+      for (const [gid, fact] of loaded.inputs.fact_by_group) {
+        loaded.inputs.fact_by_group.set(gid, scaleKpiByShare(fact, opts.dayShare));
+      }
+    }
     const schemeHit = await resolveUserScheme(ctx, user, year, month, shared ? (shared.overrides.get(userId) ?? []) : undefined);
     const { salaryFormula, formulas } = schemeHit
       ? { salaryFormula: null, formulas: [] }
       : await resolveUserFormulas(ctx, user, year, month, shared ? (shared.assignments.get(userId) ?? []) : undefined);
-    const carry = shared ? (shared.carry.get(userId) ?? 0) : await carryFromPrev(tenantId, userId, year, month);
-    const salaryPaid = shared ? (shared.salaryPaid.get(userId) ?? 0) : await sumSalaryPaid(tenantId, userId, year, month);
+    const carry =
+      segment === 0 ? (shared ? (shared.carry.get(userId) ?? 0) : await carryFromPrev(tenantId, userId, year, month)) : 0;
+    const salaryPaid =
+      segment === 0 ? (shared ? (shared.salaryPaid.get(userId) ?? 0) : await sumSalaryPaid(tenantId, userId, year, month)) : 0;
     const kept: KeptLine[] = (record?.lines ?? [])
       .filter((l) => l.source === "manual" || l.is_manual_override || l.corr_key !== "")
       .map((l) => ({
@@ -244,8 +285,8 @@ export async function recalcPayrollRecord(
     };
     const saved = await withTransaction(async (tx) => {
       const rec = await tx.payrollRecord.upsert({
-        where: { tenant_id_user_id_year_month: { tenant_id: tenantId, user_id: userId, year, month } },
-        create: { tenant_id: tenantId, user_id: userId, year, month, ...data },
+        where: payrollRecordUnique(tenantId, userId, year, month, segment),
+        create: { tenant_id: tenantId, user_id: userId, year, month, segment, ...data },
         update: data
       });
       await writeLines(tx, rec.id, res.lines);
@@ -270,112 +311,3 @@ export async function recalcPayrollRecord(
   }
 }
 
-type RecordWithLines = NonNullable<Awaited<ReturnType<typeof prisma.payrollRecord.findUnique>>> & {
-  lines: Array<{ item_id: number; corr_key: string; amount: Prisma.Decimal }>;
-};
-
-async function handleFrozen(
-  tenantId: number,
-  user: PayrollUserSnapshot,
-  year: number,
-  month: number,
-  record: RecordWithLines,
-  res: CalcResult,
-  hash: string,
-  startedAt: Date,
-  opts: RecalcOpts,
-  ctx: PayrollCalcContext
-): Promise<RecalcOutcome> {
-  const frozenGross = dec((record.frozen_snapshot as { gross?: number } | null)?.gross ?? record.gross);
-  const paid = res.paid_total;
-  const advLine = res.lines.find((l) => l.item_id === ctx.systemIds.advance);
-  await withTransaction(async (tx) => {
-    await tx.payrollRecord.update({
-      where: { id: record.id },
-      data: {
-        advances_total: res.advances_total,
-        paid_total: paid,
-        balance: Math.round((frozenGross - paid) * 100) / 100,
-        inputs_hash: hash,
-        calc_snapshot: {
-          ...(record.calc_snapshot as Record<string, unknown>),
-          frozen_recheck: { at: new Date().toISOString(), live_gross: res.gross, trigger: opts.trigger }
-        } as Prisma.InputJsonValue
-      }
-    });
-    if (advLine) {
-      await tx.payrollRecordLine.upsert({
-        where: { record_id_item_id_corr_key: { record_id: record.id, item_id: advLine.item_id, corr_key: "" } },
-        create: { record_id: record.id, item_id: advLine.item_id, corr_key: "", amount: advLine.amount, source: "advance" },
-        update: { amount: advLine.amount }
-      });
-    } else {
-      await tx.payrollRecordLine.deleteMany({ where: { record_id: record.id, item_id: ctx.systemIds.advance, corr_key: "" } });
-    }
-  });
-  await clearDirty(record.id, startedAt);
-  if (res.errors.length) {
-    logger.warn({ tenantId, userId: user.id, year, month, errors: res.errors }, "payroll frozen recheck skipped correction");
-    return { status: "frozen", record_id: record.id, error: res.errors.join("; ") };
-  }
-
-  const corrKey = ym(year, month);
-  const delta = Math.round((res.gross - frozenGross) * 100) / 100;
-  const existing = await prisma.payrollRecordLine.findMany({
-    where: { corr_key: corrKey, item_id: ctx.systemIds.correction, record: { tenant_id: tenantId, user_id: user.id } },
-    select: { id: true, amount: true, record: { select: { id: true, year: true, month: true, status: true } } }
-  });
-  let frozenSum = 0;
-  for (const e of existing) {
-    const f = e.record.status === "confirmed" || (await isMonthFrozen(tenantId, e.record.year, e.record.month));
-    if (f) frozenSum += dec(e.amount);
-  }
-  const needed = Math.round((delta - frozenSum) * 100) / 100;
-
-  let target = nextYm({ year, month });
-  let targetRecord: { id: number; status: string } | null = null;
-  for (let i = 0; i < 24; i++) {
-    targetRecord = await prisma.payrollRecord.findUnique({
-      where: { tenant_id_user_id_year_month: { tenant_id: tenantId, user_id: user.id, year: target.year, month: target.month } },
-      select: { id: true, status: true }
-    });
-    const closed = targetRecord?.status === "confirmed" || (await isMonthFrozen(tenantId, target.year, target.month));
-    if (!closed) break;
-    target = nextYm(target);
-  }
-  const openLine = existing.find((e) => e.record.year === target.year && e.record.month === target.month);
-  if (Math.abs(needed) < 0.01 && !openLine) return { status: "frozen", record_id: record.id };
-
-  const recId =
-    targetRecord?.id ??
-    (
-      await prisma.payrollRecord.upsert({
-        where: { tenant_id_user_id_year_month: { tenant_id: tenantId, user_id: user.id, year: target.year, month: target.month } },
-        create: { tenant_id: tenantId, user_id: user.id, year: target.year, month: target.month, role: user.role, branch: user.branch },
-        update: {}
-      })
-    ).id;
-  await prisma.payrollRecordLine.upsert({
-    where: { record_id_item_id_corr_key: { record_id: recId, item_id: ctx.systemIds.correction, corr_key: corrKey } },
-    create: {
-      record_id: recId,
-      item_id: ctx.systemIds.correction,
-      corr_key: corrKey,
-      amount: needed,
-      source: "correction",
-      correction_for_year: year,
-      correction_for_month: month,
-      note: `Корректировка за ${corrKey}`
-    },
-    update: { amount: needed }
-  });
-  if (!openLine && Math.abs(needed) >= 0.01) {
-    notifyPermissionHolders(tenantId, ["staff.zarplaty.view"], {
-      title: "Корректировка зарплаты",
-      body: `Изменились данные закрытого месяца ${corrKey}: ${needed.toLocaleString("ru-RU")} → ${ym(target.year, target.month)}`,
-      href: `/users/salary?month=${ym(target.year, target.month)}&user=${user.id}`
-    });
-  }
-  await recalcPayrollRecord(tenantId, user.id, target.year, target.month, { trigger: "correction", force: true, ctx });
-  return { status: "frozen", record_id: record.id, correction: { year: target.year, month: target.month, amount: needed } };
-}

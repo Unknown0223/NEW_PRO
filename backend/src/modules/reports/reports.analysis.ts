@@ -1,8 +1,13 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
 import { ORDER_STATUSES_OUTSTANDING_RECEIVABLE } from "../orders/order-status";
-
+import { listSalesChannelRefs } from "../sales-directions/sales-directions.channels";
+import { listTradeDirections } from "../sales-directions/sales-directions.trade";
 import { parseDateRange } from "./reports.shared";
+import {
+  salesChannelLabelFromStored,
+  tradeDirectionLabelFromStored
+} from "./report-display-labels.pure";
 
 export async function getStatusDistribution(tenantId: number): Promise<{ status: string; count: number }[]> {
   const rows = await prisma.order.groupBy({
@@ -43,17 +48,49 @@ export async function getChannelStats(
     `
   ]);
 
+  const [channelCatalogRows, directionCatalogRows] = await Promise.all([
+    listSalesChannelRefs(tenantId, { is_active: true }),
+    listTradeDirections(tenantId, { is_active: true })
+  ]);
+  const channelCatalog = channelCatalogRows.map((d) => ({ name: d.name, code: d.code }));
+  const directionCatalog = directionCatalogRows.map((d) => ({ name: d.name, code: d.code }));
+
+  const channelMerged = new Map<string, { order_count: number; total_sum: Prisma.Decimal }>();
+  for (const r of channelRows) {
+    const channel = salesChannelLabelFromStored(r.channel, channelCatalog) || String(r.channel ?? "");
+    const prev = channelMerged.get(channel) ?? { order_count: 0, total_sum: new Prisma.Decimal(0) };
+    channelMerged.set(channel, {
+      order_count: prev.order_count + Number(r.order_count),
+      total_sum: prev.total_sum.add(r.total_sum)
+    });
+  }
+  const dirMerged = new Map<string, { order_count: number; total_sum: Prisma.Decimal }>();
+  for (const r of dirRows) {
+    const direction =
+      tradeDirectionLabelFromStored(r.trade_direction, directionCatalog) ||
+      String(r.trade_direction ?? "");
+    const prev = dirMerged.get(direction) ?? { order_count: 0, total_sum: new Prisma.Decimal(0) };
+    dirMerged.set(direction, {
+      order_count: prev.order_count + Number(r.order_count),
+      total_sum: prev.total_sum.add(r.total_sum)
+    });
+  }
+
   return {
-    channels: channelRows.map((r) => ({
-      channel: String(r.channel),
-      order_count: Number(r.order_count),
-      total_sum: String(r.total_sum)
-    })),
-    tradeDirections: dirRows.map((r) => ({
-      direction: String(r.trade_direction),
-      order_count: Number(r.order_count),
-      total_sum: String(r.total_sum)
-    }))
+    channels: [...channelMerged.entries()]
+      .sort((a, b) => b[1].total_sum.comparedTo(a[1].total_sum))
+      .map(([channel, r]) => ({
+        channel,
+        order_count: r.order_count,
+        total_sum: String(r.total_sum)
+      })),
+    tradeDirections: [...dirMerged.entries()]
+      .sort((a, b) => b[1].total_sum.comparedTo(a[1].total_sum))
+      .map(([direction, r]) => ({
+        direction,
+        order_count: r.order_count,
+        total_sum: String(r.total_sum)
+      }))
   };
 }
 /** ─── 8. ABC Client Analysis ────────────────────────────── */

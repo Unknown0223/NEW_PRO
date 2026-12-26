@@ -12,6 +12,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 import 'agent_ui.dart';
 import 'client_photo_thumb.dart';
+import 'visit_outlet_label.dart';
 
 /// Shablon Screen 7: hafta kunlari (Все + Пн–Вс).
 class AgentVisitsWeekTabs extends ConsumerWidget {
@@ -194,8 +195,6 @@ class AgentVisitOutletCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Text(code, style: AppTypography.captionSmall),
                       if (hasDraft) ...[
                         const SizedBox(width: 8),
                         _pill(S.draftBadge, const Color(0xFFEFF6FF), const Color(0xFF1D4ED8)),
@@ -210,13 +209,13 @@ class AgentVisitOutletCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 7),
                   Text(
-                    name,
+                    visitOutletTitle(name: name, code: code),
                     style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, height: 1.2),
                   ),
-                  if (visitDays != null && visitDays!.isNotEmpty) ...[
+                  if (visitOutletSecondaryLabel(visitDays: visitDays).isNotEmpty) ...[
                     const SizedBox(height: 4),
                     Text(
-                      visitDays!,
+                      visitOutletSecondaryLabel(visitDays: visitDays),
                       style: AppTypography.captionSmall.copyWith(color: AppColors.textMuted),
                     ),
                   ],
@@ -285,12 +284,12 @@ class StartVisitClientTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    name,
+                    visitOutletTitle(name: name, code: code),
                     style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    '$code · ${S.noOrderToday}',
+                    startVisitSecondaryLabel(),
                     style: AppTypography.captionSmall.copyWith(color: AppColors.textMuted),
                   ),
                 ],

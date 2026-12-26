@@ -22,9 +22,9 @@ export function ReturnPolkiBonusModeBlock({ vm }: { vm: OrderCreateVm }) {
   const setMode = (m: PolkiBonusCalcMode) => setPolkiBonusCalcMode(m);
 
   return (
-    <div className="space-y-2 rounded-lg border border-teal-800/15 bg-teal-50/40 p-3 dark:bg-teal-950/20">
+    <div className="space-y-2 rounded-lg border border-[color-mix(in_srgb,var(--salec-color-action-primary)_15%,transparent)] bg-[var(--salec-color-soft-success)]/40 p-3 dark:bg-[var(--salec-color-soft-success)]/20">
       <div>
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-teal-900 dark:text-teal-100">
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--salec-color-soft-on-success)] dark:text-[var(--salec-color-action-primary)]">
           Режим бонуса
         </h3>
         <p className="mt-1 text-[10px] leading-snug text-muted-foreground">
@@ -39,7 +39,7 @@ export function ReturnPolkiBonusModeBlock({ vm }: { vm: OrderCreateVm }) {
           className={cn(
             modeBtn,
             polkiBonusCalcMode === "auto"
-              ? "border-[#0a8f7e] bg-[#0a8f7e]/10 text-teal-900"
+              ? "border-[#0a8f7e] bg-[#0a8f7e]/10 text-[var(--salec-color-soft-on-success)]"
               : "border-border bg-card text-slate-600 hover:bg-muted"
           )}
           disabled={disabled}
@@ -52,7 +52,7 @@ export function ReturnPolkiBonusModeBlock({ vm }: { vm: OrderCreateVm }) {
           className={cn(
             modeBtn,
             polkiBonusCalcMode === "manual"
-              ? "border-[#0a8f7e] bg-[#0a8f7e]/10 text-teal-900"
+              ? "border-[#0a8f7e] bg-[#0a8f7e]/10 text-[var(--salec-color-soft-on-success)]"
               : "border-border bg-card text-slate-600 hover:bg-muted"
           )}
           disabled={disabled}

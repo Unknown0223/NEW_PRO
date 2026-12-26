@@ -110,8 +110,9 @@ curl -f -H "x-internal-token: $INTERNAL_HEALTH_TOKEN" https://api.example.com/re
 
 ## 6. Rollback
 
-1. Oldingi Docker image / Railway deploy
-2. `gunzip -c backups/postgres/salec_*.sql.gz | psql "$DATABASE_URL"`
-3. `npm run db:deploy`
+1. Oldingi Docker image (Hetzner blue-green)
+2. Production dump: `bash scripts/hetzner/restore-pg.sh /opt/salec/backups/daily_YYYYMMDDTHHMMSSZ.dump`
+3. Lokal `sql.gz`: `gunzip -c backups/postgres/salec_*.sql.gz | psql "$DATABASE_URL"`
+4. `npm run db:deploy`
 
-Batafsil: `docs/BACKUP_AND_DR.md`, `docs/RAILWAY-DEPLOY.md`.
+Batafsil: `docs/BACKUP_AND_DR.md`. `/opt/salec/backups` va `EMERGENCY_BALLAST` o‘chirilmaydi.

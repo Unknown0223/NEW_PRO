@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/theme/generated/salec_tokens.dart';
+import '../../../core/theme/salec_role_accent.dart';
 import 'bank_transfer_inbox_providers.dart';
 
 /// Kassir home — Bank Transfer Inbox kirish nuqtasi.
@@ -16,7 +18,8 @@ class CashierHomePage extends ConsumerWidget {
     final user = ref.watch(sessionProvider).user;
     final countsAsync = ref.watch(btiCountsProvider);
     final name = (user?.name ?? '').trim();
-    const accent = AppColors.cashierAccent;
+    final accent = Theme.of(context).extension<SalecThemeExtension>()?.roleAccent ??
+        SalecTokens.roleCashier;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -62,7 +65,7 @@ class CashierHomePage extends ConsumerWidget {
                         color: accent.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(Icons.account_balance_outlined, color: accent),
+                      child: Icon(Icons.account_balance_outlined, color: accent),
                     ),
                     const SizedBox(width: 14),
                     Expanded(

@@ -6,22 +6,26 @@ import '../../../core/api/expeditor_api.dart';
 import '../../../core/auth/biometric_transaction_confirm.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/face/face_verification_flow.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_typography.dart';
 import '../../../core/ui/agent_ui_extended.dart';
 import '../../agent/orders/order_create_models.dart' show formatMoneySpaced;
 import '../config/expeditor_config_enforcement.dart';
 import '../expeditor_status_labels.dart';
 import '../expeditor_providers.dart';
+import '../shared/expeditor_client_scope.dart';
 import '../shared/expeditor_order_picker.dart';
+import '../shared/tezyuk_expeditor_chrome.dart';
+import '../shared/tezyuk_stitch.dart';
 import '../shell/expeditor_drawer.dart';
+import 'expeditor_client_payments_page.dart';
 import 'expeditor_returned_payments_banner.dart';
+import 'tezyuk_pay_chrome.dart';
 
 class ExpeditorPaymentsPage extends ConsumerStatefulWidget {
   const ExpeditorPaymentsPage({super.key});
 
   @override
-  ConsumerState<ExpeditorPaymentsPage> createState() => _ExpeditorPaymentsPageState();
+  ConsumerState<ExpeditorPaymentsPage> createState() =>
+      _ExpeditorPaymentsPageState();
 }
 
 class _ExpeditorPaymentsPageState extends ConsumerState<ExpeditorPaymentsPage> {
@@ -47,7 +51,14 @@ class _ExpeditorPaymentsPageState extends ConsumerState<ExpeditorPaymentsPage> {
     final pt = _selectedPaymentType;
     if (amount <= 0 || pt == null || pt.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Summa va to\'lov usulini kiriting')),
+        SnackBar(
+          content: Text(
+            expeditorLabel(
+              'Введите сумму и способ оплаты',
+              'Summa va to\'lov usulini kiriting',
+            ),
+          ),
+        ),
       );
       return;
     }
@@ -60,15 +71,19 @@ class _ExpeditorPaymentsPageState extends ConsumerState<ExpeditorPaymentsPage> {
         ref,
         context: context,
         required: policy.fingerprintRequired,
-        reason: 'Подтвердите оплату',
+        reason: expeditorLabel('Подтвердите оплату', 'To\'lovni tasdiqlang'),
       );
       if (!confirmed) return;
+      if (!mounted) return;
       if (!await FaceVerificationFlow.ensure(
         context,
         ref,
         verifyContext: 'payment_accept',
         orderId: orderId,
-        title: 'Подтверждение лица при оплате',
+        title: expeditorLabel(
+          'Подтверждение лица при оплате',
+          'To\'lovda yuzni tasdiqlash',
+        ),
       )) {
         return;
       }
@@ -82,9 +97,14 @@ class _ExpeditorPaymentsPageState extends ConsumerState<ExpeditorPaymentsPage> {
       ref.invalidate(expeditorOrderDetailProvider(orderId));
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('To\'lov arizasi yuborildi. Kassa tasdiqlashini kuting.'),
-            backgroundColor: AppColors.warning,
+          SnackBar(
+            content: Text(
+              expeditorLabel(
+                'Заявка на оплату отправлена. Ожидайте подтверждения кассы.',
+                'To\'lov arizasi yuborildi. Kassa tasdiqlashini kuting.',
+              ),
+            ),
+            backgroundColor: TzColors.warning,
           ),
         );
         if (context.canPop()) context.pop();
@@ -92,7 +112,7 @@ class _ExpeditorPaymentsPageState extends ConsumerState<ExpeditorPaymentsPage> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('$e'), backgroundColor: AppColors.error),
+          SnackBar(content: Text('$e'), backgroundColor: TzColors.error),
         );
       }
     } finally {
@@ -105,20 +125,34 @@ class _ExpeditorPaymentsPageState extends ConsumerState<ExpeditorPaymentsPage> {
     final session = ref.watch(sessionProvider);
     final policy = ExpeditorConfigPolicy.fromMobileConfig(session.mobileConfig);
     final orderId = _orderIdFromRoute();
+    final clientId = parseOptionalClientId(
+      GoRouterState.of(context).uri.queryParameters['client_id'],
+    );
     final slug = session.tenantSlug ?? '';
 
     if (!policy.paymentsEnabled) {
       return Scaffold(
+        backgroundColor: TzColors.background,
         drawer: const ExpeditorDrawer(),
-        appBar: AppBar(title: const Text('To\'lovlar')),
+        appBar: tzPayAppBar(
+          leading: const TzBackSquare(),
+          title: expeditorLabel('Оплаты', 'To\'lovlar'),
+        ),
         body: Center(child: Text(policy.blockPaymentMessage())),
       );
     }
 
+    if (orderId == null && clientId != null) {
+      return ExpeditorClientPaymentsPage(clientId: clientId);
+    }
+
     if (orderId == null) {
       return ExpeditorOrderPicker(
-        title: 'To\'lov uchun buyurtma',
-        emptyMessage: 'To\'lov qabul qilish uchun yetkazilgan buyurtma yo\'q',
+        title: expeditorLabel('Заказ для оплаты', 'To\'lov uchun zakaz'),
+        emptyMessage: expeditorLabel(
+          'Нет доставленных заказов для приёма оплаты',
+          'To\'lov qabul qilish uchun yetkazilgan zakaz yo\'q',
+        ),
         onlyDelivered: true,
         onlyWithDebt: true,
         header: const ExpeditorReturnedPaymentsBanner(),
@@ -129,92 +163,200 @@ class _ExpeditorPaymentsPageState extends ConsumerState<ExpeditorPaymentsPage> {
     final ctxAsync = ref.watch(expeditorPaymentContextProvider(orderId));
 
     return Scaffold(
+      backgroundColor: TzColors.background,
       drawer: const ExpeditorDrawer(),
-      appBar: AppBar(title: Text('To\'lov #$orderId')),
+      appBar: tzPayAppBar(
+        leading: const TzBackSquare(),
+        title: expeditorLabel('Новая оплата', 'Yangi to\'lov'),
+        subtitle: Text(
+          '#$orderId',
+          style: TzText.monoSm.copyWith(color: TzColors.onSurfaceVariant),
+        ),
+      ),
       body: ctxAsync.when(
-        data: (ctx) {
-          final methods = (ctx['payment_methods'] as List?)?.cast<Map>() ?? [];
-          final remaining = (ctx['remaining'] as num?)?.toDouble() ?? 0;
-          final pendingTotal = (ctx['pending_total'] as num?)?.toDouble() ?? 0;
-          final pendingRows = (ctx['pending_payments'] as List?)?.cast<Map>() ?? [];
-          final currency = ctx['currency_symbol']?.toString() ?? policy.currencySymbol;
-          final strict = (ctx['strict_payment_method'] as bool?) ?? policy.deliveryPaymentMethodStrict;
-          final canSubmit = remaining > 0.01;
+        data: (ctx) => _form(ctx, policy, orderId, slug),
+        loading: () => const Center(
+          child: CircularProgressIndicator(color: TzColors.primary),
+        ),
+        error: (e, _) =>
+            Center(child: Text(expeditorLabel('Ошибка: $e', 'Xatolik: $e'))),
+      ),
+    );
+  }
 
-          if (_selectedPaymentType == null && methods.isNotEmpty) {
-            _selectedPaymentType = methods.first['payment_type']?.toString();
-          }
-          if (strict && methods.length == 1) {
-            _selectedPaymentType = methods.first['payment_type']?.toString();
-          }
-          if (_amountCtrl.text.isEmpty && remaining > 0) {
-            _amountCtrl.text = formatMoneySpaced(remaining);
-          }
+  Widget _form(
+    Map<String, dynamic> ctx,
+    ExpeditorConfigPolicy policy,
+    int orderId,
+    String slug,
+  ) {
+    final methods = ((ctx['payment_methods'] as List?) ?? const [])
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .where((m) => (m['payment_type']?.toString() ?? '').isNotEmpty)
+        .toList();
+    final remaining = (ctx['remaining'] as num?)?.toDouble() ?? 0;
+    final pendingTotal = (ctx['pending_total'] as num?)?.toDouble() ?? 0;
+    final pendingRows = (ctx['pending_payments'] as List?)?.cast<Map>() ?? [];
+    final currency =
+        ctx['currency_symbol']?.toString() ?? policy.currencySymbol;
+    final strict = (ctx['strict_payment_method'] as bool?) ??
+        policy.deliveryPaymentMethodStrict;
+    final canSubmit = remaining > 0.01;
+    final locked = strict && methods.length == 1;
 
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('Qoldiq: ${formatMoneySpaced(remaining)} $currency', style: AppTypography.titleMedium),
-                if (pendingTotal > 0) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    'Tasdiqlanishni kutmoqda: ${formatMoneySpaced(pendingTotal)} $currency',
-                    style: AppTypography.bodyMedium.copyWith(color: AppColors.warning),
-                  ),
-                ],
-                if (pendingRows.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  ...pendingRows.map((p) {
-                    final m = Map<String, dynamic>.from(p);
-                    return ListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      title: Text('${formatMoneySpaced((m['amount'] as num?)?.toDouble() ?? 0)} $currency — ${expeditorPaymentWorkflowLabel(m['workflow_status']?.toString() ?? '')}'),
-                      subtitle: const Text('Web panelda «Заявки на оплату экспедиторов» orqali tasdiqlanadi'),
-                    );
-                  }),
-                ],
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _amountCtrl,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: const [ThousandsTextInputFormatter()],
-                  decoration: InputDecoration(
-                    labelText: 'Summa ($currency)',
-                    border: const OutlineInputBorder(),
-                  ),
+    if (_selectedPaymentType == null && methods.isNotEmpty) {
+      _selectedPaymentType = methods.first['payment_type']?.toString();
+    }
+    if (locked) {
+      _selectedPaymentType = methods.first['payment_type']?.toString();
+    }
+    if (_amountCtrl.text.isEmpty && remaining > 0) {
+      _amountCtrl.text = formatMoneySpaced(remaining);
+    }
+    final muted = TzText.bodySm.copyWith(color: TzColors.onSurfaceVariant);
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        TzSpace.page,
+        TzSpace.lg,
+        TzSpace.page,
+        TzSpace.xl,
+      ),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(TzSpace.lg),
+          decoration: tzCard(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                expeditorLabel('Остаток', 'Qoldiq'),
+                style:
+                    TzText.labelMd.copyWith(color: TzColors.onSurfaceVariant),
+              ),
+              Text(
+                '${formatMoneySpaced(remaining)} $currency',
+                style: TzText.headlineMd.copyWith(
+                  color: remaining > 0.01 ? TzColors.error : TzColors.success,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
-                const SizedBox(height: 16),
-                const Text('To\'lov usuli', style: AppTypography.labelLarge),
-                ...methods.map((m) {
-                  final map = Map<String, dynamic>.from(m);
-                  final pt = map['payment_type']?.toString() ?? '';
-                  final name = map['name']?.toString() ?? pt;
-                  return RadioListTile<String>(
-                    value: pt,
-                    groupValue: _selectedPaymentType,
-                    title: Text(name),
-                    onChanged: (strict && methods.length == 1) || _submitting
-                        ? null
-                        : (v) => setState(() => _selectedPaymentType = v),
-                  );
-                }),
-                const SizedBox(height: 24),
-                ElevatedButton(
-                  onPressed: _submitting || !canSubmit ? null : () => _submit(orderId, slug),
-                  child: _submitting
-                      ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Text('ARIZA YUBORISH'),
+              ),
+              if (pendingTotal > 0) ...[
+                const SizedBox(height: TzSpace.xs),
+                Text(
+                  '${expeditorLabel('Ожидает подтверждения', 'Tasdiqlash kutilmoqda')}: ${formatMoneySpaced(pendingTotal)} $currency',
+                  style: TzText.bodySm.copyWith(color: TzColors.warning),
                 ),
               ],
-            ),
-          );
-        },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Xato: $e')),
-      ),
+              for (final p in pendingRows) ...[
+                const SizedBox(height: TzSpace.sm),
+                _pendingRow(Map<String, dynamic>.from(p), currency),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: TzSpace.lg),
+        Container(
+          padding: const EdgeInsets.all(TzSpace.lg),
+          decoration: tzCard(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TzFieldLabel('${expeditorLabel('Сумма', 'Summa')} ($currency)'),
+              TextField(
+                controller: _amountCtrl,
+                keyboardType: TextInputType.number,
+                style: TzText.monoMd,
+                inputFormatters: const [ThousandsTextInputFormatter()],
+                decoration: tzInputDecoration(),
+              ),
+              const SizedBox(height: TzSpace.md),
+              TzFieldLabel(expeditorLabel('Способ оплаты', 'To\'lov usuli')),
+              if (methods.isEmpty)
+                Text(
+                  expeditorLabel(
+                    'Нет доступных методов оплаты',
+                    'To\'lov usullari mavjud emas',
+                  ),
+                  style: muted,
+                )
+              else
+                TzMethodGrid(
+                  methods: [
+                    for (final m in methods)
+                      (
+                        m['payment_type'].toString(),
+                        expeditorPayMethodLabel(
+                          m['payment_type']?.toString(),
+                          fallback: m['name']?.toString(),
+                        ),
+                      ),
+                  ],
+                  selected: _selectedPaymentType,
+                  onSelect: locked || _submitting
+                      ? null
+                      : (v) => setState(() => _selectedPaymentType = v),
+                ),
+              const SizedBox(height: TzSpace.lg),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                onPressed: _submitting || !canSubmit
+                    ? null
+                    : () => _submit(orderId, slug),
+                icon: _submitting
+                    ? const SizedBox(
+                        height: 18,
+                        width: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: TzColors.onPrimary,
+                        ),
+                      )
+                    : const Icon(Icons.face_outlined, size: 18),
+                label: Text(
+                  expeditorLabel('Отправить заявку', 'Ariza yuborish'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _pendingRow(Map<String, dynamic> m, String currency) {
+    final wf = m['workflow_status']?.toString() ?? '';
+    final (_, bg, fg) = expeditorPayStatusStyle(wf);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${formatMoneySpaced((m['amount'] as num?)?.toDouble() ?? 0)} $currency',
+                style: TzText.monoMd,
+              ),
+              Text(
+                expeditorLabel(
+                  'Подтверждается в веб-панели через «Заявки на оплату экспедиторов»',
+                  'Veb panelda ekspeditor to\'lovlari orqali tasdiqlanadi',
+                ),
+                style: TzText.bodySm.copyWith(color: TzColors.onSurfaceVariant),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: TzSpace.sm),
+        TzPill(
+          label: expeditorPaymentWorkflowLabel(wf),
+          background: bg,
+          foreground: fg,
+        ),
+      ],
     );
   }
 }

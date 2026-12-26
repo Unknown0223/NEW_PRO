@@ -50,7 +50,7 @@ export async function getDashboardMeta(
   tenantId: number,
   actor?: ReportActor
 ): Promise<DashboardMetaPayload> {
-  const cacheKey = `tenant:${tenantId}:dashboard:meta:v8:${actor?.role ?? "none"}:${actor?.userId ?? 0}`;
+  const cacheKey = `tenant:${tenantId}:dashboard:meta:v9:${actor?.role ?? "none"}:${actor?.userId ?? 0}`;
   try {
     const redis = await getRedisForApp();
     const cached = await redis.get(cacheKey);

@@ -1,5 +1,7 @@
 # SALEC — production deploy va yangilash
 
+> Joriy production: Hetzner, https://salesarena.sale va https://api.salesarena.sale. Quyidagi Railway URL va skriptlar tarixiy. Deploy: `scripts/hetzner/deploy.ps1`. Backup: `docs/BACKUP_AND_DR.md`.
+
 **Oxirgi yangilanish:** 2026-08-25 (face A+B, work-slots ikonlar, **ixtiyoriy** mobil OTA)
 
 ## Loyiha papkasi (shu nusxa)

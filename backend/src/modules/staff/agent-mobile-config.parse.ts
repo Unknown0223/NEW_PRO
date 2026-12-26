@@ -268,6 +268,7 @@ export function parseMobileConfigV1(raw: unknown): AgentMobileConfigV1 | undefin
       allowed_trade_direction_ids: parsePositiveIntArray(e.allowed_trade_direction_ids),
       delivery_payment_method_strict: asBool(e.delivery_payment_method_strict),
       fingerprint_required_for_shipment_confirm: asBool(e.fingerprint_required_for_shipment_confirm),
+      photo_required_for_shipment_confirm: asBool(e.photo_required_for_shipment_confirm),
       require_photo_report_before_visit: asBool(e.require_photo_report_before_visit)
     };
     if (!Object.values(expeditor).some((x) => x !== undefined)) expeditor = undefined;

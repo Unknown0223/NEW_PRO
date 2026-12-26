@@ -25,6 +25,7 @@ import {
   restoreOpeningBalancesBatch,
   type OpeningBalanceListQuery
 } from "./opening-balances.service";
+import { registerOpeningBalanceBatchCreateRoute } from "./opening-balances.route.batch-create";
 import {
   buildOpeningBalanceImportTemplateBuffer,
   importOpeningBalancesFromBuffer
@@ -153,6 +154,7 @@ function parseListQuery(q: Record<string, string | undefined>): OpeningBalanceLi
 }
 
 export async function openingBalanceRoutes(app: FastifyInstance) {
+  await registerOpeningBalanceBatchCreateRoute(app);
   app.get(
     "/api/:slug/opening-balances",
     { preHandler: [...openingViewPre] },

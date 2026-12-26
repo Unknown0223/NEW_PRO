@@ -32,7 +32,7 @@ export function AccessWorkspaceOperationsDimTable({ ws }: { ws: UseAccessWorkspa
                   <input
                     ref={ws.opDimBulkHeaderCheckboxRef}
                     type="checkbox"
-                    className="h-3.5 w-3.5 accent-teal-700"
+                    className="h-3.5 w-3.5 accent-[var(--salec-color-action-primary)]"
                     checked={ws.opDimBulkAllVisibleSelected}
                     disabled={
                       ws.filteredOperationUsers.length === 0 ||
@@ -107,7 +107,7 @@ export function AccessWorkspaceOperationsDimTable({ ws }: { ws: UseAccessWorkspa
                           onChange={(e) => void ws.bulkApplyOpDimAccessManage(e.target.checked)}
                         />
                         <span
-                          className="pointer-events-none absolute inset-0 rounded-full bg-muted transition-colors peer-checked:bg-teal-600 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
+                          className="pointer-events-none absolute inset-0 rounded-full bg-muted transition-colors peer-checked:bg-[var(--salec-color-action-primary)] peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
                           aria-hidden
                         />
                         <span
@@ -144,7 +144,7 @@ export function AccessWorkspaceOperationsDimTable({ ws }: { ws: UseAccessWorkspa
                     <td className="access-matrix-col-select py-1.5 text-center align-middle">
                       <input
                         type="checkbox"
-                        className="h-3.5 w-3.5 accent-teal-700"
+                        className="h-3.5 w-3.5 accent-[var(--salec-color-action-primary)]"
                         checked={ws.opDimBulkSel.has(u.id)}
                         disabled={ws.accessBulkSavePending}
                         onChange={(e) => {
@@ -172,7 +172,7 @@ export function AccessWorkspaceOperationsDimTable({ ws }: { ws: UseAccessWorkspa
                       <span
                         className={
                           u.is_active
-                            ? "inline-block rounded-md bg-emerald-600/15 px-1 py-0.5 text-[9px] font-medium text-emerald-800 dark:text-emerald-200"
+                            ? "inline-block rounded-md bg-[var(--salec-color-action-primary)]/15 px-1 py-0.5 text-[9px] font-medium text-[var(--salec-color-soft-on-success)] dark:text-[var(--salec-color-action-primary)]"
                             : "inline-block rounded-md bg-muted px-1 py-0.5 text-[9px] text-muted-foreground"
                         }
                       >
@@ -201,7 +201,7 @@ export function AccessWorkspaceOperationsDimTable({ ws }: { ws: UseAccessWorkspa
                           }}
                         />
                         <span
-                          className="pointer-events-none absolute inset-0 rounded-full bg-muted transition-colors peer-checked:bg-teal-600 peer-disabled:opacity-50"
+                          className="pointer-events-none absolute inset-0 rounded-full bg-muted transition-colors peer-checked:bg-[var(--salec-color-action-primary)] peer-disabled:opacity-50"
                           aria-hidden
                         />
                         <span

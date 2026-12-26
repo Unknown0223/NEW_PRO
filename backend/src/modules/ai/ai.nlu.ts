@@ -87,6 +87,12 @@ export function hasKeyword(text: string, key: string): boolean {
   return variants.some((v) => text.includes(v));
 }
 
+/** Savoldagi o‘zbek/rus sinonimlar uchun kanonik kalitlar. */
+export function synonymHints(text: string): string[] {
+  const q = normalizeText(text);
+  return Object.keys(SYNONYMS).filter((key) => hasKeyword(q, key) || matchKeywords(q, [key]).length > 0);
+}
+
 /**
  * Intent bo'yicha kalit so'zlar topiladi (sinonim + typo).
  * Qaytaradi: topilgan variantlar ro'yxati.
@@ -136,7 +142,7 @@ export function extractAmount(text: string): number | undefined {
  * Mijoz/agent/SKU qidiruv so'zi ajratish (tirnoq ichidan yoki «nom:» dan keyin).
  */
 export function extractSearchTerm(text: string): string | undefined {
-  const quoted = text.match(/[«"“']([^»"’]{2,80})[»"’]/);
+  const quoted = text.match(/[«"“']([^»"'”]{2,80})[»"'”]/);
   if (quoted?.[1]) return quoted[1].trim();
   const afterColon = text.match(/(?:nom|ismi|fio|sku|nomi|deb|назв)\s*[:：]\s*([^\s,;.]{2,60})/i);
   if (afterColon?.[1]) return afterColon[1].trim();
@@ -168,8 +174,9 @@ export function extractStaffKind(text: string): string | undefined {
  */
 export function extractActive(text: string): boolean | undefined {
   const q = normalizeText(text);
-  if (has(q, "faol", "aktiv", "active", "ochiq", "open")) return true;
+  // «nofaol» ichida «faol» bor — avval nofaol/negative tekshiriladi.
   if (has(q, "nofaol", "deaktiv", "inactive", "yopiq", "closed", "blok")) return false;
+  if (has(q, "faol", "aktiv", "active", "ochiq", "open")) return true;
   return undefined;
 }
 

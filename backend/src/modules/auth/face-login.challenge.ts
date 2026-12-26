@@ -140,6 +140,9 @@ export async function loadPendingChallenge(rawToken: string) {
     }
   });
   if (!row) throw new Error("FACE_CHALLENGE_NOT_FOUND");
+  if (!row.tenant.is_active || !row.user.is_active || row.user.dismissed_at != null) {
+    throw new Error("FACE_CHALLENGE_NOT_FOUND");
+  }
   const life = resolveChallengeLifecycle({
     status: row.status,
     expiresAtMs: row.expires_at.getTime(),

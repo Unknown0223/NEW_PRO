@@ -11,9 +11,11 @@ import {
   ClientMapZoomControls
 } from "@/components/clients/map/client-map-toolbar";
 import { GROUP_PROCESSING_IDS_STORAGE_KEY } from "@/components/clients/group-processing/group-processing-actions";
+import { PageHeader } from "@/components/dashboard/page-header";
 import { PageShell } from "@/components/dashboard/page-shell";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
+import { cityStoredCodeToDisplayLabel } from "@/lib/city-territory-hint";
 import { matchesSearchTokens } from "@/lib/search-text";
 import {
   applyClientMapFilters,
@@ -27,6 +29,7 @@ import { buildZoneRegionCityCascadeOptions, buildTerritoryTreeOnlyCascade } from
 import type { TerritoryNode } from "@/lib/territory-tree";
 import { STALE } from "@/lib/query-stale";
 import { useAuthStore, useAuthStoreHydrated } from "@/lib/auth-store";
+import { staffPickerDisplayName } from "@/lib/person-display";
 import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -94,6 +97,7 @@ type ClientReferencesResponse = {
   client_type_options?: ClientRefOptionDto[];
   city_options?: ClientRefOptionDto[];
   region_options?: ClientRefOptionDto[];
+  territory_nodes?: TerritoryNode[];
 };
 
 export function ClientMapWorkspace() {
@@ -147,18 +151,6 @@ export function ClientMapWorkspace() {
     }
   });
 
-  const profileTerritoryQ = useQuery({
-    queryKey: ["settings", "profile", tenantSlug, "client-map-territory"],
-    enabled: Boolean(tenantSlug),
-    staleTime: STALE.profile,
-    queryFn: async () => {
-      const { data } = await api.get<{
-        references?: { territory_nodes?: TerritoryNode[] };
-      }>(`/api/${tenantSlug}/settings/profile`);
-      return data.references?.territory_nodes ?? [];
-    }
-  });
-
   const agentsQ = useQuery({
     queryKey: ["agents", tenantSlug, "map"],
     enabled: Boolean(tenantSlug),
@@ -174,7 +166,7 @@ export function ClientMapWorkspace() {
   const allClients = useMemo(() => clientsQ.data?.data ?? [], [clientsQ.data?.data]);
   const gpsTotal = clientsQ.data?.total ?? allClients.length;
   const refData = refsQ.data;
-  const territoryNodes = profileTerritoryQ.data;
+  const territoryNodes = refsQ.data?.territory_nodes;
   const focusSet = useMemo(() => (focusIds?.length ? new Set(focusIds) : null), [focusIds]);
 
   const cityLabelByValue = useMemo(() => {
@@ -234,7 +226,7 @@ export function ClientMapWorkspace() {
   const agentSelectOptions = useMemo(() => {
     const fromApi = (agentsQ.data ?? []).map((a) => ({
       value: String(a.id),
-      label: a.name || a.login || `Агент #${a.id}`
+      label: staffPickerDisplayName({ name: a.name, login: a.login, id: a.id })
     }));
     if (fromApi.length > 0) return fromApi;
     const m = new Map<number, string>();
@@ -279,8 +271,8 @@ export function ClientMapWorkspace() {
       filteredClients
         .map((c) => ({
           ...c,
-          city: c.city ? cityLabelByValue[c.city] ?? c.city : c.city,
-          region: c.region ? regionLabelByValue[c.region] ?? c.region : c.region,
+          city: c.city ? cityStoredCodeToDisplayLabel(c.city, cityLabelByValue[c.city]) : c.city,
+          region: c.region ? cityStoredCodeToDisplayLabel(c.region, regionLabelByValue[c.region]) : c.region,
           lat: parseFloat(c.latitude!),
           lon: parseFloat(c.longitude!)
         }))
@@ -364,11 +356,14 @@ export function ClientMapWorkspace() {
   return (
     <PageShell className="flex min-h-0 flex-1 flex-col bg-transparent p-0 pb-0">
       <div className="shrink-0 px-4 pb-4 pt-5 sm:px-6">
-        <h1 className="text-2xl font-bold text-slate-950">Клиенты на карте</h1>
-        <p className="mt-1 text-base text-slate-400">
-          Отображено клиентов на карте ({clientsQ.isLoading ? "…" : clientsWithCoords.length}
-          {displayedTotal !== clientsWithCoords.length ? ` из ${displayedTotal}` : ""})
-        </p>
+        <PageHeader
+          className="border-0 pb-0"
+          headingId="clients-map-title"
+          title="Клиенты на карте"
+          description={`Отображено клиентов на карте (${clientsQ.isLoading ? "…" : clientsWithCoords.length}${
+            displayedTotal !== clientsWithCoords.length ? ` из ${displayedTotal}` : ""
+          })`}
+        />
         {focusStats ? (
           <div className="mt-3 flex flex-wrap items-center gap-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
             <span>

@@ -19,6 +19,7 @@ import { fillMissingSlots, LEADER_ROLES, loadMonthReturnEvents, teamScope } from
 import type { ExpeditorFact, UserMonthFact } from "./payroll-kpi-month";
 import { loadPlanMonthCache, type PlanMonthCache } from "./payroll-slot-plan";
 import { prevYm } from "./payroll.dirty";
+import { loadPaymentMonthCache, type PaymentMonthCache } from "./payroll-payment";
 
 export type { UserMonthFact };
 
@@ -60,6 +61,7 @@ export type PayrollMonthBundle = {
   carry: Map<number, number>;
   salaryPaid: Map<number, number>;
   advances: Map<number, number>;
+  payments: PaymentMonthCache;
   monthFrozen: boolean;
   assignments: Map<number, CachedAssignment[]>;
   overrides: Map<number, CachedOverride[]>;
@@ -200,7 +202,7 @@ export async function userMonthFactFromCache(
 export async function loadPayrollMonthBundle(tenantId: number, year: number, month: number, userIds: number[], timeZone: string): Promise<PayrollMonthBundle> {
   const range = tenantMonthRangeUtc(year, month, timeZone);
   const prev = prevYm({ year, month });
-  const [facts, plans, users, prevRows, pays, advancePays, period, assignments, overrides, emps, roles, grids] = await Promise.all([
+  const [facts, plans, users, prevRows, pays, advancePays, period, assignments, overrides, emps, roles, grids, payments] = await Promise.all([
     loadMonthFactCache(tenantId, range, userIds),
     loadPlanMonthCache(tenantId, year, month, range),
     loadPayrollUsers(tenantId, userIds),
@@ -238,7 +240,8 @@ export async function loadPayrollMonthBundle(tenantId: number, year: number, mon
       where: { tenant_id: tenantId },
       select: { role: true, base_amount: true, currency: true, item_amounts: true }
     }),
-    snaps(tenantId)
+    snaps(tenantId),
+    loadPaymentMonthCache(tenantId, year, month, range, userIds)
   ]);
   const carry = new Map<number, number>();
   for (const r of prevRows) {
@@ -276,6 +279,7 @@ export async function loadPayrollMonthBundle(tenantId: number, year: number, mon
     carry,
     salaryPaid,
     advances,
+    payments,
     monthFrozen: period?.status === "closed",
     assignments: assignMap,
     overrides: overrideMap,

@@ -27,7 +27,43 @@ class AuthApi {
         if (userAgent != null && userAgent.isNotEmpty) 'user_agent': userAgent,
         if (apkVersion != null && apkVersion.isNotEmpty) 'apk_version': apkVersion,
       },);
-      return AuthLoginResult.fromJson(r.data);
+      final data = r.data;
+      if (data is Map && data['face_required'] == true) {
+        return AuthLoginResult.faceRequired(Map<String, dynamic>.from(data));
+      }
+      return AuthLoginResult.fromJson(Map<String, dynamic>.from(data as Map));
+    } on DioException catch (e) {
+      throw _map(e);
+    }
+  }
+
+  Future<void> uploadFaceLoginReference({
+    required String challengeToken,
+    required String imageBase64,
+  }) async {
+    try {
+      await _dio.post('/api/auth/face-login/reference', data: {
+        'challenge_token': challengeToken,
+        'image_base64': imageBase64,
+      },);
+    } on DioException catch (e) {
+      throw _map(e);
+    }
+  }
+
+  Future<AuthLoginResult> verifyFaceLogin({
+    required String challengeToken,
+    required String imageBase64,
+    required List<String> livenessSteps,
+  }) async {
+    try {
+      final r = await _dio.post('/api/auth/face-login/verify', data: {
+        'challenge_token': challengeToken,
+        'image_base64': imageBase64,
+        'liveness_steps': livenessSteps,
+        'channel': 'webcam',
+      },);
+      return AuthLoginResult.fromJson(Map<String, dynamic>.from(r.data as Map));
     } on DioException catch (e) {
       throw _map(e);
     }
@@ -122,17 +158,47 @@ class AuthRefreshResult {
       );
 }
 
+class FaceLoginChallenge {
+  final String token;
+  final List<String> directions;
+  final int directionsCount;
+  final bool hasReference;
+  FaceLoginChallenge({
+    required this.token,
+    required this.directions,
+    required this.directionsCount,
+    required this.hasReference,
+  });
+  factory FaceLoginChallenge.fromJson(Map<String, dynamic> j) => FaceLoginChallenge(
+        token: j['token'] as String,
+        directions: (j['directions'] as List? ?? const []).map((e) => e.toString()).toList(),
+        directionsCount: (j['directions_count'] as num?)?.toInt() ?? 4,
+        hasReference: j['has_reference'] == true,
+      );
+}
+
 class AuthLoginResult {
   final String accessToken;
   final String refreshToken;
   final AuthUser user;
   final AppUpdateInfo? appUpdate;
+  final FaceLoginChallenge? faceChallenge;
   AuthLoginResult({
     required this.accessToken,
     required this.refreshToken,
     required this.user,
     this.appUpdate,
+    this.faceChallenge,
   });
+  factory AuthLoginResult.faceRequired(Map<String, dynamic> j) {
+    final challenge = Map<String, dynamic>.from(j['face_challenge'] as Map);
+    return AuthLoginResult(
+      accessToken: '',
+      refreshToken: '',
+      user: AuthUser.fromJson(Map<String, dynamic>.from(j['user'] as Map)),
+      faceChallenge: FaceLoginChallenge.fromJson(challenge),
+    );
+  }
   factory AuthLoginResult.fromJson(Map<String, dynamic> j) {
     final upd = j['app_update'];
     return AuthLoginResult(

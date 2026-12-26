@@ -9,7 +9,8 @@ export const WEB_PANEL_ACCESS_ROLE_OPTIONS = [
   { value: "manager", label: "Менеджер" },
   { value: "regional_manager", label: "Региональный менеджер" },
   { value: "accountant", label: "Бухгалтер" },
-  { value: "warehouse_manager", label: "Заведующий складом" }
+  { value: "warehouse_manager", label: "Заведующий складом" },
+  { value: "hr", label: "HR (кадры)" }
 ] as const;
 
 export const WEB_ACCESS_ROLE_LABELS: Record<string, string> = Object.fromEntries(

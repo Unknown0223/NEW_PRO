@@ -88,7 +88,7 @@ export function WorkSlotsTerritoryCascadePicker({
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          <MapPin className="size-3.5 shrink-0 text-teal-600" aria-hidden />
+          <MapPin className="size-3.5 shrink-0 text-[var(--salec-color-action-primary)]" aria-hidden />
           Территория
         </div>
         {hasSelection ? (

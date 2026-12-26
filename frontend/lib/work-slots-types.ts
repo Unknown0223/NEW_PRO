@@ -13,7 +13,8 @@ export const WORK_SLOT_TYPES = [
   "manager",
   "regional_manager",
   "accountant",
-  "warehouse_manager"
+  "warehouse_manager",
+  "hr"
 ] as const;
 
 export type WorkSlotType = (typeof WORK_SLOT_TYPES)[number];
@@ -25,7 +26,8 @@ export const OPERATOR_LIKE_SLOT_TYPES = [
   "manager",
   "regional_manager",
   "accountant",
-  "warehouse_manager"
+  "warehouse_manager",
+  "hr"
 ] as const;
 
 export type OperatorLikeSlotType = (typeof OPERATOR_LIKE_SLOT_TYPES)[number];
@@ -48,10 +50,18 @@ export const SLOT_TYPE_CODE_PREFIX: Record<WorkSlotType, string> = {
   manager: "M",
   regional_manager: "R",
   accountant: "B",
-  warehouse_manager: "W"
+  warehouse_manager: "W",
+  hr: "H"
 };
 
 const SMART_CODE_RE = /^([A-Z])-([A-Z0-9]+)-(\d{1,6})$/;
+
+/** Backend `isValidSlotCode` bilan bir xil: harf/raqam/defis/`_` (1–32). */
+export function isValidSlotCode(code: string): boolean {
+  return /^[A-Za-z0-9_-]{1,32}$/.test(code.trim());
+}
+
+export const SLOT_CODE_CHARSET_ERROR = "Код: буквы, цифры, дефис или _ (1–32)";
 
 /** Smart format bo‘lsa prefiks tipga mos kelishi shart; custom kodlar (PMXRZ002) OK. */
 export function slotCodeMatchesType(code: string, slotType: WorkSlotType): boolean {
@@ -92,6 +102,9 @@ export type WorkSlotListItem = {
   active_user_app_access?: boolean | null;
   active_user_max_sessions?: number | null;
   active_user_require_face_login?: boolean | null;
+  /** Occupant ACCOUNT_LOCKED holati. */
+  active_user_login_locked?: boolean;
+  active_user_locked_until?: string | null;
   /** Occupant’s live (unrevoked, unexpired) session count. */
   active_user_active_session_count?: number;
   active_territory_zone: string | null;
@@ -185,3 +198,16 @@ export type WorkSlotActivityReport = {
   rows: WorkSlotActivityRow[];
   total: number;
 };
+
+/** Slot tanlovi: nom bor bo‘lsa faqat nom; kod faqat zaxira. */
+export function workSlotPickerTitle(slot: {
+  label?: string | null;
+  active_user_name?: string | null;
+  slot_code: string;
+}): string {
+  return slot.label?.trim() || slot.active_user_name?.trim() || slot.slot_code;
+}
+
+export function workSlotPickerSubtitle(slot: { active_user_name?: string | null }): string {
+  return slot.active_user_name?.trim() || "вакантно";
+}

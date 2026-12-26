@@ -159,7 +159,12 @@ export async function registerWarehouseBlockRoutes(app: FastifyInstance) {
 
   app.post(
     "/api/:slug/warehouse-blocks",
-    { preHandler: [jwtAccessVerify, requireRolesOrSkladchikEntitlement(blockWriteBase, "warehouse_block_list")] },
+    {
+      preHandler: [
+        jwtAccessVerify,
+        requireRolesOrSkladchikEntitlement(blockWriteBase, "warehouse_block_assign")
+      ]
+    },
     async (request, reply) => {
       if (!ensureTenantContext(request, reply)) return;
       const parsed = blockBodySchema.safeParse(request.body);
@@ -185,7 +190,12 @@ export async function registerWarehouseBlockRoutes(app: FastifyInstance) {
 
   app.patch(
     "/api/:slug/warehouse-blocks/:id",
-    { preHandler: [jwtAccessVerify, requireRolesOrSkladchikEntitlement(blockWriteBase, "warehouse_block_list")] },
+    {
+      preHandler: [
+        jwtAccessVerify,
+        requireRolesOrSkladchikEntitlement(blockWriteBase, "warehouse_block_assign")
+      ]
+    },
     async (request, reply) => {
       if (!ensureTenantContext(request, reply)) return;
       const id = Number.parseInt((request.params as { id: string }).id, 10);

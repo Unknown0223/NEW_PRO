@@ -75,7 +75,14 @@ export function AiAssistantProviderCard({
           <Button type="button" size="sm" variant="outline" disabled={probing} onClick={onProbe}>
             Проверить
           </Button>
-          <Button type="button" size="icon" variant="ghost" disabled={!canEdit} onClick={onRemove}>
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            disabled={!canEdit}
+            aria-label="Удалить"
+            onClick={onRemove}
+          >
             <Trash2 className="h-4 w-4 text-rose-600" />
           </Button>
         </div>

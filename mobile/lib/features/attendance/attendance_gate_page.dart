@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../core/config/app_product.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/tezyuk_colors.dart';
+import '../expeditor/shared/tezyuk_expeditor_chrome.dart';
+import 'attendance_gate_stitch.dart';
 import 'attendance_gate_steps.dart';
+import 'attendance_stitch.dart';
 import 'attendance_models.dart';
 import 'punch_face_result.dart';
 
@@ -34,6 +39,19 @@ class AttendanceGatePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (attendanceStitch(context)) {
+      return AttendanceGateStitchBody(
+        steps: steps,
+        stepIndex: stepIndex,
+        submitting: submitting,
+        statusText: statusText,
+        onPrimary: onPrimary,
+        dayCode: dayCode,
+        faceResult: faceResult,
+        onContinue: onContinueAfterResult,
+        onRetry: onRetryAfterFail,
+      );
+    }
     if (faceResult != null) {
       return _ResultBody(
         result: faceResult!,
@@ -42,7 +60,14 @@ class AttendanceGatePage extends StatelessWidget {
       );
     }
     if (steps.isEmpty) {
-      return const Center(child: Text('Нет доступного способа отметки'));
+      return Center(
+        child: Text(
+          expeditorLabel(
+            'Нет доступного способа отметки',
+            'Otmetka usuli yo\'q',
+          ),
+        ),
+      );
     }
     final idx = stepIndex.clamp(0, steps.length - 1);
     final step = steps[idx];
@@ -54,7 +79,10 @@ class AttendanceGatePage extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Смена: ${state.shiftName}',
+            expeditorLabel(
+              'Смена: ${state.shiftName}',
+              'Smena: ${state.shiftName}',
+            ),
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 15,
@@ -105,9 +133,17 @@ class AttendanceGatePage extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
-                    'Произнесите этот код на видео',
-                    style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+                  Text(
+                    expeditorLabel(
+                      'Произнесите этот код на видео',
+                      'Videoda ushbu kodni ayting',
+                    ),
+                    style: TextStyle(
+                      color: isTezyukProduct
+                          ? TezyukColors.onSurfaceVariant
+                          : AppColors.textMuted,
+                      fontSize: 13,
+                    ),
                   ),
                 ],
                 if (statusText != null) ...[
@@ -129,8 +165,10 @@ class AttendanceGatePage extends StatelessWidget {
             child: LinearProgressIndicator(
               value: progress,
               minHeight: 6,
-              backgroundColor: AppColors.surfaceMuted,
-              color: AppColors.primary,
+              backgroundColor: isTezyukProduct
+                  ? TezyukColors.surfaceContainer
+                  : AppColors.surfaceMuted,
+              color: isTezyukProduct ? TezyukColors.primary : AppColors.primary,
             ),
           ),
           const SizedBox(height: 8),
@@ -143,13 +181,16 @@ class AttendanceGatePage extends StatelessWidget {
           FilledButton(
             onPressed: submitting ? null : onPrimary,
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.primary,
+              backgroundColor:
+                  isTezyukProduct ? TezyukColors.primary : AppColors.primary,
               foregroundColor: Colors.white,
               minimumSize: const Size.fromHeight(52),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             ),
             child: Text(
-              submitting ? 'Подождите…' : _buttonLabel(step),
+              submitting
+                  ? expeditorLabel('Подождите…', 'Kuting…')
+                  : _buttonLabel(step),
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             ),
           ),
@@ -175,11 +216,11 @@ class AttendanceGatePage extends StatelessWidget {
     switch (step.kind) {
       case AttendanceGateStepKind.liveness:
       case AttendanceGateStepKind.workplace:
-        return 'Открыть камеру';
+        return expeditorLabel('Открыть камеру', 'Kamerani ochish');
       case AttendanceGateStepKind.video:
-        return 'Записать видео';
+        return expeditorLabel('Записать видео', 'Videoga yozish');
       case AttendanceGateStepKind.submit:
-        return 'Отметить ПРИХОД';
+        return expeditorLabel('Отметить ПРИХОД', 'KELISH otmetkasini qo\'yish');
     }
   }
 }
@@ -244,7 +285,12 @@ class _ResultBody extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    ok ? 'совпадение — это ваш аккаунт' : 'не ваш эталон — в табель не принято',
+                    ok
+                        ? expeditorLabel('совпадение — это ваш аккаунт', 'moslik — bu sizning akkauntingiz')
+                        : expeditorLabel(
+                            'не ваш эталон — в табель не принято',
+                            'sizning etaloningiz emas — tabelga qabul qilinmadi',
+                          ),
                     textAlign: TextAlign.center,
                     style: const TextStyle(color: AppColors.textMuted),
                   ),
@@ -253,10 +299,10 @@ class _ResultBody extends StatelessWidget {
             ),
           ),
           if (ok) ...[
-            const Text(
-              'Сейчас откроется главная страница…',
+            Text(
+              expeditorLabel('Сейчас откроется главная страница…', 'Hozir bosh sahifa ochiladi…'),
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+              style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
             ),
             const SizedBox(height: 12),
             FilledButton(
@@ -267,9 +313,9 @@ class _ResultBody extends StatelessWidget {
                 minimumSize: const Size.fromHeight(52),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
-              child: const Text(
-                'Открыть приложение',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              child: Text(
+                expeditorLabel('Открыть приложение', 'Ilovani ochish'),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
               ),
             ),
           ] else
@@ -281,9 +327,9 @@ class _ResultBody extends StatelessWidget {
                 minimumSize: const Size.fromHeight(52),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
-              child: const Text(
-                'Повторить Face ID',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              child: Text(
+                expeditorLabel('Повторить Face ID', 'Face ID qayta urinish'),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
               ),
             ),
         ],

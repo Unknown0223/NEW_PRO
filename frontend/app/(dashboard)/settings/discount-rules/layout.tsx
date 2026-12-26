@@ -25,7 +25,7 @@ export default function DiscountRulesLayout({ children }: { children: ReactNode 
             className={cn(
               "-mb-px inline-flex border-b-2 px-3 py-2.5 text-sm font-medium transition-colors",
               isActiveList
-                ? "border-teal-600 text-teal-800 dark:border-teal-500 dark:text-teal-400"
+                ? "border-[var(--salec-color-action-primary)] text-[var(--salec-color-soft-on-success)] dark:border-[var(--salec-color-action-primary)] dark:text-[var(--salec-color-action-primary)]"
                 : "border-transparent text-foreground/65 hover:text-foreground"
             )}
           >
@@ -36,7 +36,7 @@ export default function DiscountRulesLayout({ children }: { children: ReactNode 
             className={cn(
               "-mb-px inline-flex border-b-2 px-3 py-2.5 text-sm font-medium transition-colors",
               isInactiveList
-                ? "border-teal-600 text-teal-800 dark:border-teal-500 dark:text-teal-400"
+                ? "border-[var(--salec-color-action-primary)] text-[var(--salec-color-soft-on-success)] dark:border-[var(--salec-color-action-primary)] dark:text-[var(--salec-color-action-primary)]"
                 : "border-transparent text-foreground/65 hover:text-foreground"
             )}
           >

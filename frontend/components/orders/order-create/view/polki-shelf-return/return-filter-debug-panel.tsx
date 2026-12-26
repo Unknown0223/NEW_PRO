@@ -35,7 +35,7 @@ export function ReturnFilterDebugPanel({
         ) : (
           <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-500" />
         )}
-        <Info className="h-3.5 w-3.5 shrink-0 text-teal-700" />
+        <Info className="h-3.5 w-3.5 shrink-0 text-[var(--salec-color-status-success)]" />
         <span className="font-medium text-slate-800">Фильтр возврата</span>
         <span className="text-slate-500">· {returnFilterModeLabel(meta.filter_mode)}</span>
       </button>

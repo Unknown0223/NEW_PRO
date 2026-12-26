@@ -79,7 +79,7 @@ export function ClientMapSelectedPanel({
             <div className="mb-1 text-xs text-slate-500">Дни визита:</div>
             <div className="flex flex-wrap gap-1">
               {visitDays.map((d) => (
-                <span key={d} className="rounded bg-teal-50 px-2 py-0.5 text-xs font-medium text-teal-700">
+                <span key={d} className="rounded bg-[var(--salec-color-soft-success)] px-2 py-0.5 text-xs font-medium text-[var(--salec-color-status-success)]">
                   {d}
                 </span>
               ))}
@@ -89,7 +89,7 @@ export function ClientMapSelectedPanel({
 
         <Link
           href={`/clients/${client.id}`}
-          className="mt-3 block rounded-md bg-teal-600 py-2 text-center text-xs font-medium text-white transition hover:bg-teal-700"
+          className="mt-3 block rounded-md bg-[var(--salec-color-action-primary)] py-2 text-center text-xs font-medium text-white transition hover:bg-[var(--salec-color-action-primary-hover)]"
         >
           Открыть карточку клиента →
         </Link>

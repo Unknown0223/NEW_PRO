@@ -17,6 +17,7 @@ import { dropClientProfilePhotoCache } from "@/components/clients/client-profile
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { cityFilterDisplayLabel } from "@/lib/city-filter-picker";
 import { pickCityTerritoryHint } from "@/lib/city-territory-hint";
 import { mergeRefOptions } from "@/lib/merge-ref-options";
 import { mergeRefSelectOptions } from "@/lib/ref-select-options";
@@ -140,11 +141,22 @@ export function useClientEditForm({
     staleTime: STALE.reference,
     queryFn: async () => {
       const { data } = await api.get<{
-        data: Array<{ id: number; fio: string; login: string; is_active: boolean }>;
+        data: Array<{
+          id: number;
+          fio: string;
+          login: string;
+          is_active: boolean;
+          trade_direction?: string | null;
+        }>;
       }>(`/api/${tenantSlug}/agents`);
       return data.data
         .filter((r) => r.is_active)
-        .map((r) => ({ id: r.id, name: r.fio, login: r.login }));
+        .map((r) => ({
+          id: r.id,
+          name: r.fio,
+          login: r.login,
+          trade_direction: (r.trade_direction ?? "").trim() || null
+        }));
     }
   });
 
@@ -318,20 +330,29 @@ export function useClientEditForm({
   );
   const cityOpts = useMemo(() => {
     if (creatorScoped && creatorCities.length > 0) {
-      const base = creatorCities.map((o) => ({ value: o.value, label: o.label }));
+      const cityOptions = refsQ.data?.city_options;
+      const base = creatorCities.map((o) => ({
+        value: o.value,
+        label: cityFilterDisplayLabel(o.value, cityOptions ?? [{ value: o.value, label: o.label }])
+      }));
       const cur = city.trim();
       if (cur && !base.some((o) => o.value === cur)) {
-        const fromRefs = refsQ.data?.city_options?.find((o) => o.value === cur);
-        return [{ value: cur, label: fromRefs?.label ?? cur }, ...base];
+        return [{ value: cur, label: cityFilterDisplayLabel(cur, cityOptions) }, ...base];
       }
       return base;
     }
     const d = refsQ.data;
     if (!d) return [];
     if (d.city_options?.length) {
-      return mergeRefSelectOptions(city, d.city_options, d.cities);
+      return mergeRefSelectOptions(city, d.city_options, d.cities).map((o) => ({
+        value: o.value,
+        label: cityFilterDisplayLabel(o.value, d.city_options)
+      }));
     }
-    return mergeRefOptions(city, d.cities).map((v) => ({ value: v, label: v }));
+    return mergeRefOptions(city, d.cities).map((v) => ({
+      value: v,
+      label: cityFilterDisplayLabel(v, d.city_options)
+    }));
   }, [city, creatorCities, creatorScoped, refsQ.data]);
   const zoneOpts = useMemo(() => {
     if (creatorScoped && creatorZones.length > 0) {

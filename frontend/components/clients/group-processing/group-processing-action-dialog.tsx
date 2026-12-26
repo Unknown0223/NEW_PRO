@@ -90,7 +90,7 @@ export function GroupProcessingActionDialog(props: GroupActionDialogProps) {
   const title = useMemo(() => {
     switch (actionId) {
       case "team":
-        return "Команда / маршрут";
+        return "Направления / маршрут";
       case "active":
         return "Активность";
       case "territory":
@@ -294,7 +294,7 @@ export function GroupProcessingActionDialog(props: GroupActionDialogProps) {
                     options={props.agents.map((a) => ({ value: String(a.id), label: a.name }))}
                   />
                   <SelectField
-                    label="Экспедитор"
+                    label="Доставщик"
                     value={expeditorId}
                     onChange={setExpeditorId}
                     options={props.expeditors.map((a) => ({ value: String(a.id), label: a.name }))}
@@ -318,7 +318,7 @@ export function GroupProcessingActionDialog(props: GroupActionDialogProps) {
                 </>
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  Агент, экспедитор и дни визитов в выбранном слоте будут очищены.
+                  Агент, доставщик и дни визитов в выбранном направлении будут очищены.
                 </p>
               )}
             </>

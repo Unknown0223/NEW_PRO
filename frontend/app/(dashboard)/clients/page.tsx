@@ -1309,7 +1309,7 @@ export default function ClientsPage() {
       {!authHydrated ? (
         showSessionLoadingHint ? (
           <div className="mx-6 max-w-xl rounded-md border border-rose-200/60 bg-rose-50/60 px-3 py-2 text-sm text-rose-700">
-            Sessiya yuklanishi biroz cho&apos;zildi. Internet va login holatini tekshirib ko&apos;ring.
+            Загрузка сессии затянулась. Проверьте интернет и состояние входа.
           </div>
         ) : (
           <p className="px-4 text-sm text-gray-600 sm:px-6">Загрузка сессии…</p>

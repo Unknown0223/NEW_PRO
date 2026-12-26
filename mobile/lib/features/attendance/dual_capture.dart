@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/auth/app_lock.dart';
+import '../expeditor/shared/tezyuk_expeditor_chrome.dart';
 
 /// Orqa → old kamera ketma-ket surat (image_picker).
 /// preferredCameraDevice yo‘q — emulyator kulrang previewdan qochamiz.
@@ -28,13 +29,16 @@ class DualCapture {
       final okBack = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('1/2 · Задняя камера'),
-          content: const Text(
-            'Сфотографируйте рабочее место / объект (задняя камера).',
+          title: Text(expeditorLabel('1/2 · Задняя камера', '1/2 · Orqa kamera')),
+          content: Text(
+            expeditorLabel(
+              'Сфотографируйте рабочее место / объект (задняя камера).',
+              'Ish joyi / obyektni suratga oling (orqa kamera).',
+            ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Отмена')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Снять')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(expeditorLabel('Отмена', 'Bekor qilish'))),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(expeditorLabel('Снять', 'Suratga olish'))),
           ],
         ),
       );
@@ -56,11 +60,16 @@ class DualCapture {
         final okFront = await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: const Text('2/2 · Фронтальная камера'),
-            content: const Text('Сделайте селфи (в кадре должно быть одно лицо).'),
+            title: Text(expeditorLabel('2/2 · Фронтальная камера', '2/2 · Old kamera')),
+            content: Text(
+              expeditorLabel(
+                'Сделайте селфи (в кадре должно быть одно лицо).',
+                'Selfi oling (kadrda bitta yuz bo\'lishi kerak).',
+              ),
+            ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Отмена')),
-              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Снять')),
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(expeditorLabel('Отмена', 'Bekor qilish'))),
+              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(expeditorLabel('Снять', 'Suratga olish'))),
             ],
           ),
         );

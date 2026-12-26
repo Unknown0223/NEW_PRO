@@ -18,6 +18,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { TableColumnSettingsDialog, type ColumnDefItem } from "@/components/data-table/table-column-settings-dialog";
 import { filterSelectClassName } from "@/components/ui/filter-select";
+import { cityFilterPickerItems } from "@/lib/city-filter-picker";
+import { useCityFilterOptions } from "@/lib/use-city-filter-options";
 
 type FilterOptions = {
   date_types: Array<{ id: string; label: string }>;
@@ -258,6 +260,7 @@ function MultiFilter({
 export default function ReportExpeditorReturnsPage() {
   const canExport = usePermissions().has("reports.vozvrat_ekspeditora.export");
   const tenantSlug = useAuthStore((s) => s.tenantSlug);
+  const cityFilterOptions = useCityFilterOptions();
   const hydrated = useAuthStoreHydrated();
   const { from: from0, to: to0 } = monthToDateRange();
 
@@ -359,7 +362,7 @@ export default function ReportExpeditorReturnsPage() {
   const territory3Items = useMemo(() => {
     const zone = draft.territory_1_list[0] ?? "";
     const region = draft.territory_2_list[0] ?? "";
-    if (!region) return (opts?.territory_3 ?? []).map((x) => ({ id: x, title: x }));
+    if (!region) return cityFilterPickerItems(opts?.territory_3 ?? [], cityFilterOptions);
     const key = `${zone}|||${region}`;
     let cities = opts?.cities_by_zone_region?.[key] ?? [];
     if (cities.length === 0 && opts?.territory_tree?.length) {
@@ -374,8 +377,8 @@ export default function ReportExpeditorReturnsPage() {
     }
     if (cities.length === 0) cities = [...(opts?.territory_3 ?? [])];
     cities = Array.from(new Set(cities)).sort((a, b) => a.localeCompare(b, "ru"));
-    return cities.map((x) => ({ id: x, title: x }));
-  }, [draft.territory_1_list, draft.territory_2_list, opts?.cities_by_zone_region, opts?.territory_tree, opts?.territory_3]);
+    return cityFilterPickerItems(cities, cityFilterOptions);
+  }, [draft.territory_1_list, draft.territory_2_list, opts?.cities_by_zone_region, opts?.territory_tree, opts?.territory_3, cityFilterOptions]);
 
   const statusItems = (opts?.statuses ?? []).map((x) => ({ id: x.id, title: x.label }));
   const agentItems = (opts?.agents ?? []).map((x) => ({

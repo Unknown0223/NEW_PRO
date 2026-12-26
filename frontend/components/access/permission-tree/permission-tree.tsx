@@ -72,7 +72,7 @@ export function GroupCheckbox({
       disabled={editable.length === 0}
       onChange={() => onToggle(editable, state !== "all")}
       aria-label={`Выбрать все: ${label}`}
-      className="h-4 w-4 shrink-0 accent-teal-700"
+      className="h-4 w-4 shrink-0 accent-[var(--salec-color-action-primary)]"
     />
   );
 }
@@ -98,7 +98,7 @@ export function PermissionTree({
         <input
           id={id}
           type="checkbox"
-          className="h-4 w-4 shrink-0 accent-teal-700"
+          className="h-4 w-4 shrink-0 accent-[var(--salec-color-action-primary)]"
           checked={isOn(op.key)}
           disabled={disabled}
           onChange={(e) => onToggle([op.key], e.target.checked)}

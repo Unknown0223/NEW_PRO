@@ -1,6 +1,7 @@
 import { prisma } from "../../config/database";
 import { appendTenantAuditEvent, AuditEntityType } from "../../lib/tenant-audit";
 import { unassignUserFromSlot } from "../work-slots/work-slots.assign";
+import { restoreLastWorkplaceAfterRehire } from "./staff.employment-restore";
 
 const DEACTIVATION_NOTE = "Сотрудник деактивирован";
 
@@ -49,6 +50,11 @@ export async function syncEmploymentAfterActiveChange(
         data: { dismissed_at: null, ...(u.hired_at ? {} : { hired_at: now }) }
       });
       rehired.push(u.id);
+      try {
+        await restoreLastWorkplaceAfterRehire(tenantId, u.id, actorUserId);
+      } catch (e) {
+        if (!(e instanceof Error)) throw e;
+      }
     }
   }
 

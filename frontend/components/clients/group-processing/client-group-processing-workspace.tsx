@@ -10,10 +10,12 @@ import {
   type GroupProcessingActionId
 } from "@/components/clients/group-processing/group-processing-actions";
 import { usePermissions } from "@/lib/use-permissions";
+import { PageHeader } from "@/components/dashboard/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useClientBulkActive, useClientBulkPatch } from "@/hooks/use-client-bulk-patch";
 import { api } from "@/lib/api";
+import { cityFilterDisplayLabel } from "@/lib/city-filter-picker";
 import { chunkClientIds } from "@/lib/client-bulk-patch";
 import {
   appendClientListFilterParams,
@@ -395,16 +397,21 @@ export function ClientGroupProcessingWorkspace() {
     ? refs.sales_channel_options
     : strOpts(refs?.sales_channels);
   const regionOpts = refs?.region_options?.length ? refs.region_options : strOpts(refs?.regions);
-  const cityOpts = refs?.city_options?.length ? refs.city_options : strOpts(refs?.cities);
+  const cityOpts = (refs?.city_options?.length ? refs.city_options : strOpts(refs?.cities)).map((o) => ({
+    value: o.value,
+    label: cityFilterDisplayLabel(o.value, refs?.city_options)
+  }));
 
   const pending = bulkPatch.isPending || bulkActive.isPending;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 p-3 md:p-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-lg font-semibold tracking-tight">Групповые обработки</h1>
-          <p className="text-sm text-muted-foreground">
+      <PageHeader
+        headingId="client-group-processing-title"
+        className="border-0 pb-0"
+        title="Групповые обработки"
+        description={
+          <>
             Фильтр → выбор → действие. Выбрано: <b>{selectedIds.size}</b>
             {total > 0 ? (
               <>
@@ -412,24 +419,30 @@ export function ClientGroupProcessingWorkspace() {
                 / всего по фильтру: <b>{total}</b>
               </>
             ) : null}
-          </p>
-          {statusMsg ? <p className="mt-1 text-sm text-emerald-700">{statusMsg}</p> : null}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={() => setSelectedIds(new Set())}>
-            Сбросить выбор
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            disabled={selectingAll || !tenantSlug}
-            onClick={() => void selectMatchingFilters()}
-          >
-            {selectingAll ? "Выбор…" : "Все по фильтру"}
-          </Button>
-        </div>
-      </div>
+          </>
+        }
+        meta={
+          statusMsg ? (
+            <p className="text-sm text-[var(--salec-color-status-success)]">{statusMsg}</p>
+          ) : null
+        }
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={() => setSelectedIds(new Set())}>
+              Сбросить выбор
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={selectingAll || !tenantSlug}
+              onClick={() => void selectMatchingFilters()}
+            >
+              {selectingAll ? "Выбор…" : "Все по фильтру"}
+            </Button>
+          </div>
+        }
+      />
 
       <div className="rounded-xl border border-border bg-card p-3">
         <div className="mb-3">

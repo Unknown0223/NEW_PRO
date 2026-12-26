@@ -1,7 +1,9 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
+import { tradeDirectionDisplayFromRef } from "../sales-directions/trade-direction-display.pure";
 import type { ClientDedupePreviewDto } from "./client-dedupe.types";
 import { formatBalanceUZS, formatContactPersonsSummary, formatMoneyUZS } from "./client-dedupe.helpers";
+import { SQL_ORDER_BONUS_SUM } from "../orders/domain/order.bonus-sum.sql";
 
 type PreviewAgg = {
   orders_total: number;
@@ -46,7 +48,11 @@ function toPreviewDto(
     contact_persons: Prisma.JsonValue;
     agent_assignments: Array<{
       slot: number;
-      agent: { name: string } | null;
+      agent: {
+        name: string;
+        trade_direction: string | null;
+        trade_direction_row: { name: string; code: string | null } | null;
+      } | null;
       expeditor_user: { name: string } | null;
       expeditor_phone: string | null;
     }>;
@@ -104,7 +110,10 @@ function toPreviewDto(
       .sort((x, y) => x.slot - y.slot)
       .slice(0, 5)
       .map((a) => {
-        const team = `Команда ${a.slot}`;
+        const dir =
+          tradeDirectionDisplayFromRef(a.agent?.trade_direction_row, a.agent?.trade_direction ?? null) ??
+          "";
+        const team = dir ? `Направление: ${dir}` : `Направление ${a.slot}`;
         const agent = a.agent?.name?.trim() || "—";
         const exp = a.expeditor_user?.name?.trim() || a.expeditor_phone?.trim() || "—";
         return `${team}|${agent}|${exp}`;
@@ -168,7 +177,13 @@ export async function loadClientPreviewsMap(
           select: {
             slot: true,
             expeditor_phone: true,
-            agent: { select: { name: true } },
+            agent: {
+              select: {
+                name: true,
+                trade_direction: true,
+                trade_direction_row: { select: { name: true, code: true } }
+              }
+            },
             expeditor_user: { select: { name: true } }
           }
         }
@@ -179,7 +194,7 @@ export async function loadClientPreviewsMap(
         COUNT(*)::int AS "orders_total",
         COUNT(*) FILTER (WHERE o.status NOT IN ('delivered','cancelled','returned'))::int AS "orders_open",
         COUNT(*) FILTER (WHERE o.status = 'cancelled')::int AS "orders_cancelled",
-        COALESCE(SUM(o.bonus_sum), 0)::decimal AS "bonus_sum"
+        COALESCE(SUM(${SQL_ORDER_BONUS_SUM}), 0)::decimal AS "bonus_sum"
       FROM orders o
       WHERE o.tenant_id = ${tenantId}
         AND o.order_type = 'order'

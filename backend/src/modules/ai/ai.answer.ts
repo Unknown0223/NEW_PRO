@@ -1,9 +1,12 @@
 /** AI Assistant — tool run → foydalanuvchi javobi (AiAnswer shaklda). */
 import { AI_CONFIG } from "./ai.config";
+import { emptyFoundMessage, humanDeniedMessage, isHelpQuestion, unknownAsk } from "./ai.answer.ux";
 import { genericTable } from "./ai.format";
+import { chrome, domainLabel } from "./ai.labels";
 import type { CapabilityItem } from "./ai.registry";
-import { AI_EXAMPLES, getTool } from "./ai.registry";
-import type { AiActor, AiAnswer, AiParams, AiToolRun } from "./ai.types";
+import { examplesForCapabilities, getTool } from "./ai.registry";
+import { questionAwareTitle, toolTitle } from "./ai.titles";
+import type { AiActor, AiAnswer, AiParams, AiSlots, AiToolRun } from "./ai.types";
 
 export type AnswerFromRunInput = {
   actor: AiActor;
@@ -11,9 +14,14 @@ export type AnswerFromRunInput = {
   run: AiToolRun;
   intent: string;
   slots: Record<string, unknown>;
+  question?: string;
   /** Chat preview limti; eksport uchun kattaroq beriladi. */
   maxRows?: number;
 };
+
+function asSlots(slots: Record<string, unknown>, question: string): AiSlots {
+  return { raw: question, ...(slots as Partial<AiSlots>) } as AiSlots;
+}
 
 /** Bo‘sh plan / salom / noma’lum savol — soxta 404 o‘rniga yordam. */
 export function answerForEmptyPlan(input: {
@@ -21,15 +29,20 @@ export function answerForEmptyPlan(input: {
   missing: string[];
   capabilities: CapabilityItem[];
   durationMs: number;
+  question?: string;
 }): AiAnswer {
+  const ui = chrome();
   const allowed = input.capabilities.filter((c) => c.allowed);
-  const examples = AI_EXAMPLES.slice(0, 5).map((e) => e.question);
-  const isHelp = input.intent === "help.capabilities";
-  const title = isHelp ? "Salom! Men SALEC AI yordamchisiman" : "Aniqlashtirish kerak";
+  const examples = examplesForCapabilities(input.capabilities).slice(0, 5);
+  const question = input.question ?? "";
+  const isHelp = input.intent === "help.capabilities" && (!question || isHelpQuestion(question));
+  const title = isHelp ? ui.helpTitle : ui.clarifyTitle;
   const lead = isHelp
-    ? "Savdo, moliya, ombor, mijozlar va boshqa bo‘limlar bo‘yicha savol bering."
-    : input.missing[0] ?? "Savol mavzusini aniqlashtiring (savdo, qarz, mijoz, xodim…).";
-  const summary = [lead, examples.length ? `Masalan: ${examples.slice(0, 3).join(" · ")}` : ""].filter(
+    ? ui.helpLead
+    : question && input.intent === "help.capabilities"
+      ? unknownAsk(question)
+      : (input.missing[0] ?? ui.clarifyLead);
+  const summary = [lead, examples.length ? `${ui.examplePrefix}: ${examples.slice(0, 3).join(" · ")}` : ""].filter(
     Boolean
   );
   return {
@@ -39,10 +52,10 @@ export function answerForEmptyPlan(input: {
     lines: summary,
     groups: [
       {
-        title: "Imkoniyatlar",
-        summary: `${allowed.length} ta ruxsat berilgan amal`,
-        columns: ["Bo‘lim", "Amal"],
-        rows: allowed.slice(0, 24).map((c) => [c.domain, c.title])
+        title: ui.capsTitle,
+        summary: ui.capsSummary(allowed.length),
+        columns: [...ui.capsCols],
+        rows: allowed.slice(0, 24).map((c) => [domainLabel(c.domain), c.title])
       }
     ],
     actions: [],
@@ -72,56 +85,52 @@ export function answerFromRun(input: AnswerFromRunInput): {
   }>;
   truncated?: boolean;
 } {
+  const ui = chrome();
   const { run, toolId, slots } = input;
   if (run.status === "denied") {
-    return { title: "Ruxsat yo‘q", lines: [run.message ?? "Ushbu buyruqni bajarishga ruxsat yo‘q"] };
+    return { title: ui.deniedTitle, lines: [humanDeniedMessage(run.message, ui.deniedLine)] };
   }
   if (run.status === "error") {
     return {
-      title: "Xatolik",
-      lines: [run.message ?? "Buyruq bajarishda xatolik yuz berdi", `Sarflangan vaqt: ${run.durationMs} ms`]
+      title: ui.errorTitle,
+      lines: [humanDeniedMessage(run.message, ui.errorLine), ui.elapsed(run.durationMs)]
     };
   }
   const payload = run.payload ?? {};
   const maxRows = Math.max(1, input.maxRows ?? AI_CONFIG.chatPreviewRows);
   const tool = getTool(toolId);
+  const question = input.question ?? "";
+  const fallback = toolTitle(toolId, tool?.title ?? (ui.metric === "Показатель" ? "Результат" : "Natija"));
   const formatted = tool?.format
     ? tool.format(payload, slots as AiParams)
     : genericTable(payload, {
-        title: slotTitle(toolId) ?? tool?.title ?? "Natija",
+        title: fallback,
         source: toolId,
         maxRows
       });
+  const title = question
+    ? questionAwareTitle({
+        intent: input.intent === toolId || !input.intent ? toolId : input.intent,
+        question,
+        slots: asSlots(slots, question),
+        fallback: formatted.title || fallback
+      })
+    : toolTitle(toolId, formatted.title || fallback);
+  const groupTitle =
+    input.intent && input.intent !== toolId ? toolTitle(toolId, formatted.title || fallback) : title;
   const truncated = Boolean(formatted.truncated) || formatted.rows.length > maxRows;
+  const empty = formatted.rows.length === 0;
+  const summary = empty ? emptyFoundMessage(groupTitle) : formatted.summary;
   const table = {
     ...formatted,
+    title: groupTitle,
+    summary,
     rows: formatted.rows.slice(0, maxRows),
     truncated
   };
   const lines = table.summary ? [table.summary] : [];
   if (truncated && !/excel|xlsx|batafsil|preview/i.test(table.summary ?? "")) {
-    lines.push(`Chatda ${maxRows} qator ko‘rsatildi — to‘liq jadval Excelda.`);
+    lines.push(ui.previewCap(maxRows));
   }
-  return { title: table.title, groups: [table], lines, truncated };
-}
-
-function slotTitle(toolId: string): string | undefined {
-  const labels: Record<string, string> = {
-    "sales.summary": "Savdo yig‘indisi",
-    "sales.trend": "Savdo trendi",
-    "sales.by_agent": "Bo‘yicha agentlar",
-    "sales.by_product": "Bo‘yicha mahsulotlar",
-    "sales.by_client": "Bo‘yicha mijozlar",
-    "finance.receivables": "Qarzdorliklar",
-    "finance.expenses": "Rasxodlar",
-    "orders.list": "Buyurtmalar",
-    "payments.list": "To‘lovlar",
-    "clients.list": "Mijozlar",
-    "products.list": "Mahsulotlar",
-    "stock.balances": "Ombor qoldig‘lari",
-    "staff.list": "Xodimlar",
-    "tasks.list": "Vazifalar",
-    "payroll.list": "Ish haqlari"
-  };
-  return labels[toolId];
+  return { title, groups: [table], lines, truncated };
 }

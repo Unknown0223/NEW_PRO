@@ -11,7 +11,7 @@ import {
   Pencil,
   Sigma
 } from "lucide-react";
-import { formatNumber } from "./planning-utils";
+import { formatNumber, parsePlanningNumber } from "./planning-utils";
 
 export type MetricField = "cost" | "count" | "volume" | "acb" | "order_count";
 
@@ -26,10 +26,7 @@ export const metricFields: Record<string, MetricField> = {
 };
 
 export function numericValue(value: string | number | null | undefined) {
-  if (typeof value === "number") return value;
-  const normalized = String(value ?? "0").replace(/\s/g, "").replace(/,/g, ".");
-  const parsed = Number.parseFloat(normalized);
-  return Number.isFinite(parsed) ? parsed : 0;
+  return parsePlanningNumber(value);
 }
 
 export function KpiCell({
@@ -54,7 +51,8 @@ export function KpiCell({
 
   const commit = () => {
     setEditing(false);
-    if (local !== value && onChange) onChange(local);
+    const next = String(parsePlanningNumber(local));
+    if (next !== String(parsePlanningNumber(value)) && onChange) onChange(next);
   };
 
   const displayValue = numericValue(value) === 0 ? "" : formatNumber(value);
@@ -69,7 +67,7 @@ export function KpiCell({
         onKeyDown={(event) => event.key === "Enter" && commit()}
         className={cn(
           "h-6 w-full rounded border bg-white px-1 text-[11px] text-slate-700 outline-none ring-1",
-          hasMismatch ? "border-red-400 ring-red-200" : "border-teal-400 ring-teal-200"
+          hasMismatch ? "border-red-400 ring-red-200" : "border-[var(--salec-color-action-primary)] ring-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)]"
         )}
         autoFocus
       />
@@ -79,7 +77,7 @@ export function KpiCell({
   const borderColor = hasMismatch
     ? "border-red-400 bg-red-50/50 text-red-700"
     : isTarget
-      ? "border-teal-400 bg-teal-50/50 text-teal-800"
+      ? "border-[var(--salec-color-action-primary)] bg-[var(--salec-color-soft-success)]/50 text-[var(--salec-color-soft-on-success)]"
       : "border-slate-200 bg-[#f8fafb] text-slate-600";
 
   return (
@@ -93,9 +91,9 @@ export function KpiCell({
         !disabled && "cursor-pointer hover:bg-white"
       )}
     >
-      {!isTarget && !hasMismatch && <Link2 className="h-2.5 w-2.5 shrink-0 text-teal-500" />}
+      {!isTarget && !hasMismatch && <Link2 className="h-2.5 w-2.5 shrink-0 text-[var(--salec-color-action-primary)]" />}
       {hasMismatch && <AlertCircle className="h-2.5 w-2.5 shrink-0 text-red-500" />}
-      {isTarget && !hasMismatch && <Sigma className="h-2.5 w-2.5 shrink-0 text-teal-600" />}
+      {isTarget && !hasMismatch && <Sigma className="h-2.5 w-2.5 shrink-0 text-[var(--salec-color-action-primary)]" />}
       <span className="whitespace-nowrap text-[11px] font-medium">{displayValue}</span>
     </button>
   );
@@ -130,7 +128,7 @@ export function CommentCell({
         onChange={(e) => setLocal(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => e.key === "Enter" && commit()}
-        className="h-7 w-full rounded border border-slate-300 px-1.5 text-xs outline-none focus:border-teal-500"
+        className="h-7 w-full rounded border border-slate-300 px-1.5 text-xs outline-none focus:border-[var(--salec-color-action-primary)]"
         autoFocus
         placeholder="Комментарий..."
       />
@@ -180,7 +178,7 @@ export function StatusButton({
       label: "Возвращено для редактирования",
       bg: "bg-orange-50 border-orange-200 text-orange-600"
     },
-    { value: "approved", label: "Одобрено", bg: "bg-emerald-50 border-emerald-200 text-emerald-700" },
+    { value: "approved", label: "Одобрено", bg: "bg-[var(--salec-color-soft-success)] border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] text-[var(--salec-color-status-success)]" },
     { value: "pending_approval", label: "На согласовании", bg: "bg-amber-50 border-amber-200 text-amber-700" },
     { value: "draft", label: "Черновик", bg: "bg-slate-50 border-slate-200 text-slate-600" }
   ];
@@ -236,7 +234,7 @@ export function StatusButton({
                   status === option.value && "bg-slate-50"
                 )}
               >
-                {status === option.value && <Check className="h-3 w-3 text-teal-600" />}
+                {status === option.value && <Check className="h-3 w-3 text-[var(--salec-color-action-primary)]" />}
                 <span className={cn(status !== option.value && "ml-5")}>{option.label}</span>
               </button>
             ))}

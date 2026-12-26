@@ -11,6 +11,7 @@ import {
 } from "./report-builder.query";
 import type { ReportBuilderConfigPayload, ReportBuilderDatasetRequest, ReportBuilderDatasetResponse } from "./report-builder.types";
 import { backfillEmptyClientTerritoryFromCity } from "../clients/clients.territory-sync";
+import { SQL_ORDER_BONUS_SUM } from "../orders/domain/order.bonus-sum.sql";
 
 /** Bir process ichida tenant bo‘yicha bir marta backfill. */
 const territoryBackfillDone = new Set<number>();
@@ -92,7 +93,7 @@ export async function runReportBuilderDataset(
       Prisma.sql`(oi.qty * COALESCE(p.volume_m3, 0::numeric))::numeric(18,6) AS volume`,
       Prisma.sql`oi.price::numeric(15,2) AS price`,
       Prisma.sql`(CASE WHEN oi.is_bonus THEN oi.total ELSE 0 END)::numeric(15,2) AS bonus_line_total`,
-      Prisma.sql`o.bonus_sum::numeric(15,2) AS order_bonus_sum`,
+      Prisma.sql`${SQL_ORDER_BONUS_SUM}::numeric(15,2) AS order_bonus_sum`,
       Prisma.sql`o.discount_sum::numeric(15,2) AS discount_sum`,
       Prisma.sql`COALESCE(cb.balance, 0::numeric)::numeric(15,2) AS client_balance`,
       Prisma.sql`(GREATEST(o.total_sum - COALESCE((SELECT SUM(pa.amount) FROM payment_allocations pa WHERE pa.order_id = o.id AND pa.tenant_id = o.tenant_id), 0::decimal), 0::decimal))::numeric(15,2) AS order_debt`,

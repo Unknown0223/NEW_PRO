@@ -10,6 +10,7 @@ import {
 import {
   extractMobileConfigFromEntitlementsUnknown,
   resolveMobileConfigForUser,
+  withLegacyDisabledOutletRadiusCompat,
   type AgentMobileConfigV1
 } from "../staff/agent-mobile-config";
 import { getTenantProfile } from "../tenant-settings/tenant-settings.service";
@@ -570,8 +571,11 @@ export async function getMobileAgentConfigPayload(
   return {
     ok: true as const,
     user_id: u.id,
-    /** Rol defaultlari + saqlangan patch — mobil «Настройки» / enforcement bilan bir xil. */
-    mobile_config: resolveMobileConfigForUser(u.role, entitlementsForMobile),
+    /** Rol defaultlari + saqlangan patch — mobil «Настройки» / enforcement bilan bir xil.
+     * Radius off (null) eski APK da 300 m bo‘lib qolmasin — legacy compat sentinel. */
+    mobile_config: withLegacyDisabledOutletRadiusCompat(
+      resolveMobileConfigForUser(u.role, entitlementsForMobile)
+    ),
     agent_entitlements: entitlementsForMobile,
     agent_limits: {
       consignment,

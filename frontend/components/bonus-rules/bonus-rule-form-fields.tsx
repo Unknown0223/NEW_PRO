@@ -131,7 +131,7 @@ export function BonusRuleTemplateCheckbox({
       className={cn(
         "grid h-5 w-5 shrink-0 place-items-center rounded-[5px] border text-white transition",
         checked
-          ? "border-teal-600 bg-teal-600 dark:border-teal-500 dark:bg-teal-500"
+          ? "border-[var(--salec-color-action-primary)] bg-[var(--salec-color-action-primary)] dark:border-[var(--salec-color-action-primary)] dark:bg-[var(--salec-color-action-primary)]"
           : muted
             ? "border-muted bg-muted/50"
             : "border-border bg-muted/30"
@@ -181,7 +181,7 @@ function TemplateRadioDot({ active }: { active: boolean }) {
       className={cn(
         "h-4 w-4 shrink-0 rounded-full border-2",
         active
-          ? "border-teal-500 bg-teal-500 shadow-[inset_0_0_0_3px_hsl(var(--card))] dark:border-teal-400 dark:bg-teal-400"
+          ? "border-[var(--salec-color-action-primary)] bg-[var(--salec-color-action-primary)] shadow-[inset_0_0_0_3px_hsl(var(--card))] dark:border-[var(--salec-color-action-primary)] dark:bg-[var(--salec-color-action-primary)]"
           : "border-cyan-500/80 bg-transparent dark:border-cyan-400/70"
       )}
     />
@@ -251,7 +251,7 @@ export function BonusRuleTemplateButton({
       className={cn(
         "inline-flex h-10 items-center justify-center rounded-lg px-4 text-sm font-semibold shadow-sm transition disabled:opacity-60",
         variant === "primary"
-          ? "bg-teal-600 text-white hover:bg-teal-700 dark:bg-teal-500 dark:hover:bg-teal-600"
+          ? "bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)] dark:bg-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-action-primary-hover)]"
           : "border border-border bg-card text-foreground hover:bg-muted/50"
       )}
     >
@@ -274,7 +274,7 @@ export function BonusRulePreviewQtyInput({
   return (
     <input
       id={id}
-      className="h-10 w-24 rounded-lg border border-border bg-card px-3 text-right text-sm outline-none transition focus:border-teal-500 focus:ring-1 focus:ring-teal-500/30"
+      className="h-10 w-24 rounded-lg border border-border bg-card px-3 text-right text-sm outline-none transition focus:border-[var(--salec-color-action-primary)] focus:ring-1 focus:ring-[color-mix(in_srgb,var(--salec-color-soft-success)_30%,transparent)]"
       type="number"
       min={0}
       value={value}

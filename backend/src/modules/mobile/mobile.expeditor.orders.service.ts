@@ -2,6 +2,7 @@
  * Mobil ekspeditor — yetkazishlar, zakaz holati, mijoz koordinatasi.
  */
 import { prisma } from "../../config/database";
+import { normalizeOrderBonusSumFromItems } from "../orders/domain/order.bonus-sum.pure";
 import { profilePhotoUrlsByClient } from "../clients/client-profile-photo.service";
 import { updateClientFields } from "../clients/clients.service";
 import { updateOrderStatus } from "../orders/domain/order.lifecycle";
@@ -12,6 +13,10 @@ import { resolveMobileConfigForUser } from "../staff/agent-mobile-config.default
 import type { AgentMobileConfigV1 } from "../staff/agent-mobile-config.types";
 import { loadActiveWorkSlotsByUserIds } from "../work-slots/work-slots.query";
 import { assertMobilePhotoReportForClient } from "./mobile-agent-sync.config.service";
+import {
+  assertOrderShareActionAllowed,
+  locksForOrders
+} from "./share/share.service";
 
 export async function loadExpeditorMobileConfig(
   tenantId: number,
@@ -221,7 +226,7 @@ export async function getMobileExpeditorOrderDetail(
     is_consignment: row.is_consignment === true,
     created_at: row.created_at.toISOString(),
     total_sum: Number(row.total_sum),
-    bonus_sum: Number(row.bonus_sum),
+    bonus_sum: Number(normalizeOrderBonusSumFromItems(row.bonus_sum.toString(), row.items)),
     discount_sum: Number(row.discount_sum),
     client: {
       id: row.client.id,
@@ -258,7 +263,34 @@ export async function patchMobileExpeditorOrderStatus(
   nextStatus: string,
   reason?: string | null
 ) {
-  const order = await assertExpeditorOwnsOrder(tenantId, expeditorUserId, orderId);
+  const locks = await locksForOrders(tenantId, [orderId]);
+  assertOrderShareActionAllowed({
+    orderId,
+    actorUserId: expeditorUserId,
+    locks,
+    mode: "act"
+  });
+  const activeShareLock = locks.find((l) => l.orderId === orderId && l.locked);
+  const order =
+    activeShareLock && activeShareLock.receiverUserId === expeditorUserId
+      ? await (async () => {
+          const row = await prisma.order.findFirst({
+            where: { id: orderId, tenant_id: tenantId },
+            select: {
+              id: true,
+              client_id: true,
+              agent_id: true,
+              status: true,
+              order_type: true,
+              comment: true,
+              total_sum: true,
+              is_consignment: true
+            }
+          });
+          if (!row) throw new Error("NOT_FOUND");
+          return row;
+        })()
+      : await assertExpeditorOwnsOrder(tenantId, expeditorUserId, orderId);
   const cfg = await loadExpeditorMobileConfig(tenantId, expeditorUserId);
   const trimmedReason = reason != null && String(reason).trim() ? String(reason).trim().slice(0, 500) : null;
   const status = nextStatus.trim();
@@ -295,7 +327,13 @@ export async function createMobileExpeditorReloadFromVehicle(
   const cfg = await loadExpeditorMobileConfig(tenantId, expeditorUserId);
   if (cfg.orders?.allow_reload_from_vehicle === false) throw new Error("RELOAD_DISABLED");
 
-  const order = await assertExpeditorOwnsOrder(tenantId, expeditorUserId, orderId);
+  const { loadOrderAfterShareGuard } = await import("./share/share-guard");
+  const order = await loadOrderAfterShareGuard(
+    tenantId,
+    expeditorUserId,
+    orderId,
+    assertExpeditorOwnsOrder
+  );
   if (order.status !== "delivered") throw new Error("BAD_STATUS");
 
   if (input.note?.trim()) {

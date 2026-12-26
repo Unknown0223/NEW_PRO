@@ -43,13 +43,13 @@ export function SlotHistorySnippet({ tenant, slotId, limit = 5, detailLink = tru
     <div className="rounded-xl border border-border bg-card">
       <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
         <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-          <History className="h-3.5 w-3.5 text-teal-700" />
+          <History className="h-3.5 w-3.5 text-[var(--salec-color-status-success)]" />
           История замен
         </p>
         {detailLink ? (
           <Link
             href={`/work-slots/${slotId}`}
-            className="text-[11px] font-medium text-teal-700 underline"
+            className="text-[11px] font-medium text-[var(--salec-color-status-success)] underline"
           >
             Полная
           </Link>

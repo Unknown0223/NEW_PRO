@@ -65,7 +65,7 @@ function StatusDropdownButton({
       <BulkToolbarDropdownPortal open={open} anchorRef={anchorRef} onClose={() => setOpen(false)}>
         <button
           type="button"
-          className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-emerald-700 hover:bg-muted"
+          className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-[var(--salec-color-status-success)] hover:bg-muted"
           onClick={() => {
             setOpen(false);
             onActivate();
@@ -216,7 +216,7 @@ export function ProductsItemsBulkToolbar({
     <div className="animate-expand inline-flex max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto overflow-y-visible rounded-xl border border-border bg-card px-2.5 py-2 shadow-2xl scrollbar-thin sm:gap-2 sm:px-3 dark:border-border dark:bg-card">
       <div className="shrink-0 border-r border-border px-2 py-1 text-xs font-medium text-gray-700 sm:px-3 sm:text-sm dark:border-border dark:text-foreground">
         Выбрано:{" "}
-        <span className="font-bold text-teal-700 tabular-nums dark:text-teal-400">
+        <span className="font-bold text-[var(--salec-color-status-success)] tabular-nums dark:text-[var(--salec-color-action-primary)]">
           {formatGroupedInteger(selectedCount)}
         </span>
       </div>

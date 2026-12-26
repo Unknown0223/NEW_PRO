@@ -36,6 +36,7 @@ class _ExpeditorManualSyncScreenState
     ref.invalidate(expeditorVisitsProvider);
     ref.invalidate(expeditorDebtorsProvider);
     ref.invalidate(expeditorHomeStatsProvider);
+    ref.invalidate(expeditorReturnedPaymentsProvider);
     if (context.canPop()) {
       context.pop();
     } else {

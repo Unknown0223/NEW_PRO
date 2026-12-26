@@ -249,7 +249,7 @@ describe("buildPlanningEmployeeNodes", () => {
     expect(nodes.find((n) => n.id === 2085)?.parent_id).toBeLessThan(0);
   });
 
-  it("skips agents without supervisor", () => {
+  it("places agents without supervisor under the filial", () => {
     const nodes = buildPlanningEmployeeNodes({
       agents: [
         {
@@ -281,7 +281,9 @@ describe("buildPlanningEmployeeNodes", () => {
       personName,
       branchLookup: emptyLookup
     });
-    expect(nodes.find((n) => n.id === 10)).toBeUndefined();
+    const filial = nodes.find((n) => n.role === "branch");
+    expect(filial?.name).toBe("Без филиала");
+    expect(nodes.find((n) => n.id === 10)?.parent_id).toBe(filial?.id);
   });
 
   it("katalog bo‘sh bo‘lsa eski hodim matni filial sifatida chiqmaydi", () => {
@@ -336,6 +338,83 @@ describe("buildPlanningEmployeeNodes", () => {
     expect(filials).toHaveLength(1);
     expect(filials[0]?.name).toBe("Без филиала");
     expect(nodes.some((n) => n.name === "Namangan" || n.name === "TEST filial")).toBe(false);
+  });
+
+  it("SVR siz agent filial ostida qoladi", () => {
+    const nodes = buildPlanningEmployeeNodes({
+      agents: [
+        {
+          id: 10,
+          name: "Agent Slot",
+          login: "slot",
+          role: "agent",
+          code: null,
+          branch: "Andijon",
+          supervisor_user_id: null
+        }
+      ],
+      approverCfg: { rows: [], leaders: [] },
+      autoManagers: [],
+      userById: new Map([
+        [
+          10,
+          {
+            id: 10,
+            name: "Agent Slot",
+            login: "slot",
+            role: "agent",
+            code: null,
+            branch: "Andijon",
+            supervisor_user_id: null
+          }
+        ]
+      ]),
+      personName,
+      branchLookup: buildActiveBranchLookup([{ name: "Andijon" }])
+    });
+
+    const filial = nodes.find((n) => n.role === "branch");
+    expect(filial?.name).toBe("Andijon");
+    expect(nodes.find((n) => n.id === 10)?.parent_id).toBe(filial?.id);
+  });
+
+  it("keeps the agent under the filial when the supervisor is missing from the tree", () => {
+    const nodes = buildPlanningEmployeeNodes({
+      agents: [
+        {
+          id: 10,
+          name: "Agent Slot",
+          login: "slot",
+          role: "agent",
+          code: null,
+          branch: "Andijon",
+          supervisor_user_id: 99
+        }
+      ],
+      approverCfg: { rows: [], leaders: [] },
+      autoManagers: [],
+      userById: new Map([
+        [
+          10,
+          {
+            id: 10,
+            name: "Agent Slot",
+            login: "slot",
+            role: "agent",
+            code: null,
+            branch: "Andijon",
+            supervisor_user_id: 99
+          }
+        ]
+      ]),
+      personName,
+      branchLookup: buildActiveBranchLookup([{ name: "Andijon" }])
+    });
+
+    const filial = nodes.find((n) => n.role === "branch");
+    expect(nodes.find((n) => n.id === 10)).toBeDefined();
+    expect(filial?.name).toBe("Andijon");
+    expect(nodes.find((n) => n.id === 10)?.parent_id).toBe(filial?.id);
   });
 });
 

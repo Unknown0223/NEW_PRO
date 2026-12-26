@@ -5,20 +5,32 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/time/work_region_time.dart';
 import '../../../core/ui/agent_ui.dart';
+import 'tezyuk_expeditor_chrome.dart';
 
 /// Sana oralig'i (UTC instant chegaralari) + ko'rsatiladigan yorliq.
 class HistoryDateRange {
   final DateTime? fromUtc;
   final DateTime? toUtc;
   final String label;
+  final HistoryPreset? preset;
 
-  const HistoryDateRange({this.fromUtc, this.toUtc, this.label = 'Выбрать'});
+  const HistoryDateRange({
+    this.fromUtc,
+    this.toUtc,
+    this.label = 'Выбрать',
+    this.preset,
+  });
 
   String? get fromIso => fromUtc?.toIso8601String();
   String? get toIso => toUtc?.toIso8601String();
 
+  String get displayLabel =>
+      preset?.displayLabel ?? expeditorLabel('Выбрать', 'Tanlash');
+
   String get rangeText {
-    if (fromUtc == null && toUtc == null) return 'Все время';
+    if (fromUtc == null && toUtc == null) {
+      return expeditorLabel('Все время', 'Butun davr');
+    }
     final f = fromUtc == null
         ? '...'
         : DateFormat('dd.MM.yyyy').format(workRegionNow(fromUtc));
@@ -40,34 +52,37 @@ DateTime _dayEndUtc(DateTime wrWall) =>
 
 /// «Диапазон дата» presetlari — ish-mintaqa (server) vaqtiga tayanadi.
 enum HistoryPreset {
-  today('Сегодня'),
-  yesterday('Вчера'),
-  thisWeek('На этой неделе'),
-  lastWeek('Прошлая неделя'),
-  thisMonth('В этом месяце'),
-  lastMonth('Прошлый месяц'),
-  last3Months('Прошлое 3 месяца'),
-  last6Months('Прошлое 6 месяцев');
+  today('Сегодня', 'Bugun'),
+  yesterday('Вчера', 'Kecha'),
+  thisWeek('На этой неделе', 'Shu hafta'),
+  lastWeek('Прошлая неделя', 'O\'tgan hafta'),
+  thisMonth('В этом месяце', 'Shu oy'),
+  lastMonth('Прошлый месяц', 'O\'tgan oy'),
+  last3Months('Последние 3 месяца', 'Oxirgi 3 oy'),
+  last6Months('Последние 6 месяцев', 'Oxirgi 6 oy');
 
   final String label;
-  const HistoryPreset(this.label);
+  final String uzLabel;
+  const HistoryPreset(this.label, this.uzLabel);
+
+  String get displayLabel => expeditorLabel(label, uzLabel);
 
   HistoryDateRange resolve() {
     final now = workRegionNow();
     switch (this) {
       case HistoryPreset.today:
         return HistoryDateRange(
-            fromUtc: _dayStartUtc(now), toUtc: _dayEndUtc(now), label: label,);
+            fromUtc: _dayStartUtc(now), toUtc: _dayEndUtc(now), label: label, preset: this,);
       case HistoryPreset.yesterday:
         final y = now.subtract(const Duration(days: 1));
         return HistoryDateRange(
-            fromUtc: _dayStartUtc(y), toUtc: _dayEndUtc(y), label: label,);
+            fromUtc: _dayStartUtc(y), toUtc: _dayEndUtc(y), label: label, preset: this,);
       case HistoryPreset.thisWeek:
         final start = now.subtract(Duration(days: now.weekday - 1));
         return HistoryDateRange(
             fromUtc: _dayStartUtc(start),
             toUtc: _dayEndUtc(now),
-            label: label,);
+            label: label, preset: this,);
       case HistoryPreset.lastWeek:
         final start =
             now.subtract(Duration(days: now.weekday - 1 + 7));
@@ -75,32 +90,32 @@ enum HistoryPreset {
         return HistoryDateRange(
             fromUtc: _dayStartUtc(start),
             toUtc: _dayEndUtc(end),
-            label: label,);
+            label: label, preset: this,);
       case HistoryPreset.thisMonth:
         final start = DateTime.utc(now.year, now.month, 1);
         return HistoryDateRange(
             fromUtc: _dayStartUtc(start),
             toUtc: _dayEndUtc(now),
-            label: label,);
+            label: label, preset: this,);
       case HistoryPreset.lastMonth:
         final start = DateTime.utc(now.year, now.month - 1, 1);
         final end = DateTime.utc(now.year, now.month, 0); // prev month last day
         return HistoryDateRange(
             fromUtc: _dayStartUtc(start),
             toUtc: _dayEndUtc(end),
-            label: label,);
+            label: label, preset: this,);
       case HistoryPreset.last3Months:
         final start = DateTime.utc(now.year, now.month - 3, now.day);
         return HistoryDateRange(
             fromUtc: _dayStartUtc(start),
             toUtc: _dayEndUtc(now),
-            label: label,);
+            label: label, preset: this,);
       case HistoryPreset.last6Months:
         final start = DateTime.utc(now.year, now.month - 6, now.day);
         return HistoryDateRange(
             fromUtc: _dayStartUtc(start),
             toUtc: _dayEndUtc(now),
-            label: label,);
+            label: label, preset: this,);
     }
   }
 }
@@ -149,9 +164,10 @@ class _PresetSheetState extends State<_PresetSheet> {
           children: [
             const AgentSheetHandle(),
             const SizedBox(height: 6),
-            const Center(
-              child: Text('Диапазон дата',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),),
+            Center(
+              child: Text(expeditorLabel('Диапазон дат', 'Sana oralig\'i'),
+                  style: const TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.w800,),),
             ),
             const SizedBox(height: 8),
             for (final p in HistoryPreset.values)
@@ -161,7 +177,7 @@ class _PresetSheetState extends State<_PresetSheet> {
                 onChanged: (v) => setState(() => _selected = v),
                 activeColor: AppColors.expeditorAccent,
                 dense: true,
-                title: Text(p.label),
+                title: Text(p.displayLabel),
               ),
             const SizedBox(height: 8),
             Padding(
@@ -176,8 +192,8 @@ class _PresetSheetState extends State<_PresetSheet> {
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
                       onPressed: () => Navigator.pop(context),
-                      child: const Text('Отмена',
-                          style: TextStyle(fontWeight: FontWeight.w700),),
+                      child: Text(expeditorLabel('Отмена', 'Bekor qilish'),
+                          style: const TextStyle(fontWeight: FontWeight.w700),),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -190,8 +206,8 @@ class _PresetSheetState extends State<_PresetSheet> {
                       onPressed: _selected == null
                           ? null
                           : () => Navigator.pop(context, _selected!.resolve()),
-                      child: const Text('Применить',
-                          style: TextStyle(fontWeight: FontWeight.w700),),
+                      child: Text(expeditorLabel('Применить', 'Qo\'llash'),
+                          style: const TextStyle(fontWeight: FontWeight.w700),),
                     ),
                   ),
                 ],
@@ -208,7 +224,18 @@ const _ruMonthsNom = [
   'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
   'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь',
 ];
+const _uzMonthsNom = [
+  'Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun',
+  'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr',
+];
 const _ruWeekdays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+const _uzWeekdays = ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'];
+
+List<String> _monthsNom() =>
+    expeditorUiLocale() == 'uz' ? _uzMonthsNom : _ruMonthsNom;
+
+List<String> _weekdays() =>
+    expeditorUiLocale() == 'uz' ? _uzWeekdays : _ruWeekdays;
 
 /// Kalendar orqali ixtiyoriy oraliq tanlash («Выберите дату» — dizayn uslubi).
 Future<HistoryDateRange?> pickHistoryDateRange(
@@ -293,8 +320,8 @@ class _RangeCalendarDialogState extends State<_RangeCalendarDialog> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Выберите дату',
-                      style: TextStyle(
+                  Text(expeditorLabel('Выберите дату', 'Sanani tanlang'),
+                      style: const TextStyle(
                           color: Colors.white,
                           fontSize: 18,
                           fontWeight: FontWeight.w800,),),
@@ -341,7 +368,7 @@ class _RangeCalendarDialogState extends State<_RangeCalendarDialog> {
                       ),
                       Expanded(
                         child: Text(
-                          '${_ruMonthsNom[_visible.month - 1]} ${_visible.year}',
+                          '${_monthsNom()[_visible.month - 1]} ${_visible.year}',
                           textAlign: TextAlign.center,
                           style: const TextStyle(
                               fontSize: 16, fontWeight: FontWeight.w800,),
@@ -356,7 +383,7 @@ class _RangeCalendarDialogState extends State<_RangeCalendarDialog> {
                   ),
                   Row(
                     children: [
-                      for (final w in _ruWeekdays)
+                      for (final w in _weekdays())
                         Expanded(
                           child: Center(
                             child: Text(w,
@@ -385,8 +412,8 @@ class _RangeCalendarDialogState extends State<_RangeCalendarDialog> {
                       foregroundColor: AppColors.textSecondary,
                     ),
                     onPressed: () => Navigator.pop(context),
-                    child: const Text('Отмена',
-                        style: TextStyle(fontWeight: FontWeight.w700),),
+                    child: Text(expeditorLabel('Отмена', 'Bekor qilish'),
+                        style: const TextStyle(fontWeight: FontWeight.w700),),
                   ),
                   const SizedBox(width: 10),
                   FilledButton(
@@ -396,8 +423,8 @@ class _RangeCalendarDialogState extends State<_RangeCalendarDialog> {
                       context,
                       DateTimeRange(start: _start, end: _end ?? _start),
                     ),
-                    child: const Text('Сохранить',
-                        style: TextStyle(fontWeight: FontWeight.w700),),
+                    child: Text(expeditorLabel('Сохранить', 'Saqlash'),
+                        style: const TextStyle(fontWeight: FontWeight.w700),),
                   ),
                 ],
               ),
@@ -504,7 +531,7 @@ class HistoryFilterBar extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(range.label,
+                  Text(range.displayLabel,
                       style: AppTypography.bodyMedium
                           .copyWith(fontWeight: FontWeight.w600),),
                   const SizedBox(width: 4),
@@ -547,9 +574,9 @@ class HistoryFilterBar extends StatelessWidget {
             const SizedBox(width: 4),
             TextButton(
               onPressed: onReset,
-              child: const Text(
-                'Сброс',
-                style: TextStyle(fontWeight: FontWeight.w800),
+              child: Text(
+                expeditorLabel('Сброс', 'Tozalash'),
+                style: const TextStyle(fontWeight: FontWeight.w800),
               ),
             ),
           ],

@@ -65,7 +65,7 @@ final pendingCountProvider = FutureProvider<int>((ref) async {
 
 /// Zakaz bo‘yicha ochiq qarzlar (agent scope).
 final orderDebtsByOrdersProvider = FutureProvider<OrderDebtsListResult>((ref) async {
-  final slug = ref.watch(sessionProvider).tenantSlug ?? '';
+  final slug = watchSessionTenantSlug(ref);
   if (slug.isEmpty) {
     return OrderDebtsListResult(data: [], total: 0, totalRemainder: 0, currency: 'UZS');
   }

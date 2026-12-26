@@ -4,6 +4,7 @@ import { toFio } from "../staff/staff.shared.helpers";
 import { markPayrollDirty } from "./payroll.dirty";
 import { PayrollError } from "./payroll.route-helpers";
 import { ZERO_METRICS, type KpiMetrics } from "./payroll-kpi-fact.pure";
+import { payrollRecordUnique } from "./payroll-record-key";
 
 export type BonusKpiFilter = {
   year: number;
@@ -242,7 +243,7 @@ export async function deleteBonusAssignment(tenantId: number, id: number, actorI
   if (!a) throw new PayrollError("NOT_FOUND");
   if (await periodClosed(tenantId, a.year, a.month)) throw new PayrollError("PERIOD_CLOSED");
   const rec = await prisma.payrollRecord.findUnique({
-    where: { tenant_id_user_id_year_month: { tenant_id: tenantId, user_id: a.user_id, year: a.year, month: a.month } },
+    where: payrollRecordUnique(tenantId, a.user_id, a.year, a.month),
     select: { status: true }
   });
   if (rec?.status === "confirmed") throw new PayrollError("RECORD_FROZEN");

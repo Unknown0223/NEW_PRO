@@ -27,17 +27,17 @@ function balanceRibbonBg(n: number): string {
 
 /** Kartochka foni: ≥0 — yashil ohang, <0 — qizil. */
 function balanceCardSurfaceClass(n: number): string {
-  return n < 0 ? "bg-red-500/[0.07] dark:bg-red-950/30" : "bg-emerald-500/[0.08] dark:bg-emerald-950/25";
+  return n < 0 ? "bg-red-500/[0.07] dark:bg-red-950/30" : "bg-[var(--salec-color-status-success)]/[0.08] dark:bg-[var(--salec-color-soft-success)]/25";
 }
 
 /** Tema: musbat — yashil (primary), manfiy — qizil. */
 function balanceMainTextClass(n: number): string {
-  return n < 0 ? "text-destructive" : "text-emerald-700 dark:text-emerald-400";
+  return n < 0 ? "text-destructive" : "text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]";
 }
 
 function sublineAmountClass(v: number): string {
   if (v < 0) return "text-destructive";
-  if (v > 0) return "text-emerald-700 dark:text-emerald-400";
+  if (v > 0) return "text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]";
   return "text-muted-foreground";
 }
 
@@ -147,7 +147,7 @@ export function SelectableCompactBalanceKpiCard({
         "border-t-4",
         borderCls,
         checked && selectedTone === "red" && "ring-2 ring-destructive/35 ring-offset-1 ring-offset-background",
-        checked && selectedTone !== "red" && "ring-2 ring-emerald-600/35 ring-offset-1 ring-offset-background"
+        checked && selectedTone !== "red" && "ring-2 ring-[color-mix(in_srgb,var(--salec-color-action-primary)_35%,transparent)] ring-offset-1 ring-offset-background"
       )}
     >
       <CardContent className="relative flex min-h-0 flex-1 flex-col p-2 pr-2.5 sm:p-2.5 sm:pr-3">

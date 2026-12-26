@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
 import { localDayStart, localDayEnd } from "./returns-enhanced.helpers";
 import { acceptSalesReturn } from "./returns-enhanced.accept";
+import { countableReturns } from "./returns-daily-waybills.pure";
 
 /**
  * «Возвратные накладные» — har bir DASTAVCHIK (yaratuvchi) bo'yicha, AYNAN
@@ -94,6 +95,13 @@ function buildWhere(tenantId: number, f: DailyWaybillFilters): Prisma.SalesRetur
   return where;
 }
 
+/** Bitta dastavchik + bitta kun hujjati (detal va qabul uchun bir xil shart). */
+function buildDayWhere(tenantId: number, courierId: number, date: string): Prisma.SalesReturnWhereInput {
+  const where = buildWhere(tenantId, { courier_id: courierId });
+  where.created_at = { gte: localDayStart(date), lte: localDayEnd(date) };
+  return where;
+}
+
 export type DailyReturnWaybillRow = {
   id: string;
   courier_id: number;
@@ -155,6 +163,9 @@ export async function listDailyReturnWaybills(
       if (r.accepted_at && (latestAccepted == null || r.accepted_at > latestAccepted)) {
         latestAccepted = r.accepted_at;
       }
+    }
+    // Rad etilgan qaytarishlar miqdor/summa/mahsulotlar yig‘indisiga kirmaydi.
+    for (const r of countableReturns(list)) {
       if (r.refund_amount) refundTotal = refundTotal.add(r.refund_amount);
       for (const ln of r.lines) {
         products.add(ln.product_id);
@@ -226,11 +237,7 @@ export async function getDailyReturnWaybillDetail(
   date: string
 ): Promise<DailyReturnWaybillDetail | null> {
   const list = await prisma.salesReturn.findMany({
-    where: {
-      tenant_id: tenantId,
-      created_by_user_id: courierId === 0 ? null : courierId,
-      created_at: { gte: localDayStart(date), lte: localDayEnd(date) }
-    },
+    where: buildDayWhere(tenantId, courierId, date),
     orderBy: { created_at: "asc" },
     select: returnSelect
   });
@@ -258,6 +265,8 @@ export async function getDailyReturnWaybillDetail(
   >();
   const returns: DailyReturnWaybillDetail["returns"] = [];
 
+  const countable = new Set<number>(countableReturns(list).map((r) => r.id));
+
   for (const r of list) {
     warehouses.add(r.warehouse_id);
     if (r.created_at < earliest) earliest = r.created_at;
@@ -265,12 +274,14 @@ export async function getDailyReturnWaybillDetail(
     if (r.accepted_at && (latestAccepted == null || r.accepted_at > latestAccepted)) {
       latestAccepted = r.accepted_at;
     }
-    if (r.refund_amount) refundTotal = refundTotal.add(r.refund_amount);
+    const counts = countable.has(r.id);
+    if (counts && r.refund_amount) refundTotal = refundTotal.add(r.refund_amount);
 
     let returnQty = new Prisma.Decimal(0);
     for (const ln of r.lines) {
       const q = new Prisma.Decimal(ln.qty);
       returnQty = returnQty.add(q);
+      if (!counts) continue; // rad etilgan qaytarish yaxlit yig‘indiga kirmaydi (hujjatlar ro‘yxatida ko‘rinadi)
       totalQty += Number(ln.qty);
       const ex = lineMap.get(ln.product_id);
       if (ex) {
@@ -349,11 +360,7 @@ export async function acceptDailyReturnWaybill(
   actorUserId: number | null
 ): Promise<{ accepted_count: number; already_count: number; total: number }> {
   const list = await prisma.salesReturn.findMany({
-    where: {
-      tenant_id: tenantId,
-      created_by_user_id: courierId === 0 ? null : courierId,
-      created_at: { gte: localDayStart(date), lte: localDayEnd(date) }
-    },
+    where: buildDayWhere(tenantId, courierId, date),
     select: { id: true, status: true }
   });
   if (list.length === 0) throw new Error("WAYBILL_NOT_FOUND");

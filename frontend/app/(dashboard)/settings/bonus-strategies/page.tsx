@@ -132,7 +132,7 @@ export default function BonusStrategiesListPage() {
                     <td className="px-3 py-3">
                       <Link
                         href={`/settings/bonus-strategies/${r.id}`}
-                        className="font-medium text-teal-700 hover:underline dark:text-teal-400"
+                        className="font-medium text-[var(--salec-color-status-success)] hover:underline dark:text-[var(--salec-color-action-primary)]"
                       >
                         {r.name}
                       </Link>

@@ -36,7 +36,13 @@ export function fillArgb(cell: ExcelJS.Cell): string | null {
 export function isGroupTint(argb: string | null): boolean {
   if (!argb) return false;
   const u = argb.toUpperCase();
-  return u.endsWith("CCCCFF") || u.endsWith("CCFFCC") || u.endsWith("E9CEFF");
+  // 518: CCCCFF; 519 SalesDoc: D5CCCC; boshqa yashil/binafsha guruhlar
+  return (
+    u.endsWith("CCCCFF") ||
+    u.endsWith("CCFFCC") ||
+    u.endsWith("E9CEFF") ||
+    u.endsWith("D5CCCC")
+  );
 }
 
 export function clearCellValueOnly(cell: ExcelJS.Cell) {

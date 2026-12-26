@@ -23,6 +23,7 @@ import {
   resolveTransferChannel
 } from "../bank-transfer-inbox/bank-transfer-inbox.helpers";
 import type { PaymentListQuery, PaymentListRow } from "./payment.query.types";
+import { tradeDirectionDisplayFromRef } from "../sales-directions/trade-direction-display.pure";
 
 function splitFilterTerms(raw?: string): string[] {
   if (!raw?.trim()) return [];
@@ -61,7 +62,7 @@ export function paymentListInclude(tenantId: number): Prisma.PaymentInclude {
             code: true,
             trade_direction: true,
             consignment: true,
-            trade_direction_row: { select: { name: true } }
+            trade_direction_row: { select: { name: true, code: true } }
           }
         },
         client_balances: {
@@ -85,7 +86,7 @@ export function paymentListInclude(tenantId: number): Prisma.PaymentInclude {
         code: true,
         trade_direction: true,
         consignment: true,
-        trade_direction_row: { select: { name: true } }
+        trade_direction_row: { select: { name: true, code: true } }
       }
     },
     expeditor_user: { select: { id: true, name: true } },
@@ -126,14 +127,11 @@ export function mapPaymentToListRow(r: any, tenantId: number): PaymentListRow {
         code: string | null;
         trade_direction: string | null;
         consignment: boolean;
-        trade_direction_row: { name: string } | null;
+        trade_direction_row: { name: string; code: string | null } | null;
       }
     | null
     | undefined;
-  const td =
-    (ag?.trade_direction && String(ag.trade_direction).trim()) ||
-    ag?.trade_direction_row?.name?.trim() ||
-    null;
+  const td = tradeDirectionDisplayFromRef(ag?.trade_direction_row, ag?.trade_direction ?? null);
   const exOrder = r.order?.expeditor_user as { id: number; name: string } | null | undefined;
   const exDirect = r.expeditor_user as { id: number; name: string } | null | undefined;
   const ex = exDirect ?? exOrder;

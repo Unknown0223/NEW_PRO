@@ -1,6 +1,7 @@
 import { prisma } from "../../config/database";
 import { invalidateClientDetailCache } from "../../lib/redis-cache";
 import { appendClientAuditLog } from "./clients.audit";
+import { newAssignmentBatchId, trackClientSections } from "./client-assignment-history.record";
 
 export type ClientTagRow = {
   id: number;
@@ -76,6 +77,7 @@ export async function bulkPatchClientTags(
 
   let updated = 0;
   const failed: Array<{ id: number; error: string }> = [];
+  const batchId = newAssignmentBatchId();
 
   for (const id of ids) {
     if (!existingSet.has(id)) {
@@ -84,17 +86,29 @@ export async function bulkPatchClientTags(
     }
     try {
       await prisma.$transaction(async (tx) => {
-        if (remove.length > 0) {
-          await tx.clientTagLink.deleteMany({
-            where: { client_id: id, tag_id: { in: remove } }
-          });
-        }
-        if (add.length > 0) {
-          await tx.clientTagLink.createMany({
-            data: add.map((tag_id) => ({ client_id: id, tag_id })),
-            skipDuplicates: true
-          });
-        }
+        await trackClientSections(
+          tx,
+          {
+            tenantId,
+            clientId: id,
+            keys: [],
+            watchTags: true,
+            ctx: { source: "group_processing", actorUserId: actorUserId ?? null, batchId }
+          },
+          async () => {
+            if (remove.length > 0) {
+              await tx.clientTagLink.deleteMany({
+                where: { client_id: id, tag_id: { in: remove } }
+              });
+            }
+            if (add.length > 0) {
+              await tx.clientTagLink.createMany({
+                data: add.map((tag_id) => ({ client_id: id, tag_id })),
+                skipDuplicates: true
+              });
+            }
+          }
+        );
       });
       await invalidateClientDetailCache(tenantId, id);
       await appendClientAuditLog(tenantId, id, actorUserId ?? null, "client.tags.patch", {

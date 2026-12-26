@@ -2,7 +2,7 @@
 
 import { Plus, X } from "lucide-react";
 import { money } from "@/lib/payroll/payroll-api";
-import { METRIC_LABEL, type Gate, type KpiPart, type Metric, type RuleParams, type ScalePoint } from "@/lib/payroll/payroll-scheme-types";
+import { METRIC_LABEL, PAYMENT_METRICS, type Gate, type KpiPart, type Metric, type RuleParams, type ScalePoint } from "@/lib/payroll/payroll-scheme-types";
 import { cn } from "@/lib/utils";
 import { CasesEditor, ChipMulti, CondList, LINK_BTN, Labeled, MINI, NumField, useSchemeOptions } from "./scheme-fields";
 
@@ -65,6 +65,7 @@ function ScaleEditor({ value, onChange, disabled }: { value: ScalePoint[]; onCha
 
 function PartEditor({ part, onChange, onRemove, disabled }: { part: KpiPart; onChange: (p: KpiPart) => void; onRemove: () => void; disabled?: boolean }) {
   const o = useSchemeOptions();
+  const isPayment = PAYMENT_METRICS.has(part.metric);
   return (
     <div className="grid gap-2 rounded-lg border border-[var(--pr-border)] p-2">
       <div className="flex flex-wrap items-end gap-2">
@@ -72,7 +73,15 @@ function PartEditor({ part, onChange, onRemove, disabled }: { part: KpiPart; onC
           <NumField className="w-16" value={part.weight} onChange={(v) => onChange({ ...part, weight: v ?? 0 })} disabled={disabled} />
         </Labeled>
         <Labeled label="Показатель">
-          <select className={cn(MINI, "w-32")} value={part.metric} disabled={disabled} onChange={(e) => onChange({ ...part, metric: e.target.value as Metric })}>
+          <select
+            className={cn(MINI, "w-32")}
+            value={part.metric}
+            disabled={disabled}
+            onChange={(e) => {
+              const metric = e.target.value as Metric;
+              onChange(PAYMENT_METRICS.has(metric) ? { ...part, metric, source: "own", mode: "total" } : { ...part, metric });
+            }}
+          >
             {(Object.keys(METRIC_LABEL) as Metric[]).map((m) => (
               <option key={m} value={m}>
                 {METRIC_LABEL[m]}
@@ -80,19 +89,29 @@ function PartEditor({ part, onChange, onRemove, disabled }: { part: KpiPart; onC
             ))}
           </select>
         </Labeled>
-        <Labeled label="Чей план">
-          <select className={cn(MINI, "w-32")} value={part.source} disabled={disabled} onChange={(e) => onChange({ ...part, source: e.target.value as KpiPart["source"] })}>
-            <option value="own">свой</option>
-            <option value="team">команды (СВ)</option>
-          </select>
-        </Labeled>
-        <Labeled label="План">
-          <select className={cn(MINI, "w-36")} value={part.mode} disabled={disabled} onChange={(e) => onChange({ ...part, mode: e.target.value as KpiPart["mode"] })}>
-            <option value="total">общий</option>
-            <option value="groups">по KPI-группам</option>
-          </select>
-        </Labeled>
-        {part.mode === "groups" ? (
+        {isPayment ? (
+          <p className="pb-1.5 text-[11.5px] text-muted-foreground">
+            {part.metric === "payment_vs_sales"
+              ? "План = фактические продажи агента за месяц (без возвратов), факт — подтверждённые оплаты за месяц"
+              : "Свой план оплаты (Планы → План оплаты), факт — подтверждённые оплаты за месяц"}
+          </p>
+        ) : (
+          <>
+            <Labeled label="Чей план">
+              <select className={cn(MINI, "w-32")} value={part.source} disabled={disabled} onChange={(e) => onChange({ ...part, source: e.target.value as KpiPart["source"] })}>
+                <option value="own">свой</option>
+                <option value="team">команды (СВ)</option>
+              </select>
+            </Labeled>
+            <Labeled label="План">
+              <select className={cn(MINI, "w-36")} value={part.mode} disabled={disabled} onChange={(e) => onChange({ ...part, mode: e.target.value as KpiPart["mode"] })}>
+                <option value="total">общий</option>
+                <option value="groups">по KPI-группам</option>
+              </select>
+            </Labeled>
+          </>
+        )}
+        {part.mode === "groups" && !isPayment ? (
           <Labeled label="Деление фонда">
             <select className={cn(MINI, "w-36")} value={part.split} disabled={disabled} onChange={(e) => onChange({ ...part, split: e.target.value as KpiPart["split"] })}>
               {(Object.keys(SPLIT_LABEL) as KpiPart["split"][]).map((s) => (
@@ -110,7 +129,7 @@ function PartEditor({ part, onChange, onRemove, disabled }: { part: KpiPart; onC
           <X className="size-4" />
         </button>
       </div>
-      {part.mode === "groups" ? (
+      {part.mode === "groups" && !isPayment ? (
         <div className="grid gap-1">
           <span className="text-[11px] text-muted-foreground">Группы (пусто — все группы, где у сотрудника есть план):</span>
           <ChipMulti options={o.groups.map((g) => ({ value: g.id, label: g.name }))} value={part.groups} onChange={(groups) => onChange({ ...part, groups })} disabled={disabled} empty="все с планом" />
@@ -172,7 +191,7 @@ export function KpiRuleEditor({ params, onChange, disabled }: { params: RulePara
       <div className="grid gap-1.5">
         <div className="flex items-center gap-2 text-[12.5px] font-semibold">
           Части фонда
-          <span className={cn("text-[11.5px] font-normal", weightSum === 100 ? "text-emerald-600" : "text-amber-600")}>
+          <span className={cn("text-[11.5px] font-normal", weightSum === 100 ? "text-[var(--salec-color-action-primary)]" : "text-amber-600")}>
             сумма весов: {money(weightSum, 2)}%{weightSum !== 100 ? " (обычно 100%)" : ""}
           </span>
         </div>

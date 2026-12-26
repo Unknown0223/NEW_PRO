@@ -4,8 +4,7 @@ import { prisma } from "../../config/database";
 import { sendApiError, zodValidationExtras } from "../../lib/api-error";
 import { ensureTenantContext } from "../../lib/tenant-context";
 import { OPERATOR_LIKE_WEB_ROLES } from "../../lib/tenant-user-roles";
-import { jwtAccessVerify, requireRoles } from "../auth/auth.prehandlers";
-import { adminRoles } from "./staff.route.shared";
+import { jwtAccessVerify, requireAnyPermission } from "../auth/auth.prehandlers";
 
 const bodySchema = z.object({
   user_ids: z.array(z.number().int().positive()).min(1).max(500),
@@ -15,7 +14,7 @@ const bodySchema = z.object({
 export function registerOperatorFilterVisibleRoute(app: FastifyInstance) {
   app.post(
     "/api/:slug/operators/filter-visible",
-    { preHandler: [jwtAccessVerify, requireRoles(...adminRoles)] },
+    { preHandler: [jwtAccessVerify, requireAnyPermission(["staff.sotrudniki.update"])] },
     async (request, reply) => {
       if (!ensureTenantContext(request, reply)) return;
       const parsed = bodySchema.safeParse(request.body);

@@ -19,6 +19,7 @@ import {
   type ProfilePaymentMethodEntry
 } from "@/lib/payment-method-options";
 import { STALE } from "@/lib/query-stale";
+import { useActiveTradeDirectionsCatalog } from "@/hooks/use-active-trade-directions-catalog";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 
@@ -69,7 +70,9 @@ export function ClientLedgerPayDialog({
   const [deskId, setDeskId] = useState("");
   const [note, setNote] = useState("");
   const [paidAt, setPaidAt] = useState("");
+  const [tradeDirectionId, setTradeDirectionId] = useState("");
   const [err, setErr] = useState("");
+  const tradeDirectionsCatalog = useActiveTradeDirectionsCatalog(tenantSlug, "ledger-pay-dialog");
 
   const clientQ = useQuery({
     queryKey: ["client-card-pay", tenantSlug, clientId],
@@ -154,6 +157,7 @@ export function ClientLedgerPayDialog({
     setNote("");
     setPaidAt(localValueToDatetimeInput(new Date()));
     setPayType(initialPaymentType?.trim() || defaultPaymentTypeValue(payOpts));
+    setTradeDirectionId("");
   }, [open, clientId, payOpts, initialPaymentType]);
 
   useEffect(() => {
@@ -189,6 +193,9 @@ export function ClientLedgerPayDialog({
       const paid = paidAt.trim() ? new Date(paidAt) : null;
       const pt = (payType || defaultPaymentTypeValue(payOpts)).trim();
       if (!pt) throw new Error("Выберите способ оплаты.");
+      const tdParsed = tradeDirectionId.trim() ? Number.parseInt(tradeDirectionId, 10) : NaN;
+      const trade_direction_id =
+        Number.isFinite(tdParsed) && tdParsed > 0 ? tdParsed : null;
       await api.post(`/api/${tenantSlug}/payments`, {
         client_id: clientId,
         order_id: oid,
@@ -197,6 +204,7 @@ export function ClientLedgerPayDialog({
         note: note.trim(),
         cash_desk_id: desk,
         client_uuid: newClientUuid(),
+        trade_direction_id,
         ...(paid && !Number.isNaN(paid.getTime()) ? { paid_at: paid.toISOString() } : {}),
         allocation_mode: "none",
         allocation_order_ids: [oid],
@@ -255,6 +263,21 @@ export function ClientLedgerPayDialog({
               <option value="">{expeditors.length ? "Выберите доставщика" : "Нет доставщика"}</option>
               {expeditors.map((a) => (
                 <option key={a.id} value={a.id}>{a.name}</option>
+              ))}
+            </select>
+          </label>
+          <label className="grid gap-1 text-sm">
+            <span className="font-medium text-[#334155]">Направление</span>
+            <select
+              className={field}
+              value={tradeDirectionId}
+              onChange={(e) => setTradeDirectionId(e.target.value)}
+            >
+              <option value="">Без направления</option>
+              {tradeDirectionsCatalog.rows.map((d) => (
+                <option key={d.id ?? d.name} value={d.id != null ? String(d.id) : ""}>
+                  {d.name}
+                </option>
               ))}
             </select>
           </label>

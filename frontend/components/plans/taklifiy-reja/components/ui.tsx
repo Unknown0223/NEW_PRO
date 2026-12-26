@@ -194,7 +194,7 @@ export function Modal({
           </h2>
           {subtitle && <p className="mt-1 text-xs leading-5 text-[#859188]">{subtitle}</p>}
         </div>
-        <button className="icon-btn -mr-1" onClick={onClose} aria-label="Yopish">
+        <button className="icon-btn -mr-1" onClick={onClose} aria-label="Закрыть">
           <X size={17} />
         </button>
       </div>

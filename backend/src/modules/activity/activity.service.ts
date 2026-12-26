@@ -179,6 +179,8 @@ export type TimelineItem = {
   event_type?: string | null;
   actor_user_id: number | null;
   actor_login: string | null;
+  /** Ko‘rsatish uchun ism (login fallback frontendda) */
+  actor_name: string | null;
   detail: unknown;
   created_at: string;
 };
@@ -199,9 +201,9 @@ export async function entityHistoryTimeline(
   const items: TimelineItem[] = [];
   const actorIds = new Set<number>();
 
-  const push = (it: Omit<TimelineItem, "actor_login">) => {
+  const push = (it: Omit<TimelineItem, "actor_login" | "actor_name">) => {
     if (it.actor_user_id) actorIds.add(it.actor_user_id);
-    items.push({ ...it, actor_login: null });
+    items.push({ ...it, actor_login: null, actor_name: null });
   };
 
   // 1) Generic audit (TenantAuditEvent) — entity tipi audit qiymatlari bilan moslanadi
@@ -240,7 +242,14 @@ export async function entityHistoryTimeline(
   }
 
   // 3) Maxsus per-entity loglar
-  if (hasNumericId && d.sources.includes("orderStatus")) {
+  const orderInTenant =
+    hasNumericId && (d.sources.includes("orderStatus") || d.sources.includes("orderChange"))
+      ? await prisma.order.findFirst({
+          where: { id: numericId, tenant_id: tenantId },
+          select: { id: true }
+        })
+      : null;
+  if (hasNumericId && orderInTenant && d.sources.includes("orderStatus")) {
     const logs = await prisma.orderStatusLog.findMany({
       where: { order_id: numericId },
       orderBy: { created_at: "desc" },
@@ -257,7 +266,7 @@ export async function entityHistoryTimeline(
       });
     }
   }
-  if (hasNumericId && d.sources.includes("orderChange")) {
+  if (hasNumericId && orderInTenant && d.sources.includes("orderChange")) {
     const logs = await prisma.orderChangeLog.findMany({
       where: { order_id: numericId },
       orderBy: { created_at: "desc" },
@@ -309,15 +318,19 @@ export async function entityHistoryTimeline(
     }
   }
 
-  // Aktyor login'larini bir so'rovda olish
+  // Aktyor login/ism bir so'rovda
   if (actorIds.size > 0) {
     const users = await prisma.user.findMany({
       where: { id: { in: [...actorIds] } },
-      select: { id: true, login: true }
+      select: { id: true, login: true, name: true }
     });
-    const byId = new Map(users.map((u) => [u.id, u.login]));
+    const byId = new Map(users.map((u) => [u.id, u]));
     for (const it of items) {
-      if (it.actor_user_id) it.actor_login = byId.get(it.actor_user_id) ?? null;
+      if (it.actor_user_id) {
+        const u = byId.get(it.actor_user_id);
+        it.actor_login = u?.login ?? null;
+        it.actor_name = u?.name?.trim() || u?.login || null;
+      }
     }
   }
 

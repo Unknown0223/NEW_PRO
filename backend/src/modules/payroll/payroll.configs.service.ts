@@ -5,6 +5,7 @@ import { toFio } from "../staff/staff.shared.helpers";
 import { PayrollError } from "./payroll.route-helpers";
 import { markPayrollDirty, markPayrollDirtyForTenant } from "./payroll.dirty";
 import { mergeItemAmounts, parseItemAmounts } from "./payroll.item-amounts.pure";
+import { loadPayrollPersonLabels } from "./payroll.display";
 
 export type RoleConfigDto = {
   role: string;
@@ -141,7 +142,7 @@ export async function listEmployeeConfigs(
       }
     ];
   }
-  const [users, roleCfgs, empCfgs, desks] = await Promise.all([
+  const [users, roleCfgs, empCfgs, desks, labels] = await Promise.all([
     prisma.user.findMany({
       where,
       select: {
@@ -155,6 +156,7 @@ export async function listEmployeeConfigs(
         branch: true,
         territory: true,
         trade_direction: true,
+        trade_direction_id: true,
         is_active: true
       },
       orderBy: [{ role: "asc" }, { last_name: "asc" }, { name: "asc" }],
@@ -162,7 +164,8 @@ export async function listEmployeeConfigs(
     }),
     prisma.payrollRoleConfig.findMany({ where: { tenant_id: tenantId } }),
     prisma.payrollEmployeeConfig.findMany({ where: { tenant_id: tenantId } }),
-    prisma.cashDesk.findMany({ where: { tenant_id: tenantId }, select: { id: true, name: true } })
+    prisma.cashDesk.findMany({ where: { tenant_id: tenantId }, select: { id: true, name: true } }),
+    loadPayrollPersonLabels(tenantId)
   ]);
   const roleBase = new Map(roleCfgs.map((c) => [c.role, Number(c.base_amount)]));
   const roleParts = new Map(roleCfgs.map((c) => [c.role, parseItemAmounts(c.item_amounts)]));
@@ -177,9 +180,9 @@ export async function listEmployeeConfigs(
       fio: toFio(u),
       code: u.code,
       role: u.role,
-      branch: u.branch,
+      branch: labels.branch(u.branch),
       territory: u.territory,
-      trade_direction: u.trade_direction,
+      trade_direction: labels.direction(u.trade_direction_id, u.trade_direction),
       is_active: u.is_active,
       role_base_amount: rb,
       base_amount: own,

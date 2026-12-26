@@ -5,7 +5,6 @@ import {
   buildOutcomeReport,
   employeeKey,
   periodKey,
-  periodLabel,
   previousPeriod,
   shiftPeriod,
   type Money,
@@ -16,6 +15,8 @@ import { BarChart3, CheckCircle2, Info, Target } from "lucide-react";
 import { useAuthStore } from "@/lib/auth-store";
 import type { ProposalController } from "@taklifiy/hooks/use-proposal";
 import { directionLabel } from "@taklifiy/lib/catalog";
+import { periodLabelRu } from "@taklifiy/lib/format";
+import { OUTCOME_METHOD_RU } from "@taklifiy/lib/ru";
 import { fetchProposalContext, proposalKeys } from "@taklifiy/lib/proposals-api";
 import type { OutcomeEmployeeMeta } from "@taklifiy/lib/outcome-rows";
 import { OutcomeMatrix } from "./outcome-matrix";
@@ -119,7 +120,7 @@ export function OutcomePanel({ c }: { c: ProposalController }) {
               <Target size={17} className="text-brand-600" /> Какое предложение оправдалось?
             </h2>
             <p className="mt-1 max-w-2xl text-[11px] leading-5 text-[#8c9b91]">
-              Каждый метод считает план {periodLabel(target)} по данным {periodLabel(source)}, затем
+              Каждый метод считает план {periodLabelRu(target)} по данным {periodLabelRu(source)}, затем
               сравнивает с <strong>фактическим нетто</strong> того же месяца. Отклонение в пределах ±
               {tolerance}% — «оправдалось», больше — завышено/занижено. Направление {direction}, KPI:{" "}
               {kpiIds.length}.
@@ -134,7 +135,7 @@ export function OutcomePanel({ c }: { c: ProposalController }) {
               >
                 {CLOSED_MONTHS.map((p) => (
                   <option key={periodKey(p)} value={periodKey(p)}>
-                    {periodLabel(p)}
+                    {periodLabelRu(p)}
                   </option>
                 ))}
               </Select>
@@ -176,7 +177,7 @@ export function OutcomePanel({ c }: { c: ProposalController }) {
             {[
               {
                 label: "Самый точный метод",
-                value: best?.name ?? "—",
+                value: best ? (OUTCOME_METHOD_RU[best.id]?.name ?? best.name) : "—",
                 hint: `${best?.accuracyPercent ?? 0}% ячеек оправдались`,
                 Icon: CheckCircle2
               },
@@ -189,7 +190,7 @@ export function OutcomePanel({ c }: { c: ProposalController }) {
               {
                 label: "Сравнённые ячейки",
                 value: `${report.comparedCells}`,
-                hint: `факт ${periodLabel(target)}`,
+                hint: `факт ${periodLabelRu(target)}`,
                 Icon: Target
               }
             ].map(({ label, value, hint, Icon }) => (
@@ -209,7 +210,7 @@ export function OutcomePanel({ c }: { c: ProposalController }) {
                 <BarChart3 size={16} className="text-brand-600" /> Методы: оправдалось / нет
               </h3>
               <span className="text-[10px] text-[#98a69c]">
-                {periodLabel(source)} → {periodLabel(target)} · порог ±{tolerance}%
+                {periodLabelRu(source)} → {periodLabelRu(target)} · порог ±{tolerance}%
               </span>
             </div>
             <div className="overflow-x-auto">
@@ -240,9 +241,11 @@ export function OutcomePanel({ c }: { c: ProposalController }) {
                 <tbody className="text-[11px] text-[#5d7264]">
                   {report.summaries.map((s) => (
                     <tr key={s.id} className="border-t border-[#edf1ee] hover:bg-[#fafcfb]">
-                      <td className="px-3 py-2.5 font-semibold whitespace-nowrap">{s.name}</td>
+                      <td className="px-3 py-2.5 font-semibold whitespace-nowrap">
+                        {OUTCOME_METHOD_RU[s.id]?.name ?? s.name}
+                      </td>
                       <td className="max-w-[240px] px-3 py-2.5 text-[10px] text-[#8b9a90]">
-                        {s.description}
+                        {OUTCOME_METHOD_RU[s.id]?.description ?? s.description}
                       </td>
                       <td className="numeric px-3 py-2.5">{s.compared}</td>
                       <td className="numeric px-3 py-2.5 font-semibold text-brand-700">

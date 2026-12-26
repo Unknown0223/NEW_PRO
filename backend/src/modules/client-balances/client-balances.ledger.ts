@@ -14,6 +14,7 @@ import {
   PAYMENT_COUNTS_FOR_RECEIVABLE_NET,
   PAYMENT_NOT_RETURN_MIRROR
 } from "./client-balances.constants";
+import { SALESDOC_RETURN_NUMBER } from "../clients/imported-sale-return.pure";
 import { sqlIntIdToNumber } from "./client-balances.payments.util";
 
 export async function loadBalancesAsOf(
@@ -171,6 +172,10 @@ export async function loadLedgerCardNetByClient(
         AND o.status IN ('delivered', 'returned')
         ${asOfOrder}
         AND COALESCE(o.total_sum, 0) > 0
+        AND NOT (
+          o.order_type = 'return'
+          AND o.number ~ ${SALESDOC_RETURN_NUMBER}
+        )
         AND NOT EXISTS (
           SELECT 1 FROM sales_returns sr
           WHERE sr.tenant_id = o.tenant_id

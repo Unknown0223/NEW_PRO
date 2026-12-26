@@ -49,7 +49,7 @@ export function SearchableSelect({ value, onChange, options, placeholder }: Prop
         onClick={() => setOpen(!open)}
         className={cn(
           "flex w-full items-center justify-between rounded-lg border bg-card px-3 py-2 text-left text-sm transition-colors",
-          open ? "border-teal-500 ring-1 ring-teal-200" : "border-border"
+          open ? "border-[var(--salec-color-action-primary)] ring-1 ring-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)]" : "border-border"
         )}
       >
         <span className={cn(selectedLabel ? "text-slate-900" : "text-slate-400")}>
@@ -68,7 +68,7 @@ export function SearchableSelect({ value, onChange, options, placeholder }: Prop
                 placeholder="Поиск"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full rounded-md border border-border bg-card py-1.5 pl-8 pr-3 text-sm focus:border-teal-500 focus:outline-none"
+                className="w-full rounded-md border border-border bg-card py-1.5 pl-8 pr-3 text-sm focus:border-[var(--salec-color-action-primary)] focus:outline-none"
                 autoFocus
               />
             </div>
@@ -88,11 +88,11 @@ export function SearchableSelect({ value, onChange, options, placeholder }: Prop
                   }}
                   className={cn(
                     "flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-muted",
-                    value === o.value && "bg-teal-50 font-medium text-teal-700"
+                    value === o.value && "bg-[var(--salec-color-soft-success)] font-medium text-[var(--salec-color-status-success)]"
                   )}
                 >
                   <span>{o.label}</span>
-                  {o.active ? <span className="h-2 w-2 rounded-full bg-teal-500" /> : null}
+                  {o.active ? <span className="h-2 w-2 rounded-full bg-[var(--salec-color-action-primary)]" /> : null}
                 </button>
               ))
             )}

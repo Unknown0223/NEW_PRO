@@ -13,7 +13,7 @@ import { downloadXlsx } from "@/lib/payroll/payroll-xlsx";
 import { cn } from "@/lib/utils";
 import { TonePill, useNotice } from "@/components/payroll/payroll-ui";
 import { PayrollAdvanceLimitDialog, LIMIT_SCOPE_LABEL, limitWhom, type AdvanceLimit, type LimitScope } from "@/components/payroll/payroll-advance-limit-dialog";
-import { PayrollPageTitle, PayrollRelatedBar, PayrollSegmentedTabs } from "@/components/payroll/kit/payroll-kit-layout";
+import { PayrollPageTitle, PayrollSegmentedTabs } from "@/components/payroll/kit/payroll-kit-layout";
 import {
   PAYROLL_TABLE,
   PAYROLL_TD as TD,
@@ -82,7 +82,6 @@ export function PayrollAdvanceLimitsWorkspace({ embedded = false }: { embedded?:
 
   const body = (
     <>
-      {embedded ? null : <PayrollRelatedBar current="limits" />}
       <PayrollPageTitle
         title="Лимиты авансов"
         description="Максимальная сумма авансов на сотрудника за месяц. Приоритет: исключение для сотрудника → лимит роли → общий лимит."

@@ -124,7 +124,7 @@ export function ScheduleMatrix({
                         onClick={() => onToggleCell(r, i)}
                         title={`${r} · ${WEEKDAYS_FULL[i]} — ${on ? "рабочий" : "выходной"}`}
                         className={cn(
-                          "mx-auto grid size-7 place-items-center rounded-md border-2 transition-all",
+                          "mx-auto grid size-7 place-items-center rounded-md border-2 transition-colors",
                           on ? "border-primary bg-primary text-primary-foreground shadow-sm" : "border-input bg-background text-transparent",
                           tab === "assign" && canEdit ? "cursor-pointer hover:border-primary/50" : "cursor-default opacity-90"
                         )}

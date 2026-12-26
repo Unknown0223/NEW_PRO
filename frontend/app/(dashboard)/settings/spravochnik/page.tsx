@@ -3,6 +3,7 @@
 import { buttonVariants } from "@/components/ui/button-variants";
 import { useAuthStore, useAuthStoreHydrated, useEffectiveRole } from "@/lib/auth-store";
 import { api } from "@/lib/api";
+import { staffPickerDisplayName } from "@/lib/person-display";
 import { STALE } from "@/lib/query-stale";
 import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
@@ -139,7 +140,7 @@ export default function SpravochnikPage() {
               <ul className="list-disc pl-5 text-sm">
                 {(users.data ?? []).map((u) => (
                   <li key={u.id}>
-                    {u.name} ({u.login}) — {u.role}
+                    {staffPickerDisplayName({ name: u.name, login: u.login, id: u.id })} — {u.role}
                   </li>
                 ))}
               </ul>

@@ -150,6 +150,23 @@ export function describeOrdersIntegrationSuite(
         });
         expect(agent).toBeTruthy();
         seedAgentUserId = agent!.id;
+        const operator = await prisma.user.findFirst({
+          where: { tenant_id: t!.id, login: "operator", role: "operator", is_active: true },
+          select: { id: true }
+        });
+        if (operator) {
+          await prisma.userStaffLink.upsert({
+            where: {
+              user_id_staff_user_id: { user_id: operator.id, staff_user_id: agent!.id }
+            },
+            create: {
+              tenant_id: t!.id,
+              user_id: operator.id,
+              staff_user_id: agent!.id
+            },
+            update: {}
+          });
+        }
       });
 
       beforeEach(async () => {

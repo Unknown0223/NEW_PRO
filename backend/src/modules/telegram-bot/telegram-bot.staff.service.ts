@@ -106,24 +106,8 @@ async function findStaff(tenantSlug: string, identity: string) {
       }
     ]
   };
-  const scoped = await prisma.user.findFirst({
-    where: { tenant: { slug: resolveTenantSlugAlias(tenantSlug) }, ...identFilter },
-    select: {
-      id: true,
-      tenant_id: true,
-      name: true,
-      login: true,
-      password_hash: true,
-      role: true,
-      is_active: true,
-      code: true,
-      supervisor_user_id: true,
-      tenant: { select: { slug: true } }
-    }
-  });
-  if (scoped) return scoped;
   return prisma.user.findFirst({
-    where: identFilter,
+    where: { tenant: { slug: resolveTenantSlugAlias(tenantSlug) }, ...identFilter },
     select: {
       id: true,
       tenant_id: true,

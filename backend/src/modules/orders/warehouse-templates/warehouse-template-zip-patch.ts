@@ -134,6 +134,10 @@ function patchSheetXml(xml: string): string {
 
   out = out.replace(/(<sheetFormatPr\b[^>]*?)\s+customHeight="[^"]*"([^>]*?\/>)/, "$1$2");
 
+  // ExcelJS ba’zi shablonlarda outlinePr yozadi — Excel 365 faylni umuman ochmaydi.
+  out = out.replace(/<outlinePr\b[^/]*\/>/g, "");
+  out = out.replace(/<outlinePr\b[^>]*>[\s\S]*?<\/outlinePr>/g, "");
+
   out = out.replace(SINGLE_CELL_MERGE_REF, "");
   out = repairMergeCellsInSheetXml(out);
 

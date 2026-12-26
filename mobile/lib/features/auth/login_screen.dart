@@ -11,6 +11,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/ui/agent_ui.dart';
 import 'auth_provider.dart';
+import 'face_login_challenge_panel.dart';
 import 'entrance/auth_enter.dart';
 import 'entrance/template_auth_entrance.dart';
 
@@ -189,7 +190,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
             ),
 
-            if (form)
+            if (auth.status == AuthStatus.faceLogin)
+              const Positioned.fill(
+                child: SafeArea(
+                  child: Center(child: FaceLoginChallengePanel()),
+                ),
+              ),
+
+            if (form && auth.status != AuthStatus.faceLogin)
               Positioned.fill(
                 key: const ValueKey('auth-form'),
                 child: SafeArea(

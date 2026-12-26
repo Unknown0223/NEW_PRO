@@ -1,4 +1,22 @@
-import { assertMoney, type Formula, type Money, type ProposalRow } from "@salec/plans-proposal";
+import { assertMoney, type Formula, type Money, type Period, type ProposalRow } from "@salec/plans-proposal";
+
+export const MONTHS_RU = [
+  "Январь",
+  "Февраль",
+  "Март",
+  "Апрель",
+  "Май",
+  "Июнь",
+  "Июль",
+  "Август",
+  "Сентябрь",
+  "Октябрь",
+  "Ноябрь",
+  "Декабрь"
+] as const;
+
+export const periodLabelRu = (period: Period) =>
+  `${MONTHS_RU[period.month - 1] ?? ""} ${period.year}`;
 
 export const fmt = (value: Money | null | undefined) =>
   value == null
@@ -7,15 +25,15 @@ export const fmt = (value: Money | null | undefined) =>
 export const fmtDecimal = (value: number, digits = 1) =>
   new Intl.NumberFormat("ru-RU", { maximumFractionDigits: digits }).format(value);
 export const formulaLabel = (f: Formula) =>
-  `${f.basis === "fact" ? "Sof fakt" : "Eski reja"} ${f.value < 0 ? "−" : "+"} ${fmtDecimal(Math.abs(f.value), 2)}${f.mode === "percent" ? "%" : " so‘m"}`;
+  `${f.basis === "fact" ? "Чистый факт" : "Старый план"} ${f.value < 0 ? "−" : "+"} ${fmtDecimal(Math.abs(f.value), 2)}${f.mode === "percent" ? "%" : " сум"}`;
 export const rowStatus = (row: ProposalRow) =>
   row.origin === "excluded"
-    ? "Chiqarilgan"
+    ? "Исключён"
     : row.issues.some((i) => i.severity === "blocking")
-      ? "Ma’lumot kerak"
+      ? "Нужны данные"
       : row.issues.some((i) => i.severity === "warning")
-        ? "Tekshiring"
-        : "Tayyor";
+        ? "Проверьте"
+        : "Готово";
 
 export function moneyDecimal(value: Money): string {
   const n = assertMoney(value);

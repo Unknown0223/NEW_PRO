@@ -6,10 +6,11 @@
  */
 import { z } from "zod";
 import { REPORT_VIEW_ANY_PERMISSIONS } from "../reports/report-permissions";
-import { formatPeriodLabel } from "./ai.dates";
-import { genericTable, metricsTable, pickRows, rawTable } from "./ai.format";
-import { money, truncate } from "./ai.text";
+import { genericTable, metricsTable } from "./ai.format";
 import { pStr, qs, type AiToolSpec } from "./ai.tool";
+import { formatCashFlow, formatReceivables, formatSalesSummaryPeriod } from "./ai.tools.read.format";
+
+export { formatCashFlow, formatSalesSummary } from "./ai.tools.read.format";
 
 const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const limit = z.coerce.number().int().min(1).max(200).optional();
@@ -17,104 +18,6 @@ const page = z.coerce.number().int().min(1).max(1000).optional();
 const search = z.string().trim().max(120).optional();
 
 const periodSchema = z.object({ from: ymd.optional(), to: ymd.optional(), limit, page, search });
-
-function periodLabel(params: Record<string, unknown>): string {
-  const from = pStr(params, "from");
-  const to = pStr(params, "to");
-  return formatPeriodLabel({ from, to });
-}
-
-/** Kassa pul oqimi hisoboti → ochilish / kirim / chiqim / yopilish. */
-export function formatCashFlow(payload: unknown): ReturnType<typeof rawTable> {
-  const p = (payload ?? {}) as {
-    date_from?: string;
-    date_to?: string;
-    cash_desk?: { name?: string };
-    summary?: Record<string, { terminal?: string; cash?: string; total?: string }>;
-    rows?: Array<{ label?: string; terminal?: string; cash?: string; total?: string }>;
-  };
-  const desk = p.cash_desk?.name ? ` — ${p.cash_desk.name}` : "";
-  const period =
-    p.date_from && p.date_to ? `${p.date_from} — ${p.date_to}` : periodLabel({ from: p.date_from, to: p.date_to });
-  const moneyRow = (label: string, m?: { terminal?: string; cash?: string; total?: string }) => [
-    label,
-    money(m?.terminal),
-    money(m?.cash),
-    money(m?.total)
-  ];
-  if (p.summary) {
-    return rawTable({
-      title: `Pul oqimi${desk}`,
-      summary: period || "Kassa oqimi",
-      columns: ["Ko‘rsatkich", "Terminal", "Naqd", "Jami"],
-      rows: [
-        moneyRow("Ochilish", p.summary.opening),
-        moneyRow("Kirim", p.summary.income),
-        moneyRow("Chiqim", p.summary.expense),
-        moneyRow("Yopilish", p.summary.closing)
-      ],
-      source: "/reports/cash-flow"
-    });
-  }
-  if (Array.isArray(p.rows) && p.rows.length) {
-    return rawTable({
-      title: `Pul oqimi${desk}`,
-      summary: period || "Kassa oqimi",
-      columns: ["Ko‘rsatkich", "Terminal", "Naqd", "Jami"],
-      rows: p.rows.map((r) => [String(r.label ?? "—"), money(r.terminal), money(r.cash), money(r.total)]),
-      source: "/reports/cash-flow"
-    });
-  }
-  return genericTable(payload, { title: `Pul oqimi${desk}`, maxRows: 50, source: "/reports/cash-flow" });
-}
-
-/** `{data:[total], agents:[...]}` — savdo yakuni. */
-export function formatSalesSummary(payload: unknown): ReturnType<typeof rawTable> {
-  const obj = (payload ?? {}) as {
-    data?: Array<Record<string, unknown>>;
-    agents?: Array<Record<string, unknown>>;
-  };
-  const total = obj.data?.[0] ?? {};
-  const metrics: Array<[string, string]> = [
-    ["Buyurtma", String(total.order_count ?? 0)],
-    ["Savdo", money(total.total_sum)],
-    ["To‘lov", money(total.payment_sum)],
-    ["Vozvrat", money(total.return_amount)],
-    ["Sof tushum", money(total.net_revenue)]
-  ];
-  const agents = (obj.agents ?? []).slice(0, 10);
-  return {
-    title: "Savdo yakuni",
-    summary: `Buyurtma: ${total.order_count ?? 0} ta · savdo: ${money(total.total_sum)} · sof: ${money(total.net_revenue)}`,
-    columns: ["Agent", "Buyurtma", "Savdo"],
-    rows: agents.map((agent) => [
-      String(agent.agent_name ?? "—"),
-      String(agent.order_count ?? 0),
-      money(agent.total_sum)
-    ]),
-    metrics,
-    source: "/reports/sales"
-  };
-}
-
-function formatReceivables(payload: unknown, maxRows = 50): ReturnType<typeof rawTable> {
-  const rows = pickRows(payload);
-  const debtors = rows.filter((row) => Number(row.outstanding ?? 0) > 0);
-  const total = debtors.reduce((acc, row) => acc + Number(row.outstanding ?? 0), 0);
-  return rawTable({
-    title: "Qarzdorlik",
-    summary: `Jami qarz: ${money(total)} · ${debtors.length} ta mijoz`,
-    columns: ["Mijoz", "Telefon", "Qarz", "Kredit limiti"],
-    rows: debtors.map((row) => [
-      truncate(String(row.name ?? "—"), 40),
-      String(row.phone ?? "—"),
-      money(row.outstanding),
-      money(row.credit_limit)
-    ]),
-    maxRows,
-    source: "/reports/client-receivables"
-  });
-}
 
 export const READ_TOOLS_FINANCE: AiToolSpec[] = [
   {
@@ -151,8 +54,22 @@ export const READ_TOOLS_FINANCE: AiToolSpec[] = [
     anyOf: ["dashboard.finansy.view", "finance.obzor.view"],
     schema: z.object({}),
     path: () => "/dashboard/finance/summary",
-    format: (payload) =>
-      genericTable(payload, { title: "Moliya holati", maxRows: 20, source: "/dashboard/finance/summary" })
+    format: (payload) => {
+      const root = payload && typeof payload === "object" ? (payload as Record<string, unknown>) : {};
+      const summary = root.summary && typeof root.summary === "object" ? root.summary : root;
+      return metricsTable(summary, {
+        title: "Moliya holati",
+        keys: [
+          { key: "total_sales_sum", label: "Savdo", money: true },
+          { key: "total_payments_sum", label: "To‘lov", money: true },
+          { key: "total_returns_sum", label: "Vozvrat", money: true },
+          { key: "net_sales_sum", label: "Sof savdo", money: true },
+          { key: "outstanding_debt_sum", label: "Qarz", money: true },
+          { key: "debt_ratio_pct", label: "Qarz ulushi %" }
+        ],
+        source: "/dashboard/finance/summary"
+      });
+    }
   },
   {
     id: "sales.summary",
@@ -164,7 +81,7 @@ export const READ_TOOLS_FINANCE: AiToolSpec[] = [
     anyOf: [...REPORT_VIEW_ANY_PERMISSIONS],
     schema: periodSchema,
     path: (p) => `/reports/sales${qs({ from: pStr(p, "from"), to: pStr(p, "to") })}`,
-    format: (payload, p) => ({ ...formatSalesSummary(payload), summary: `${formatSalesSummary(payload).summary}${periodLabel(p) ? ` (${periodLabel(p)})` : ""}` })
+    format: (payload, p) => formatSalesSummaryPeriod(payload, p)
   },
   {
     id: "sales.trend",
