@@ -47,7 +47,7 @@ export async function loadActiveAgentSlots(
   return map;
 }
 
-/** Yo‘nalishdagi faol agentlar: SVR biriktirilgan yoki faol ish o‘rni bor. */
+/** Yo‘nalishdagi faol agentlar: yo‘nalish mos yoki faol ish o‘rni bor. */
 export async function findDirectionAgentsForPlanning(
   tenantId: number,
   direction: PlanningDirection
@@ -96,15 +96,15 @@ export function agentFitsPlanningDirection(
   return slot?.direction_id === direction.id;
 }
 
-/** Reja daraxtiga kiradimi: SVR bor yoki faol ish o‘rni bor, va yo‘nalish mos. */
+/** Reja daraxtiga kiradimi: faol agent ish o‘rni bor, va yo‘nalish mos. */
 export function admitPlanningAgent(
   raw: UserRow,
   slot: ActiveAgentSlot | undefined,
   direction: PlanningDirection,
   fromKpiGroup: boolean
 ): UserRow | null {
+  if (slot == null) return null;
   const user = withSlotSupervisor(raw, slot);
-  if (user.supervisor_user_id == null && slot == null) return null;
   if (!fromKpiGroup && !agentFitsPlanningDirection(user, direction, slot)) return null;
   return user;
 }

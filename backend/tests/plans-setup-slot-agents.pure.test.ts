@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  admitPlanningAgent,
   agentFitsPlanningDirection,
   withSlotSupervisor
 } from "../src/modules/plans/plans.setup.slot-agents";
@@ -62,5 +63,52 @@ describe("plans.setup.slot-agents", () => {
         branch_code: "Andijon"
       })
     ).toBe(true);
+  });
+
+  it("keeps an unlinked agent out of plan setup even when a supervisor is set", () => {
+    expect(
+      admitPlanningAgent(
+        agent({
+          id: 37,
+          name: "Qurbonaliyev Jasurbek",
+          supervisor_user_id: 95,
+          trade_direction_id: 1
+        }),
+        undefined,
+        direction,
+        false
+      )
+    ).toBeNull();
+  });
+
+  it("keeps an unlinked KPI-group agent out of plan setup", () => {
+    expect(
+      admitPlanningAgent(
+        agent({
+          id: 37,
+          supervisor_user_id: 95,
+          trade_direction_id: 1
+        }),
+        undefined,
+        direction,
+        true
+      )
+    ).toBeNull();
+  });
+
+  it("admits a slotted agent even without a supervisor", () => {
+    const admitted = admitPlanningAgent(
+      agent({ supervisor_user_id: null, trade_direction_id: 1 }),
+      {
+        user_id: 150,
+        direction_id: 1,
+        supervisor_user_id: null,
+        branch_code: "Andijon"
+      },
+      direction,
+      false
+    );
+    expect(admitted?.id).toBe(150);
+    expect(admitted?.supervisor_user_id).toBeNull();
   });
 });
