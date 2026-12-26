@@ -31,9 +31,7 @@ export const staffTransferCreateSchema = z.object({
   const kind = v.kind ?? "transfer";
   if (kind === "hire") {
     if (!v.to_role) ctx.addIssue({ code: "custom", message: "to_role", path: ["to_role"] });
-    if (!v.hire_name) ctx.addIssue({ code: "custom", message: "hire_name", path: ["hire_name"] });
-    if (!v.hire_login) ctx.addIssue({ code: "custom", message: "hire_login", path: ["hire_login"] });
-    if (!v.hire_password) ctx.addIssue({ code: "custom", message: "hire_password", path: ["hire_password"] });
+    if (!v.user_id) ctx.addIssue({ code: "custom", message: "user_id", path: ["user_id"] });
     return;
   }
   if (!v.user_id) ctx.addIssue({ code: "custom", message: "user_id", path: ["user_id"] });

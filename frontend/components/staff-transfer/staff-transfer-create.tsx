@@ -17,6 +17,7 @@ import { STAFF_TRANSFER_TEXTAREA_CLASS, staffTransferRoleOptions } from "./staff
 
 type Options = {
   users: { id: number; name: string; role: string; manager_user_id: number | null; supervisor_user_id: number | null }[];
+  hire_users?: { id: number; name: string; role: string; manager_user_id: number | null; supervisor_user_id: number | null }[];
   managers?: { id: number; name: string; role: string; manager_user_id: number | null; supervisor_user_id: number | null }[];
   slots: { id: number; slot_type: string; name: string; occupied: boolean; occupant_user_id: number | null }[];
   cash_desks: { id: number; name: string }[];
@@ -49,9 +50,6 @@ export function StaffTransferCreate({ tenantSlug, onDone }: { tenantSlug: string
   const [webPassword, setWebPassword] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [kind, setKind] = useState<"transfer" | "hire" | "fire">("transfer");
-  const [hireName, setHireName] = useState("");
-  const [hireLogin, setHireLogin] = useState("");
-  const [hirePassword, setHirePassword] = useState("");
 
   const options = useQuery({
     queryKey: ["staff-transfer-options", tenantSlug],
@@ -62,13 +60,14 @@ export function StaffTransferCreate({ tenantSlug, onDone }: { tenantSlug: string
     queryFn: async () => (await api.get<{ data: TransferSettings }>(`/api/${tenantSlug}/settings/staff-transfers`)).data.data
   });
 
-  const user = options.data?.users.find((u) => u.id === userId);
+  const staffPool = kind === "hire" ? (options.data?.hire_users ?? options.data?.users ?? []) : (options.data?.users ?? []);
+  const user = staffPool.find((u) => u.id === userId);
   const targets = (settings.data?.allowed_transitions ?? []).filter((t) => t.from === user?.role).map((t) => t.to);
   const slots = (options.data?.slots ?? []).filter((s) => s.slot_type === toRole && (!s.occupied || s.occupant_user_id === userId));
 
   const body = () => ({
     kind,
-    ...(kind !== "hire" ? { user_id: userId } : {}),
+    ...(userId === "" ? {} : { user_id: userId }),
     ...(kind !== "fire" ? { to_role: toRole } : {}),
     to_slot_id: SLOT_ROLES.has(toRole) && slotId !== "" ? slotId : null,
     to_cash_desk_id: toRole === "cashier" && deskId !== "" ? deskId : null,
@@ -78,8 +77,7 @@ export function StaffTransferCreate({ tenantSlug, onDone }: { tenantSlug: string
     reason: reason.trim() || "—",
     ...(probation === "" ? {} : { probation_days: probation }),
     ...(webLogin.trim() ? { web_login: webLogin.trim() } : {}),
-    ...(webPassword ? { web_password: webPassword } : {}),
-    ...(kind === "hire" ? { hire_name: hireName.trim(), hire_login: hireLogin.trim(), hire_password: hirePassword } : {})
+    ...(webPassword ? { web_password: webPassword } : {})
   });
 
   const doPreview = useMutation({
@@ -104,9 +102,7 @@ export function StaffTransferCreate({ tenantSlug, onDone }: { tenantSlug: string
   const ready =
     reason.trim().length >= 3 &&
     (kind === "hire"
-      ? hireName.trim().length >= 2 &&
-        hireLogin.trim().length > 0 &&
-        hirePassword.length >= 8 &&
+      ? userId !== "" &&
         toRole !== "" &&
         managerId !== "" &&
         (!needsSlot || slotId !== "") &&
@@ -120,7 +116,7 @@ export function StaffTransferCreate({ tenantSlug, onDone }: { tenantSlug: string
           (!preview?.web_login_required || webLogin.trim().length > 0) &&
           (!preview?.web_password_required || webPassword.length >= 8));
   const blocking = (preview?.warnings ?? []).filter((w) => w !== "OPEN_ORDERS" && w !== "CLIENT_DEBT" && w !== "HAS_TEAM");
-  const people = (options.data?.users ?? []).map((u) => ({
+  const people = staffPool.map((u) => ({
     value: String(u.id),
     label: staffPickerDisplayName(u),
     searchText: `${u.name} ${accessRoleLabel(u.role)}`
@@ -146,6 +142,8 @@ export function StaffTransferCreate({ tenantSlug, onDone }: { tenantSlug: string
               value={kind}
               onValueChange={(v) => {
                 setKind(v as "transfer" | "hire" | "fire");
+                setUserId("");
+                setToRole("");
                 setPreview(null);
               }}
               options={[
@@ -155,33 +153,18 @@ export function StaffTransferCreate({ tenantSlug, onDone }: { tenantSlug: string
               ]}
             />
           </FormField>
-          {kind === "hire" && (
-            <>
-              <FormField id="st-hire-name" label="ФИО" required>
-                <Input value={hireName} onChange={(e) => setHireName(e.target.value)} />
-              </FormField>
-              <FormField id="st-hire-login" label="Логин" required>
-                <Input value={hireLogin} onChange={(e) => setHireLogin(e.target.value)} autoComplete="off" />
-              </FormField>
-              <FormField id="st-hire-password" label="Пароль" required>
-                <Input type="password" value={hirePassword} onChange={(e) => setHirePassword(e.target.value)} autoComplete="new-password" />
-              </FormField>
-            </>
-          )}
-          {kind !== "hire" && (
-            <FormField id="st-user" label="Сотрудник" required>
-              <FilterSearchableSelect
-                emptyLabel="Сотрудник"
-                value={userId === "" ? "" : String(userId)}
-                onValueChange={(v) => {
-                  setUserId(v ? Number(v) : "");
-                  setToRole("");
-                  setPreview(null);
-                }}
-                options={people}
-              />
-            </FormField>
-          )}
+          <FormField id="st-user" label="Сотрудник" required>
+            <FilterSearchableSelect
+              emptyLabel="Сотрудник"
+              value={userId === "" ? "" : String(userId)}
+              onValueChange={(v) => {
+                setUserId(v ? Number(v) : "");
+                setToRole("");
+                setPreview(null);
+              }}
+              options={people}
+            />
+          </FormField>
           {kind !== "fire" && (
             <FormField id="st-role" label={kind === "hire" ? "Роль" : "Новая роль"} required>
               <FilterSearchableSelect

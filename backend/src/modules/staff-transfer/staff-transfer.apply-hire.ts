@@ -20,7 +20,65 @@ type HireFireRow = {
   id: number;
 };
 
+async function placeHiredUserTx(
+  tx: Tx,
+  tenantId: number,
+  reqRow: HireFireRow,
+  userId: number,
+  fromRole: string
+): Promise<void> {
+  await applyAccessResetToRoleDefaultTx(tx, tenantId, userId, reqRow.to_role);
+  const currentLink = await tx.slotUserLink.findFirst({
+    where: { tenant_id: tenantId, user_id: userId, ended_at: null },
+    select: { slot_id: true }
+  });
+  if (currentLink && currentLink.slot_id !== reqRow.to_slot_id) {
+    await unassignUserFromSlotTx(tx, tenantId, currentLink.slot_id, reqRow.created_by, "Приём сотрудника");
+  }
+  if (reqRow.to_slot_id && isWorkSlotType(reqRow.to_role)) {
+    await assignUserToSlotTx(tx, tenantId, reqRow.to_slot_id, userId, reqRow.created_by, "Приём сотрудника");
+  }
+  if (reqRow.to_role === "cashier" && reqRow.to_cash_desk_id) {
+    await tx.cashDeskUserLink.deleteMany({
+      where: { user_id: userId, cash_desk: { tenant_id: tenantId } }
+    });
+    await tx.cashDeskUserLink.create({
+      data: { cash_desk_id: reqRow.to_cash_desk_id, user_id: userId, link_role: "cashier" }
+    });
+  }
+  await tx.staffRoleHistory.create({
+    data: {
+      tenant_id: tenantId,
+      user_id: userId,
+      from_role: fromRole,
+      to_role: reqRow.to_role,
+      effective_date: reqRow.effective_date,
+      request_id: reqRow.id
+    }
+  });
+}
+
 export async function applyHireTx(tx: Tx, tenantId: number, reqRow: HireFireRow): Promise<number> {
+  if (reqRow.user_id) {
+    const existing = await tx.user.findFirst({
+      where: { id: reqRow.user_id, tenant_id: tenantId, role: { not: "admin" } },
+      select: { id: true, role: true }
+    });
+    if (!existing) throw new Error("BAD_USER");
+    await tx.user.updateMany({
+      where: { id: existing.id, tenant_id: tenantId },
+      data: {
+        role: reqRow.to_role,
+        manager_user_id: reqRow.to_manager_user_id,
+        supervisor_user_id: reqRow.to_role === "agent" ? reqRow.to_manager_user_id : null,
+        hired_at: reqRow.effective_date,
+        dismissed_at: null,
+        is_active: true
+      }
+    });
+    await placeHiredUserTx(tx, tenantId, reqRow, existing.id, existing.role);
+    return existing.id;
+  }
   if (!reqRow.hire_name || !reqRow.hire_login || !reqRow.hire_password_hash) throw new Error("BAD_USER");
   const created = await tx.user.create({
     data: {
@@ -35,25 +93,7 @@ export async function applyHireTx(tx: Tx, tenantId: number, reqRow: HireFireRow)
       is_active: true
     }
   });
-  await applyAccessResetToRoleDefaultTx(tx, tenantId, created.id, reqRow.to_role);
-  if (reqRow.to_slot_id && isWorkSlotType(reqRow.to_role)) {
-    await assignUserToSlotTx(tx, tenantId, reqRow.to_slot_id, created.id, reqRow.created_by, "Приём сотрудника");
-  }
-  if (reqRow.to_role === "cashier" && reqRow.to_cash_desk_id) {
-    await tx.cashDeskUserLink.create({
-      data: { cash_desk_id: reqRow.to_cash_desk_id, user_id: created.id, link_role: "cashier" }
-    });
-  }
-  await tx.staffRoleHistory.create({
-    data: {
-      tenant_id: tenantId,
-      user_id: created.id,
-      from_role: "",
-      to_role: reqRow.to_role,
-      effective_date: reqRow.effective_date,
-      request_id: reqRow.id
-    }
-  });
+  await placeHiredUserTx(tx, tenantId, reqRow, created.id, "");
   await tx.staffTransferRequest.updateMany({
     where: { id: reqRow.id, tenant_id: tenantId },
     data: { user_id: created.id }

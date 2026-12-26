@@ -32,6 +32,7 @@ describe.skipIf(!dbReady)("staff transfer hire fire director slot", () => {
   let directorSlotId = 0;
   let cashierId = 0;
   let otherOpId = 0;
+  let candidateId = 0;
   let prevSettings: unknown;
 
   beforeAll(async () => {
@@ -83,7 +84,7 @@ describe.skipIf(!dbReady)("staff transfer hire fire director slot", () => {
   });
 
   afterAll(async () => {
-    const ids = [directorId, cashierId, otherOpId, hiredId].filter((id) => id > 0);
+    const ids = [directorId, cashierId, otherOpId, hiredId, candidateId].filter((id) => id > 0);
     if (ids.length) {
       await prisma.staffRoleHistory.deleteMany({ where: { tenant_id: tenantId, user_id: { in: ids } } });
       await prisma.staffTransferRequest.deleteMany({
@@ -140,17 +141,27 @@ describe.skipIf(!dbReady)("staff transfer hire fire director slot", () => {
   it("ishga qabul va bo'shatish kuchga kiradi", async () => {
     const token = await adminToken();
     const today = new Date().toISOString().slice(0, 10);
+    const candidate = await prisma.user.create({
+      data: {
+        tenant_id: tenantId,
+        name: `Кассир приём ${stamp}`,
+        login: `st_hire_${stamp}`,
+        password_hash: (await prisma.user.findFirst({ where: { id: adminId, tenant_id: tenantId } }))!.password_hash,
+        role: "operator",
+        manager_user_id: adminId,
+        is_active: false
+      }
+    });
+    candidateId = candidate.id;
     const hire = await request(app.server)
       .post("/api/test1/staff-transfers")
       .set("Authorization", `Bearer ${token}`)
       .send({
         kind: "hire",
+        user_id: candidate.id,
         to_role: "cashier",
         to_cash_desk_id: deskId,
         to_manager_user_id: adminId,
-        hire_name: `Кассир приём ${stamp}`,
-        hire_login: `st_hire_${stamp}`,
-        hire_password: "Secret123",
         effective_date: today,
         approval_mode: "any",
         reason: "новый кассир"
@@ -162,7 +173,7 @@ describe.skipIf(!dbReady)("staff transfer hire fire director slot", () => {
       .send({ comment: "принимаем" });
     expect(hired.status).toBe(200);
     expect(hired.body.data.status).toBe("applied");
-    const user = await prisma.user.findFirst({ where: { tenant_id: tenantId, login: `st_hire_${stamp}` } });
+    const user = await prisma.user.findFirst({ where: { tenant_id: tenantId, id: candidate.id } });
     expect(user?.role).toBe("cashier");
     expect(user?.is_active).toBe(true);
     hiredId = user!.id;

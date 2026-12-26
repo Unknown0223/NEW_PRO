@@ -1,5 +1,4 @@
 import type { Prisma } from "@prisma/client";
-import bcrypt from "bcryptjs";
 import { prisma } from "../../config/database";
 import { isWorkSlotType } from "../work-slots/work-slots.constants";
 import { directManagerId } from "./staff-hierarchy.pure";
@@ -43,18 +42,21 @@ async function assertCash(tenantId: number, toRole: string, deskId: number | nul
 export async function createHireRequest(tenantId: number, actorId: number, input: StaffTransferCreateInput) {
   const err = hireRequestError({
     to_role: input.to_role ?? "",
-    hire_name: input.hire_name ?? "",
-    hire_login: input.hire_login ?? "",
-    hire_password: input.hire_password ?? "",
+    user_id: input.user_id ?? 0,
     manager_id: input.to_manager_user_id ?? null
   });
   if (err) throw new Error(err);
-  const taken = await prisma.user.findFirst({
-    where: { tenant_id: tenantId, login: input.hire_login! },
+  const user = await prisma.user.findFirst({
+    where: { id: input.user_id!, tenant_id: tenantId, role: { not: "admin" } },
+    select: { id: true, name: true, role: true }
+  });
+  if (!user) throw new Error("BAD_USER");
+  const open = await prisma.staffTransferRequest.findFirst({
+    where: { tenant_id: tenantId, user_id: user.id, status: { in: BLOCKING_STATUSES } },
     select: { id: true }
   });
-  if (taken) throw new Error("LOGIN_TAKEN");
-  await assertSlot(tenantId, input.to_role!, input.to_slot_id);
+  if (open) throw new Error("OPEN_REQUEST_EXISTS");
+  await assertSlot(tenantId, input.to_role!, input.to_slot_id, user.id);
   await assertCash(tenantId, input.to_role!, input.to_cash_desk_id);
   const settings = await getStaffTransferSettings(tenantId);
   const managerId = input.to_manager_user_id ?? null;
@@ -69,12 +71,10 @@ export async function createHireRequest(tenantId: number, actorId: number, input
     data: {
       tenant_id: tenantId,
       kind: "hire",
-      user_id: null,
-      from_role: "",
+      user_id: user.id,
+      from_role: user.role,
       to_role: input.to_role!,
-      hire_name: input.hire_name!,
-      hire_login: input.hire_login!,
-      hire_password_hash: await bcrypt.hash(input.hire_password!, 12),
+      hire_name: user.name,
       to_slot_id: isWorkSlotType(input.to_role!) ? input.to_slot_id ?? null : null,
       to_cash_desk_id: input.to_role === "cashier" ? input.to_cash_desk_id ?? null : null,
       to_manager_user_id: managerId,
@@ -92,7 +92,7 @@ export async function createHireRequest(tenantId: number, actorId: number, input
     tenantId,
     notify,
     "Приём сотрудника: требуется решение",
-    `${input.hire_name}: ${staffTransferRoleLabel(input.to_role)}. Причина: ${input.reason}`
+    `${user.name}: ${staffTransferRoleLabel(input.to_role)}. Причина: ${input.reason}`
   );
   return row;
 }

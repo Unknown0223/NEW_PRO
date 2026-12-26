@@ -67,9 +67,10 @@ describe("staff transfer remaining plan gaps", () => {
   });
 
   it("ishga qabul va bo'shatish so'rovi tekshiriladi", () => {
-    expect(hireRequestError({ to_role: "agent", hire_name: "Иван", hire_login: "ivan1", hire_password: "Secret123", manager_id: 4 })).toBeNull();
-    expect(hireRequestError({ to_role: "admin", hire_name: "Иван", hire_login: "ivan1", hire_password: "Secret123", manager_id: 4 })).toBe("ADMIN_TARGET");
-    expect(hireRequestError({ to_role: "agent", hire_name: "Иван", hire_login: "ivan1", hire_password: "Secret123", manager_id: null })).toBe("NO_MANAGER");
+    expect(hireRequestError({ to_role: "agent", user_id: 12, manager_id: 4 })).toBeNull();
+    expect(hireRequestError({ to_role: "admin", user_id: 12, manager_id: 4 })).toBe("ADMIN_TARGET");
+    expect(hireRequestError({ to_role: "agent", user_id: 12, manager_id: null })).toBe("NO_MANAGER");
+    expect(hireRequestError({ to_role: "agent", user_id: 0, manager_id: 4 })).toBe("BAD_USER");
     expect(fireRequestError({ user_id: 5, is_active: true })).toBeNull();
     expect(fireRequestError({ user_id: 5, is_active: false })).toBe("BAD_USER");
   });

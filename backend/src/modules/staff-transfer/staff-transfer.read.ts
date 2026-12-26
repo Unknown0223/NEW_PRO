@@ -46,9 +46,15 @@ export async function getStaffTransfer(tenantId: number, id: number) {
 
 /** Forma tanlovlari — faqat nomlar (kod/login yo'q). */
 export async function staffTransferOptions(tenantId: number) {
-  const [users, managers, slots, cashDesks] = await Promise.all([
+  const [users, hireUsers, managers, slots, cashDesks] = await Promise.all([
     prisma.user.findMany({
       where: { tenant_id: tenantId, is_active: true, role: { not: "admin" } },
+      select: { id: true, name: true, role: true, manager_user_id: true, supervisor_user_id: true },
+      orderBy: { name: "asc" },
+      take: 2000
+    }),
+    prisma.user.findMany({
+      where: { tenant_id: tenantId, role: { not: "admin" } },
       select: { id: true, name: true, role: true, manager_user_id: true, supervisor_user_id: true },
       orderBy: { name: "asc" },
       take: 2000
@@ -79,6 +85,7 @@ export async function staffTransferOptions(tenantId: number) {
   ]);
   return {
     users,
+    hire_users: hireUsers,
     managers,
     slots: slots.map((s) => ({
       id: s.id,
