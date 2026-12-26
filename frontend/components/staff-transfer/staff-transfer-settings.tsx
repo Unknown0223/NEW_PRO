@@ -11,15 +11,16 @@ import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
 import { useAuthStore } from "@/lib/auth-store";
 import { getUserFacingError } from "@/lib/error-utils";
+import { accessRoleLabel } from "@/lib/access-role-label";
 import { staffPickerDisplayName } from "@/lib/person-display";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { TransferSettings } from "./staff-transfer-types";
-import { staffTransferRoleOptions } from "./staff-transfer-ui";
+import { staffTransferApproverRoles, staffTransferApproversForRole, staffTransferRoleOptions } from "./staff-transfer-ui";
 
 const ROLE_OPTIONS = staffTransferRoleOptions();
 
-const roleLabel = (v: string) => ROLE_OPTIONS.find((o) => o.value === v)?.label ?? v;
+const roleLabel = (v: string) => ROLE_OPTIONS.find((o) => o.value === v)?.label ?? accessRoleLabel(v);
 
 /** Настройки перевода: разрешённые переходы, роли утверждающих, испытательный срок по ролям. */
 export function StaffTransferSettings() {
@@ -28,6 +29,7 @@ export function StaffTransferSettings() {
   const [draft, setDraft] = useState<TransferSettings | null>(null);
   const [from, setFrom] = useState("agent");
   const [to, setTo] = useState("supervisor");
+  const [approverRole, setApproverRole] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
 
   const query = useQuery({
@@ -163,11 +165,21 @@ export function StaffTransferSettings() {
         <CardHeader>
           <CardTitle>Отдельные утверждающие</CardTitle>
         </CardHeader>
-        <CardContent>
-          <div className="grid max-h-56 gap-2 overflow-auto sm:grid-cols-2 lg:grid-cols-3">
-            {(people.data?.managers ?? people.data?.users ?? [])
-              .filter((u) => u.role !== "hr")
-              .map((u) => (
+        <CardContent className="space-y-3">
+          <FormField id="st-approver-role" label="Роль" className="max-w-sm">
+            <FilterSearchableSelect
+              emptyLabel="Роль"
+              value={approverRole}
+              onValueChange={setApproverRole}
+              options={staffTransferApproverRoles(
+                people.data?.managers ?? people.data?.users ?? [],
+                ROLE_OPTIONS.map((o) => o.value)
+              ).map((role) => ({ value: role, label: roleLabel(role) }))}
+            />
+          </FormField>
+          {approverRole ? (
+            <div className="grid max-h-56 gap-2 overflow-auto sm:grid-cols-2 lg:grid-cols-3">
+              {staffTransferApproversForRole(people.data?.managers ?? people.data?.users ?? [], approverRole).map((u) => (
                 <label key={u.id} className="flex items-center gap-2 rounded-lg border border-border/70 px-3 py-2 text-sm">
                   <input
                     type="checkbox"
@@ -183,7 +195,10 @@ export function StaffTransferSettings() {
                   {staffPickerDisplayName(u)}
                 </label>
               ))}
-          </div>
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">Сначала выберите роль — появятся только связанные сотрудники.</p>
+          )}
         </CardContent>
       </Card>
 

@@ -26,6 +26,18 @@ export function staffTransferRoleOptions(): { value: string; label: string }[] {
   return out;
 }
 
+export function staffTransferApproverRoles(people: { role: string }[], roleOrder: string[]): string[] {
+  const present = new Set(people.map((u) => u.role).filter((role) => role && role !== "hr"));
+  const ordered = roleOrder.filter((role) => present.has(role) && role !== "hr");
+  const extra = [...present].filter((role) => !roleOrder.includes(role)).sort((a, b) => a.localeCompare(b, "ru"));
+  return [...ordered, ...extra];
+}
+
+export function staffTransferApproversForRole<T extends { role: string }>(people: T[], role: string): T[] {
+  if (!role || role === "hr") return [];
+  return people.filter((u) => u.role === role);
+}
+
 export function transferStatusTone(status: TransferRequest["status"]): StatusBadgeTone {
   if (status === "applied") return "success";
   if (status === "pending") return "warning";
