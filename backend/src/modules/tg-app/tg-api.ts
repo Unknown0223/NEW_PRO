@@ -27,6 +27,9 @@ export type TgUser = { id: number; is_bot?: boolean; first_name?: string; userna
 export type TgChatRef = { id: number; type: string };
 export type TgContact = { phone_number: string; user_id?: number; first_name?: string };
 
+export type TgVoice = { file_id: string; duration?: number; mime_type?: string; file_size?: number };
+export type TgAudio = { file_id: string; duration?: number; mime_type?: string; file_size?: number };
+
 export type TgMessage = {
   message_id: number;
   from?: TgUser;
@@ -34,6 +37,8 @@ export type TgMessage = {
   date: number;
   text?: string;
   contact?: TgContact;
+  voice?: TgVoice;
+  audio?: TgAudio;
 };
 
 export type TgCallbackQuery = { id: string; from: TgUser; message?: TgMessage; data?: string };
@@ -133,8 +138,41 @@ export async function tgAnswerCallback(id: string, text?: string, alert = false)
   }
 }
 
-export async function tgChatAction(chatId: number | bigint, action: "typing" | "upload_document"): Promise<void> {
+export async function tgChatAction(
+  chatId: number | bigint,
+  action: "typing" | "upload_document" | "record_voice" | "upload_voice"
+): Promise<void> {
   await tgCall("sendChatAction", { chat_id: Number(chatId), action }).catch(() => undefined);
+}
+
+export async function tgGetFile(fileId: string): Promise<{ file_path?: string; file_size?: number }> {
+  return tgCall("getFile", { file_id: fileId }, 20_000);
+}
+
+export async function tgDownloadFile(filePath: string): Promise<Buffer> {
+  const token = env.TG_APP_BOT_TOKEN;
+  const res = await fetch(`https://api.telegram.org/file/bot${token}/${filePath}`, {
+    signal: AbortSignal.timeout(30_000)
+  });
+  if (!res.ok) throw new Error(`telegram file ${res.status}`);
+  return Buffer.from(await res.arrayBuffer());
+}
+
+export async function tgSendVoice(chatId: number | bigint, file: Buffer, mime = "audio/ogg"): Promise<TgMessage> {
+  const form = new FormData();
+  form.append("chat_id", String(chatId));
+  const name = mime.includes("mpeg") ? "answer.mp3" : "answer.ogg";
+  form.append("voice", new Blob([new Uint8Array(file)], { type: mime }), name);
+  const res = await fetch(`${base()}/sendVoice`, { method: "POST", body: form, signal: AbortSignal.timeout(60_000) });
+  return parse<TgMessage>("sendVoice", res);
+}
+
+export async function tgSendAudio(chatId: number | bigint, file: Buffer): Promise<TgMessage> {
+  const form = new FormData();
+  form.append("chat_id", String(chatId));
+  form.append("audio", new Blob([new Uint8Array(file)], { type: "audio/mpeg" }), "answer.mp3");
+  const res = await fetch(`${base()}/sendAudio`, { method: "POST", body: form, signal: AbortSignal.timeout(60_000) });
+  return parse<TgMessage>("sendAudio", res);
 }
 
 export async function tgSendDocument(

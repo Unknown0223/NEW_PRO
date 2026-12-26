@@ -70,7 +70,7 @@ async function main() {
   app.log.info("Daily Telegram report cron enabled.");
   enableResReportCron();
   app.log.info("RES daily Telegram report cron enabled.");
-  void startTgApp();
+  void startTgApp(app);
 
   const shutdown = async () => {
     stopTgApp();

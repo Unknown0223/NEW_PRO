@@ -1,5 +1,7 @@
+import type { FastifyInstance } from "fastify";
 import { env } from "../../config/env";
 import { logger } from "../../config/logger";
+import { bindTgAiApp } from "./tg-ai.ask";
 import { tgCall, tgEnabled, type TgUpdate } from "./tg-api";
 import { runConsignmentReminders } from "./tg-reminders";
 import { handleUpdate } from "./tg-router";
@@ -45,8 +47,12 @@ async function reminderTick(): Promise<void> {
   logger.info(r, "tg-app consignment reminders sent");
 }
 
-export async function startTgApp(): Promise<void> {
-  if (!tgEnabled() || running) return;
+export async function startTgApp(app?: FastifyInstance): Promise<void> {
+  if (app) bindTgAiApp(app);
+  if (!tgEnabled() || running) {
+    if (!tgEnabled()) logger.info("tg-app bot disabled — TG_APP_BOT_TOKEN and TG_APP_TENANT_SLUG needed");
+    return;
+  }
   running = true;
   try {
     const me = await tgCall<{ username?: string }>("getMe");
