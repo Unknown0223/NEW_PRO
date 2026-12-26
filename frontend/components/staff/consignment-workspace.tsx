@@ -17,9 +17,20 @@ import { MonthYearPickerPopover } from "@/components/ui/month-year-picker-popove
 import { SearchableMultiSelectPanel } from "@/components/ui/searchable-multi-select-panel";
 import { downloadXlsxSheet } from "@/lib/download-xlsx";
 import { cn } from "@/lib/utils";
-import { ArrowLeftRight, CalendarDays, Clock, Download, FileSpreadsheet, Pencil, Percent, Search, Upload } from "lucide-react";
+import {
+  ArrowLeftRight,
+  CalendarDays,
+  Clock,
+  Download,
+  FileSpreadsheet,
+  Pencil,
+  Percent,
+  Search,
+  Upload
+} from "lucide-react";
 import { ConsignmentLimitTransferDialog } from "@/components/staff/consignment-limits/consignment-limit-transfer-dialog";
 import { ConsignmentLimitBulkDialog } from "@/components/staff/consignment-limits/consignment-limit-bulk-dialog";
+import { consignmentRowKey } from "@/components/staff/consignment-limits/consignment-limit-shared";
 import { formatConsignmentCloseSchedule } from "@/lib/consignment-close-schedule";
 import { ConsignmentCloseScheduleFields } from "@/components/staff/consignment-close-schedule-fields";
 import {
@@ -39,6 +50,8 @@ const CONSIGNMENT_CONFIG_READONLY = false;
 
 type ConsignmentAgentApi = {
   id: number;
+  slot_id: number;
+  user_id: number | null;
   code: string | null;
   work_slot_code: string | null;
   name: string;
@@ -177,7 +190,8 @@ function buildConsignmentBulkRow(
   r: ConsignmentAgentApi,
   d: RowDraft
 ): {
-  user_id: number;
+  slot_id: number;
+  user_id?: number;
   consignment: boolean;
   consignment_limit_amount: string | null;
   consignment_ignore_previous_months_debt: boolean;
@@ -186,7 +200,8 @@ function buildConsignmentBulkRow(
   const limitPayload = lim === "" ? null : lim;
   const ignorePayload = limitPayload == null || !d.consignment ? false : d.ignoreDebt;
   return {
-    user_id: r.id,
+    slot_id: r.slot_id,
+    user_id: r.user_id ?? undefined,
     consignment: d.consignment,
     consignment_limit_amount: limitPayload,
     consignment_ignore_previous_months_debt: ignorePayload
@@ -312,9 +327,7 @@ export function ConsignmentWorkspace({ tenantSlug }: { tenantSlug: string }) {
       syncClosuresOnNextFetchRef.current = true;
       await qc.invalidateQueries({ queryKey: ["consignment"] });
       setCloseDialogOpen(false);
-      setToast(
-        `Время закрытия для всех: ${formatConsignmentCloseSchedule(day, hour, minute)}`
-      );
+      setToast(`Время закрытия для всех: ${formatConsignmentCloseSchedule(day, hour, minute)}`);
     } catch (err) {
       setToast(err instanceof Error ? err.message : "Не удалось сохранить время закрытия");
     } finally {
@@ -355,7 +368,7 @@ export function ConsignmentWorkspace({ tenantSlug }: { tenantSlug: string }) {
   const listQ = useQuery({
     queryKey: [
       "consignment",
-      "v4",
+      "v5",
       tenantSlug,
       yearMonth,
       tradeDirectionId,
@@ -397,9 +410,9 @@ export function ConsignmentWorkspace({ tenantSlug }: { tenantSlug: string }) {
       const next = { ...prev };
       let changed = false;
       for (const r of rows) {
-        const d = next[r.id];
+        const d = next[consignmentRowKey(r)];
         if (d && !isRowDirty(r, d)) {
-          delete next[r.id];
+          delete next[consignmentRowKey(r)];
           changed = true;
         }
       }
@@ -428,7 +441,7 @@ export function ConsignmentWorkspace({ tenantSlug }: { tenantSlug: string }) {
 
   const updateDraft = (r: ConsignmentAgentApi, patch: Partial<RowDraft>) => {
     setDrafts((prev) => {
-      const cur = prev[r.id] ?? baseDraft(r);
+      const cur = prev[consignmentRowKey(r)] ?? baseDraft(r);
       let nextPatch = { ...patch };
       if (patch.consignment === false) {
         nextPatch = { ...nextPatch, ignoreDebt: false };
@@ -437,7 +450,7 @@ export function ConsignmentWorkspace({ tenantSlug }: { tenantSlug: string }) {
       if (patch.limitStr !== undefined && !hasPositiveLimit(patch.limitStr)) {
         merged.ignoreDebt = false;
       }
-      return { ...prev, [r.id]: merged };
+      return { ...prev, [consignmentRowKey(r)]: merged };
     });
   };
 
@@ -445,10 +458,11 @@ export function ConsignmentWorkspace({ tenantSlug }: { tenantSlug: string }) {
     setDrafts((prev) => {
       const next = { ...prev };
       for (const r of list) {
-        const cur = { ...(next[r.id] ?? baseDraft(r)), ...patch };
+        const cur = { ...(next[consignmentRowKey(r)] ?? baseDraft(r)), ...patch };
         if (patch.consignment === false) cur.ignoreDebt = false;
-        if (patch.limitStr !== undefined && !hasPositiveLimit(patch.limitStr)) cur.ignoreDebt = false;
-        next[r.id] = cur;
+        if (patch.limitStr !== undefined && !hasPositiveLimit(patch.limitStr))
+          cur.ignoreDebt = false;
+        next[consignmentRowKey(r)] = cur;
       }
       return next;
     });
@@ -459,12 +473,12 @@ export function ConsignmentWorkspace({ tenantSlug }: { tenantSlug: string }) {
     setDrafts((prev) => {
       const next = { ...prev };
       for (const r of list) {
-        const cur = next[r.id] ?? baseDraft(r);
+        const cur = next[consignmentRowKey(r)] ?? baseDraft(r);
         const limStr = cur.limitStr ?? r.consignment_limit_amount ?? "";
         if (!cur.consignment || !hasPositiveLimit(limStr)) {
-          next[r.id] = { ...cur, ignoreDebt: false };
+          next[consignmentRowKey(r)] = { ...cur, ignoreDebt: false };
         } else {
-          next[r.id] = { ...cur, ignoreDebt: value };
+          next[consignmentRowKey(r)] = { ...cur, ignoreDebt: value };
         }
       }
       return next;
@@ -472,14 +486,14 @@ export function ConsignmentWorkspace({ tenantSlug }: { tenantSlug: string }) {
   };
 
   const rowConsignment = (r: ConsignmentAgentApi) =>
-    drafts[r.id]?.consignment ?? r.consignment;
+    drafts[consignmentRowKey(r)]?.consignment ?? r.consignment;
   const rowIgnoreDebt = (r: ConsignmentAgentApi) =>
-    drafts[r.id]?.ignoreDebt ?? r.consignment_ignore_previous_months_debt;
+    drafts[consignmentRowKey(r)]?.ignoreDebt ?? r.consignment_ignore_previous_months_debt;
 
   const cancelDraftsInList = (list: ConsignmentAgentApi[]) => {
     setDrafts((prev) => {
       const next = { ...prev };
-      for (const r of list) delete next[r.id];
+      for (const r of list) delete next[consignmentRowKey(r)];
       return next;
     });
   };
@@ -504,7 +518,7 @@ export function ConsignmentWorkspace({ tenantSlug }: { tenantSlug: string }) {
   };
 
   const saveGroupDrafts = async (groupTitle: string, visible: ConsignmentAgentApi[]) => {
-    const dirty = visible.filter((r) => isRowDirty(r, drafts[r.id]));
+    const dirty = visible.filter((r) => isRowDirty(r, drafts[consignmentRowKey(r)]));
     if (dirty.length === 0) {
       setEditingGroups((prev) => {
         if (!prev.has(groupTitle)) return prev;
@@ -517,7 +531,7 @@ export function ConsignmentWorkspace({ tenantSlug }: { tenantSlug: string }) {
     setSavingGroupKey(groupTitle);
     try {
       const body = {
-        rows: dirty.map((r) => buildConsignmentBulkRow(r, drafts[r.id]!))
+        rows: dirty.map((r) => buildConsignmentBulkRow(r, drafts[consignmentRowKey(r)]!))
       };
       await api.patch(`/api/${tenantSlug}/consignment/agents/bulk-rows`, body);
       cancelDraftsInList(dirty);
@@ -539,17 +553,17 @@ export function ConsignmentWorkspace({ tenantSlug }: { tenantSlug: string }) {
   };
 
   const anyDirtyGlobal = useMemo(
-    () => rows.some((r) => isRowDirty(r, drafts[r.id])),
+    () => rows.some((r) => isRowDirty(r, drafts[consignmentRowKey(r)])),
     [rows, drafts]
   );
 
   const saveAllDrafts = async () => {
-    const dirty = rows.filter((r) => isRowDirty(r, drafts[r.id]));
+    const dirty = rows.filter((r) => isRowDirty(r, drafts[consignmentRowKey(r)]));
     if (dirty.length === 0) return;
     setSavingAll(true);
     try {
       const body = {
-        rows: dirty.map((r) => buildConsignmentBulkRow(r, drafts[r.id]!))
+        rows: dirty.map((r) => buildConsignmentBulkRow(r, drafts[consignmentRowKey(r)]!))
       };
       await api.patch(`/api/${tenantSlug}/consignment/agents/bulk-rows`, body);
       cancelDraftsInList(dirty);
@@ -566,7 +580,7 @@ export function ConsignmentWorkspace({ tenantSlug }: { tenantSlug: string }) {
   };
 
   const groupHasDirty = (visible: ConsignmentAgentApi[]) =>
-    visible.some((r) => isRowDirty(r, drafts[r.id]));
+    visible.some((r) => isRowDirty(r, drafts[consignmentRowKey(r)]));
 
   const exportExcel = async () => {
     if (!directionSelected || rows.length === 0) {
@@ -588,18 +602,21 @@ export function ConsignmentWorkspace({ tenantSlug }: { tenantSlug: string }) {
       "Супервайзер"
     ];
     const dataRows = rows.map((r) => [
-      r.code ?? "",
+      r.code ?? r.work_slot_code ?? "",
       r.name,
       CURRENCY_LABEL,
       r.consignment ? "Да" : "Нет",
       r.consignment_updated_at
         ? new Date(r.consignment_updated_at).toLocaleString("ru-RU", { timeZone: "Asia/Tashkent" })
         : "",
-      r.consignment ? (savedCloseLabel ?? formatConsignmentCloseSchedule(
+      r.consignment
+        ? (savedCloseLabel ??
+          formatConsignmentCloseSchedule(
             r.consignment_close_day ?? 25,
             r.consignment_close_hour ?? 0,
             r.consignment_close_minute ?? 0
-          )) : "",
+          ))
+        : "",
       formatDateRu(r.consignment_period_closed_at),
       formatDateRu(r.consignment_debt_cleared_at),
       r.consignment_ignore_previous_months_debt ? "Да" : "Нет",
@@ -607,13 +624,9 @@ export function ConsignmentWorkspace({ tenantSlug }: { tenantSlug: string }) {
       r.remaining_limit ?? "",
       r.supervisor_name ?? "—"
     ]);
-    await downloadXlsxSheet(
-      `konsignatsiya-${yearMonth}.xlsx`,
-      "Консигнация",
-      headers,
-      dataRows,
-      { colWidths: [14, 10, 28, 8, 12, 18, 18, 14, 14, 14, 14, 14, 22] }
-    );
+    await downloadXlsxSheet(`konsignatsiya-${yearMonth}.xlsx`, "Консигнация", headers, dataRows, {
+      colWidths: [14, 10, 28, 8, 12, 18, 18, 14, 14, 14, 14, 14, 22]
+    });
   };
 
   const downloadImportTemplate = async () => {
@@ -677,15 +690,18 @@ export function ConsignmentWorkspace({ tenantSlug }: { tenantSlug: string }) {
     const q = (groupSearch[groupKey] ?? "").trim().toLowerCase();
     if (!q) return list;
     return list.filter((r) =>
-      matchesSearchTokens([r.work_slot_code ?? "", r.code ?? "", r.name].join(" "), groupSearch[groupKey] ?? "")
+      matchesSearchTokens(
+        [r.work_slot_code ?? "", r.code ?? "", r.name].join(" "),
+        groupSearch[groupKey] ?? ""
+      )
     );
   };
 
   const limitStrForRow = (r: ConsignmentAgentApi) =>
-    drafts[r.id]?.limitStr ?? r.consignment_limit_amount ?? "";
+    drafts[consignmentRowKey(r)]?.limitStr ?? r.consignment_limit_amount ?? "";
 
   const displayRow = (r: ConsignmentAgentApi) => {
-    const d = drafts[r.id];
+    const d = drafts[consignmentRowKey(r)];
     const consignment = d?.consignment ?? r.consignment;
     const limitStr = d?.limitStr ?? r.consignment_limit_amount ?? "";
     const canIgnore = consignment && hasPositiveLimit(limitStr);
@@ -696,9 +712,7 @@ export function ConsignmentWorkspace({ tenantSlug }: { tenantSlug: string }) {
       limitStr,
       remaining: r.remaining_limit,
       ignoreStale:
-        d != null &&
-        canIgnore &&
-        d.ignoreDebt !== r.consignment_ignore_previous_months_debt,
+        d != null && canIgnore && d.ignoreDebt !== r.consignment_ignore_previous_months_debt,
       canIgnoreDebt: canIgnore
     };
   };
@@ -709,8 +723,9 @@ export function ConsignmentWorkspace({ tenantSlug }: { tenantSlug: string }) {
         <div className="min-w-0">
           <h1 className="text-xl font-semibold tracking-tight text-foreground">Консигнация</h1>
           <p className="mt-1 max-w-2xl text-xs text-muted-foreground">
-            Список сотрудников, назначенных на рабочее место. Здесь включается консигнация и задаётся
-            лимит (сохраняется на рабочем месте и у агента). Долги и остаток лимита — за выбранный месяц.
+            Активные рабочие места: сотрудник назначен или место свободно. Здесь включается
+            консигнация и задаётся лимит (сохраняется на рабочем месте и у агента). Долги и остаток
+            лимита — за выбранный месяц.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -731,83 +746,91 @@ export function ConsignmentWorkspace({ tenantSlug }: { tenantSlug: string }) {
           </Button>
           {!CONSIGNMENT_CONFIG_READONLY ? (
             <>
-          {canTransferLimit ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="gap-1.5"
-              disabled={!directionSelected}
-              title={directionSelected ? "Передать часть лимита между агентами одного супервайзера" : "Сначала выберите направление"}
-              onClick={() => setLimitDialog("transfer")}
-            >
-              <ArrowLeftRight className="size-4" />
-              Перераспределить лимит
-            </Button>
-          ) : null}
-          {canBulkLimit ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="gap-1.5"
-              disabled={!directionSelected}
-              title={directionSelected ? "Лимиты прошлого месяца или % от плана — сразу всем агентам" : "Сначала выберите направление"}
-              onClick={() => setLimitDialog("bulk")}
-            >
-              <Percent className="size-4" />
-              Установить лимиты
-            </Button>
-          ) : null}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className={cn("gap-1.5", !canImport && "hidden")}
-            disabled={!directionSelected}
-            onClick={() => void downloadImportTemplate()}
-          >
-            <Download className="size-4" />
-            Шаблон
-          </Button>
-          <ExcelDropTarget
-            disabled={!directionSelected || importing}
-            onFile={(f) => void importFromExcel(f)}
-          >
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className={cn("gap-1.5", !canImport && "hidden")}
-              disabled={!directionSelected || importing || !canImport}
-              onClick={() => importInputRef.current?.click()}
-            >
-              <Upload className="size-4" />
-              {importing ? "Импорт…" : "Импорт из Excel"}
-            </Button>
-          </ExcelDropTarget>
-          <input
-            ref={importInputRef}
-            type="file"
-            accept=".xlsx,.xls"
-            className="hidden"
-            onChange={(e) => {
-              const f = pickFirstExcelFile(e.target.files);
-              if (f) void importFromExcel(f);
-              if (importInputRef.current) importInputRef.current.value = "";
-            }}
-          />
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className={cn("gap-1.5", !canExport && "hidden")}
-            onClick={() => void exportExcel()}
-            disabled={!directionSelected || rows.length === 0}
-          >
-            <FileSpreadsheet className="size-4" />
-            Excel
-          </Button>
+              {canTransferLimit ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5"
+                  disabled={!directionSelected}
+                  title={
+                    directionSelected
+                      ? "Передать часть лимита между агентами одного супервайзера"
+                      : "Сначала выберите направление"
+                  }
+                  onClick={() => setLimitDialog("transfer")}
+                >
+                  <ArrowLeftRight className="size-4" />
+                  Перераспределить лимит
+                </Button>
+              ) : null}
+              {canBulkLimit ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5"
+                  disabled={!directionSelected}
+                  title={
+                    directionSelected
+                      ? "Лимиты прошлого месяца или % от плана — сразу всем агентам"
+                      : "Сначала выберите направление"
+                  }
+                  onClick={() => setLimitDialog("bulk")}
+                >
+                  <Percent className="size-4" />
+                  Установить лимиты
+                </Button>
+              ) : null}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className={cn("gap-1.5", !canImport && "hidden")}
+                disabled={!directionSelected}
+                onClick={() => void downloadImportTemplate()}
+              >
+                <Download className="size-4" />
+                Шаблон
+              </Button>
+              <ExcelDropTarget
+                disabled={!directionSelected || importing}
+                onFile={(f) => void importFromExcel(f)}
+              >
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className={cn("gap-1.5", !canImport && "hidden")}
+                  disabled={!directionSelected || importing || !canImport}
+                  onClick={() => importInputRef.current?.click()}
+                >
+                  <Upload className="size-4" />
+                  {importing ? "Импорт…" : "Импорт из Excel"}
+                </Button>
+              </ExcelDropTarget>
+              <input
+                ref={importInputRef}
+                type="file"
+                accept=".xlsx,.xls"
+                className="hidden"
+                onChange={(e) => {
+                  const f = pickFirstExcelFile(e.target.files);
+                  if (f) void importFromExcel(f);
+                  if (importInputRef.current) importInputRef.current.value = "";
+                }}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className={cn("gap-1.5", !canExport && "hidden")}
+                onClick={() => void exportExcel()}
+                disabled={!directionSelected || rows.length === 0}
+              >
+                <FileSpreadsheet className="size-4" />
+                Excel
+              </Button>
             </>
           ) : (
             <Button
@@ -831,7 +854,11 @@ export function ConsignmentWorkspace({ tenantSlug }: { tenantSlug: string }) {
           role="status"
         >
           {toast}{" "}
-          <button type="button" className="ml-2 text-primary underline" onClick={() => setToast(null)}>
+          <button
+            type="button"
+            className="ml-2 text-primary underline"
+            onClick={() => setToast(null)}
+          >
             закрыть
           </button>
         </p>
@@ -845,7 +872,9 @@ export function ConsignmentWorkspace({ tenantSlug }: { tenantSlug: string }) {
             tenantSlug={tenantSlug}
             tradeDirectionId={tradeDirectionId}
             supervisors={supervisorsQ.data ?? []}
-            initialSupervisor={supervisorSelected.size === 1 ? Array.from(supervisorSelected)[0]! : ""}
+            initialSupervisor={
+              supervisorSelected.size === 1 ? Array.from(supervisorSelected)[0]! : ""
+            }
             onDone={onLimitsChanged}
           />
           <ConsignmentLimitBulkDialog
@@ -854,7 +883,9 @@ export function ConsignmentWorkspace({ tenantSlug }: { tenantSlug: string }) {
             tenantSlug={tenantSlug}
             tradeDirectionId={tradeDirectionId}
             supervisors={supervisorsQ.data ?? []}
-            initialSupervisor={supervisorSelected.size === 1 ? Array.from(supervisorSelected)[0]! : ""}
+            initialSupervisor={
+              supervisorSelected.size === 1 ? Array.from(supervisorSelected)[0]! : ""
+            }
             pageMonth={yearMonth}
             onDone={onLimitsChanged}
           />
@@ -874,8 +905,8 @@ export function ConsignmentWorkspace({ tenantSlug }: { tenantSlug: string }) {
             <DialogTitle>Закрытие консигнации</DialogTitle>
           </DialogHeader>
           <p className="text-xs text-muted-foreground">
-            Одно время для всех агентов и рабочих мест. Индивидуальное изменение агента на автозакрытие
-            не влияет — действует эта настройка.
+            Одно время для всех агентов и рабочих мест. Индивидуальное изменение агента на
+            автозакрытие не влияет — действует эта настройка.
           </p>
           <ConsignmentCloseScheduleFields
             closeDay={closeDay}
@@ -910,7 +941,9 @@ export function ConsignmentWorkspace({ tenantSlug }: { tenantSlug: string }) {
       <div className="orders-hub-section orders-hub-section--filters mb-8 md:mb-10">
         <Card className="rounded-none border-0 bg-transparent shadow-none hover:shadow-none">
           <CardContent className="p-5 sm:p-6">
-            <p className="mb-4 text-xs font-semibold uppercase tracking-wide text-foreground/80">Фильтр</p>
+            <p className="mb-4 text-xs font-semibold uppercase tracking-wide text-foreground/80">
+              Фильтр
+            </p>
             <div className="flex flex-wrap items-end gap-x-6 gap-y-4 md:gap-x-8">
               <div className="grid min-w-[10rem] max-w-[13.5rem] flex-[1_1_10rem] gap-2">
                 <Label className="text-xs font-medium text-foreground/88">Месяц и год</Label>
@@ -950,7 +983,11 @@ export function ConsignmentWorkspace({ tenantSlug }: { tenantSlug: string }) {
                   disabled={tradeDirectionsQ.isLoading}
                 >
                   {(
-                    tradeDirectionsQ.rows as Array<{ id: number; name: string; code: string | null }>
+                    tradeDirectionsQ.rows as Array<{
+                      id: number;
+                      name: string;
+                      code: string | null;
+                    }>
                   ).map((td) => (
                     <option key={td.id} value={String(td.id)}>
                       {td.name}
@@ -1001,16 +1038,18 @@ export function ConsignmentWorkspace({ tenantSlug }: { tenantSlug: string }) {
               </div>
               <div className="flex shrink-0 flex-wrap items-end gap-3 border-border/50 pt-1 md:border-l md:pl-6 md:pt-0">
                 {canEdit ? (
-                <Button
-                  type="button"
-                  variant="default"
-                  size="sm"
-                  className="h-9 shrink-0 bg-[var(--salec-color-action-primary)] px-4 text-white hover:bg-[var(--salec-color-action-primary-hover)] disabled:opacity-50"
-                  disabled={!directionSelected || !anyDirtyGlobal || savingAll || savingGroupKey != null}
-                  onClick={() => void saveAllDrafts()}
-                >
-                  Сохранить всё
-                </Button>
+                  <Button
+                    type="button"
+                    variant="default"
+                    size="sm"
+                    className="h-9 shrink-0 bg-[var(--salec-color-action-primary)] px-4 text-white hover:bg-[var(--salec-color-action-primary-hover)] disabled:opacity-50"
+                    disabled={
+                      !directionSelected || !anyDirtyGlobal || savingAll || savingGroupKey != null
+                    }
+                    onClick={() => void saveAllDrafts()}
+                  >
+                    Сохранить всё
+                  </Button>
                 ) : null}
                 <Button
                   type="button"
@@ -1056,356 +1095,375 @@ export function ConsignmentWorkspace({ tenantSlug }: { tenantSlug: string }) {
       ) : null}
 
       {directionSelected ? (
-      <div className="mt-6 space-y-3 md:mt-8 md:space-y-4">
-        {grouped.map(([groupTitle, groupRows]) => {
-          const visible = filterRowsInGroup(groupTitle, groupRows);
-          const consAllOn =
-            visible.length > 0 && visible.every((r) => rowConsignment(r));
-          const consSome = visible.some((r) => rowConsignment(r));
-          const consMixed = consSome && !consAllOn;
-          const ignEligible = visible.filter(
-            (r) => rowConsignment(r) && hasPositiveLimit(limitStrForRow(r))
-          );
-          const ignAllOn =
-            ignEligible.length > 0 && ignEligible.every((r) => rowIgnoreDebt(r));
-          const ignSome = ignEligible.some((r) => rowIgnoreDebt(r));
-          const ignMixed = ignSome && !ignAllOn;
-          const dirty = groupHasDirty(visible);
-          const groupEditing = canEdit && editingGroups.has(groupTitle);
-          const sumEstablished = parseSum(visible.map((r) => r.consignment_limit_amount));
-          const sumCurrent = parseSum(visible.map((r) => r.remaining_limit));
-          const groupClearedAt = groupDebtClearedAt(visible);
-          return (
-            <div
-              key={groupTitle}
-              className="orders-hub-section orders-hub-section--table !mb-3 overflow-hidden last:!mb-0"
-            >
-              <Card className="overflow-hidden rounded-none border-0 bg-transparent shadow-none hover:shadow-none">
-                <CardContent className="p-0">
-              <div className="flex flex-col gap-2 border-b border-border/50 bg-muted/15 px-3 py-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-3 sm:gap-y-2 sm:px-4">
-                <div className="min-w-0 sm:pr-2">
-                  <h3 className="truncate text-sm font-semibold leading-tight text-foreground">
-                    {groupTitle}
-                  </h3>
-                  {groupClearedAt ? (
-                    <p className="mt-0.5 text-[11px] text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]">
-                      Все агенты закрыли долг: {formatDateRu(groupClearedAt)}
-                    </p>
-                  ) : visible.some((r) => r.consignment && r.consignment_period_closed_at) ? (
-                    <p className="mt-0.5 text-[11px] text-muted-foreground">
-                      Ожидается погашение долга агентами
-                    </p>
-                  ) : null}
-                </div>
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-                  <div className="relative w-full min-w-0 sm:w-[min(100%,240px)]">
-                    <Search className="absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                      className="h-8 pl-8 text-xs"
-                      placeholder="Поиск в группе…"
-                      value={groupSearch[groupTitle] ?? ""}
-                      onChange={(e) =>
-                        setGroupSearch((g) => ({ ...g, [groupTitle]: e.target.value }))
-                      }
-                    />
-                  </div>
-                  <div className="flex shrink-0 flex-row flex-nowrap items-center gap-2">
-                    {canEdit ? (
-                      !groupEditing ? (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          className="h-8 gap-1.5"
-                          disabled={visible.length === 0 || savingGroupKey != null || savingAll}
-                          onClick={() => enterGroupEdit(groupTitle)}
-                        >
-                          <Pencil className="size-3.5" />
-                          Изменить
-                        </Button>
-                      ) : (
-                        <>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="default"
-                            className="h-8 bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)]"
-                            disabled={!dirty || savingGroupKey === groupTitle || savingAll}
-                            onClick={() => void saveGroupDrafts(groupTitle, visible)}
-                          >
-                            Сохранить
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            className="h-8"
-                            disabled={savingGroupKey === groupTitle || savingAll}
-                            onClick={() => exitGroupEdit(groupTitle, visible)}
-                          >
-                            Отменить
-                          </Button>
-                        </>
-                      )
-                    ) : null}
-                  </div>
-                </div>
-              </div>
-
-              <div className="overflow-x-auto bg-card">
-                <table className="w-full min-w-[1060px] border-collapse text-sm">
-                  <thead>
-                    <tr className="border-b border-border bg-muted/20 text-left text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                      <th className="px-2 py-1.5">Код</th>
-                      <th className="min-w-[12rem] px-2 py-1.5">Название Т.П.</th>
-                      <th className="w-[5.5rem] px-2 py-1.5">Валюта</th>
-                      <th className="w-[7rem] px-2 py-1.5 text-center align-middle normal-case">
-                        <div className="flex flex-col items-center gap-1">
-                          <input
-                            type="checkbox"
-                            className="size-4 rounded border-input accent-primary disabled:opacity-40"
-                            ref={(el) => {
-                              if (el) el.indeterminate = consMixed;
-                            }}
-                            checked={consAllOn}
-                            onChange={() => patchAllDrafts(visible, { consignment: !consAllOn })}
-                            disabled={!groupEditing || !canToggle || visible.length === 0}
-                            aria-label="Включить или выключить консигнацию для всех строк группы"
-                            title={
-                              groupEditing
-                                ? "Отметить все: консигнация вкл/откл"
-                                : "Сначала нажмите «Изменить»"
+        <div className="mt-6 space-y-3 md:mt-8 md:space-y-4">
+          {grouped.map(([groupTitle, groupRows]) => {
+            const visible = filterRowsInGroup(groupTitle, groupRows);
+            const consAllOn = visible.length > 0 && visible.every((r) => rowConsignment(r));
+            const consSome = visible.some((r) => rowConsignment(r));
+            const consMixed = consSome && !consAllOn;
+            const ignEligible = visible.filter(
+              (r) => rowConsignment(r) && hasPositiveLimit(limitStrForRow(r))
+            );
+            const ignAllOn = ignEligible.length > 0 && ignEligible.every((r) => rowIgnoreDebt(r));
+            const ignSome = ignEligible.some((r) => rowIgnoreDebt(r));
+            const ignMixed = ignSome && !ignAllOn;
+            const dirty = groupHasDirty(visible);
+            const groupEditing = canEdit && editingGroups.has(groupTitle);
+            const sumEstablished = parseSum(visible.map((r) => r.consignment_limit_amount));
+            const sumCurrent = parseSum(visible.map((r) => r.remaining_limit));
+            const groupClearedAt = groupDebtClearedAt(visible);
+            return (
+              <div
+                key={groupTitle}
+                className="orders-hub-section orders-hub-section--table !mb-3 overflow-hidden last:!mb-0"
+              >
+                <Card className="overflow-hidden rounded-none border-0 bg-transparent shadow-none hover:shadow-none">
+                  <CardContent className="p-0">
+                    <div className="flex flex-col gap-2 border-b border-border/50 bg-muted/15 px-3 py-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-3 sm:gap-y-2 sm:px-4">
+                      <div className="min-w-0 sm:pr-2">
+                        <h3 className="truncate text-sm font-semibold leading-tight text-foreground">
+                          {groupTitle}
+                        </h3>
+                        {groupClearedAt ? (
+                          <p className="mt-0.5 text-[11px] text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]">
+                            Все агенты закрыли долг: {formatDateRu(groupClearedAt)}
+                          </p>
+                        ) : visible.some((r) => r.consignment && r.consignment_period_closed_at) ? (
+                          <p className="mt-0.5 text-[11px] text-muted-foreground">
+                            Ожидается погашение долга агентами
+                          </p>
+                        ) : null}
+                      </div>
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+                        <div className="relative w-full min-w-0 sm:w-[min(100%,240px)]">
+                          <Search className="absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                          <Input
+                            className="h-8 pl-8 text-xs"
+                            placeholder="Поиск в группе…"
+                            value={groupSearch[groupTitle] ?? ""}
+                            onChange={(e) =>
+                              setGroupSearch((g) => ({ ...g, [groupTitle]: e.target.value }))
                             }
                           />
-                          <span className="text-[9px] font-semibold uppercase tracking-wide text-muted-foreground">
-                            вкл/откл
-                          </span>
                         </div>
-                      </th>
-                      <th className="min-w-[9rem] px-2 py-1.5">Дата изм.</th>
-                      <th
-                        className="min-w-[8rem] px-2 py-1.5 leading-tight normal-case"
-                        title="Расписание закрытия — общее для всех (блок сверху)"
-                      >
-                        Закрытие
-                      </th>
-                      <th
-                        className="min-w-[8rem] px-2 py-1.5 leading-tight normal-case"
-                        title="Фактическая дата закрытия периода"
-                      >
-                        Период
-                        <br />
-                        <span className="text-[9px] font-normal normal-case text-muted-foreground">
-                          закрыт
-                        </span>
-                      </th>
-                      <th
-                        className="min-w-[8rem] px-2 py-1.5 leading-tight normal-case"
-                        title="Когда долг за выбранный месяц полностью погашен (после закрытия)"
-                      >
-                        Долг
-                        <br />
-                        <span className="text-[9px] font-normal normal-case text-muted-foreground">
-                          закрыт
-                        </span>
-                      </th>
-                      <th
-                        className="w-[6rem] px-2 py-1.5 text-center align-middle leading-tight normal-case"
-                        title="Без учёта долгов за прошлые месяцы"
-                      >
-                        <div className="flex flex-col items-center gap-1">
-                          <input
-                            type="checkbox"
-                            className="size-4 rounded border-input accent-primary disabled:opacity-40"
-                            ref={(el) => {
-                              if (el) el.indeterminate = ignMixed;
-                            }}
-                            checked={ignAllOn}
-                            onChange={() => patchAllIgnoreDebtInGroup(visible, !ignAllOn)}
-                            disabled={
-                              !groupEditing || !canLimit || visible.length === 0 || ignEligible.length === 0
-                            }
-                            aria-label="Включить опцию «без долгов прошлых месяцев» для всех строк группы (где задан лимит)"
-                            title={
-                              groupEditing
-                                ? "Только для строк с лимитом и включённой консигнацией"
-                                : "Сначала нажмите «Изменить»"
-                            }
-                          />
-                          <span className="text-[9px] font-semibold uppercase tracking-wide text-muted-foreground leading-tight">
-                            без долг.
-                            <br />
-                            прошл. мес.
-                          </span>
-                        </div>
-                      </th>
-                      <th className="min-w-[8rem] px-2 py-1.5 text-right">Установл. лимит</th>
-                      <th className="min-w-[7rem] px-2 py-1.5 text-right">Текущий лимит</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {visible.length === 0 ? (
-                      <tr>
-                        <td colSpan={10} className="px-3 py-6 text-center text-muted-foreground">
-                          Нет строк
-                        </td>
-                      </tr>
-                    ) : null}
-                    {visible.map((r) => {
-                      const disp = displayRow(r);
-                      const rowDirty = isRowDirty(r, drafts[r.id]);
-                      return (
-                        <tr
-                          key={r.id}
-                          className={cn(
-                            "border-b border-border/60 hover:bg-muted/15",
-                            rowDirty && "bg-amber-500/5"
-                          )}
-                        >
-                          <td className="px-2 py-1.5 font-mono text-xs align-middle">{r.code ?? "—"}</td>
-                          <td className="px-2 py-1.5 align-middle">{r.name}</td>
-                          <td className="px-2 py-1.5 align-middle text-xs text-muted-foreground">
-                            {CURRENCY_LABEL}
-                          </td>
-                          <td className="px-2 py-1.5 text-center align-middle">
-                            <input
-                              type="checkbox"
-                              className="size-4 rounded border-input accent-primary disabled:opacity-40"
-                              checked={disp.consignment}
-                              disabled={!groupEditing || !canToggle}
-                              onChange={(e) => updateDraft(r, { consignment: e.target.checked })}
-                              title={
-                                groupEditing
-                                  ? "Консигнация для агента"
-                                  : "Сначала нажмите «Изменить»"
-                              }
-                            />
-                          </td>
-                          <td className="px-2 py-1.5 align-middle text-xs text-muted-foreground tabular-nums">
-                            {formatDateTimeRu(r.consignment_updated_at)}
-                          </td>
-                          <td className="px-2 py-1.5 align-middle text-xs tabular-nums text-muted-foreground">
-                            {r.consignment
-                              ? (savedCloseLabel ??
-                                  formatConsignmentCloseSchedule(
-                                    r.consignment_close_day ?? 25,
-                                    r.consignment_close_hour ?? 0,
-                                    r.consignment_close_minute ?? 0
-                                  ))
-                              : "—"}
-                          </td>
-                          <td className="px-2 py-1.5 align-middle text-xs tabular-nums text-muted-foreground">
-                            {r.consignment
-                              ? formatDateTimeRu(r.consignment_period_closed_at)
-                              : "—"}
-                          </td>
-                          <td
-                            className={cn(
-                              "px-2 py-1.5 align-middle text-xs tabular-nums",
-                              r.consignment_debt_cleared_at
-                                ? "font-medium text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]"
-                                : "text-muted-foreground"
-                            )}
-                          >
-                            {r.consignment
-                              ? formatDateRu(r.consignment_debt_cleared_at)
-                              : "—"}
-                          </td>
-                          <td className="px-2 py-1.5 text-center align-middle">
-                            <input
-                              type="checkbox"
-                              className="size-4 rounded border-input accent-primary disabled:opacity-40"
-                              checked={disp.ignoreDebt}
-                              disabled={!groupEditing || !canLimit || !disp.canIgnoreDebt}
-                              onChange={(e) => updateDraft(r, { ignoreDebt: e.target.checked })}
-                              title={
-                                !groupEditing
-                                  ? "Сначала нажмите «Изменить»"
-                                  : disp.canIgnoreDebt
-                                    ? "Лимит без учёта долгов за прошлые месяцы (только с лимитом и вкл. консигнацией)"
-                                    : "Сначала включите консигнацию и укажите лимит > 0"
-                              }
-                            />
-                          </td>
-                          <td className="px-2 py-1.5 text-right align-middle">
-                            {groupEditing ? (
-                              <GroupedNumberInput
-                                className="h-7 w-full min-w-[7.5rem] text-right text-xs tabular-nums disabled:opacity-50"
-                                maxFractionDigits={2}
-                                value={disp.limitStr}
-                                disabled={!disp.consignment || !canLimit}
-                                onValueChange={(v) => updateDraft(r, { limitStr: v })}
-                                placeholder="—"
-                                title={
-                                  disp.consignment
-                                    ? "Установленный лимит"
-                                    : "Включите консигнацию для строки"
+                        <div className="flex shrink-0 flex-row flex-nowrap items-center gap-2">
+                          {canEdit ? (
+                            !groupEditing ? (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                className="h-8 gap-1.5"
+                                disabled={
+                                  visible.length === 0 || savingGroupKey != null || savingAll
                                 }
-                              />
-                            ) : (
-                              <span
-                                className={cn(
-                                  "block min-w-[7.5rem] text-right text-xs tabular-nums",
-                                  disp.consignment && disp.limitStr
-                                    ? "text-foreground"
-                                    : "text-muted-foreground"
-                                )}
-                                title="Сначала нажмите «Изменить»"
+                                onClick={() => enterGroupEdit(groupTitle)}
                               >
-                                {disp.consignment && disp.limitStr
-                                  ? formatNumberGrouped(disp.limitStr, { maxFractionDigits: 2 })
-                                  : "—"}
+                                <Pencil className="size-3.5" />
+                                Изменить
+                              </Button>
+                            ) : (
+                              <>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="default"
+                                  className="h-8 bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)]"
+                                  disabled={!dirty || savingGroupKey === groupTitle || savingAll}
+                                  onClick={() => void saveGroupDrafts(groupTitle, visible)}
+                                >
+                                  Сохранить
+                                </Button>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  className="h-8"
+                                  disabled={savingGroupKey === groupTitle || savingAll}
+                                  onClick={() => exitGroupEdit(groupTitle, visible)}
+                                >
+                                  Отменить
+                                </Button>
+                              </>
+                            )
+                          ) : null}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="overflow-x-auto bg-card">
+                      <table className="w-full min-w-[1060px] border-collapse text-sm">
+                        <thead>
+                          <tr className="border-b border-border bg-muted/20 text-left text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                            <th className="px-2 py-1.5">Код</th>
+                            <th className="min-w-[12rem] px-2 py-1.5">Название Т.П.</th>
+                            <th className="w-[5.5rem] px-2 py-1.5">Валюта</th>
+                            <th className="w-[7rem] px-2 py-1.5 text-center align-middle normal-case">
+                              <div className="flex flex-col items-center gap-1">
+                                <input
+                                  type="checkbox"
+                                  className="size-4 rounded border-input accent-primary disabled:opacity-40"
+                                  ref={(el) => {
+                                    if (el) el.indeterminate = consMixed;
+                                  }}
+                                  checked={consAllOn}
+                                  onChange={() =>
+                                    patchAllDrafts(visible, { consignment: !consAllOn })
+                                  }
+                                  disabled={!groupEditing || !canToggle || visible.length === 0}
+                                  aria-label="Включить или выключить консигнацию для всех строк группы"
+                                  title={
+                                    groupEditing
+                                      ? "Отметить все: консигнация вкл/откл"
+                                      : "Сначала нажмите «Изменить»"
+                                  }
+                                />
+                                <span className="text-[9px] font-semibold uppercase tracking-wide text-muted-foreground">
+                                  вкл/откл
+                                </span>
+                              </div>
+                            </th>
+                            <th className="min-w-[9rem] px-2 py-1.5">Дата изм.</th>
+                            <th
+                              className="min-w-[8rem] px-2 py-1.5 leading-tight normal-case"
+                              title="Расписание закрытия — общее для всех (блок сверху)"
+                            >
+                              Закрытие
+                            </th>
+                            <th
+                              className="min-w-[8rem] px-2 py-1.5 leading-tight normal-case"
+                              title="Фактическая дата закрытия периода"
+                            >
+                              Период
+                              <br />
+                              <span className="text-[9px] font-normal normal-case text-muted-foreground">
+                                закрыт
                               </span>
-                            )}
-                          </td>
-                          <td
-                            className={cn(
-                              "px-2 py-1.5 text-right text-xs tabular-nums align-middle",
-                              disp.remaining != null &&
-                                disp.remaining !== "" &&
-                                disp.remaining !== "—" &&
-                                Number.parseFloat(
-                                  String(disp.remaining).replace(/\s/g, "").replace(",", ".")
-                                ) < 0
-                                ? "font-semibold text-destructive"
-                                : "text-foreground"
-                            )}
-                            title={
-                              disp.ignoreStale
-                                ? "После сохранения «без долгов…» пересчитается на сервере"
-                                : undefined
-                            }
-                          >
-                            {formatRemainingCell(disp.remaining)}
-                            {disp.ignoreStale ? (
-                              <span className="ml-0.5 text-[10px] text-amber-600">*</span>
-                            ) : null}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                    {visible.length > 0 ? (
-                      <tr className="border-t border-border bg-muted/35 font-semibold">
-                        <td colSpan={8} className="px-2 py-1.5 text-right text-sm text-foreground">
-                          Итого по группе:
-                        </td>
-                        <td className="px-2 py-1.5 text-right font-mono text-sm text-sky-700 dark:text-sky-400 tabular-nums">
-                          {sumEstablished}
-                        </td>
-                        <td className="px-2 py-1.5 text-right font-mono text-sm text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)] tabular-nums">
-                          {sumCurrent}
-                        </td>
-                      </tr>
-                    ) : null}
-                  </tbody>
-                </table>
+                            </th>
+                            <th
+                              className="min-w-[8rem] px-2 py-1.5 leading-tight normal-case"
+                              title="Когда долг за выбранный месяц полностью погашен (после закрытия)"
+                            >
+                              Долг
+                              <br />
+                              <span className="text-[9px] font-normal normal-case text-muted-foreground">
+                                закрыт
+                              </span>
+                            </th>
+                            <th
+                              className="w-[6rem] px-2 py-1.5 text-center align-middle leading-tight normal-case"
+                              title="Без учёта долгов за прошлые месяцы"
+                            >
+                              <div className="flex flex-col items-center gap-1">
+                                <input
+                                  type="checkbox"
+                                  className="size-4 rounded border-input accent-primary disabled:opacity-40"
+                                  ref={(el) => {
+                                    if (el) el.indeterminate = ignMixed;
+                                  }}
+                                  checked={ignAllOn}
+                                  onChange={() => patchAllIgnoreDebtInGroup(visible, !ignAllOn)}
+                                  disabled={
+                                    !groupEditing ||
+                                    !canLimit ||
+                                    visible.length === 0 ||
+                                    ignEligible.length === 0
+                                  }
+                                  aria-label="Включить опцию «без долгов прошлых месяцев» для всех строк группы (где задан лимит)"
+                                  title={
+                                    groupEditing
+                                      ? "Только для строк с лимитом и включённой консигнацией"
+                                      : "Сначала нажмите «Изменить»"
+                                  }
+                                />
+                                <span className="text-[9px] font-semibold uppercase tracking-wide text-muted-foreground leading-tight">
+                                  без долг.
+                                  <br />
+                                  прошл. мес.
+                                </span>
+                              </div>
+                            </th>
+                            <th className="min-w-[8rem] px-2 py-1.5 text-right">Установл. лимит</th>
+                            <th className="min-w-[7rem] px-2 py-1.5 text-right">Текущий лимит</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {visible.length === 0 ? (
+                            <tr>
+                              <td
+                                colSpan={10}
+                                className="px-3 py-6 text-center text-muted-foreground"
+                              >
+                                Нет строк
+                              </td>
+                            </tr>
+                          ) : null}
+                          {visible.map((r) => {
+                            const disp = displayRow(r);
+                            const rowDirty = isRowDirty(r, drafts[consignmentRowKey(r)]);
+                            return (
+                              <tr
+                                key={consignmentRowKey(r)}
+                                className={cn(
+                                  "border-b border-border/60 hover:bg-muted/15",
+                                  rowDirty && "bg-amber-500/5"
+                                )}
+                              >
+                                <td className="px-2 py-1.5 font-mono text-xs align-middle">
+                                  {r.code ?? r.work_slot_code ?? "—"}
+                                </td>
+                                <td className="px-2 py-1.5 align-middle">{r.name}</td>
+                                <td className="px-2 py-1.5 align-middle text-xs text-muted-foreground">
+                                  {CURRENCY_LABEL}
+                                </td>
+                                <td className="px-2 py-1.5 text-center align-middle">
+                                  <input
+                                    type="checkbox"
+                                    className="size-4 rounded border-input accent-primary disabled:opacity-40"
+                                    checked={disp.consignment}
+                                    disabled={!groupEditing || !canToggle}
+                                    onChange={(e) =>
+                                      updateDraft(r, { consignment: e.target.checked })
+                                    }
+                                    title={
+                                      groupEditing
+                                        ? "Консигнация для агента"
+                                        : "Сначала нажмите «Изменить»"
+                                    }
+                                  />
+                                </td>
+                                <td className="px-2 py-1.5 align-middle text-xs text-muted-foreground tabular-nums">
+                                  {formatDateTimeRu(r.consignment_updated_at)}
+                                </td>
+                                <td className="px-2 py-1.5 align-middle text-xs tabular-nums text-muted-foreground">
+                                  {r.consignment
+                                    ? (savedCloseLabel ??
+                                      formatConsignmentCloseSchedule(
+                                        r.consignment_close_day ?? 25,
+                                        r.consignment_close_hour ?? 0,
+                                        r.consignment_close_minute ?? 0
+                                      ))
+                                    : "—"}
+                                </td>
+                                <td className="px-2 py-1.5 align-middle text-xs tabular-nums text-muted-foreground">
+                                  {r.consignment
+                                    ? formatDateTimeRu(r.consignment_period_closed_at)
+                                    : "—"}
+                                </td>
+                                <td
+                                  className={cn(
+                                    "px-2 py-1.5 align-middle text-xs tabular-nums",
+                                    r.consignment_debt_cleared_at
+                                      ? "font-medium text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]"
+                                      : "text-muted-foreground"
+                                  )}
+                                >
+                                  {r.consignment
+                                    ? formatDateRu(r.consignment_debt_cleared_at)
+                                    : "—"}
+                                </td>
+                                <td className="px-2 py-1.5 text-center align-middle">
+                                  <input
+                                    type="checkbox"
+                                    className="size-4 rounded border-input accent-primary disabled:opacity-40"
+                                    checked={disp.ignoreDebt}
+                                    disabled={!groupEditing || !canLimit || !disp.canIgnoreDebt}
+                                    onChange={(e) =>
+                                      updateDraft(r, { ignoreDebt: e.target.checked })
+                                    }
+                                    title={
+                                      !groupEditing
+                                        ? "Сначала нажмите «Изменить»"
+                                        : disp.canIgnoreDebt
+                                          ? "Лимит без учёта долгов за прошлые месяцы (только с лимитом и вкл. консигнацией)"
+                                          : "Сначала включите консигнацию и укажите лимит > 0"
+                                    }
+                                  />
+                                </td>
+                                <td className="px-2 py-1.5 text-right align-middle">
+                                  {groupEditing ? (
+                                    <GroupedNumberInput
+                                      className="h-7 w-full min-w-[7.5rem] text-right text-xs tabular-nums disabled:opacity-50"
+                                      maxFractionDigits={2}
+                                      value={disp.limitStr}
+                                      disabled={!disp.consignment || !canLimit}
+                                      onValueChange={(v) => updateDraft(r, { limitStr: v })}
+                                      placeholder="—"
+                                      title={
+                                        disp.consignment
+                                          ? "Установленный лимит"
+                                          : "Включите консигнацию для строки"
+                                      }
+                                    />
+                                  ) : (
+                                    <span
+                                      className={cn(
+                                        "block min-w-[7.5rem] text-right text-xs tabular-nums",
+                                        disp.consignment && disp.limitStr
+                                          ? "text-foreground"
+                                          : "text-muted-foreground"
+                                      )}
+                                      title="Сначала нажмите «Изменить»"
+                                    >
+                                      {disp.consignment && disp.limitStr
+                                        ? formatNumberGrouped(disp.limitStr, {
+                                            maxFractionDigits: 2
+                                          })
+                                        : "—"}
+                                    </span>
+                                  )}
+                                </td>
+                                <td
+                                  className={cn(
+                                    "px-2 py-1.5 text-right text-xs tabular-nums align-middle",
+                                    disp.remaining != null &&
+                                      disp.remaining !== "" &&
+                                      disp.remaining !== "—" &&
+                                      Number.parseFloat(
+                                        String(disp.remaining).replace(/\s/g, "").replace(",", ".")
+                                      ) < 0
+                                      ? "font-semibold text-destructive"
+                                      : "text-foreground"
+                                  )}
+                                  title={
+                                    disp.ignoreStale
+                                      ? "После сохранения «без долгов…» пересчитается на сервере"
+                                      : undefined
+                                  }
+                                >
+                                  {formatRemainingCell(disp.remaining)}
+                                  {disp.ignoreStale ? (
+                                    <span className="ml-0.5 text-[10px] text-amber-600">*</span>
+                                  ) : null}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                          {visible.length > 0 ? (
+                            <tr className="border-t border-border bg-muted/35 font-semibold">
+                              <td
+                                colSpan={8}
+                                className="px-2 py-1.5 text-right text-sm text-foreground"
+                              >
+                                Итого по группе:
+                              </td>
+                              <td className="px-2 py-1.5 text-right font-mono text-sm text-sky-700 dark:text-sky-400 tabular-nums">
+                                {sumEstablished}
+                              </td>
+                              <td className="px-2 py-1.5 text-right font-mono text-sm text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)] tabular-nums">
+                                {sumCurrent}
+                              </td>
+                            </tr>
+                          ) : null}
+                        </tbody>
+                      </table>
+                    </div>
+                  </CardContent>
+                </Card>
               </div>
-                </CardContent>
-              </Card>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
       ) : null}
     </div>
   );

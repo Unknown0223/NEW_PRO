@@ -45,9 +45,11 @@ describe("F2 picker labels hide slot codes when a name exists", () => {
   });
 
   it("consignment bulk proposal shows agent name without code beside it", () => {
-    const text = src("components/staff/consignment-limits/consignment-limit-bulk-dialog.tsx");
-    expect(text).not.toMatch(/r\.code \? <span/);
-    expect(text).toMatch(/\{r\.name\}/);
+    const dialog = src("components/staff/consignment-limits/consignment-limit-bulk-dialog.tsx");
+    const table = src("components/staff/consignment-limits/consignment-limit-bulk-table.tsx");
+    expect(dialog).not.toMatch(/r\.code \? <span/);
+    expect(table).not.toMatch(/r\.code \? <span/);
+    expect(table).toMatch(/\{r\.name\}/);
   });
 
   it("skladchik and operator edit titles use staff name, not login", () => {
@@ -57,8 +59,12 @@ describe("F2 picker labels hide slot codes when a name exists", () => {
     expect(src("components/staff/operators-workspace.tsx")).not.toMatch(
       /Редактирование — \{row\.login\}/
     );
-    expect(src("components/staff/skladchik-workspace.tsx")).toMatch(/staffPickerDisplayName\(row\)/);
-    expect(src("components/staff/operators-workspace.tsx")).toMatch(/staffPickerDisplayName\(row\)/);
+    expect(src("components/staff/skladchik-workspace.tsx")).toMatch(
+      /staffPickerDisplayName\(row\)/
+    );
+    expect(src("components/staff/operators-workspace.tsx")).toMatch(
+      /staffPickerDisplayName\(row\)/
+    );
   });
 
   it("staff manage supervisor picker shows FIO without login", () => {

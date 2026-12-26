@@ -2,19 +2,28 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
 import { appendTenantAuditEvent, AuditEntityType } from "../../lib/tenant-audit";
 import { buildScopedAgentDirectoryWhereForActor } from "../access/access-agent-scope";
+import { isSupervisorRole } from "../access/access-supervisor-display";
 import {
   computeAgentConsignmentOutstanding,
   listConsignmentAgents,
-  mirrorConsignmentPatchToActiveSlot,
   parseYearMonth,
   utcMonthStart
 } from "./consignment.service";
-import { proposeLimitFromPlan, proposeLimitFromSnapshot, type LimitRound } from "./consignment-limits.pure";
+import {
+  proposeLimitFromPlan,
+  proposeLimitFromSnapshot,
+  type LimitRound
+} from "./consignment-limits.pure";
 import { notifyConsignmentChanges, snapshotAgentConsignment } from "./consignment.notify";
+import {
+  resolveConsignmentSlotPatchTarget,
+  writeConsignmentToSlotAndOccupant,
+  type ConsignmentSlotPatchTarget
+} from "./consignment-slot-patch";
+import { consignmentWorkplaceSupervisorId } from "./consignment-slot-list.pure";
 
 type Actor = { userId: number | null; role: string };
 
-/** Xatolik kodi + mijozga ko‘rsatiladigan qo‘shimcha (masalan, ruxsat etilgan maksimum). */
 export class ConsignmentLimitError extends Error {
   constructor(
     public code: string,
@@ -24,60 +33,133 @@ export class ConsignmentLimitError extends Error {
   }
 }
 
-async function loadScopedAgents(tenantId: number, ids: number[], actor: Actor) {
+type SlotLimitTarget = ConsignmentSlotPatchTarget & {
+  supervisor_user_id: number | null;
+  limit: Prisma.Decimal | null;
+  ignore: boolean;
+};
+
+async function loadSlotLimitTarget(
+  tenantId: number,
+  input: { slot_id?: number; user_id?: number },
+  actor: Actor
+): Promise<SlotLimitTarget> {
+  let target: ConsignmentSlotPatchTarget;
+  try {
+    target = await resolveConsignmentSlotPatchTarget(tenantId, input);
+  } catch {
+    throw new ConsignmentLimitError("AGENT_OUT_OF_SCOPE");
+  }
   const scope = await buildScopedAgentDirectoryWhereForActor(tenantId, actor);
-  const users = await prisma.user.findMany({
-    where: { tenant_id: tenantId, role: "agent", is_active: true, id: { in: ids }, ...(scope ? { AND: [scope] } : {}) },
+  if (scope) {
+    if (target.userId == null) throw new ConsignmentLimitError("AGENT_OUT_OF_SCOPE");
+    const allowed = await prisma.user.findFirst({
+      where: { tenant_id: tenantId, id: target.userId, AND: [scope] },
+      select: { id: true }
+    });
+    if (!allowed) throw new ConsignmentLimitError("AGENT_OUT_OF_SCOPE");
+  }
+  const slot = await prisma.workSlot.findFirst({
+    where: { id: target.slotId, tenant_id: tenantId },
     select: {
-      id: true,
-      name: true,
       supervisor_user_id: true,
+      supervisor: { select: { role: true } },
       consignment_limit_amount: true,
-      consignment_ignore_previous_months_debt: true
+      consignment_ignore_previous_months_debt: true,
+      user_links: {
+        where: { ended_at: null },
+        take: 1,
+        select: {
+          user: {
+            select: {
+              supervisor_user_id: true,
+              supervisor: { select: { role: true } }
+            }
+          }
+        }
+      }
     }
   });
-  if (users.length !== new Set(ids).size) throw new ConsignmentLimitError("AGENT_OUT_OF_SCOPE");
-  return new Map(users.map((u) => [u.id, u]));
+  if (!slot) throw new ConsignmentLimitError("AGENT_OUT_OF_SCOPE");
+  const occupant = slot.user_links[0]?.user ?? null;
+  const occupantSupervisorId =
+    occupant && isSupervisorRole(occupant.supervisor?.role) ? occupant.supervisor_user_id : null;
+  const slotSupervisorId = isSupervisorRole(slot.supervisor?.role) ? slot.supervisor_user_id : null;
+  return {
+    ...target,
+    supervisor_user_id: consignmentWorkplaceSupervisorId(occupantSupervisorId, slotSupervisorId),
+    limit: slot.consignment_limit_amount,
+    ignore: slot.consignment_ignore_previous_months_debt
+  };
 }
 
-async function setAgentLimit(tx: Prisma.TransactionClient, tenantId: number, userId: number, limit: Prisma.Decimal, now: Date) {
-  await tx.user.update({ where: { id: userId }, data: { consignment_limit_amount: limit, consignment_updated_at: now } });
-  await mirrorConsignmentPatchToActiveSlot(tx, tenantId, userId, { consignment_limit_amount: limit });
+async function setSlotLimit(
+  tx: Prisma.TransactionClient,
+  tenantId: number,
+  target: ConsignmentSlotPatchTarget,
+  limit: Prisma.Decimal,
+  now: Date
+) {
+  await writeConsignmentToSlotAndOccupant(tx, tenantId, target, {
+    consignment_limit_amount: limit,
+    consignment_updated_at: now
+  });
 }
 
-export type TransferInput = { from_user_id: number; to_user_id: number; amount: string };
+export type TransferInput = {
+  from_user_id?: number;
+  to_user_id?: number;
+  from_slot_id?: number;
+  to_slot_id?: number;
+  amount: string;
+};
 
-/**
- * Bitta supervayzer ichida limitni bir agentdan boshqasiga o‘tkazish (umumiy summa o‘zgarmaydi).
- * Kamaytiriladigan summa ishlatilgan (to‘lanmagan) qismdan oshmasligi kerak.
- */
-export async function transferConsignmentLimit(tenantId: number, input: TransferInput, actor: Actor) {
+export async function transferConsignmentLimit(
+  tenantId: number,
+  input: TransferInput,
+  actor: Actor
+) {
   const amount = new Prisma.Decimal(input.amount);
   if (!amount.isFinite() || amount.lte(0)) throw new ConsignmentLimitError("BAD_AMOUNT");
-  if (input.from_user_id === input.to_user_id) throw new ConsignmentLimitError("SAME_AGENT");
-  const agents = await loadScopedAgents(tenantId, [input.from_user_id, input.to_user_id], actor);
-  const from = agents.get(input.from_user_id)!;
-  const to = agents.get(input.to_user_id)!;
-  if (from.supervisor_user_id !== to.supervisor_user_id) throw new ConsignmentLimitError("DIFFERENT_SUPERVISOR");
+  const from = await loadSlotLimitTarget(
+    tenantId,
+    { slot_id: input.from_slot_id, user_id: input.from_user_id },
+    actor
+  );
+  const to = await loadSlotLimitTarget(
+    tenantId,
+    { slot_id: input.to_slot_id, user_id: input.to_user_id },
+    actor
+  );
+  if (from.slotId === to.slotId) throw new ConsignmentLimitError("SAME_AGENT");
+  if (from.supervisor_user_id !== to.supervisor_user_id)
+    throw new ConsignmentLimitError("DIFFERENT_SUPERVISOR");
 
   const { year, month } = parseYearMonth(undefined);
   const monthStartsAt = utcMonthStart(year, month);
   const now = new Date();
-
-  const before = await snapshotAgentConsignment(tenantId, [from.id, to.id]);
+  const occupantIds = [from.userId, to.userId].filter((id): id is number => id != null);
+  const before = await snapshotAgentConsignment(tenantId, occupantIds);
   const result = await prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM users WHERE id IN (${from.id}, ${to.id}) FOR UPDATE`;
-    const fresh = await tx.user.findMany({
-      where: { id: { in: [from.id, to.id] } },
-      select: { id: true, consignment_limit_amount: true, consignment_ignore_previous_months_debt: true }
+    await tx.$queryRaw`SELECT id FROM work_slots WHERE id IN (${from.slotId}, ${to.slotId}) FOR UPDATE`;
+    const fresh = await tx.workSlot.findMany({
+      where: { id: { in: [from.slotId, to.slotId] } },
+      select: {
+        id: true,
+        consignment_limit_amount: true,
+        consignment_ignore_previous_months_debt: true
+      }
     });
-    const f = fresh.find((u) => u.id === from.id)!;
-    const t = fresh.find((u) => u.id === to.id)!;
+    const f = fresh.find((s) => s.id === from.slotId)!;
+    const t = fresh.find((s) => s.id === to.slotId)!;
     if (f.consignment_limit_amount == null) throw new ConsignmentLimitError("SOURCE_NO_LIMIT");
-    const outstanding = await computeAgentConsignmentOutstanding(tx, tenantId, f.id, {
-      ignorePreviousMonthsDebt: f.consignment_ignore_previous_months_debt,
-      monthStartsAt
-    });
+    const outstanding =
+      from.userId == null
+        ? new Prisma.Decimal(0)
+        : await computeAgentConsignmentOutstanding(tx, tenantId, from.userId, {
+            ignorePreviousMonthsDebt: f.consignment_ignore_previous_months_debt,
+            monthStartsAt
+          });
     const free = f.consignment_limit_amount.sub(outstanding);
     const available = free.gt(0) ? free : new Prisma.Decimal(0);
     if (amount.gt(available)) {
@@ -86,11 +168,21 @@ export async function transferConsignmentLimit(tenantId: number, input: Transfer
     const fromAfter = f.consignment_limit_amount.sub(amount);
     const toBefore = t.consignment_limit_amount ?? new Prisma.Decimal(0);
     const toAfter = toBefore.add(amount);
-    await setAgentLimit(tx, tenantId, f.id, fromAfter, now);
-    await setAgentLimit(tx, tenantId, t.id, toAfter, now);
+    await setSlotLimit(tx, tenantId, from, fromAfter, now);
+    await setSlotLimit(tx, tenantId, to, toAfter, now);
     return {
-      from: { user_id: f.id, limit_before: f.consignment_limit_amount.toString(), limit_after: fromAfter.toString() },
-      to: { user_id: t.id, limit_before: t.consignment_limit_amount?.toString() ?? null, limit_after: toAfter.toString() },
+      from: {
+        slot_id: from.slotId,
+        user_id: from.userId,
+        limit_before: f.consignment_limit_amount.toString(),
+        limit_after: fromAfter.toString()
+      },
+      to: {
+        slot_id: to.slotId,
+        user_id: to.userId,
+        limit_before: t.consignment_limit_amount?.toString() ?? null,
+        limit_after: toAfter.toString()
+      },
       amount: amount.toString()
     };
   });
@@ -99,7 +191,7 @@ export async function transferConsignmentLimit(tenantId: number, input: Transfer
     tenantId,
     actorUserId: actor.userId,
     entityType: AuditEntityType.user,
-    entityId: from.id,
+    entityId: from.userId ?? 0,
     action: "consignment.limit.transfer",
     payload: result
   });
@@ -118,6 +210,7 @@ export type ProposalQuery = {
 };
 
 export type ProposalRow = {
+  slot_id: number;
   user_id: number;
   code: string | null;
   name: string;
@@ -129,8 +222,11 @@ export type ProposalRow = {
   proposed_limit: string | null;
 };
 
-/** Sahifa ro‘yxatidagi agentlar uchun yangi limit taklifi: eski oy qiymati yoki reja summasining foizi. */
-export async function buildConsignmentLimitProposal(tenantId: number, q: ProposalQuery, actor: Actor): Promise<ProposalRow[]> {
+export async function buildConsignmentLimitProposal(
+  tenantId: number,
+  q: ProposalQuery,
+  actor: Actor
+): Promise<ProposalRow[]> {
   const { data: agents } = await listConsignmentAgents(
     tenantId,
     {
@@ -141,32 +237,48 @@ export async function buildConsignmentLimitProposal(tenantId: number, q: Proposa
     actor
   );
   if (agents.length === 0) return [];
-  const ids = agents.map((a) => a.id);
+  const ids = agents.map((a) => a.user_id).filter((id): id is number => id != null && id > 0);
   const { year, month } = parseYearMonth(q.year_month);
   const basisById = new Map<number, Prisma.Decimal | null>();
 
-  if (q.source === "month") {
+  if (ids.length > 0 && q.source === "month") {
     const snaps = await prisma.consignmentLimitMonthly.findMany({
-      where: { tenant_id: tenantId, user_id: { in: ids }, OR: [{ year: { lt: year } }, { year, month: { lte: month } }] },
+      where: {
+        tenant_id: tenantId,
+        user_id: { in: ids },
+        OR: [{ year: { lt: year } }, { year, month: { lte: month } }]
+      },
       orderBy: [{ year: "desc" }, { month: "desc" }],
       select: { user_id: true, limit_amount: true }
     });
     for (const s of snaps) if (!basisById.has(s.user_id)) basisById.set(s.user_id, s.limit_amount);
-  } else {
+  } else if (ids.length > 0) {
     const sums = await prisma.salesKpiPlanTarget.groupBy({
       by: ["user_id"],
-      where: { tenant_id: tenantId, user_id: { in: ids }, plan: { year, month, trade_direction_id: q.trade_direction_id } },
+      where: {
+        tenant_id: tenantId,
+        user_id: { in: ids },
+        plan: { year, month, trade_direction_id: q.trade_direction_id }
+      },
       _sum: { cost: true }
     });
     for (const s of sums) basisById.set(s.user_id, s._sum.cost ?? new Prisma.Decimal(0));
   }
 
   return agents.map((a) => {
-    const basis = basisById.get(a.id);
+    const snapshot = a.user_id != null ? basisById.get(a.user_id) : undefined;
+    const basis =
+      snapshot ??
+      (q.source === "month" && a.consignment_limit_amount != null
+        ? new Prisma.Decimal(a.consignment_limit_amount)
+        : undefined);
     const proposed =
-      q.source === "month" ? proposeLimitFromSnapshot(basis ?? null) : proposeLimitFromPlan(basis ?? null, q.percent ?? 0, q.round ?? 1);
+      q.source === "month"
+        ? proposeLimitFromSnapshot(basis ?? null)
+        : proposeLimitFromPlan(basis ?? null, q.percent ?? 0, q.round ?? 1);
     return {
-      user_id: a.id,
+      slot_id: a.slot_id,
+      user_id: a.user_id ?? 0,
       code: a.work_slot_code ?? a.code,
       name: a.name,
       supervisor_name: a.supervisor_name,
@@ -179,22 +291,32 @@ export async function buildConsignmentLimitProposal(tenantId: number, q: Proposa
   });
 }
 
-/** Bir nechta agentga limitni bir yo‘la qo‘yish (konsignatsiya yoqilgan/o‘chirilgan holati o‘zgarmaydi). */
 export async function applyConsignmentLimits(
   tenantId: number,
-  rows: Array<{ user_id: number; limit_amount: string }>,
+  rows: Array<{ slot_id?: number; user_id?: number; limit_amount: string }>,
   actor: Actor,
   meta: Record<string, unknown>
 ) {
-  const ids = [...new Set(rows.map((r) => r.user_id))];
-  if (ids.length !== rows.length) throw new ConsignmentLimitError("DUPLICATE_AGENT");
-  const limits = rows.map((r) => ({ user_id: r.user_id, limit: new Prisma.Decimal(r.limit_amount) }));
-  if (limits.some((r) => !r.limit.isFinite() || r.limit.lt(0))) throw new ConsignmentLimitError("BAD_AMOUNT");
-  await loadScopedAgents(tenantId, ids, actor);
+  const keys = rows.map((r) =>
+    r.slot_id && r.slot_id > 0 ? `s:${r.slot_id}` : `u:${r.user_id ?? 0}`
+  );
+  if (new Set(keys).size !== keys.length) throw new ConsignmentLimitError("DUPLICATE_AGENT");
+  const limits = rows.map((r) => ({ ...r, limit: new Prisma.Decimal(r.limit_amount) }));
+  if (limits.some((r) => !r.limit.isFinite() || r.limit.lt(0)))
+    throw new ConsignmentLimitError("BAD_AMOUNT");
+  const targets: ConsignmentSlotPatchTarget[] = [];
+  for (const r of limits) {
+    targets.push(
+      await loadSlotLimitTarget(tenantId, { slot_id: r.slot_id, user_id: r.user_id }, actor)
+    );
+  }
   const now = new Date();
-  const before = await snapshotAgentConsignment(tenantId, ids);
+  const occupantIds = targets.map((t) => t.userId).filter((id): id is number => id != null);
+  const before = await snapshotAgentConsignment(tenantId, occupantIds);
   await prisma.$transaction(async (tx) => {
-    for (const r of limits) await setAgentLimit(tx, tenantId, r.user_id, r.limit, now);
+    for (let i = 0; i < limits.length; i++) {
+      await setSlotLimit(tx, tenantId, targets[i]!, limits[i]!.limit, now);
+    }
   });
   void notifyConsignmentChanges(tenantId, before, actor.userId);
   await appendTenantAuditEvent({
@@ -203,7 +325,12 @@ export async function applyConsignmentLimits(
     entityType: AuditEntityType.user,
     entityId: 0,
     action: "consignment.limit.apply",
-    payload: { ...meta, user_ids: ids, count: ids.length }
+    payload: {
+      ...meta,
+      slot_ids: targets.map((t) => t.slotId),
+      user_ids: occupantIds,
+      count: targets.length
+    }
   });
-  return { updated: ids.length };
+  return { updated: targets.length };
 }

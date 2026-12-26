@@ -9,9 +9,16 @@ import { getUserFacingError } from "@/lib/error-utils";
 import { cn } from "@/lib/utils";
 import { GroupedNumberInput } from "@/components/ui/grouped-number-input";
 import { PayrollPickSelect } from "@/components/payroll/kit/payroll-kit-picker";
-import { PAYROLL_MODAL_INPUT, PayrollModal, PayrollModalActions, PayrollModalField, PayrollModalNote } from "@/components/payroll/kit/payroll-kit-modal";
+import {
+  PAYROLL_MODAL_INPUT,
+  PayrollModal,
+  PayrollModalActions,
+  PayrollModalField,
+  PayrollModalNote
+} from "@/components/payroll/kit/payroll-kit-modal";
 import {
   agentLabel,
+  consignmentRowKey,
   NO_SUPERVISOR,
   sum,
   supervisorQuery,
@@ -34,7 +41,9 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
   return (
     <section className="rounded-xl border border-[var(--pr-border)] bg-card p-3">
       <p className="mb-2 flex items-center gap-2 text-[13px] font-bold text-foreground">
-        <span className="flex size-5 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-white">{n}</span>
+        <span className="flex size-5 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-white">
+          {n}
+        </span>
         {title}
       </p>
       {children}
@@ -45,14 +54,32 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 function Stat({ label, value, tone }: { label: string; value: string; tone?: "brand" | "warn" }) {
   return (
     <div className="rounded-lg bg-[var(--pr-head)] px-2.5 py-2">
-      <p className="text-[10.5px] font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
-      <p className={cn("mt-0.5 text-[13px] font-bold tabular-nums", tone === "brand" && "text-[var(--pr-brand-700)]", tone === "warn" && "text-amber-700")}>{value}</p>
+      <p className="text-[10.5px] font-medium uppercase tracking-wide text-muted-foreground">
+        {label}
+      </p>
+      <p
+        className={cn(
+          "mt-0.5 text-[13px] font-bold tabular-nums",
+          tone === "brand" && "text-[var(--pr-brand-700)]",
+          tone === "warn" && "text-amber-700"
+        )}
+      >
+        {value}
+      </p>
     </div>
   );
 }
 
 /** Supervayzer ichida konsignatsiya limitini bir agentdan boshqasiga o‘tkazish (umumiy limit o‘zgarmaydi). */
-export function ConsignmentLimitTransferDialog({ open, onClose, tenantSlug, tradeDirectionId, supervisors, initialSupervisor, onDone }: Props) {
+export function ConsignmentLimitTransferDialog({
+  open,
+  onClose,
+  tenantSlug,
+  tradeDirectionId,
+  supervisors,
+  initialSupervisor,
+  onDone
+}: Props) {
   const [supervisor, setSupervisor] = useState("");
   const [fromId, setFromId] = useState("");
   const [toId, setToId] = useState("");
@@ -75,14 +102,21 @@ export function ConsignmentLimitTransferDialog({ open, onClose, tenantSlug, trad
     queryKey: ["consignment", "limit-transfer", tenantSlug, tradeDirectionId, supervisor],
     enabled: open && Boolean(supervisor) && Boolean(tradeDirectionId),
     queryFn: async () => {
-      const qs = [`trade_direction_id=${encodeURIComponent(tradeDirectionId)}`, supervisorQuery(supervisor)].filter(Boolean).join("&");
-      const { data } = await api.get<{ data: ConsignmentLimitAgent[] }>(`/api/${tenantSlug}/consignment/agents?${qs}`);
+      const qs = [
+        `trade_direction_id=${encodeURIComponent(tradeDirectionId)}`,
+        supervisorQuery(supervisor)
+      ]
+        .filter(Boolean)
+        .join("&");
+      const { data } = await api.get<{ data: ConsignmentLimitAgent[] }>(
+        `/api/${tenantSlug}/consignment/agents?${qs}`
+      );
       return data.data;
     }
   });
   const agents = useMemo(() => agentsQ.data ?? [], [agentsQ.data]);
-  const from = agents.find((a) => String(a.id) === fromId);
-  const to = agents.find((a) => String(a.id) === toId);
+  const from = agents.find((a) => String(consignmentRowKey(a)) === fromId);
+  const to = agents.find((a) => String(consignmentRowKey(a)) === toId);
   const fromLimit = toNum(from?.consignment_limit_amount);
   const maxAmount = from ? toNum(from.remaining_limit) : 0;
   const value = toNum(amount);
@@ -104,11 +138,19 @@ export function ConsignmentLimitTransferDialog({ open, onClose, tenantSlug, trad
     setBusy(true);
     setError(null);
     try {
-      await api.post(`/api/${tenantSlug}/consignment/limits/transfer`, { from_user_id: from.id, to_user_id: to.id, amount: String(value) });
+      await api.post(`/api/${tenantSlug}/consignment/limits/transfer`, {
+        from_slot_id: from.slot_id,
+        to_slot_id: to.slot_id,
+        from_user_id: from.user_id ?? undefined,
+        to_user_id: to.user_id ?? undefined,
+        amount: String(value)
+      });
       onDone(`Лимит ${sum(value)} передан: ${from.name} → ${to.name}`);
       onClose();
     } catch (e) {
-      const body = isAxiosError(e) ? (e.response?.data as { error?: string; max?: string } | undefined) : undefined;
+      const body = isAxiosError(e)
+        ? (e.response?.data as { error?: string; max?: string } | undefined)
+        : undefined;
       if (body?.error === "AMOUNT_EXCEEDS_AVAILABLE" && body.max != null) {
         setAmount(body.max);
         setClamped(true);
@@ -127,25 +169,35 @@ export function ConsignmentLimitTransferDialog({ open, onClose, tenantSlug, trad
   const fromOptions = agents
     .filter((a) => a.consignment_limit_amount != null)
     .map((a) => ({
-      value: String(a.id),
+      value: String(consignmentRowKey(a)),
       label: agentLabel(a),
       searchText: a.work_slot_code ?? a.code ?? undefined,
       hint: `Лимит ${sum(a.consignment_limit_amount)} · свободно ${sum(a.remaining_limit)}`
     }));
   const toOptions = agents
-    .filter((a) => String(a.id) !== fromId)
+    .filter((a) => String(consignmentRowKey(a)) !== fromId)
     .map((a) => ({
-      value: String(a.id),
+      value: String(consignmentRowKey(a)),
       label: agentLabel(a),
       searchText: a.work_slot_code ?? a.code ?? undefined,
-      hint: a.consignment_limit_amount != null ? `Лимит ${sum(a.consignment_limit_amount)}` : "Лимит не задан"
+      hint:
+        a.consignment_limit_amount != null
+          ? `Лимит ${sum(a.consignment_limit_amount)}`
+          : "Лимит не задан"
     }));
 
   return (
-    <PayrollModal open={open} onClose={onClose} title="Перераспределение лимита консигнации" width="sm:max-w-[600px]" className="top-[3vh] max-h-[94vh]">
+    <PayrollModal
+      open={open}
+      onClose={onClose}
+      title="Перераспределение лимита консигнации"
+      width="sm:max-w-[600px]"
+      className="top-[3vh] max-h-[94vh]"
+    >
       <div className="space-y-3">
         <PayrollModalNote>
-          Лимит уменьшается у одного агента и на ту же сумму увеличивается у другого агента этого же супервайзера — общий лимит группы не меняется.
+          Лимит уменьшается у одного агента и на ту же сумму увеличивается у другого агента этого же
+          супервайзера — общий лимит группы не меняется.
         </PayrollModalNote>
         <PayrollPickSelect
           size="field"
@@ -168,7 +220,13 @@ export function ConsignmentLimitTransferDialog({ open, onClose, tenantSlug, trad
           <PayrollPickSelect
             size="field"
             label="Агент"
-            placeholder={!supervisor ? "Сначала выберите супервайзера" : agentsQ.isLoading ? "Загрузка…" : "Выберите агента"}
+            placeholder={
+              !supervisor
+                ? "Сначала выберите супервайзера"
+                : agentsQ.isLoading
+                  ? "Загрузка…"
+                  : "Выберите агента"
+            }
             allowEmpty={false}
             disabled={!supervisor || agentsQ.isLoading}
             searchable={fromOptions.length > 8}
@@ -192,9 +250,17 @@ export function ConsignmentLimitTransferDialog({ open, onClose, tenantSlug, trad
               <PayrollModalField
                 className="mt-2.5"
                 label="Сумма уменьшения"
-                error={clamped ? `Больше нельзя: максимум ${sum(maxAmount)} — остальная часть лимита уже использована` : null}
+                error={
+                  clamped
+                    ? `Больше нельзя: максимум ${sum(maxAmount)} — остальная часть лимита уже использована`
+                    : null
+                }
                 hint={
-                  <button type="button" className="font-medium text-[var(--pr-brand-600)] hover:underline" onClick={() => setAmountClamped(String(maxAmount))}>
+                  <button
+                    type="button"
+                    className="font-medium text-[var(--pr-brand-600)] hover:underline"
+                    onClick={() => setAmountClamped(String(maxAmount))}
+                  >
                     Весь свободный остаток — {sum(maxAmount)}
                   </button>
                 }
@@ -208,7 +274,11 @@ export function ConsignmentLimitTransferDialog({ open, onClose, tenantSlug, trad
                   className={cn(PAYROLL_MODAL_INPUT, "text-[15px] font-bold tabular-nums")}
                 />
               </PayrollModalField>
-              {maxAmount <= 0 ? <PayrollModalNote tone="warn">Весь лимит агента уже использован — уменьшать нечего.</PayrollModalNote> : null}
+              {maxAmount <= 0 ? (
+                <PayrollModalNote tone="warn">
+                  Весь лимит агента уже использован — уменьшать нечего.
+                </PayrollModalNote>
+              ) : null}
             </>
           ) : null}
         </Step>
@@ -232,19 +302,31 @@ export function ConsignmentLimitTransferDialog({ open, onClose, tenantSlug, trad
           <div className="space-y-1.5 rounded-xl border border-[var(--pr-brand-200)] bg-[var(--pr-brand-50)] p-3.5 text-[12.5px]">
             {[
               { a: from, before: fromLimit, after: fromLimit - value },
-              { a: to, before: toNum(to.consignment_limit_amount), after: toNum(to.consignment_limit_amount) + value }
+              {
+                a: to,
+                before: toNum(to.consignment_limit_amount),
+                after: toNum(to.consignment_limit_amount) + value
+              }
             ].map(({ a, before, after }) => (
-              <div key={a.id} className="flex items-center justify-between gap-3">
+              <div key={consignmentRowKey(a)} className="flex items-center justify-between gap-3">
                 <span className="truncate font-medium text-foreground">{a.name}</span>
                 <span className="flex shrink-0 items-center gap-1.5 tabular-nums">
                   <span className="text-muted-foreground">{sum(before)}</span>
                   <ArrowRight className="size-3.5 text-muted-foreground" />
-                  <span className={cn("font-bold", after < before ? "text-rose-600" : "text-[var(--pr-brand-700)]")}>{sum(after)}</span>
+                  <span
+                    className={cn(
+                      "font-bold",
+                      after < before ? "text-rose-600" : "text-[var(--pr-brand-700)]"
+                    )}
+                  >
+                    {sum(after)}
+                  </span>
                 </span>
               </div>
             ))}
             <p className="border-t border-[var(--pr-brand-200)] pt-1.5 text-muted-foreground">
-              Общий лимит группы не меняется: <span className="font-semibold text-foreground">{sum(groupTotal)}</span>
+              Общий лимит группы не меняется:{" "}
+              <span className="font-semibold text-foreground">{sum(groupTotal)}</span>
             </p>
           </div>
         ) : null}
