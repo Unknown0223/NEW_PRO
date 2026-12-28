@@ -30,6 +30,13 @@ import { formatNumberGrouped } from "@/lib/format-numbers";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  collectTransferPayloadLines,
+  findTransferStockOverflow,
+  parseTransferQty,
+  summarizeTransferDrafts,
+  type TransferLineDraft
+} from "./transfer-amaliyot-drafts.pure";
 
 type Warehouse = { id: number; name: string };
 type AgentPick = { id: number; fio: string; login: string; is_active: boolean };
@@ -47,7 +54,7 @@ type ProductRow = {
   category: { id: number; name: string } | null;
 };
 
-type LineDraft = { qty: string; block: string; batch_no: string; line_comment: string };
+type LineDraft = TransferLineDraft;
 
 const emptyDraft = (): LineDraft => ({ qty: "", block: "", batch_no: "", line_comment: "" });
 
@@ -81,8 +88,7 @@ async function fetchAllProductsInCategory(
 }
 
 function parseQty(s: string): number {
-  const n = Number.parseFloat(String(s).trim().replace(",", "."));
-  return Number.isFinite(n) ? n : NaN;
+  return parseTransferQty(s);
 }
 
 function blockHint(p: ProductRow): string {
@@ -139,6 +145,7 @@ export function TransferAmaliyotWorkspace() {
   const [prodError, setProdError] = useState<string | null>(null);
   const [rowFilter, setRowFilter] = useState("");
   const [drafts, setDrafts] = useState<Record<number, LineDraft>>({});
+  const [productSkuById, setProductSkuById] = useState<Record<number, string>>({});
 
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -307,14 +314,17 @@ export function TransferAmaliyotWorkspace() {
         const list = await fetchAllProductsInCategory(tenant, cid, ac.signal);
         if (!ac.signal.aborted) {
           setProducts(list);
-          setDrafts({});
+          setProductSkuById((prev) => {
+            const next = { ...prev };
+            for (const p of list) next[p.id] = p.sku;
+            return next;
+          });
           setRowFilter("");
         }
       } catch (e) {
         if (e instanceof Error && e.name === "AbortError") return;
         if (!ac.signal.aborted) {
           setProducts([]);
-          setDrafts({});
           setProdError(getUserFacingError(e, "Не удалось загрузить товары"));
         }
       } finally {
@@ -341,23 +351,16 @@ export function TransferAmaliyotWorkspace() {
   }, [products, rowFilter]);
 
   const summary = useMemo(() => {
-    let withQty = 0;
-    let sumQty = 0;
     let withBron = 0;
     for (const p of products) {
       const st = stockByProductId.get(p.id);
       if (st && parseDec(st.reserved) > 0) withBron += 1;
-      const d = drafts[p.id] ?? emptyDraft();
-      const q = parseQty(d.qty);
-      if (Number.isFinite(q) && q > 0) {
-        withQty += 1;
-        sumQty += q;
-      }
     }
+    const draftSummary = summarizeTransferDrafts(drafts);
     return {
       totalInCategory: products.length,
-      linesWithQty: withQty,
-      sumQty,
+      linesWithQty: draftSummary.linesWithQty,
+      sumQty: draftSummary.sumQty,
       withBron,
     };
   }, [products, drafts, stockByProductId]);
@@ -387,14 +390,8 @@ export function TransferAmaliyotWorkspace() {
   }, []);
 
   const clearQuantities = useCallback(() => {
-    setDrafts((prev) => {
-      const next = { ...prev };
-      for (const p of products) {
-        next[p.id] = emptyDraft();
-      }
-      return next;
-    });
-  }, [products]);
+    setDrafts({});
+  }, []);
 
   const destOptions = useMemo(() => {
     const sid = Number.parseInt(sourceId, 10);
@@ -415,38 +412,25 @@ export function TransferAmaliyotWorkspace() {
       setFormError("Склад-отправитель и склад-получатель не должны совпадать.");
       return;
     }
-    const payloadLines: {
-      product_id: number;
-      qty: number;
-      batch_no: string | null;
-      comment: string | null;
-    }[] = [];
-    for (const p of products) {
-      const d = drafts[p.id] ?? emptyDraft();
-      const qty = parseQty(d.qty);
-      if (!Number.isFinite(qty) || qty <= 0) continue;
-      payloadLines.push({
-        product_id: p.id,
-        qty,
-        batch_no: d.batch_no.trim() || null,
-        comment: d.line_comment.trim() || null,
-      });
-    }
+    const payloadLines = collectTransferPayloadLines(drafts);
     if (payloadLines.length === 0) {
       setFormError("Укажите количество (больше 0) хотя бы для одного товара.");
       return;
     }
-    const eps = 1e-6;
-    for (const line of payloadLines) {
-      const st = stockByProductId.get(line.product_id);
-      const av = st ? parseDec(st.available) : 0;
-      if (line.qty > av + eps) {
-        const p = products.find((x) => x.id === line.product_id);
-        setFormError(
-          `${p?.sku ?? line.product_id}: перемещение ${line.qty}, доступно (остаток − бронь) ${av}. Забронированное количество не отправляется.`
-        );
-        return;
-      }
+    const availableByProductId = new Map<number, number>();
+    for (const [productId, st] of stockByProductId) {
+      availableByProductId.set(productId, parseDec(st.available));
+    }
+    const overflow = findTransferStockOverflow(payloadLines, availableByProductId);
+    if (overflow) {
+      const sku =
+        productSkuById[overflow.product_id] ??
+        products.find((x) => x.id === overflow.product_id)?.sku ??
+        overflow.product_id;
+      setFormError(
+        `${sku}: перемещение ${overflow.qty}, доступно (остаток − бронь) ${overflow.available}. Забронированное количество не отправляется.`
+      );
+      return;
     }
     setSubmitting(true);
     try {
