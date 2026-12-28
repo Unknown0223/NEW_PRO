@@ -13,7 +13,7 @@ export function ReturnAutoBonusWarningsStrip({ vm }: { vm: OrderCreateVm }) {
   if (!preview && !err && !polkiAutoBonusPreviewPending) return null;
 
   return (
-    <div className="space-y-2 rounded-lg border border-teal-800/15 bg-teal-50/40 px-3 py-2 dark:bg-teal-950/20">
+    <div className="space-y-2 rounded-lg border border-[color-mix(in_srgb,var(--salec-color-action-primary)_15%,transparent)] bg-[var(--salec-color-soft-success)]/40 px-3 py-2 dark:bg-[var(--salec-color-soft-success)]/20">
       <p className="text-[11px] font-semibold text-slate-800">Авто-распределение бонуса</p>
       <p className="text-[10px] leading-snug text-muted-foreground">
         По активным qty-правилам и остаткам доставленных продаж. Детали — в колонке «Бонус /

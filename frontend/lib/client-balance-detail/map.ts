@@ -35,7 +35,8 @@ function cardFromPaymentTypes(
   title: string,
   amount: number,
   paymentByType: { label: string; amount: string }[],
-  agentId: number | null
+  agentId: number | null,
+  directionId: number | null = null
 ): BalanceDetailCard {
   const paymentSubLines = paymentByType
     .map((line) => ({ label: line.label.trim() || "—", amount: parseAmount(line.amount) }))
@@ -50,38 +51,94 @@ function cardFromPaymentTypes(
     else if (t.includes("terminal") || t.includes("термин") || t.includes("пласт") || t.includes("карт"))
       terminal += line.amount;
   }
-  return { id, title, amount, oldDebtIncome: 0, cash, transfer, terminal, paymentSubLines, agentId };
+  return { id, title, amount, oldDebtIncome: 0, cash, transfer, terminal, paymentSubLines, agentId, directionId };
 }
 
+function mapAgentSourceCards(data: ClientBalanceLedgerResponse) {
+  return data.agent_cards.map((ac) => ({
+    key: String(ac.agent_id ?? "null"),
+    title: ac.agent_name,
+    debt: ac.ledger_general_debt_total,
+    pay: ac.ledger_general_payment_total,
+    payment_by_type: ac.payment_by_type,
+    agentId: ac.agent_id,
+    directionId: null as number | null
+  }));
+}
+
+function mapDirectionSourceCards(
+  directionCards: NonNullable<ClientBalanceLedgerResponse["direction_cards"]>
+) {
+  return directionCards.map((dc) => ({
+    key: `dir:${dc.trade_direction_id ?? "null"}`,
+    title: dc.direction_name,
+    debt: dc.ledger_general_debt_total,
+    pay: dc.ledger_general_payment_total,
+    payment_by_type: dc.payment_by_type,
+    agentId: null as number | null,
+    directionId: dc.trade_direction_id
+  }));
+}
+
+/** Soxta «Наличные = net» qatorini yashirish — asosiy summani takrorlaydi. */
+function realPaymentSubLines(
+  paymentByType: { label: string; amount: string }[],
+  cardNet: number
+): { label: string; amount: string }[] {
+  return paymentByType.filter((line) => {
+    const label = line.label.trim().toLowerCase();
+    const amt = parseAmount(line.amount);
+    if (Math.abs(amt) < 0.009) return false;
+    const fakeCash =
+      (label.includes("налич") || label === "naxt" || label === "naqd") &&
+      Math.abs(amt - cardNet) < 0.009;
+    return !fakeCash;
+  });
+}
+
+/** Faqat bog‘langan направление (id != null) bo‘lsa direction cards; aks holda agent. */
 export function mapBalanceCards(
   data: ClientBalanceLedgerResponse,
   showGeneral: boolean
 ): BalanceDetailCard[] {
   const cards: BalanceDetailCard[] = [];
+  const directionCards = data.direction_cards;
+  const hasLinkedDirection =
+    Array.isArray(directionCards) &&
+    directionCards.some((dc) => dc.trade_direction_id != null);
+  const sourceCards = hasLinkedDirection
+    ? mapDirectionSourceCards(directionCards)
+    : mapAgentSourceCards(data);
+
+  const generalNet = parseAmount(data.ledger_net_balance ?? data.account_balance);
+
   if (showGeneral) {
     const byType = new Map<string, number>();
-    for (const ac of data.agent_cards) {
-      for (const line of ac.payment_by_type) {
+    for (const ac of sourceCards) {
+      const acNet = parseAmount(ac.pay) - parseAmount(ac.debt);
+      for (const line of realPaymentSubLines(ac.payment_by_type, acNet)) {
         const label = line.label.trim() || "Naxt";
         byType.set(label, (byType.get(label) ?? 0) + parseAmount(line.amount));
       }
     }
     const typeLines = [...byType.entries()].map(([label, amount]) => ({ label, amount: String(amount) }));
+    cards.push(cardFromPaymentTypes("main", "Общий", generalNet, typeLines, null, null));
+  }
+
+  for (const ac of sourceCards) {
+    const gd = parseAmount(ac.debt);
+    const gp = parseAmount(ac.pay);
+    const net = gp - gd;
     cards.push(
       cardFromPaymentTypes(
-        "main",
-        "Общий",
-        parseAmount(data.ledger_net_balance ?? data.account_balance),
-        typeLines.length ? typeLines : [{ label: "Naxt", amount: "0" }],
-        null
+        ac.key,
+        ac.title,
+        net,
+        realPaymentSubLines(ac.payment_by_type, net),
+        ac.agentId,
+        ac.directionId
       )
     );
-  }
-  for (const ac of data.agent_cards) {
-    const gd = parseAmount(ac.ledger_general_debt_total);
-    const gp = parseAmount(ac.ledger_general_payment_total);
-    const title = ac.agent_name;
-    cards.push(cardFromPaymentTypes(String(ac.agent_id ?? "null"), title, gp - gd, ac.payment_by_type, ac.agent_id));
   }
   return cards;
 }

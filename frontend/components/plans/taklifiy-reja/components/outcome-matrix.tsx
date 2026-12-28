@@ -1,12 +1,11 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import {
   OUTCOME_METHODS,
-  periodLabel,
   type OutcomeReport,
   type Period
 } from "@salec/plans-proposal";
 import { BarChart3, ChevronRight, Info, RotateCcw } from "lucide-react";
-import { fmt } from "@taklifiy/lib/format";
+import { fmt, periodLabelRu } from "@taklifiy/lib/format";
 import {
   METHOD_SHORT,
   buildOutcomeGroups,
@@ -18,9 +17,9 @@ import { OutcomeCompactCell, OutcomeDetailCells, VerdictBadge } from "./outcome-
 import { Badge, Button, EmptyState, Select, cx } from "./ui";
 
 const DETAIL_COLUMNS = [
-  "HAQIQIY FAKT",
+  "ФАКТИЧЕСКИЙ ФАКТ",
   ...OUTCOME_METHODS.map((m) => METHOD_SHORT[m.id].toUpperCase()),
-  "ENG YAQIN USUL"
+  "БЛИЖАЙШИЙ МЕТОД"
 ] as const;
 const DETAIL_WIDTHS = [120, 125, 125, 115, 115, 125, 135];
 const LABEL_WIDTH = 220;
@@ -148,7 +147,7 @@ export function OutcomeMatrix({
         <button
           type="button"
           aria-expanded={open}
-          aria-label={`${label} blokini ${open ? "yopish" : "ochish"}`}
+          aria-label={`${open ? "Свернуть" : "Развернуть"} блок ${label}`}
           onClick={onToggle}
           className="flex w-full items-center gap-1.5 text-left font-semibold hover:text-brand-700"
         >
@@ -157,7 +156,7 @@ export function OutcomeMatrix({
             className={cx("shrink-0 transition-transform", open && "rotate-90")}
           />
           <span className="truncate">{label}</span>
-          <Badge tone="neutral">{agentCount} agent</Badge>
+          <Badge tone="neutral">{agentCount} агент</Badge>
         </button>
       </td>
       {visibleKpiIds.map((id) =>
@@ -168,22 +167,22 @@ export function OutcomeMatrix({
             className="numeric px-3 py-2 text-[10px] font-semibold"
           >
             {fmtBig(group.byKpi.get(id) ?? 0n)}{" "}
-            <span className="font-normal text-[#98a69c]">fakt jami</span>
+            <span className="font-normal text-[#98a69c]">факт итого</span>
             <span className="ml-2 font-normal text-[#98a69c]">
-              {group.justified}/{group.count} draft oqladi
+              {group.justified}/{group.count} черновик оправдался
             </span>
           </td>
         ) : (
           <td key={id} className="numeric px-3 py-2 font-semibold">
             {fmtBig(group.byKpi.get(id) ?? 0n)}
-            <span className="block text-[9px] font-normal text-[#98a69c]">fakt jami</span>
+            <span className="block text-[9px] font-normal text-[#98a69c]">факт итого</span>
           </td>
         )
       )}
       <td className={cx(STICKY_RIGHT, "numeric px-3 py-2 font-bold text-brand-700")}>
         {fmtBig(group.total)}
         <span className="block text-[9px] font-normal text-[#98a69c]">
-          {group.justified}/{group.count} oqladi
+          {group.justified}/{group.count} оправдалось
         </span>
       </td>
     </tr>
@@ -194,32 +193,32 @@ export function OutcomeMatrix({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e8eee9] px-5 py-4">
         <div>
           <h3 className="section-title flex items-center gap-2">
-            <BarChart3 size={16} className="text-brand-600" /> Xodim × KPI kesimidagi natijalar
+            <BarChart3 size={16} className="text-brand-600" /> Результаты по сотрудникам × KPI
           </h3>
           <p className="mt-1 flex items-center gap-1 text-[10px] text-[#98a69c]">
-            <Info size={11} /> KPI nomi qatorda takrorlanmaydi: yopiq blokda jami fakt, KPI
-            bosilganda 5 usul va eng yaqin usul KPI ichida surilib ochiladi.
+            <Info size={11} /> Название KPI в строке не повторяется: в свёрнутом блоке — итог факта,
+            по клику на KPI внутри раскрываются 5 методов и ближайший метод.
           </p>
           <p className="mt-0.5 text-[10px] text-[#a0aba4]">
-            {periodLabel(source)} → {periodLabel(target)} · chegara ±{tolerance}% · «oqladi» joriy
-            draft usuli bo‘yicha
+            {periodLabelRu(source)} → {periodLabelRu(target)} · порог ±{tolerance}% · «оправдалось»
+            по текущему методу черновика
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <input
             className="field h-9 w-[168px] text-[11px]"
-            aria-label="Xodim qidirish"
-            placeholder="Xodim qidirish…"
+            aria-label="Поиск сотрудника"
+            placeholder="Поиск сотрудника…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
           <Select
-            aria-label="Natijalar KPI filtri"
+            aria-label="Фильтр KPI результатов"
             className="h-9 w-[172px] text-[11px]"
             value={kpiFilter}
             onChange={(e) => setKpiFilter(Number(e.target.value))}
           >
-            <option value={0}>Barcha KPI</option>
+            <option value={0}>Все KPI</option>
             {kpiIds.map((id) => (
               <option key={id} value={id}>
                 {kpiName(id)}
@@ -232,27 +231,27 @@ export function OutcomeMatrix({
               setOpenSupervisors(new Set());
             }}
           >
-            <RotateCcw size={12} /> Bloklarni yig‘ish
+            <RotateCcw size={12} /> Свернуть блоки
           </Button>
         </div>
       </div>
 
       {visibleGroups.length === 0 ? (
         <EmptyState
-          title="Mos katak topilmadi"
-          description="Qidiruv yoki KPI filtrini o‘zgartiring."
+          title="Подходящая ячейка не найдена"
+          description="Измените поиск или фильтр KPI."
         />
       ) : (
         <div
           className="overflow-x-auto"
           role="region"
-          aria-label="Natijalar KPI tafsilotlari gorizontal surish maydoni"
+          aria-label="Горизонтальная прокрутка деталей KPI результатов"
           tabIndex={0}
         >
           <table
             className="w-full table-fixed border-collapse text-left text-[11px] text-[#5d7264]"
             style={{ minWidth }}
-            aria-label="Taklif usullarining xodim va KPI kesimidagi natijalari"
+            aria-label="Результаты методов предложения по сотрудникам и KPI"
           >
             <colgroup>
               {colWidths.map((width, index) => (
@@ -262,7 +261,7 @@ export function OutcomeMatrix({
             <thead className="table-head">
               <tr>
                 <th rowSpan={expandedKpi ? 2 : 1} className={cx(STICKY_LEFT, "z-30 px-3 py-2.5")}>
-                  XODIM / BLOK
+                  СОТРУДНИК / БЛОК
                 </th>
                 {visibleKpiIds.map((id) => {
                   const open = expandedKpi === id;
@@ -275,7 +274,7 @@ export function OutcomeMatrix({
                     >
                       <button
                         type="button"
-                        aria-label={`${kpiName(id)} ustunini ${open ? "yopish" : "kengaytirish"}`}
+                        aria-label={`${open ? "Свернуть" : "Развернуть"} столбец ${kpiName(id)}`}
                         onClick={() => setExpandedKpi(open ? null : id)}
                         className="flex w-full items-center gap-1.5 text-left hover:text-brand-700"
                       >
@@ -284,13 +283,13 @@ export function OutcomeMatrix({
                           className={cx("shrink-0 transition-transform", open && "rotate-90")}
                         />
                         <span className="truncate">{kpiName(id)}</span>
-                        {open && <Badge tone="green">tafsilot · suring →</Badge>}
+                        {open && <Badge tone="green">детали · прокрутите →</Badge>}
                       </button>
                     </th>
                   );
                 })}
                 <th rowSpan={expandedKpi ? 2 : 1} className={cx(STICKY_RIGHT, "z-30 px-3 py-2.5")}>
-                  JAMI
+                  ИТОГО
                 </th>
               </tr>
               {expandedKpi != null && (
@@ -331,9 +330,6 @@ export function OutcomeMatrix({
                                 style={{ paddingLeft: 12 + 2 * 18 }}
                               >
                                 <span className="font-medium">{agent.name}</span>
-                                <span className="ml-1.5 text-[9px] text-[#a0aba4]">
-                                  {agent.code}
-                                </span>
                               </td>
                               {visibleKpiIds.map((id) =>
                                 expandedKpi === id ? (
@@ -359,7 +355,7 @@ export function OutcomeMatrix({
                               >
                                 {fmtBig(agent.total)}
                                 <span className="block text-[9px] font-normal text-[#98a69c]">
-                                  {agent.justified}/{agent.count} oqladi
+                                  {agent.justified}/{agent.count} оправдалось
                                 </span>
                               </td>
                             </tr>
@@ -373,7 +369,7 @@ export function OutcomeMatrix({
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2 border-t border-[#e8eee9] px-5 py-3 text-[10px] text-[#8b9a90]">
-        <span>Belgilar:</span>
+        <span>Обозначения:</span>
         <VerdictBadge verdict="justified" />
         <VerdictBadge verdict="over" />
         <VerdictBadge verdict="under" />

@@ -14,13 +14,16 @@ import type { Worksheet } from "exceljs";
 type ExcelJS = typeof import("exceljs");
 type ExcelWorkbook = import("exceljs").Workbook;
 
+/** Blob (fetch), ArrayBuffer, yoki ExcelJS writeBuffer (Node Buffer / Uint8Array). */
+export type XlsxBinary = Blob | ArrayBuffer | ArrayBufferView;
+
 export type XlsxSheetSource = {
   label: string;
   templateId: string;
   category: BulkExportCategoryId;
   separateSheets: boolean;
   groupBy: NakladnoyGroupBy;
-  data: Blob | ArrayBuffer;
+  data: XlsxBinary;
 };
 
 type LoadedSheet = {
@@ -61,31 +64,69 @@ export function uniqueExcelSheetName(base: string, used: Set<string>): string {
   return fallback;
 }
 
-type SheetModel = {
-  id?: number;
-  name?: string;
-  merges?: string[];
-  mergeCells?: string[];
-  media?: unknown[];
-  tables?: unknown[];
-};
-
-/** Qiymat + uslub (rang, chegara, shrift) + merge + sahifa sozlamasi. */
+/**
+ * Model-assign Excel’da buzilgan workbook beradi (1.1 / 1.1.2 / 6.0…).
+ * Qiymat + uslub + merge + sahifa sozlamasini hujayra bo‘yicha ko‘chiramiz.
+ */
 function copyWorksheet(src: Worksheet, dest: Worksheet): void {
-  const model = (src as Worksheet & { model: SheetModel }).model;
-  (dest as Worksheet & { model: SheetModel }).model = {
-    ...model,
-    id: dest.id,
-    name: dest.name,
-    media: [],
-    tables: [],
-    mergeCells: model.merges ?? []
-  };
+  src.columns.forEach((col, idx) => {
+    if (!col) return;
+    const d = dest.getColumn(idx + 1);
+    if (col.width != null) d.width = col.width;
+    if (col.hidden != null) d.hidden = col.hidden;
+  });
+
+  src.eachRow({ includeEmpty: true }, (row, rowNumber) => {
+    const destRow = dest.getRow(rowNumber);
+    if (row.height != null) destRow.height = row.height;
+    if (row.hidden) destRow.hidden = true;
+    row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+      const destCell = destRow.getCell(colNumber);
+      destCell.value = cell.value;
+      if (cell.style) destCell.style = { ...cell.style };
+    });
+    destRow.commit();
+  });
+
+  const merges =
+    (src as Worksheet & { model?: { merges?: string[] } }).model?.merges ?? [];
+  for (const ref of merges) {
+    try {
+      dest.mergeCells(ref);
+    } catch {
+      /* ustma-ust merge — tashlab ketamiz */
+    }
+  }
+
+  if (src.pageSetup) {
+    const ps = { ...src.pageSetup } as import("exceljs").PageSetup & {
+      horizontalDpi?: number;
+      verticalDpi?: number;
+    };
+    if (ps.horizontalDpi != null && (ps.horizontalDpi > 100_000 || ps.horizontalDpi < 0)) {
+      Reflect.deleteProperty(ps, "horizontalDpi");
+    }
+    if (ps.verticalDpi != null && (ps.verticalDpi > 100_000 || ps.verticalDpi < 0)) {
+      Reflect.deleteProperty(ps, "verticalDpi");
+    }
+    dest.pageSetup = ps;
+  }
+  if (src.views?.length) {
+    dest.views = JSON.parse(JSON.stringify(src.views)) as Worksheet["views"];
+  }
 }
 
-async function toArrayBuffer(data: Blob | ArrayBuffer): Promise<ArrayBuffer> {
+async function toArrayBuffer(data: XlsxBinary): Promise<ArrayBuffer> {
   if (data instanceof ArrayBuffer) return data;
-  return data.arrayBuffer();
+  if (typeof Blob !== "undefined" && data instanceof Blob) {
+    return data.arrayBuffer();
+  }
+  if (ArrayBuffer.isView(data)) {
+    const copy = new Uint8Array(data.byteLength);
+    copy.set(new Uint8Array(data.buffer, data.byteOffset, data.byteLength));
+    return copy.buffer;
+  }
+  throw new Error("Неизвестный формат Excel-данных");
 }
 
 async function loadWorkbook(source: XlsxSheetSource): Promise<LoadedWorkbook> {
@@ -116,11 +157,14 @@ function appendSheet(
   sourceLabel: string,
   multiInSource: boolean
 ): void {
-  const suffix = isNumberedGroupSheetName(srcSheet.name)
-    ? srcSheet.name
-    : multiInSource && srcSheet.name
-      ? `${sourceLabel} - ${srcSheet.name}`
-      : sourceLabel;
+  // Bitta varaq = listdagi shablon nomi; ko‘p varaqda raqamli guruh yoki «label - sheet».
+  const suffix = !multiInSource
+    ? sourceLabel
+    : isNumberedGroupSheetName(srcSheet.name)
+      ? srcSheet.name
+      : srcSheet.name
+        ? `${sourceLabel} - ${srcSheet.name}`
+        : sourceLabel;
   const sheetName = uniqueExcelSheetName(suffix, usedSheetNames);
   const destSheet = outWb.addWorksheet(sheetName);
   copyWorksheet(srcSheet.worksheet, destSheet);
@@ -189,14 +233,14 @@ function appendWorkbooksInterleaved(
 
 function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
   return new Promise((resolve, reject) => {
-    const timer = window.setTimeout(() => reject(new Error(message)), ms);
+    const timer = setTimeout(() => reject(new Error(message)), ms);
     promise
       .then((v) => {
-        window.clearTimeout(timer);
+        clearTimeout(timer);
         resolve(v);
       })
       .catch((e) => {
-        window.clearTimeout(timer);
+        clearTimeout(timer);
         reject(e);
       });
   });

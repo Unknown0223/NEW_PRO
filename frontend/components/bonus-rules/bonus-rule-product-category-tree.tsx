@@ -8,6 +8,7 @@ import { api } from "@/lib/api";
 import { STALE } from "@/lib/query-stale";
 import { BonusRuleTemplateCheckbox } from "@/components/bonus-rules/bonus-rule-form-fields";
 import { Label } from "@/components/ui/label";
+import { catalogPickerTitle } from "@/lib/person-display";
 import { cn } from "@/lib/utils";
 import { wholeCategoryIncludesAllSkus } from "@/components/bonus-rules/bonus-rule-category-scope.logic";
 
@@ -324,9 +325,7 @@ function CategoryProductsPanel({
               htmlFor={`br-prod-${querySuffix}-${p.id}`}
               className="flex-1 cursor-pointer text-sm font-normal leading-tight"
             >
-              <span className="font-mono text-xs text-muted-foreground">{p.sku}</span>
-              <span className="mx-1">—</span>
-              {p.name}
+              {catalogPickerTitle(p.name) || p.sku}
             </Label>
           </li>
         ))}

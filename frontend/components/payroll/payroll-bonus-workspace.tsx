@@ -17,7 +17,7 @@ import type { PayrollItem } from "@/components/payroll/payroll-items-workspace";
 import { PayrollBonusAssignDialog, type AssignTarget, type BonusFormula } from "@/components/payroll/payroll-bonus-assign-dialog";
 import { PayrollBonusTable, type Assign, type BonusRow } from "@/components/payroll/payroll-bonus-table";
 import { FORMULA_SCOPES } from "@/components/payroll/payroll-formula-editor";
-import { PAYROLL_FILTER_TRIGGER, PayrollFilterCard, PayrollFloatSelect, PayrollRelatedBar, PayrollSegmentedTabs } from "@/components/payroll/kit/payroll-kit-layout";
+import { PAYROLL_FILTER_TRIGGER, PayrollFilterCard, PayrollFloatSelect, PayrollSegmentedTabs } from "@/components/payroll/kit/payroll-kit-layout";
 import {
   PAYROLL_TABLE,
   PAYROLL_TD as TD,
@@ -112,7 +112,6 @@ export function PayrollBonusWorkspace() {
   };
   return (
     <PageShell className="payroll-template">
-      <PayrollRelatedBar current="bonus" />
       <PayrollSegmentedTabs<Tab>
         tabs={[
           { id: "kpi", label: "Группа KPI (формулы)" },

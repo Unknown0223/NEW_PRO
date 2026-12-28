@@ -203,7 +203,7 @@ export async function registerClientWriteRoutes(app: FastifyInstance) {
             phone: s.phone ?? null
           }))
         };
-        const row = await updateClientFields(request.tenant!.id, id, mapped, actorUserId);
+        const row = await updateClientFields(request.tenant!.id, id, mapped, actorUserId, { source: "card" });
         return reply.send(row);
       } catch (e) {
         const msg = e instanceof Error ? e.message : "";

@@ -85,7 +85,7 @@ export async function getMobileOrderClientFinance(
       },
       _sum: { total_sum: true }
     }),
-    loadClientBalanceView(tenantId, [clientId], "ledger_merged"),
+    loadClientBalanceView(tenantId, [clientId], "card_net"),
     prisma.user.findFirst({
       where: { id: agentUserId, tenant_id: tenantId, role: "agent", is_active: true },
       select: {

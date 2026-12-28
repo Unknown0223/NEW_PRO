@@ -188,6 +188,31 @@ describe("buildPolkiSubmitSlice", () => {
     expect(slice.batchLines).toHaveLength(0);
     expect(slice.missingOrderId).toBe(false);
   });
+
+  it("snapshot: paid and bonus stay operator values", () => {
+    const r = row({ max_paid: 5, max_bonus: 2, unit_price_paid: 100 });
+    const slice = buildPolkiSubmitSlice({
+      rows: [r],
+      polkiTotalQty: {},
+      polkiBonusToBalance: {},
+      polkiBonusCash: {},
+      polkiBonusGoodsQty: {},
+      polkiBonusCashQty: {},
+      polkiPeresortByPairKey: { "1-1": 9 },
+      polkiAutoBonusExplicitByPairKey: {},
+      polkiAutoBonusPeresortByPairKey: {},
+      polkiUsesAutoBonus: false,
+      isPolkiFree: false,
+      isPolkiByOrder: true,
+      polkiBonusCalcMode: "manual",
+      polkiSnapshotBonus: true,
+      polkiPaidQty: { "1-1": "4" },
+      polkiBonusQty: { "1-1": "2" }
+    });
+    expect(slice.snapshotLines).toEqual([
+      { product_id: 1, paid_qty: 4, bonus_qty: 2, return_as_product_id: 9 }
+    ]);
+  });
 });
 
 describe("filterEligiblePolkiOrders", () => {

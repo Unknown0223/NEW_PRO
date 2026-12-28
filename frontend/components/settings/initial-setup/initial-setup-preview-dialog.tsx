@@ -88,7 +88,7 @@ export function InitialSetupPreviewDialog({
 
         <div className="min-h-0 flex-1 overflow-auto px-6 py-3">
           <div className="mb-3 flex flex-wrap gap-3 text-xs">
-            <span className="inline-flex items-center gap-1 text-emerald-700">
+            <span className="inline-flex items-center gap-1 text-[var(--salec-color-status-success)]">
               <CheckCircle2 className="size-3.5" /> OK: {okCount}
             </span>
             {errorCount > 0 ? (

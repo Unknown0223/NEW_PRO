@@ -131,7 +131,7 @@ function FinanceCashflowChart({ points }: { points: FinancePeriodRow[] }) {
       </svg>
       <div className="mt-3 flex flex-wrap gap-4 px-2 text-sm font-semibold text-slate-600">
         <span className="flex items-center gap-2">
-          <i className="h-3 w-3 rounded-sm bg-teal-500" />
+          <i className="h-3 w-3 rounded-sm bg-[var(--salec-color-action-primary)]" />
           Оплаты
         </span>
         <span className="flex items-center gap-2">
@@ -195,14 +195,14 @@ export function FinancePeriodChart({ data }: { data: FinanceDashboardSnapshot })
                 <div className="flex items-center gap-2">
                   <span
                     className={`h-2.5 w-2.5 shrink-0 rounded-full ${
-                      negative ? "bg-rose-500" : "bg-emerald-500"
+                      negative ? "bg-rose-500" : "bg-[var(--salec-color-status-success)]"
                     }`}
                   />
                   <p className="text-sm font-semibold text-slate-500">{item.label}</p>
                 </div>
                 <p
                   className={`mt-1 truncate text-[clamp(1rem,1.04vw,1.2rem)] font-black ${
-                    negative ? "text-rose-700" : "text-emerald-700"
+                    negative ? "text-rose-700" : "text-[var(--salec-color-status-success)]"
                   }`}
                 >
                   {fmtFinanceMoney(item.value)}

@@ -13,7 +13,7 @@ function norm(s: string | null | undefined): string {
   return (s ?? "").trim().toLowerCase();
 }
 
-function clientTerritoryBlob(c: {
+export function clientTerritoryBlob(c: {
   region: string | null;
   city: string | null;
   district: string | null;
@@ -36,6 +36,7 @@ export function expeditorRulesMatch(
     orderAgentId: number | null;
     warehouseId: number | null;
     agentTradeDirection: string | null;
+    agentTradeDirectionAliases?: Array<string | null | undefined>;
     territoryBlob: string;
     weekday: number;
   }
@@ -60,9 +61,11 @@ export function expeditorRulesMatch(
 
   const tds = rules.trade_directions;
   if (tds?.length) {
-    const td = norm(ctx.agentTradeDirection);
-    if (!td) return false;
-    if (!tds.some((x) => norm(x) === td)) return false;
+    const candidates = [ctx.agentTradeDirection, ...(ctx.agentTradeDirectionAliases ?? [])]
+      .map(norm)
+      .filter(Boolean);
+    if (!candidates.length) return false;
+    if (!tds.some((x) => candidates.includes(norm(x)))) return false;
   }
 
   const terrs = rules.territories;
@@ -110,10 +113,35 @@ export function expeditorEligibleForAutoAssign(args: {
   return args.hasActiveSlot;
 }
 
+/**
+ * Klient «Команда» dagi dostavchik: avval zakaz agentiga mos qator,
+ * yo‘q bo‘lsa — slot bo‘yicha birinchi to‘ldirilgan qator.
+ */
+export function pickClientLinkedExpeditorUserId(
+  rows: Array<{
+    slot: number;
+    agent_id: number | null;
+    expeditor_user_id: number | null;
+  }>,
+  orderAgentId: number | null
+): number | null {
+  const withEx = rows
+    .filter((r) => r.expeditor_user_id != null && r.expeditor_user_id > 0)
+    .slice()
+    .sort((a, b) => a.slot - b.slot);
+  if (withEx.length === 0) return null;
+  if (orderAgentId != null) {
+    const match = withEx.find((r) => r.agent_id === orderAgentId);
+    if (match?.expeditor_user_id != null) return match.expeditor_user_id;
+  }
+  return withEx[0]!.expeditor_user_id!;
+}
+
 export async function resolveAutoExpeditorUserId(
   tx: Prisma.TransactionClient,
   tenantId: number,
   params: {
+    clientId: number;
     client: {
       category: string | null;
       sales_channel: string | null;
@@ -132,6 +160,25 @@ export async function resolveAutoExpeditorUserId(
     at: Date;
   }
 ): Promise<number | null> {
+  const assignments = await tx.clientAgentAssignment.findMany({
+    where: { tenant_id: tenantId, client_id: params.clientId },
+    select: { slot: true, agent_id: true, expeditor_user_id: true },
+    orderBy: { slot: "asc" }
+  });
+  const fromClient = pickClientLinkedExpeditorUserId(assignments, params.orderAgentId);
+  if (fromClient != null) {
+    const ex = await tx.user.findFirst({
+      where: {
+        id: fromClient,
+        tenant_id: tenantId,
+        role: "expeditor",
+        is_active: true
+      },
+      select: { id: true }
+    });
+    if (ex) return ex.id;
+  }
+
   const usesExpeditorWorkSlots =
     (await tx.workSlot.count({
       where: {
@@ -157,6 +204,7 @@ export async function resolveAutoExpeditorUserId(
   });
 
   let agentTradeDirection: string | null = null;
+  let agentTradeDirectionAliases: string[] = [];
   if (params.orderAgentId != null) {
     const ag = await tx.user.findFirst({
       where: {
@@ -165,9 +213,15 @@ export async function resolveAutoExpeditorUserId(
         role: "agent",
         is_active: true
       },
-      select: { trade_direction: true }
+      select: {
+        trade_direction: true,
+        trade_direction_row: { select: { name: true, code: true } }
+      }
     });
     agentTradeDirection = ag?.trade_direction ?? null;
+    agentTradeDirectionAliases = [ag?.trade_direction_row?.name, ag?.trade_direction_row?.code].filter(
+      (x): x is string => Boolean(x?.trim())
+    );
   }
 
   const orderPriceTypes = params.orderPriceTypes.filter(
@@ -199,6 +253,7 @@ export async function resolveAutoExpeditorUserId(
         orderAgentId: params.orderAgentId,
         warehouseId: params.warehouseId,
         agentTradeDirection,
+        agentTradeDirectionAliases,
         territoryBlob,
         weekday
       })

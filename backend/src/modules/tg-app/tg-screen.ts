@@ -2,6 +2,7 @@ import type { Prisma, TgChat } from "@prisma/client";
 import { prisma } from "../../config/database";
 import { logger } from "../../config/logger";
 import { TgApiError, isHarmlessTgError, tgDelete, tgEdit, tgSend, type TgInlineKeyboard, type TgReplyMarkup } from "./tg-api";
+import { tgChatNeedsTenantReset } from "./tg-chat-tenant.pure";
 import { normLang, type Lang } from "./tg-text";
 import { clip } from "./tg-ui.pure";
 
@@ -24,11 +25,24 @@ export type ChatCtx = {
 const DELETE_WINDOW_MS = 47 * 3600 * 1000;
 
 export async function loadChat(tenantId: number, telegramId: bigint, chatId: bigint): Promise<ChatCtx> {
-  const row = await prisma.tgChat.upsert({
+  const loaded = await prisma.tgChat.upsert({
     where: { telegram_id: telegramId },
     create: { telegram_id: telegramId, tenant_id: tenantId, chat_id: chatId },
     update: { chat_id: chatId }
   });
+  const row = tgChatNeedsTenantReset(loaded.tenant_id, tenantId)
+    ? await prisma.tgChat.update({
+        where: { telegram_id: telegramId },
+        data: {
+          tenant_id: tenantId,
+          chat_id: chatId,
+          state: {},
+          active_client_id: null,
+          junk: [],
+          screen_message_id: null
+        }
+      })
+    : loaded;
   return {
     telegramId,
     chatId,

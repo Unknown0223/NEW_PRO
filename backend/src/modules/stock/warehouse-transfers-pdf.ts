@@ -1,5 +1,6 @@
 import PDFDocument from "pdfkit";
 import type { TransferDetail } from "./warehouse-transfers.service";
+import { transferPdfActorLabel } from "./warehouse-transfers-pdf.pure";
 
 function fmtDateTime(iso: string | null): string {
   if (!iso) return "—";
@@ -14,11 +15,7 @@ function fmtDateTime(iso: string | null): string {
 }
 
 function actor(name: string | null, login: string | null, id: number | null): string {
-  if (name && login) return `${name} (${login})`;
-  if (name) return name;
-  if (login) return login;
-  if (id != null) return `#${id}`;
-  return "—";
+  return transferPdfActorLabel(name, login, id);
 }
 
 export async function buildTransferPdf(detail: TransferDetail): Promise<Buffer> {

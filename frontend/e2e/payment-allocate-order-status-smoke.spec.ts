@@ -10,19 +10,27 @@ test.describe("Payment allocate + order status filter (FAZA 10)", () => {
   });
 
   test("Zakazlar: status filtri URLda status= qo‘shadi", async ({ page }) => {
-    await page.goto("/orders");
+    const today = new Date().toISOString().slice(0, 10);
+    await page.goto(`/orders?date_from=${today}&date_to=${today}`);
     await expect(page).not.toHaveURL(/\/login$/);
     await page.getByRole("heading", { name: "Заявки" }).waitFor({ state: "visible", timeout: 30_000 });
-    const sel = page.getByTestId("orders-filter-status");
-    await sel.waitFor({ state: "visible", timeout: 20_000 });
-    await sel.selectOption({ index: 1 });
-    await expect(page).toHaveURL(/status=.+/);
+    const filter = page.getByTestId("orders-filter-status");
+    await filter.waitFor({ state: "visible", timeout: 20_000 });
+    await filter.getByRole("button", { name: "Статус" }).click();
+    await page.getByRole("option", { name: "Новый" }).click();
+    await expect(page.getByRole("option", { name: "Новый" })).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("Escape");
+    await expect(filter.getByRole("button").first()).toContainText("Новый");
+    await page.getByRole("button", { name: "Применить", exact: true }).click();
+    await expect(page).toHaveURL(/status=new/);
   });
 
   test("To‘lovlar: «Zakazlarga» dialog ochiladi va yopiladi", async ({ page }) => {
     await page.goto("/payments");
     await expect(page).not.toHaveURL(/\/login$/);
-    await page.locator("h1").first().waitFor({ state: "visible", timeout: 30_000 });
+    await page
+      .getByRole("heading", { name: "Оплаты клиентов" })
+      .waitFor({ state: "visible", timeout: 30_000 });
     const loading = page.getByText("Загрузка…").first();
     await loading.waitFor({ state: "hidden", timeout: 45_000 }).catch(() => {});
 

@@ -248,7 +248,8 @@ class AttendanceApiService {
 
 final attendanceApiProvider = Provider<AttendanceApiService>((ref) {
   final dio = ref.watch(dioProvider);
-  final slug = ref.watch(sessionProvider).tenantSlug ?? 'aksit';
+  final watched = watchSessionTenantSlug(ref);
+  final slug = watched.isEmpty ? 'aksit' : watched;
   return AttendanceApiService(dio, slug);
 });
 

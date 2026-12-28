@@ -12,6 +12,10 @@ import { PageHeader } from "@/components/dashboard/page-header";
 import { withApiSupportLine } from "@/lib/error-utils";
 import { messageFromStaffCreateError } from "@/lib/staff-api-errors";
 import { WorkplaceMovedNotice } from "@/components/staff/workplace-moved-notice";
+import {
+  StaffCreateFaceField,
+  useStaffCreateFaceRequired
+} from "@/components/staff/staff-create-face-field";
 
 type Kind = "agent" | "expeditor" | "supervisor" | "collector" | "auditor" | "skladchik";
 
@@ -91,6 +95,8 @@ function validateStaffCreateForm(form: StaffCreateFormState): Record<string, str
 export function StaffCreateForm({ kind, tenantSlug, onSuccess, onCancel }: Props) {
   const qc = useQueryClient();
   const [form, setForm] = useState(emptyForm);
+  const [faceImage, setFaceImage] = useState<string | null>(null);
+  const faceRequired = useStaffCreateFaceRequired(tenantSlug);
   const [localError, setLocalError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
@@ -168,7 +174,8 @@ export function StaffCreateForm({ kind, tenantSlug, onSuccess, onCancel }: Props
               ? Number.parseInt(form.return_warehouse_id, 10)
               : null,
         can_authorize: form.can_authorize,
-        consignment: kind === "supervisor" || workplaceOnWorkSlots ? false : form.consignment
+        consignment: kind === "supervisor" || workplaceOnWorkSlots ? false : form.consignment,
+        ...(faceImage ? { face_image_base64: faceImage } : {})
       });
     },
     onSuccess: async () => {
@@ -179,6 +186,7 @@ export function StaffCreateForm({ kind, tenantSlug, onSuccess, onCancel }: Props
         await qc.invalidateQueries({ queryKey: ["supervisors", tenantSlug, "clients-toolbar"] });
       }
       setForm(emptyForm);
+      setFaceImage(null);
       onSuccess();
     },
     onError: (e: Error) => {
@@ -201,6 +209,10 @@ export function StaffCreateForm({ kind, tenantSlug, onSuccess, onCancel }: Props
     if (Object.keys(clientErrors).length > 0) {
       setFieldErrors(clientErrors);
       setLocalError(Object.values(clientErrors)[0] ?? "Заполните обязательные поля.");
+      return;
+    }
+    if (faceRequired && !faceImage) {
+      setLocalError("Без эталонного лица карточку нельзя сохранить.");
       return;
     }
     createMut.mutate();
@@ -299,6 +311,7 @@ export function StaffCreateForm({ kind, tenantSlug, onSuccess, onCancel }: Props
             />
             Доступ для входа в систему
           </label>
+          <StaffCreateFaceField tenantSlug={tenantSlug} value={faceImage} onChange={setFaceImage} />
           <p className="text-xs text-muted-foreground sm:col-span-2">
             Выберите этого пользователя в столбце «Супервайзер» списка агентов.
           </p>
@@ -454,6 +467,7 @@ export function StaffCreateForm({ kind, tenantSlug, onSuccess, onCancel }: Props
             </div>
           </>
         ) : null}
+        <StaffCreateFaceField tenantSlug={tenantSlug} value={faceImage} onChange={setFaceImage} />
         <div className="flex items-center justify-between text-xs sm:col-span-2">
           <label className="inline-flex items-center gap-2">
             <input

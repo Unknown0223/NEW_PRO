@@ -1,6 +1,7 @@
 import { prisma } from "../../config/database";
 import { getRedisForApp } from "../../lib/redis-cache";
 import { salesRefStoredValue } from "../sales-directions/sales-directions.service";
+import { tradeDirectionDisplayFromRef } from "../sales-directions/trade-direction-display.pure";
 import {
   activeValuesFromClientRefEntries,
   buildCityTerritoryHints,
@@ -15,12 +16,13 @@ import {
   mergeClientRefSelectOpts,
   mergeSalesChannelSelectOpts,
   mergeCitySelectOpts,
-  normalizeDistinct
+  normalizeDistinct,
+  salesChannelDisplayName
 } from "./clients.helpers";
 import { inferCityTerritoryFromCode } from "../mobile/mobile-territory-references";
 
 export async function getClientReferences(tenantId: number): Promise<ClientReferences> {
-  const cacheKey = `tenant:${tenantId}:clients:references:v2`;
+  const cacheKey = `tenant:${tenantId}:clients:references:v5`;
   try {
     const redis = await getRedisForApp();
     const cached = await redis.get(cacheKey);
@@ -88,7 +90,7 @@ export async function getClientReferences(tenantId: number): Promise<ClientRefer
   const setLogistics = strArr("client_logistics_services");
 
   const dbSalesLabels = salesChannelRows
-    .map((r) => salesRefStoredValue(r))
+    .map((r) => tradeDirectionDisplayFromRef(r, salesRefStoredValue(r)))
     .filter((x): x is string => Boolean(x));
 
   const cityPairs = territoryCityStoredPairs(settingsRef as Record<string, unknown> | undefined);
@@ -146,9 +148,9 @@ export async function getClientReferences(tenantId: number): Promise<ClientRefer
     zones: normalizeDistinct([...setZonesRef, ...inferredZones, ...clientRows.map((r) => r.zone)]),
     client_formats: normalizeDistinct([...setFormats, ...clientRows.map((r) => r.client_format)]),
     sales_channels: normalizeDistinct([
-      ...setSales,
+      ...setSales.map((s) => salesChannelDisplayName(s, salesChannelRows)),
       ...dbSalesLabels,
-      ...clientRows.map((r) => r.sales_channel)
+      ...clientRows.map((r) => salesChannelDisplayName(r.sales_channel, salesChannelRows))
     ]),
     product_category_refs: normalizeDistinct([...setProdCat, ...clientRows.map((r) => r.product_category_ref)]),
     logistics_services: normalizeDistinct([...setLogistics, ...clientRows.map((r) => r.logistics_service)]),
@@ -183,7 +185,8 @@ export async function getClientReferences(tenantId: number): Promise<ClientRefer
       [...strArr("regions"), ...inferredRegions],
       clientRows.map((r) => r.region)
     ),
-    city_territory_hints: cityTerritoryHints
+    city_territory_hints: cityTerritoryHints,
+    territory_nodes: Array.isArray(settingsRef?.territory_nodes) ? settingsRef.territory_nodes : []
   };
   try {
     const redis = await getRedisForApp();

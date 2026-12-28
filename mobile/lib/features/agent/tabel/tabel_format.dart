@@ -1,5 +1,7 @@
 // Табель uchun formatlash yordamchilari (oy nomi, sana, summa, soat).
 
+import '../../expeditor/shared/tezyuk_expeditor_chrome.dart';
+
 const List<String> _ruMonthsNominative = [
   'Январь',
   'Февраль',
@@ -31,15 +33,9 @@ const List<String> _ruMonthsShortGenitive = [
 ];
 
 /// Короткие дни недели (Пн..Вс).
-const List<String> tabelWeekdayShort = [
-  'Пн',
-  'Вт',
-  'Ср',
-  'Чт',
-  'Пт',
-  'Сб',
-  'Вс',
-];
+List<String> get tabelWeekdayShort => expeditorUiLocale() == 'uz'
+    ? const ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya']
+    : const ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 
 /// `YYYY-MM` → «Июнь 2026».
 String tabelMonthTitle(String month) {
@@ -48,6 +44,23 @@ String tabelMonthTitle(String month) {
   final y = int.tryParse(parts[0]);
   final m = int.tryParse(parts[1]);
   if (y == null || m == null || m < 1 || m > 12) return month;
+  if (expeditorUiLocale() == 'uz') {
+    const uz = [
+      'Yanvar',
+      'Fevral',
+      'Mart',
+      'Aprel',
+      'May',
+      'Iyun',
+      'Iyul',
+      'Avgust',
+      'Sentabr',
+      'Oktabr',
+      'Noyabr',
+      'Dekabr',
+    ];
+    return '${uz[m - 1]} $y';
+  }
   return '${_ruMonthsNominative[m - 1]} $y';
 }
 

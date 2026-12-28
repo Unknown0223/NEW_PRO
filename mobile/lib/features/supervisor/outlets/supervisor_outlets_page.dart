@@ -151,10 +151,11 @@ class _SupervisorOutletsPageState extends ConsumerState<SupervisorOutletsPage> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(r.agentName.toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
                                   Text(
-                                    r.agentCode?.isNotEmpty == true ? r.agentCode! : 'Агент',
-                                    style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                                    r.agentName.trim().isNotEmpty
+                                        ? r.agentName.toUpperCase()
+                                        : (r.agentCode?.isNotEmpty == true ? r.agentCode! : 'Агент'),
+                                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
                                   ),
                                   const SizedBox(height: 4),
                                   Row(
@@ -163,7 +164,7 @@ class _SupervisorOutletsPageState extends ConsumerState<SupervisorOutletsPage> {
                                       const SizedBox(width: 4),
                                       Text(hasGps ? 'GPS' : 'нет GPS', style: AppTypography.caption),
                                       const Spacer(),
-                                      Text('${r.salesSum} UZS', style: const TextStyle(fontWeight: FontWeight.w700)),
+                                      Text('${r.salesSum}', style: const TextStyle(fontWeight: FontWeight.w700)),
                                     ],
                                   ),
                                 ],

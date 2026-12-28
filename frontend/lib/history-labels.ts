@@ -61,6 +61,7 @@ const ACTION_LABEL: Record<string, string> = {
   soft_delete: "Удаление (в архив)",
   patch: "Изменение",
   meta: "Изменение данных",
+  shipment_confirm_attestation: "Подтверждение отгрузки (Face ID / фото)",
   sync: "Синхронизация цен",
   reactivate: "Активация",
   deactivate: "Деактивация",

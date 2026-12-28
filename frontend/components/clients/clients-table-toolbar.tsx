@@ -319,7 +319,7 @@ export function ClientsTableFilters({
             <Button
               type="button"
               size="sm"
-              className="bg-teal-700 text-white hover:bg-teal-800"
+              className="bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)]"
               onClick={() => onApplyToolbar()}
             >
               Применить
@@ -528,7 +528,7 @@ export function ClientsTemplateListToolbar({
             <button
               type="button"
               onClick={onExportExcel}
-              className="flex h-8 items-center gap-1 rounded-md px-2 text-xs font-bold text-emerald-600 transition-colors hover:bg-emerald-50"
+              className="flex h-8 items-center gap-1 rounded-md px-2 text-xs font-bold text-[var(--salec-color-action-primary)] transition-colors hover:bg-[var(--salec-color-soft-success)]"
             >
               <FileSpreadsheet className="h-4 w-4" />
               Excel
@@ -664,7 +664,7 @@ export function ClientsListPagination({
               className={cn(
                 "flex h-8 w-8 items-center justify-center rounded border text-sm font-medium transition-colors",
                 page === p
-                  ? "border-emerald-500 bg-emerald-500 text-white"
+                  ? "border-[var(--salec-color-status-success)] bg-[var(--salec-color-status-success)] text-white"
                   : "border-border text-gray-600 hover:bg-muted"
               )}
             >

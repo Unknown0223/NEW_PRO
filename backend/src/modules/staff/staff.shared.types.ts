@@ -99,6 +99,8 @@ export type StaffRow = {
   /** Ish o‘rnidagi barcha bog‘langan hududlar (slot territories). */
   work_slot_territories?: string[];
   login: string;
+  /** Saqlangan to‘liq ism (`users.name`). Jadval boshqa tartibda ko‘rsatishi mumkin. */
+  name?: string | null;
   is_active: boolean;
   /** Nofaol bo‘lsa ham filtr, qidiruv va dostupda ko‘rinadi */
   filter_visible: boolean;
@@ -192,12 +194,16 @@ export type CreateStaffInput = {
   warehouse_staff_entitlements?: Record<string, boolean>;
   /** Mavjud bo‘sh yoki almashtiriladigan WorkSlot ga biriktirish (yaratishdan keyin). */
   work_slot_id?: number | null;
+  /** Yaratishda etalon yuz (base64). Sozlama yoqilgan bo‘lsa majburiy. */
+  face_image_base64?: string | null;
 };
 
 export type ListStaffFilters = {
   branch?: string;
   trade_direction?: string;
   position?: string;
+  /** Operator-like ichida aniq rol (`operator`, `manager`, …) */
+  role?: string;
   /** To‘liq moslik (masalan «зона») */
   territory?: string;
   /** `territory` maydonida qator bo‘yicha qidiruv (область) */

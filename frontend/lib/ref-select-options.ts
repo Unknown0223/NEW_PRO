@@ -39,12 +39,18 @@ export function mergeRefSelectOptions(
     const lab = (o.label ?? o.value).trim() || v;
     map.set(v, lab);
   }
+  const labelTaken = (token: string) => {
+    for (const lab of map.values()) {
+      if (lab === token) return true;
+    }
+    return false;
+  };
   for (const s of fallbackValues ?? []) {
     const t = s.trim();
-    if (t && !map.has(t)) map.set(t, t);
+    if (t && !map.has(t) && !labelTaken(t)) map.set(t, t);
   }
   const c = current.trim();
-  if (c && !map.has(c)) map.set(c, c);
+  if (c && !map.has(c) && !labelTaken(c)) map.set(c, c);
   return Array.from(map.entries())
     .map(([value, label]) => ({ value, label }))
     .sort((a, b) => a.label.localeCompare(b.label, "ru"));

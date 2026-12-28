@@ -254,12 +254,22 @@ export function mergeCoverage(parts: Coverage[]): Coverage {
   return out;
 }
 
+export type StaffTerritoryMatchOpts = {
+  /**
+   * Klient kartasi dastavchik/agent tanlovi: shahar mos kelmasa ham
+   * bir xil zona+viloyatdagi ish joyi (boshqa shahar) qabul qilinadi.
+   * Multi-city allowlist (GURLAN ∉ ro‘yxat) uchun default — false.
+   */
+  sameOblastFallback?: boolean;
+};
+
 /**
  * Ish joyidagi barcha territory satrlari (primary + territories[]) klient manziliga mosmi.
  */
 export function staffTerritoriesMatchAddress(
   territoryBlobs: Array<string | null | undefined>,
-  address: Addr
+  address: Addr,
+  opts?: StaffTerritoryMatchOpts
 ): boolean {
   const zone = (address.zone ?? "").trim();
   const region = (address.region ?? "").trim();
@@ -300,6 +310,11 @@ export function staffTerritoriesMatchAddress(
       return true;
     }
     if (zone && tokenInList(zone, cov.zoneCover)) return true;
+    // Klient picker: BO'STON dastavchik → XIVA mijoz (bir xil zona+viloyat).
+    if (opts?.sameOblastFallback && region && tokenInList(region, cov.oblasts)) {
+      if (zone && cov.zones.length > 0 && !tokenInList(zone, cov.zones)) return false;
+      return true;
+    }
     return false;
   }
 

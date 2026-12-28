@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { SearchableMultiSelectPanel } from "@/components/ui/searchable-multi-select-panel";
 import { api } from "@/lib/api";
 import { STALE } from "@/lib/query-stale";
-import type { WorkSlotListItem } from "@/lib/work-slots-types";
+import { workSlotPickerSubtitle, workSlotPickerTitle, type WorkSlotListItem } from "@/lib/work-slots-types";
 
 type Props = {
   tenant: string;
@@ -47,11 +47,8 @@ export function SlotSupervisorTeamEditor({ tenant, value, onChange }: Props) {
       })
       .map((s) => ({
         id: s.id,
-        title: s.label?.trim() || s.slot_code,
-        subtitle: [
-          s.slot_code,
-          s.active_user_name?.trim() || "вакантно"
-        ].join(" · ")
+        title: workSlotPickerTitle(s),
+        subtitle: workSlotPickerSubtitle(s)
       }));
   }, [agentSlotsQ.data, search]);
 

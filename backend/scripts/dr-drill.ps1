@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-  DR drill — backup mavjudligi va gzip integrity (dry-run).
+  DR drill — backup mavjudligi va gzip/dump integrity (dry-run).
   Bash ekvivalenti: scripts/dr-drill.sh
 #>
 Set-StrictMode -Version Latest
@@ -21,7 +21,8 @@ if ($env:DATABASE_URL) {
   Write-Host 'WARN: DATABASE_URL not set — skip connectivity check'
 }
 
-$Latest = Get-ChildItem -Path $BackupDir -Filter 'salec_*.sql.gz' -ErrorAction SilentlyContinue |
+$Latest = Get-ChildItem -Path $BackupDir -ErrorAction SilentlyContinue |
+  Where-Object { $_.Name -like 'salec_*.sql.gz' -or $_.Name -like '*.dump' } |
   Sort-Object LastWriteTime -Descending |
   Select-Object -First 1
 
@@ -33,6 +34,27 @@ if (-not $Latest) {
 Write-Host "Latest backup: $($Latest.FullName)"
 Write-Host "Size: $([math]::Round($Latest.Length / 1MB, 2)) MB"
 
-& gzip -t $Latest.FullName
-Write-Host 'OK: backup gzip integrity'
+if ($Latest.Name -like '*.dump') {
+  $pgRestore = Get-Command pg_restore -ErrorAction SilentlyContinue
+  if ($pgRestore) {
+    & pg_restore -l $Latest.FullName | Out-Null
+    Write-Host 'OK: dump catalog readable'
+  } else {
+    $fs = [System.IO.File]::OpenRead($Latest.FullName)
+    try {
+      $buf = New-Object byte[] 5
+      [void]$fs.Read($buf, 0, 5)
+    } finally {
+      $fs.Dispose()
+    }
+    $magic = [System.Text.Encoding]::ASCII.GetString($buf)
+    if ($magic -ne 'PGDMP') {
+      throw "Dump header is not PGDMP: $($Latest.FullName)"
+    }
+    Write-Host 'OK: dump PGDMP header (pg_restore not on PATH)'
+  }
+} else {
+  & gzip -t $Latest.FullName
+  Write-Host 'OK: backup gzip integrity'
+}
 Write-Host '=== DR drill passed (dry-run) ==='

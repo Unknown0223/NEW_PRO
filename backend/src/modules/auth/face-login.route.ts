@@ -25,6 +25,7 @@ const faceVerifyRateOpts = {
     rateLimit: {
       max: Math.min(20, env.AUTH_LOGIN_RATE_MAX),
       timeWindow: env.AUTH_LOGIN_RATE_WINDOW_MS,
+      hook: "preHandler" as const,
       keyGenerator: (request: { ip: string; body?: unknown }) => {
         const body = (request.body ?? {}) as { challenge_token?: unknown };
         const tok =

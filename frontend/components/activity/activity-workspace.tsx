@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { usePermissions } from "@/lib/use-permissions";
 import { cn } from "@/lib/utils";
 import { STALE } from "@/lib/query-stale";
+import { staffPickerDisplayName } from "@/lib/person-display";
 import { HISTORY_EVENT_LABEL } from "@/lib/use-entity-history";
 import { humanizeAction, humanizeEntity, summarizePayload } from "@/lib/history-labels";
 import { useQuery } from "@tanstack/react-query";
@@ -39,8 +40,21 @@ type AuditRow = {
   payload: unknown;
   actor_user_id: number | null;
   actor_login: string | null;
+  actor_name?: string | null;
   created_at: string;
 };
+
+function activityActorLabel(r: {
+  actor_name?: string | null;
+  actor_login: string | null;
+  actor_user_id: number | null;
+}): string {
+  return staffPickerDisplayName({
+    name: r.actor_name,
+    login: r.actor_login,
+    id: r.actor_user_id ?? undefined
+  });
+}
 
 type ActivityMeta = {
   modules: { module: string; count: number }[];
@@ -139,7 +153,7 @@ export function ActivityWorkspace({ tenantSlug }: { tenantSlug: string }) {
     if (tab === "behavior") {
       const rows = (behaviorQuery.data?.data ?? []).map((r) => [
         fmt(r.created_at),
-        r.actor_login ?? r.actor_user_id ?? "",
+        activityActorLabel(r),
         r.module,
         r.section ?? "",
         HISTORY_EVENT_LABEL[r.event_type] ?? r.event_type,
@@ -150,7 +164,7 @@ export function ActivityWorkspace({ tenantSlug }: { tenantSlug: string }) {
     } else {
       const rows = (mutationsQuery.data?.data ?? []).map((r) => [
         fmt(r.created_at),
-        r.actor_login ?? r.actor_user_id ?? "",
+        activityActorLabel(r),
         humanizeEntity(r.entity_type, r.entity_id),
         humanizeAction(r.action),
         summarizePayload(r.payload)
@@ -284,7 +298,7 @@ export function ActivityWorkspace({ tenantSlug }: { tenantSlug: string }) {
                 (behaviorQuery.data?.data ?? []).map((r) => (
                   <tr key={r.id} className="border-b border-border/80 last:border-0">
                     <td className="whitespace-nowrap px-3 py-2 text-xs text-muted-foreground">{fmt(r.created_at)}</td>
-                    <td className="px-3 py-2">{r.actor_login ?? (r.actor_user_id ? `#${r.actor_user_id}` : "—")}</td>
+                    <td className="px-3 py-2">{activityActorLabel(r)}</td>
                     <td className="px-3 py-2"><span className="font-mono text-xs">{r.module}{r.section ? `/${r.section}` : ""}</span></td>
                     <td className="px-3 py-2"><Badge variant="secondary">{HISTORY_EVENT_LABEL[r.event_type] ?? r.event_type}</Badge></td>
                     <td className="px-3 py-2 text-xs text-muted-foreground">
@@ -319,7 +333,7 @@ export function ActivityWorkspace({ tenantSlug }: { tenantSlug: string }) {
                   return (
                     <tr key={r.id} className="border-b border-border/80 last:border-0">
                       <td className="whitespace-nowrap px-3 py-2 text-xs text-muted-foreground">{fmt(r.created_at)}</td>
-                      <td className="px-3 py-2">{r.actor_login ?? (r.actor_user_id ? `#${r.actor_user_id}` : "—")}</td>
+                      <td className="px-3 py-2">{activityActorLabel(r)}</td>
                       <td className="px-3 py-2">{humanizeEntity(r.entity_type, r.entity_id)}</td>
                       <td className="px-3 py-2">{humanizeAction(r.action)}</td>
                       <td className="px-3 py-2">

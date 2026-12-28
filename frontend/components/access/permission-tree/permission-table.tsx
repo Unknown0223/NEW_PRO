@@ -41,7 +41,7 @@ export function PermissionTable({ tree, isOn, onToggle, isDisabled, renderOpExtr
                 <td className="px-3 py-1.5">
                   <input
                     type="checkbox"
-                    className="h-4 w-4 accent-teal-700"
+                    className="h-4 w-4 accent-[var(--salec-color-action-primary)]"
                     checked={isOn(op.key)}
                     disabled={disabled}
                     aria-label={op.label}

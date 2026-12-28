@@ -14,10 +14,10 @@ export {
   listMobileExpeditorWarehouses
 } from "./mobile.expeditor.workflow.deliver";
 export {
-  confirmMobileExpeditorShipmentDocument,
   getMobileExpeditorClientBalanceDetail,
   getMobileExpeditorShipmentDocumentDetail,
   getMobileExpeditorVehicleStock,
   listMobileExpeditorReturnedPayments,
   listMobileExpeditorShipmentDocuments
 } from "./mobile.expeditor.workflow.reload";
+export { confirmMobileExpeditorShipmentDocument } from "./mobile.expeditor.shipment-confirm";

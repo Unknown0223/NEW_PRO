@@ -1,3 +1,5 @@
+import { coerceExcelCell } from "@/lib/excel-cell-value.pure";
+
 /** Балансы клиентов — ustunlar (useUserTablePrefs + TableColumnSettingsDialog). */
 
 export const CLIENT_BALANCES_CLIENTS_TABLE_ID = "client-balances.clients.v2";
@@ -125,8 +127,13 @@ export const CLIENT_BALANCES_SORT_KEY: Partial<Record<ClientBalancesColumnId, st
 
 export function clientBalancesColLabel(
   id: string,
-  variant: "clients" | "delivery" | "legacy" | "consignment" | "agents" = "clients"
+  variant: "clients" | "delivery" | "legacy" | "consignment" | "agents" | "directions" = "clients"
 ): string {
+  if (variant === "directions") {
+    if (id === "agent_name") return "Направление";
+    if (id === "agent_code") return "—";
+    if (id === "is_active") return "—";
+  }
   const defs =
     variant === "delivery"
       ? CLIENT_BALANCES_DELIVERY_COLUMN_DEFS
@@ -134,15 +141,20 @@ export function clientBalancesColLabel(
         ? CLIENT_BALANCES_LEGACY_COLUMN_DEFS
         : variant === "consignment"
           ? CLIENT_BALANCES_CONSIGNMENT_COLUMN_DEFS
-          : variant === "agents"
+          : variant === "agents" || variant === "directions"
             ? CLIENT_BALANCES_AGENTS_COLUMN_DEFS
             : CLIENT_BALANCES_COLUMN_DEFS;
   return defs.find((c) => c.id === id)?.label ?? id;
 }
 
-/** Excel: amount + optional agent name in one cell. */
-export function formatDebtExcelCell(amount: string | null | undefined, agentNames?: string | null): string {
-  const a = amount ?? "0";
-  const n = agentNames?.trim();
-  return n ? `${a} (${n})` : a;
+/**
+ * Excel: faqat summa (number). Agent nomi alohida ustunda bor —
+ * bir katakda `${sum} (${agent})` qilinsa Excelda text bo‘lib qoladi.
+ */
+export function formatDebtExcelCell(
+  amount: string | null | undefined,
+  _agentNames?: string | null
+): string | number {
+  const coerced = coerceExcelCell(amount ?? "0");
+  return typeof coerced === "boolean" ? String(coerced) : coerced;
 }

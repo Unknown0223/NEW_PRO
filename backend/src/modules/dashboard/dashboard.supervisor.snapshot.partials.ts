@@ -18,6 +18,8 @@ import {
 import { loadSupervisorProductAnalyticsBlocks } from "./dashboard.supervisor.snapshot-products";
 import { loadSupervisorVisitAndSalesBlocks } from "./dashboard.supervisor.snapshot-visits";
 import { loadSupervisorMonthlyKpiPlanBlock } from "../plans/plans.monitoring-aggregates";
+import { loadPaymentMethodEntriesForResolve } from "../tenant-settings/tenant-settings.profile.read";
+import { labelSupervisorPaymentMethods } from "./dashboard.payment-labels";
 
 async function buildSupervisorScopes(tenantId: number, filters: SupervisorDashboardFilters) {
   const expanded = await expandSupervisorPaymentFilters(tenantId, filters);
@@ -96,12 +98,10 @@ function buildKpi(
   cashAgg: Awaited<ReturnType<typeof loadSupervisorVisitAndSalesBlocks>>["cashAgg"],
   paymentBreakdownRows: Awaited<ReturnType<typeof loadSupervisorVisitAndSalesBlocks>>["paymentBreakdownRows"],
   totals: Awaited<ReturnType<typeof loadSupervisorVisitAndSalesBlocks>>["totals"],
-  monthlyPlan: { planSum: string; factMtdSum: string; executionPct: number | null }
+  monthlyPlan: { planSum: string; factMtdSum: string; executionPct: number | null },
+  paymentEntries: Awaited<ReturnType<typeof loadPaymentMethodEntriesForResolve>>
 ): SupervisorKpi {
-  const salesByPaymentMethod = paymentBreakdownRows.map((row) => ({
-    method: row.method === "_" ? "" : row.method,
-    sum: decToString(row.s)
-  }));
+  const salesByPaymentMethod = labelSupervisorPaymentMethods(paymentBreakdownRows, paymentEntries);
   return {
     total_sales_sum: decToString(salesAgg[0]?.s),
     cash_sales_sum: decToString(cashAgg[0]?.s),
@@ -174,7 +174,14 @@ export async function getSupervisorSummary(
 
   const result: SupervisorSummaryPayload = {
     filters,
-    kpi: buildKpi(salesAgg, cashAgg, paymentBreakdownRows, totals, monthlyPlan),
+    kpi: buildKpi(
+      salesAgg,
+      cashAgg,
+      paymentBreakdownRows,
+      totals,
+      monthlyPlan,
+      await loadPaymentMethodEntriesForResolve(tenantId)
+    ),
     visit_totals: totals,
     efficiency_report: buildEfficiencyReport(mappedVisitRows)
   };

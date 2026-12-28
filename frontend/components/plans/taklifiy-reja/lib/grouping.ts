@@ -114,7 +114,7 @@ export function groupByBranch(
         .map(([supervisorId, blockRows]) => ({
           key: `branch-${branchId}-svr-${supervisorId ?? 0}`,
           supervisorId,
-          supervisor: blockRows[0]!.employee.supervisor || "Supervayzersiz",
+          supervisor: blockRows[0]!.employee.supervisor || "Без супервайзера",
           rows: blockRows,
           ...rollup(blockRows, visibleKpiIds, configs)
         }));

@@ -10,7 +10,7 @@ function ProgressBlock({ label, pct }: { label: string; pct: number | null }) {
       <p className="mb-2 text-sm text-slate-600">{label}</p>
       <div className="h-6 overflow-hidden rounded-full bg-muted">
         <div
-          className="flex h-full items-center justify-end rounded-full bg-emerald-500 pr-2"
+          className="flex h-full items-center justify-end rounded-full bg-[var(--salec-color-status-success)] pr-2"
           style={{ width: `${width}%`, minWidth: width > 0 ? "2.5rem" : undefined }}
         >
           <span className="text-xs font-medium text-white">{pct != null ? `${width.toFixed(0)}%` : "0%"}</span>

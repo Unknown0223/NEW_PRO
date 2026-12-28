@@ -13,6 +13,7 @@ import type { ReportActor } from "./client-sales-4-report.service";
 import type { ProductSalesReportFilters } from "./product-sales.types";
 import { parseDate, parseDateEnd, sqlInStrings, strList } from "./product-sales.helpers";
 import { buildScopedAgentExistsSql, type ScopedReportActor } from "../access/access-agent-scope";
+import { deliveryDateExpr, shipmentDateExpr } from "../orders/order-milestone-date";
 
 export function productFilterSql(f: ProductSalesReportFilters): Prisma.Sql {
   const parts: Prisma.Sql[] = [];
@@ -49,9 +50,9 @@ export function buildOrderWhereSql(
   const to = parseDateEnd(f.to);
   const dateExpr =
     f.date_type === "delivered_date"
-      ? Prisma.sql`sl.delivered_at`
+      ? deliveryDateExpr()
       : f.date_type === "shipped_date"
-        ? Prisma.sql`sl.shipped_at`
+        ? shipmentDateExpr()
         : Prisma.sql`o.created_at`;
   if (from) parts.push(Prisma.sql`${dateExpr} >= ${from}`);
   if (to) parts.push(Prisma.sql`${dateExpr} <= ${to}`);

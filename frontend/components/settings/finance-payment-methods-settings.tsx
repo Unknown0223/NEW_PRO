@@ -25,6 +25,7 @@ import { getUserFacingError, withApiSupportLine } from "@/lib/error-utils";
 import { STALE } from "@/lib/query-stale";
 import { useAuthStore, useAuthStoreHydrated } from "@/lib/auth-store";
 import { usePermissions } from "@/lib/use-permissions";
+import { catalogPickerTitle } from "@/lib/person-display";
 import { cn } from "@/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
@@ -133,7 +134,7 @@ export function FinancePaymentMethodsSettings() {
 
   const currencyLabel = (code: string) => {
     const c = currencies.find((x) => x.code === code);
-    return c ? `${c.name} (${c.code})` : code;
+    return catalogPickerTitle(c?.name) || code;
   };
 
   const saveMut = useMutation({
@@ -462,7 +463,7 @@ export function FinancePaymentMethodsSettings() {
                 ) : (
                   currencies.map((c) => (
                     <option key={c.id} value={c.code}>
-                      {c.name} ({c.code})
+                      {catalogPickerTitle(c.name) || c.code}
                     </option>
                   ))
                 )}

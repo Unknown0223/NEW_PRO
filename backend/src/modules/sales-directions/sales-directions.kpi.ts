@@ -5,6 +5,7 @@ import type { KpiGroupDetailRow, KpiGroupListRow } from "./sales-directions.kpi.
 import { normCode } from "./sales-directions.shared";
 import { loadActiveWorkSlotsByUserIds } from "../work-slots/work-slots.query.read";
 import { assertUniqueKpiProducts } from "./sales-directions.kpi-conflict";
+import { resolveKpiBranchKeys } from "./kpi-group-branches";
 
 function userFio(u: { name: string }): string {
   return u.name.trim();
@@ -69,6 +70,7 @@ export async function listKpiGroups(
       code: x.user.code,
       role: x.user.role
     })),
+    branch_keys: r.branch_keys,
     product_total: r._count.products,
     agent_total: r._count.agents
   }));
@@ -91,7 +93,8 @@ export async function getKpiGroupDetail(tenantId: number, id: number): Promise<K
     comment: row.comment,
     is_active: row.is_active,
     product_ids: row.products.map((p) => p.product_id),
-    agent_user_ids: row.agents.map((a) => a.user_id)
+    agent_user_ids: row.agents.map((a) => a.user_id),
+    branch_keys: row.branch_keys
   };
 }
 
@@ -151,6 +154,7 @@ export async function createKpiGroup(
     is_active?: boolean;
     product_ids?: number[];
     agent_user_ids?: number[];
+    branch_keys?: string[];
   },
   actorUserId: number | null
 ): Promise<KpiGroupDetailRow> {
@@ -163,6 +167,7 @@ export async function createKpiGroup(
   }
   const product_ids = input.product_ids ?? [];
   const agent_user_ids = input.agent_user_ids ?? [];
+  const branch_keys = await resolveKpiBranchKeys(tenantId, input.branch_keys ?? []);
   await assertKpiProductIds(tenantId, product_ids);
   await assertKpiAgentUserIds(tenantId, agent_user_ids);
   if (input.is_active !== false) await assertUniqueKpiProducts(tenantId, null, product_ids, agent_user_ids);
@@ -175,7 +180,8 @@ export async function createKpiGroup(
         code,
         sort_order: input.sort_order ?? 0,
         comment: input.comment?.trim() || null,
-        is_active: input.is_active ?? true
+        is_active: input.is_active ?? true,
+        branch_keys
       }
     });
     if (product_ids.length) {
@@ -216,6 +222,7 @@ export async function patchKpiGroup(
     is_active: boolean;
     product_ids: number[];
     agent_user_ids: number[];
+    branch_keys: string[];
   }>,
   actorUserId: number | null
 ): Promise<KpiGroupDetailRow> {
@@ -237,6 +244,8 @@ export async function patchKpiGroup(
   if (input.agent_user_ids !== undefined) {
     await assertKpiAgentUserIds(tenantId, input.agent_user_ids);
   }
+  const branch_keys =
+    input.branch_keys !== undefined ? await resolveKpiBranchKeys(tenantId, input.branch_keys) : undefined;
   const active = input.is_active ?? existing.is_active;
   if (active && (input.product_ids !== undefined || input.agent_user_ids !== undefined || input.is_active === true)) {
     const [curProducts, curUsers] = await Promise.all([
@@ -258,7 +267,8 @@ export async function patchKpiGroup(
         ...(input.sort_order !== undefined ? { sort_order: input.sort_order } : {}),
         ...(input.code !== undefined ? { code } : {}),
         ...(input.comment !== undefined ? { comment: input.comment?.trim() || null } : {}),
-        ...(input.is_active !== undefined ? { is_active: input.is_active } : {})
+        ...(input.is_active !== undefined ? { is_active: input.is_active } : {}),
+        ...(branch_keys !== undefined ? { branch_keys } : {})
       }
     });
     if (input.product_ids !== undefined) {

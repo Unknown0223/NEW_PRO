@@ -1,0 +1,1 @@
+export { UniversalDiscountsPivotDialogs as UniversalVisitsPivotDialogs } from "../universal-discounts/universal-discounts-pivot-dialogs";

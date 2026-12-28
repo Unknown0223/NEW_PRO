@@ -1,5 +1,10 @@
 import * as XLSX from "xlsx";
-import { excelHeaderToImportKey, normalizeHeaderLabel } from "./clients.import.keys";
+import {
+  excelHeaderToImportKey,
+  mapHeaderCellsToImportColIndex,
+  normalizeHeaderLabel,
+  scoreImportHeaderMap
+} from "./clients.import.keys";
 import { headerLabelFromCell } from "./clients.import.parse";
 
 export const IMPORT_MAX_ERRORS_RETURNED = 100;
@@ -62,13 +67,8 @@ export type ClientImportProgressSink = (progress: ClientImportProgress) => void 
 
 export function buildColIndexFromHeaderRow(headerCells: unknown): Record<string, number> | null {
   if (!Array.isArray(headerCells)) return null;
-  const colIndexByKey: Record<string, number> = {};
-  headerCells.forEach((cell, idx) => {
-    const label = headerLabelFromCell(cell);
-    if (!label) return;
-    const key = excelHeaderToImportKey(label);
-    if (key) colIndexByKey[key] = idx;
-  });
+  const labels = headerCells.map((cell) => headerLabelFromCell(cell) || "");
+  const colIndexByKey = mapHeaderCellsToImportColIndex(labels);
   const hasName = Object.prototype.hasOwnProperty.call(colIndexByKey, "name");
   const hasDbId = Object.prototype.hasOwnProperty.call(colIndexByKey, "client_db_id");
   return hasName || hasDbId ? colIndexByKey : null;
@@ -77,8 +77,11 @@ export function buildColIndexFromHeaderRow(headerCells: unknown): Record<string,
 function isPotentialAssignmentHeaderLabel(label: string): boolean {
   const n = normalizeHeaderLabel(label);
   if (!n) return false;
+  if (n === "агент" || n === "агент_день" || n === "агент_дни" || n === "экспедитор" || n === "доставщик") {
+    return false; // bare SD headers are known; not «unknown»
+  }
   if (!/\d/.test(n)) return false;
-  return n.includes("агент") || n.includes("экспедитор");
+  return n.includes("агент") || n.includes("экспедитор") || n.includes("доставщик");
 }
 
 export function collectUnknownAssignmentHeaders(headerCells: unknown): string[] {
@@ -131,7 +134,27 @@ export async function emitClientImportProgress(
   });
 }
 
+/** Ba’zi SD eksportlarida `!ref` faqat 1-qator — haqiqiy kataklarni qamrab oladi. */
+export function expandWorksheetRefToUsedRange(ws: XLSX.WorkSheet): void {
+  const keys = Object.keys(ws).filter((k) => k[0] !== "!");
+  if (keys.length === 0) return;
+  let maxR = 0;
+  let maxC = 0;
+  for (const k of keys) {
+    const { r, c } = XLSX.utils.decode_cell(k);
+    if (r > maxR) maxR = r;
+    if (c > maxC) maxC = c;
+  }
+  if (ws["!ref"]) {
+    const cur = XLSX.utils.decode_range(ws["!ref"]);
+    if (cur.e.r > maxR) maxR = cur.e.r;
+    if (cur.e.c > maxC) maxC = cur.e.c;
+  }
+  ws["!ref"] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: maxR, c: maxC } });
+}
+
 export function sheetToRowsMatrix(ws: XLSX.WorkSheet): unknown[][] {
+  expandWorksheetRefToUsedRange(ws);
   return XLSX.utils.sheet_to_json(ws, {
     header: 1,
     defval: null,
@@ -140,7 +163,7 @@ export function sheetToRowsMatrix(ws: XLSX.WorkSheet): unknown[][] {
   }) as unknown[][];
 }
 
-/** Bir nechta varaq va sarlavha offsetini qo‘llab-quvvatlaydi; eng ko‘p ma’lumot qatori bo‘lgan blokni tanlaydi. */
+/** Bir nechta varaq va sarlavha offsetini qo‘llab-quvvatlaydi; ИД/maydon boyligi bo‘yicha eng yaxshi qator. */
 export function findImportTableInWorkbook(wb: XLSX.WorkBook): {
   sheetName: string;
   rows: unknown[][];
@@ -152,6 +175,7 @@ export function findImportTableInWorkbook(wb: XLSX.WorkBook): {
     rows: unknown[][];
     headerRowIdx: number;
     colIndexByKey: Record<string, number>;
+    score: number;
     dataRows: number;
   } | null = null;
 
@@ -166,12 +190,14 @@ export function findImportTableInWorkbook(wb: XLSX.WorkBook): {
       const colIndexByKey = buildColIndexFromHeaderRow(rows[hr]);
       if (!colIndexByKey) continue;
       const dataRows = rows.length - hr - 1;
+      const score = scoreImportHeaderMap(colIndexByKey);
       if (
         best == null ||
-        dataRows > best.dataRows ||
-        (dataRows === best.dataRows && rows.length > best.rows.length)
+        score > best.score ||
+        (score === best.score && dataRows > best.dataRows) ||
+        (score === best.score && dataRows === best.dataRows && rows.length > best.rows.length)
       ) {
-        best = { sheetName, rows, headerRowIdx: hr, colIndexByKey, dataRows };
+        best = { sheetName, rows, headerRowIdx: hr, colIndexByKey, score, dataRows };
       }
     }
   }

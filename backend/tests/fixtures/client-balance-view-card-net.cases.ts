@@ -9,6 +9,8 @@ export type CardNetOrderEvent = {
   total: string;
   status: string;
   order_type?: "order" | "return" | "return_by_order" | "partial_return";
+  /** Aniq raqam (masalan SalesDoc `d0_8470`); bo‘lmasa test random beradi. */
+  number?: string;
   created_at?: string;
 };
 
@@ -226,6 +228,21 @@ export const CARD_NET_CASES: CardNetCase[] = [
     [
       o("o1", "100.00", "delivered"),
       o("r1", "100.00", "delivered", { order_type: "return", created_at: CN_T1 }),
+      pay("100.00", { order_ref: "r1" })
+    ]
+  ),
+  one(
+    "CN-14b",
+    "SalesDoc d0_ return payment saqlanadi",
+    "d0_ return balans-neytral; bog‘langan payment card_net da kredit",
+    "0.00",
+    [
+      o("o1", "100.00", "delivered"),
+      o("r1", "100.00", "returned", {
+        order_type: "return",
+        number: "d0_8470",
+        created_at: CN_T1
+      }),
       pay("100.00", { order_ref: "r1" })
     ]
   ),

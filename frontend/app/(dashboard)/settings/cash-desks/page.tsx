@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { CashDesksWorkspace } from "@/components/cash-desks/cash-desks-workspace";
+import { PageHeader } from "@/components/dashboard/page-header";
 import { useAuthStore, useAuthStoreHydrated } from "@/lib/auth-store";
 import { usePermissions } from "@/lib/use-permissions";
 
@@ -30,12 +31,15 @@ export default function CashDesksSettingsPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-lg font-semibold">Кассы</h1>
-        <Link href="/settings" className="text-sm text-primary underline">
-          ← Настройки
-        </Link>
-      </div>
+      <PageHeader
+        headingId="cash-desks-title"
+        title="Кассы"
+        actions={
+          <Link href="/settings" className="salec-action-text text-sm font-medium underline-offset-4 hover:underline">
+            ← Настройки
+          </Link>
+        }
+      />
       <CashDesksWorkspace
         tenantSlug={tenantSlug}
         canCreate={canCreate}

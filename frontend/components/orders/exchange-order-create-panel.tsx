@@ -5,6 +5,7 @@ import { GroupedNumberInput } from "@/components/ui/grouped-number-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api } from "@/lib/api";
+import { catalogPickerTitle } from "@/lib/person-display";
 import { STALE } from "@/lib/query-stale";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
@@ -251,7 +252,7 @@ export function ExchangeOrderCreatePanel({
             >
               {pairRows.map((r) => (
                 <option key={r.key} value={r.key}>
-                  {r.order_id} · {r.sku} — {r.name} (макс. {r.max})
+                  {r.order_id} · {catalogPickerTitle(r.name) || r.sku} (макс. {r.max})
                 </option>
               ))}
             </FilterSelect>
@@ -288,7 +289,7 @@ export function ExchangeOrderCreatePanel({
               >
                 {lookupQ.data.products.map((p) => (
                   <option key={p.id} value={String(p.id)}>
-                    {p.sku} — {p.name}
+                    {catalogPickerTitle(p.name) || p.sku}
                   </option>
                 ))}
               </FilterSelect>

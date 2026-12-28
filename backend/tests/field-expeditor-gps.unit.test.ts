@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-/** recordAgentLocationPing / visit check-in: agent va expeditor o‘z yozuvlari. */
+/** recordAgentLocationPing: monitoring rollari (agent/expeditor/supervisor/collector). */
 describe("field location ping roles", () => {
-  it("documents expeditor as field staff for GPS", () => {
-    const allowed = new Set(["agent", "expeditor"]);
+  it("allows field + monitoring staff for GPS pings", () => {
+    const allowed = new Set(["agent", "expeditor", "supervisor", "collector"]);
     expect(allowed.has("expeditor")).toBe(true);
-    expect(allowed.has("supervisor")).toBe(false);
+    expect(allowed.has("supervisor")).toBe(true);
+    expect(allowed.has("collector")).toBe(true);
+    expect(allowed.has("operator")).toBe(false);
   });
 
   it("self field check-in skips Dostup agent-scope for agent and expeditor", () => {

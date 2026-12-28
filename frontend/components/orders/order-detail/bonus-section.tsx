@@ -2,7 +2,13 @@
 
 import type { OrderDetailRow } from "@/components/orders/order-detail-view";
 import { formatBonusRuleSnapshotLine } from "@/components/orders/order-bonus-snapshot-types";
+import {
+  buildOrderSummaryProductRows,
+  orderDetailBonusModeLabel,
+  orderDetailDiscountModeLabel
+} from "@/lib/order-detail-display-labels";
 import { formatNumberGrouped } from "@/lib/format-numbers";
+import { StatusBadge } from "@/components/design-system";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 
@@ -29,12 +35,17 @@ export function OrderBonusSection({
   onBonusGiftChange: (ruleId: number, productId: number) => void;
 }) {
   const [activeTab, setActiveTab] = useState<"summary" | "bonuses">("summary");
-  const paidItems = data.items.filter((i) => !i.is_bonus);
-  const bonusItems = data.items.filter((i) => i.is_bonus);
+  const productRows = buildOrderSummaryProductRows(data.items);
+  const bonusRows = buildOrderSummaryProductRows(
+    data.items.filter((i) => i.is_bonus).map((i) => ({ ...i, is_bonus: false }))
+  );
+  const discountMode = orderDetailDiscountModeLabel(data);
+  const bonusMode = orderDetailBonusModeLabel(data);
+  const discountAmount = Number(data.discount_sum ?? 0);
   const discountDisplay =
-    Number(data.discount_sum ?? 0) > 0
-      ? formatNumberGrouped(data.discount_sum, { maxFractionDigits: 0 })
-      : "0.00%";
+    discountAmount > 0
+      ? `${discountMode} · ${formatNumberGrouped(data.discount_sum, { maxFractionDigits: 0 })} сум`
+      : discountMode;
 
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card">
@@ -43,21 +54,21 @@ export function OrderBonusSection({
           type="button"
           onClick={() => setActiveTab("summary")}
           className={cn(
-            "flex-1 px-4 py-3 text-sm font-medium transition-colors",
+            "flex-1 px-2 py-2.5 text-xs font-medium transition-colors sm:px-3 sm:text-sm",
             activeTab === "summary"
-              ? "bg-teal-600 text-white"
+              ? "salec-action-fill"
               : "bg-card text-foreground hover:bg-muted/50"
           )}
         >
-          Итог по заказом
+          Итог по заказам
         </button>
         <button
           type="button"
           onClick={() => setActiveTab("bonuses")}
           className={cn(
-            "flex-1 px-4 py-3 text-sm font-medium transition-colors",
+            "flex-1 px-2 py-2.5 text-xs font-medium transition-colors sm:px-3 sm:text-sm",
             activeTab === "bonuses"
-              ? "bg-teal-600 text-white"
+              ? "salec-action-fill"
               : "bg-card text-foreground hover:bg-muted/50"
           )}
         >
@@ -66,54 +77,59 @@ export function OrderBonusSection({
       </div>
 
       {data.apply_bonus ? (
-        <div className="border-b border-border/60 bg-emerald-50 px-4 py-2 dark:bg-emerald-950/30">
-          <span className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
-            ✓ Авто бонус включен
-          </span>
+        <div className="border-b border-border/60 bg-[color-mix(in_srgb,var(--salec-color-status-success)_10%,white)] px-3 py-1.5">
+          <StatusBadge tone="success" className="text-xs">
+            ✓ {bonusMode}
+          </StatusBadge>
         </div>
       ) : null}
 
-      <div className="p-4">
+      <div className="p-2.5 sm:p-3">
         {activeTab === "summary" ? (
-          <div className="space-y-3">
-            {paidItems.length === 0 ? (
-              <p className="py-4 text-center text-xs text-muted-foreground">Нет платных позиций</p>
+          <div className="space-y-2">
+            {productRows.length === 0 ? (
+              <p className="py-3 text-center text-xs text-muted-foreground">Нет платных позиций</p>
             ) : (
-              paidItems.map((i) => (
+              productRows.map((row) => (
                 <div
-                  key={i.id}
-                  className="flex items-center justify-between border-b border-border/60 py-2 last:border-0"
+                  key={row.key}
+                  className="flex items-start justify-between gap-2 border-b border-border/60 py-1.5 last:border-0"
                 >
-                  <span className="mr-2 min-w-0 flex-1 truncate text-sm text-muted-foreground">
-                    {i.name}
+                  <span
+                    className="min-w-0 flex-1 text-xs leading-snug text-muted-foreground [overflow-wrap:anywhere]"
+                    title={row.name}
+                  >
+                    {row.name}
                   </span>
-                  <div className="flex shrink-0 items-center gap-4">
-                    <span className="rounded bg-teal-100 px-2 py-0.5 text-xs font-medium text-teal-700 dark:bg-teal-950/50 dark:text-teal-300">
-                      {formatNumberGrouped(i.qty, { maxFractionDigits: 3 })} шт
-                    </span>
-                    <span className="text-sm font-medium tabular-nums">
-                      {formatNumberGrouped(i.total, { maxFractionDigits: 2 })} So&apos;m
+                  <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-2">
+                    <StatusBadge tone="bonus">
+                      {formatNumberGrouped(String(row.qty), { maxFractionDigits: 0 })} шт
+                    </StatusBadge>
+                    <span className="text-xs font-medium tabular-nums">
+                      {formatNumberGrouped(String(row.total), { maxFractionDigits: 0 })} сум
                     </span>
                   </div>
                 </div>
               ))
             )}
-            <div className="flex items-center justify-between border-t border-border/60 py-2 font-medium">
-              <span className="text-sm text-foreground">Итого</span>
-              <div className="flex items-center gap-4">
-                <span className="rounded bg-teal-600 px-2 py-0.5 text-xs font-medium text-white">
-                  {formatNumberGrouped(String(itemAggregates.paidQty), { maxFractionDigits: 3 })}
+            <div className="salec-action-fill flex items-center justify-between gap-2 rounded-md px-2 py-1.5 font-medium">
+              <span className="text-xs">Итого</span>
+              <div className="flex items-center gap-2">
+                <span className="rounded bg-[color-mix(in_srgb,white_20%,transparent)] px-1.5 py-0.5 text-[10px] font-medium">
+                  {formatNumberGrouped(String(itemAggregates.paidQty), { maxFractionDigits: 0 })}
                 </span>
-                <span className="rounded bg-teal-600 px-3 py-1 text-xs font-medium text-white">
-                  {formatNumberGrouped(String(itemAggregates.paidTotal), { maxFractionDigits: 2 })} So&apos;m
+                <span className="text-xs font-medium tabular-nums">
+                  {formatNumberGrouped(String(itemAggregates.paidTotal), { maxFractionDigits: 0 })} сум
                 </span>
               </div>
             </div>
-            <div className="flex items-center justify-between py-2">
-              <span className="text-sm text-muted-foreground">Скидка</span>
-              <span className="rounded bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
-                {discountDisplay}
-              </span>
+            <div className="flex items-center justify-between gap-2 py-1">
+              <span className="text-xs text-muted-foreground">Скидка</span>
+              <StatusBadge tone="success">{discountDisplay}</StatusBadge>
+            </div>
+            <div className="flex items-center justify-between gap-2 py-1">
+              <span className="text-xs text-muted-foreground">Бонус</span>
+              <StatusBadge tone="bonus">{bonusMode}</StatusBadge>
             </div>
           </div>
         ) : (
@@ -133,7 +149,7 @@ export function OrderBonusSection({
               </div>
             ) : null}
             {canEditOrderLines && (data.bonus_gift_swap_options?.length ?? 0) > 0 && !editingLines ? (
-              <div className="mb-4 space-y-3 rounded-lg border border-emerald-500/35 bg-emerald-500/[0.04] p-3">
+              <div className="mb-4 space-y-3 rounded-lg border border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,var(--salec-color-border-default))] bg-[color-mix(in_srgb,var(--salec-color-status-success)_6%,white)] p-3">
                 <p className="text-sm font-semibold">Замена бонус-подарка</p>
                 {bonusGiftError ? (
                   <p className="text-xs text-destructive" role="alert">
@@ -156,7 +172,7 @@ export function OrderBonusSection({
                     >
                       {opt.products.map((p) => (
                         <option key={p.id} value={String(p.id)}>
-                          {p.sku} — {p.name}
+                          {p.name}
                         </option>
                       ))}
                     </select>
@@ -165,7 +181,7 @@ export function OrderBonusSection({
               </div>
             ) : null}
 
-            {bonusItems.length === 0 ? (
+            {bonusRows.length === 0 ? (
               <p className="py-6 text-center text-xs text-muted-foreground">Бонусные позиции отсутствуют</p>
             ) : (
               <>
@@ -174,25 +190,25 @@ export function OrderBonusSection({
                   <span>Кол-во</span>
                   <span>Сумма</span>
                 </div>
-                {bonusItems.map((i) => (
-                  <div key={i.id} className="flex items-center justify-between gap-2 py-2">
-                    <span className="min-w-0 flex-1 truncate text-sm">{i.name}</span>
-                    <span className="rounded bg-teal-100 px-2 py-0.5 text-xs font-medium text-teal-700 dark:bg-teal-950/50 dark:text-teal-300">
-                      {formatNumberGrouped(i.qty, { maxFractionDigits: 3 })}
-                    </span>
+                {bonusRows.map((row) => (
+                  <div key={row.key} className="flex items-center justify-between gap-2 py-2">
+                    <span className="min-w-0 flex-1 text-sm [overflow-wrap:anywhere]">{row.name}</span>
+                    <StatusBadge tone="bonus" className="px-2 text-xs">
+                      {formatNumberGrouped(String(row.qty), { maxFractionDigits: 0 })}
+                    </StatusBadge>
                     <span className="shrink-0 text-sm font-medium tabular-nums">
-                      {formatNumberGrouped(i.total, { maxFractionDigits: 2 })} So&apos;m
+                      {formatNumberGrouped(String(row.total), { maxFractionDigits: 0 })} сум
                     </span>
                   </div>
                 ))}
                 <div className="flex items-center justify-between border-t border-border/60 pt-2">
                   <span className="text-sm font-semibold">Итоги</span>
                   <div className="flex items-center gap-4">
-                    <span className="rounded bg-teal-600 px-2 py-0.5 text-xs font-medium text-white">
-                      {formatNumberGrouped(String(itemAggregates.bonusQty), { maxFractionDigits: 3 })}
+                    <span className="salec-action-fill rounded px-2 py-0.5 text-xs font-medium">
+                      {formatNumberGrouped(String(itemAggregates.bonusQty), { maxFractionDigits: 0 })}
                     </span>
-                    <span className="rounded bg-teal-600 px-3 py-1 text-xs font-medium text-white">
-                      {formatNumberGrouped(String(itemAggregates.bonusTotal), { maxFractionDigits: 2 })} So&apos;m
+                    <span className="salec-action-fill rounded px-3 py-1 text-xs font-medium">
+                      {formatNumberGrouped(String(itemAggregates.bonusTotal), { maxFractionDigits: 0 })} сум
                     </span>
                   </div>
                 </div>

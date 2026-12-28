@@ -2,7 +2,7 @@
 
 ## Servislar
 
-- **PostgreSQL 16** — host port **`15432`**, DB: `savdo_db`, foydalanuvchi: `postgres`, parol: **`.env.local` dagi `POSTGRES_PASSWORD`** (namuna: `.env.local.example`).
+- **PostgreSQL 18** — host port **`15432`**, DB: `savdo_db` (ilova ko‘pincha `savdo_aksit`), foydalanuvchi: `postgres`, parol: **`.env.local` dagi `POSTGRES_PASSWORD`** (namuna: `.env.local.example`). Volume: `../SALES/postgres-data` → `/var/lib/postgresql` (PG18 mount). Prod dump: `.\scripts\local\pull-prod-db.ps1`.
 - **Redis 7** — host port **`16479`** (`REDIS_URL=redis://127.0.0.1:16479`).
 
 ## Ishga tushirish

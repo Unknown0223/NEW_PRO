@@ -122,15 +122,33 @@ export const READ_TOOLS_EXTRA: AiToolSpec[] = [
     id: "tabel.marks",
     kind: "read",
     domain: "staff",
-    title: "Tabel marks",
-    description: "Xodimlar ish kunlarida bo'ladigan marks/izlab chiquvchi tafsilot",
+    title: "Davomat belgilari",
+    description: "Xodimlarning kirish-chiqish belgilari",
     method: "GET",
     anyOf: ["tabel.otmetki.view", "staff.tabel.view"],
-    schema: z.object({ year: z.coerce.number().int().min(2000).max(2100), month: z.coerce.number().int().min(1).max(12), search }),
-    path: (p) => `/tabel/marks${qs({ year: pStr(p, "year"), month: pStr(p, "month"), search: pStr(p, "search") })}`,
+    schema: z.object({
+      from: ymd.optional(),
+      to: ymd.optional(),
+      year: z.coerce.number().int().min(2000).max(2100).optional(),
+      month: z.coerce.number().int().min(1).max(12).optional(),
+      search
+    }),
+    path: (p) => {
+      let from = pStr(p, "from");
+      let to = pStr(p, "to");
+      const year = pStr(p, "year");
+      const month = pStr(p, "month");
+      if ((!from || !to) && year && month) {
+        const mm = String(month).padStart(2, "0");
+        from = from ?? `${year}-${mm}-01`;
+        const last = new Date(Date.UTC(Number(year), Number(month), 0)).getUTCDate();
+        to = to ?? `${year}-${mm}-${String(last).padStart(2, "0")}`;
+      }
+      return `/tabel/marks${qs({ from, to, search: pStr(p, "search") })}`;
+    },
     format: (payload) =>
       genericTable(payload, {
-        title: "Tabel marks",
+        title: "Davomat belgilari",
         preferred: ["name", "date", "status", "check_in", "check_out"],
         maxRows: 50,
         source: "/tabel/marks"
@@ -140,16 +158,16 @@ export const READ_TOOLS_EXTRA: AiToolSpec[] = [
     id: "kpi.plan",
     kind: "read",
     domain: "sales",
-    title: "KPI / plan-rasto",
-    description: "Agent/mijoz bo'yicha savdo planigaqaraganda natija",
+    title: "Reja bajarilishi",
+    description: "Agentlar bo‘yicha savdo rejasiga nisbatan natija",
     method: "GET",
     anyOf: [...REPORT_VIEW_ANY_PERMISSIONS],
     schema: periodSchema,
     path: (p) => `/reports/agent-kpi${qs({ from: pStr(p, "from"), to: pStr(p, "to"), page: pStr(p, "page") ?? 1, limit: pStr(p, "limit") ?? 50 })}`,
     format: (payload) =>
       genericTable(payload, {
-        title: "KPI / plan-rasto",
-        preferred: ["agent_name", "plan_sum", "fact_sum", "percent", "status"],
+        title: "Reja bajarilishi",
+        preferred: ["user_name", "plan_sum", "total_orders", "avg_order_sum", "execution_pct", "role"],
         maxRows: 50,
         source: "/reports/agent-kpi"
       })

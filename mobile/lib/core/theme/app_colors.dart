@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// Agent 2.0 UI (develop-flutter-mobile-frontend shablon) rang palitrasi.
+import 'generated/salec_tokens.dart';
+
+/// Agent 2.0 UI palette — action primary aliases [SalecTokens] (Stage 4 strangler).
 class AppColors {
   AppColors._();
 
@@ -12,11 +14,11 @@ class AppColors {
   static const Color surfaceReport = Color(0xFFF3F6F9);
   static const Color surfaceNested = Color(0xFFF0F4F8);
 
-  // Brand / primary (shablon #07958f)
-  static const Color primary = Color(0xFF07958F);
+  // Brand / primary — DS action primary (was template #07958f)
+  static const Color primary = SalecTokens.actionPrimary;
   static const Color primaryLight = Color(0xFF3AB8B1);
   static const Color primaryDark = Color(0xFF064C4C);
-  static const Color primarySoft = Color(0xFFE8F6F5);
+  static const Color primarySoft = SalecTokens.actionPrimarySoft;
   static const Color primaryGradientStart = Color(0xFF12C86F);
   static const Color primaryGradientEnd = Color(0xFF079BD4);
 
@@ -35,14 +37,12 @@ class AppColors {
   static const Color warning = Color(0xFFF59E0B);
   static const Color info = Color(0xFF3B82F6);
 
-  // Role accents (agent = shablon primary)
-  static const Color agentAccent = primary;
-  /// Экспедитор / dastavchik — 0223 dizayn brand (#0E8A4F)
-  static const Color expeditorAccent = Color(0xFF0E8A4F);
-  /// CACTUS Supervayzer yashil accent
-  static const Color supervisorAccent = Color(0xFF1FA855);
-  /// Kassir / bank transfer inbox
-  static const Color cashierAccent = Color(0xFF0F766E);
+  // Role accents (separate from action primary where designed)
+  static const Color agentAccent = SalecTokens.roleAgent;
+  static const Color expeditorAccent = SalecTokens.roleExpeditor;
+  static const Color supervisorAccent = SalecTokens.roleSupervisor;
+  static const Color cashierAccent = SalecTokens.roleCashier;
+  static const Color tezyukCoverAccent = SalecTokens.roleTezyukCover;
 
   // UI chrome
   static const Color border = Color(0xFFE2E8F0);
@@ -54,8 +54,8 @@ class AppColors {
   static const Color shadow = Color(0x1A000000);
   static const Color topBarShadow = Color(0x12CBD5E1);
 
-  static const Color successSoft = Color(0xFFEAFBEF);
-  static const Color warningSoft = Color(0xFFFFF7ED);
+  static const Color successSoft = SalecTokens.softSuccess;
+  static const Color warningSoft = SalecTokens.softWarning;
 
   static List<BoxShadow> get fabShadow => [
         BoxShadow(

@@ -137,7 +137,7 @@ function ProductDonutChart({
             }}
             className={
               index === active
-                ? "flex w-full min-w-0 items-center justify-between gap-3 rounded-xl bg-teal-50 px-3 py-2 text-left text-sm"
+                ? "flex w-full min-w-0 items-center justify-between gap-3 rounded-xl bg-[var(--salec-color-soft-success)] px-3 py-2 text-left text-sm"
                 : "flex w-full min-w-0 items-center justify-between gap-3 rounded-xl bg-muted/80 px-3 py-2 text-left text-sm hover:bg-muted"
             }
           >

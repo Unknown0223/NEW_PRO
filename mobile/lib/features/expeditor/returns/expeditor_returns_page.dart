@@ -5,9 +5,13 @@ import 'package:go_router/go_router.dart';
 import '../../../core/api/expeditor_api.dart';
 import '../../../core/auth/biometric_transaction_confirm.dart';
 import '../../../core/auth/session.dart';
+import '../../../core/config/app_product.dart';
+import '../../../core/navigation/pop_or_go_home.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/theme/tezyuk_colors.dart';
 import '../config/expeditor_config_enforcement.dart';
+import '../shared/tezyuk_expeditor_chrome.dart';
 import '../expeditor_providers.dart';
 import '../shared/expeditor_order_picker.dart';
 import '../shell/expeditor_drawer.dart';
@@ -67,7 +71,9 @@ class _ExpeditorReturnsPageState extends ConsumerState<ExpeditorReturnsPage> {
 
   Future<void> _submitReturn(int orderId, String slug, List<Map<String, dynamic>> items) async {
     if (_returnReason.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sababni tanlang')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(expeditorLabel('Выберите причину', 'Sababni tanlang')),
+      ));
       return;
     }
     setState(() => _submitting = true);
@@ -79,7 +85,7 @@ class _ExpeditorReturnsPageState extends ConsumerState<ExpeditorReturnsPage> {
         ref,
         context: context,
         required: policy.fingerprintRequired,
-        reason: 'Подтвердите возврат',
+        reason: expeditorLabel('Подтвердите возврат', 'Qaytarishni tasdiqlang'),
       );
       if (!confirmed) return;
       final lines = _collectReturnItems(items);
@@ -94,7 +100,10 @@ class _ExpeditorReturnsPageState extends ConsumerState<ExpeditorReturnsPage> {
       ref.invalidate(deliveriesProvider(null));
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Qaytarish qayd etildi'), backgroundColor: AppColors.warning),
+          SnackBar(
+            content: Text(expeditorLabel('Возврат записан', 'Qaytarish qayd etildi')),
+            backgroundColor: AppColors.warning,
+          ),
         );
         if (context.canPop()) context.pop();
       }
@@ -119,7 +128,8 @@ class _ExpeditorReturnsPageState extends ConsumerState<ExpeditorReturnsPage> {
         ref,
         context: context,
         required: policy.fingerprintRequired,
-        reason: 'Подтвердите догруз',
+        reason:
+            expeditorLabel('Подтвердите догруз', 'Qo\'shimcha yuklashni tasdiqlang'),
       );
       if (!confirmed) return;
       await ref.read(expeditorApiProvider).reloadFromVehicle(
@@ -131,7 +141,7 @@ class _ExpeditorReturnsPageState extends ConsumerState<ExpeditorReturnsPage> {
       ref.invalidate(deliveriesProvider(null));
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Dogruzka qayd etildi')),
+          SnackBar(content: Text(expeditorLabel('Догруз записан', 'Dogruzka qayd etildi'))),
         );
         if (context.canPop()) context.pop();
       }
@@ -153,18 +163,33 @@ class _ExpeditorReturnsPageState extends ConsumerState<ExpeditorReturnsPage> {
     final orderId = _orderIdFromRoute();
     final slug = session.tenantSlug ?? '';
 
+    final warnColor = useTezyukExpeditorUi ? TezyukColors.warning : AppColors.warning;
+    final accent = expeditorChromeAccent();
+
     if (!policy.returnsEnabled) {
       return Scaffold(
+        backgroundColor: expeditorPageBackground(),
         drawer: const ExpeditorDrawer(),
-        appBar: AppBar(title: const Text('Qaytarishlar')),
-        body: const Center(child: Text('Qaytarish admin panelda o\'chirilgan')),
+        appBar: AppBar(
+          leading: appBarBackLeading(context),
+          title: Text(expeditorLabel('Возвраты', 'Qaytarishlar')),
+        ),
+        body: Center(
+          child: Text(expeditorLabel(
+            'Возврат отключён в админ-панели',
+            'Qaytarish admin panelda o\'chirilgan',
+          ),),
+        ),
       );
     }
 
     if (orderId == null) {
       return ExpeditorOrderPicker(
-        title: 'Qaytarish uchun buyurtma',
-        emptyMessage: 'Qaytarish uchun yetkazilgan buyurtma yo\'q',
+        title: expeditorLabel('Заказ для возврата', 'Qaytarish uchun zakaz'),
+        emptyMessage: expeditorLabel(
+          'Нет доставленных заказов для возврата',
+          'Qaytarish uchun yetkazilgan zakaz yo\'q',
+        ),
         onlyDelivered: true,
         onSelect: (id) => context.replace('/returns?order_id=$id'),
       );
@@ -173,8 +198,14 @@ class _ExpeditorReturnsPageState extends ConsumerState<ExpeditorReturnsPage> {
     final detail = ref.watch(expeditorOrderDetailProvider(orderId));
 
     return Scaffold(
+      backgroundColor: expeditorPageBackground(),
       drawer: const ExpeditorDrawer(),
-      appBar: AppBar(title: Text('Qaytarish #$orderId')),
+      appBar: AppBar(
+        leading: appBarBackLeading(context),
+        title: Text(
+          expeditorLabel('Возврат #$orderId', 'Qaytarish #$orderId'),
+        ),
+      ),
       body: detail.when(
         data: (order) {
           final rawItems = (order['items'] as List?)?.cast<Map>() ?? [];
@@ -195,14 +226,31 @@ class _ExpeditorReturnsPageState extends ConsumerState<ExpeditorReturnsPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _CapabilityRow('Qisman qaytarish', policy.allowPartialReturn),
-                      _CapabilityRow('Avtomobildan yuklash', policy.allowReloadFromVehicle),
+                      _CapabilityRow(
+                        expeditorLabel('Частичный возврат', 'Qisman qaytarish'),
+                        policy.allowPartialReturn,
+                      ),
+                      _CapabilityRow(
+                        expeditorLabel('Догруз с автомобиля', 'Avtomobildan yuklash'),
+                        policy.allowReloadFromVehicle,
+                      ),
                       if (policy.allowReturnFromShelf)
-                        const Padding(
-                          padding: EdgeInsets.only(top: 6),
-                          child: Text(
-                            'Polkadan qaytarish — veb-panel orqali «Vozvrat s polki»',
-                            style: TextStyle(fontSize: 11),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: TextButton(
+                            onPressed: () => context.push('/exp-return-by-order'),
+                            style: TextButton.styleFrom(
+                              padding: EdgeInsets.zero,
+                              alignment: Alignment.centerLeft,
+                              foregroundColor: accent,
+                            ),
+                            child: Text(
+                              expeditorLabel(
+                                'Возврат с полки — открыть в приложении',
+                                'Polkadan qaytarish — ilovada ochish',
+                              ),
+                              style: const TextStyle(fontSize: 12),
+                            ),
                           ),
                         ),
                     ],
@@ -210,7 +258,10 @@ class _ExpeditorReturnsPageState extends ConsumerState<ExpeditorReturnsPage> {
                 ),
                 if (policy.allowPartialReturn && items.isNotEmpty) ...[
                   const SizedBox(height: 16),
-                  const Text('Qaytariladigan mahsulotlar', style: AppTypography.titleMedium),
+                  Text(
+                    expeditorLabel('Товары к возврату', 'Qaytariladigan mahsulotlar'),
+                    style: AppTypography.titleMedium,
+                  ),
                   const SizedBox(height: 8),
                   ...items.map((it) {
                     final id = it['id'] as int;
@@ -221,7 +272,7 @@ class _ExpeditorReturnsPageState extends ConsumerState<ExpeditorReturnsPage> {
                         children: [
                           Expanded(
                             child: Text(
-                              '${it['sku'] ?? ''} ${it['product_name'] ?? ''}\nmax: ${maxQty.toStringAsFixed(0)}',
+                              '${it['product_name'] ?? it['sku'] ?? ''}\n${expeditorLabel('макс.', 'maks.')}: ${maxQty.toStringAsFixed(0)}',
                               style: AppTypography.bodySmall,
                             ),
                           ),
@@ -230,10 +281,10 @@ class _ExpeditorReturnsPageState extends ConsumerState<ExpeditorReturnsPage> {
                             child: TextField(
                               controller: _qtyCtrls[id],
                               keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(
-                                labelText: 'Qty',
+                              decoration: InputDecoration(
+                                labelText: expeditorLabel('Кол-во', 'Miqdor'),
                                 isDense: true,
-                                border: OutlineInputBorder(),
+                                border: const OutlineInputBorder(),
                               ),
                             ),
                           ),
@@ -245,24 +296,42 @@ class _ExpeditorReturnsPageState extends ConsumerState<ExpeditorReturnsPage> {
                 const SizedBox(height: 12),
                 TextField(
                   controller: _noteCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Izoh (ixtiyoriy)',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: expeditorLabel('Комментарий (необязательно)', 'Izoh (ixtiyoriy)'),
+                    border: const OutlineInputBorder(),
                   ),
                   maxLines: 2,
                 ),
                 if (policy.allowPartialReturn) ...[
                   const SizedBox(height: 20),
-                  const Text('Qaytarish sababi', style: AppTypography.titleMedium),
+                  Text(
+                    expeditorLabel('Причина возврата', 'Qaytarish sababi'),
+                    style: AppTypography.titleMedium,
+                  ),
                   const SizedBox(height: 8),
                   DropdownButtonFormField<String>(
                     initialValue: _returnReason.isEmpty ? null : _returnReason,
-                    decoration: const InputDecoration(hintText: 'Sababni tanlang', border: OutlineInputBorder()),
-                    items: const [
-                      DropdownMenuItem(value: 'defective', child: Text('Nuqsonli mahsulot')),
-                      DropdownMenuItem(value: 'wrong', child: Text('Noto\'g\'ri mahsulot')),
-                      DropdownMenuItem(value: 'excess', child: Text('Ortiqcha')),
-                      DropdownMenuItem(value: 'other', child: Text('Boshqa')),
+                    decoration: InputDecoration(
+                      hintText: expeditorLabel('Выберите причину', 'Sababni tanlang'),
+                      border: const OutlineInputBorder(),
+                    ),
+                    items: [
+                      DropdownMenuItem(
+                        value: 'defective',
+                        child: Text(expeditorLabel('Брак', 'Nuqsonli mahsulot')),
+                      ),
+                      DropdownMenuItem(
+                        value: 'wrong',
+                        child: Text(expeditorLabel('Неверный товар', 'Noto\'g\'ri mahsulot')),
+                      ),
+                      DropdownMenuItem(
+                        value: 'excess',
+                        child: Text(expeditorLabel('Излишек', 'Ortiqcha')),
+                      ),
+                      DropdownMenuItem(
+                        value: 'other',
+                        child: Text(expeditorLabel('Другое', 'Boshqa')),
+                      ),
                     ],
                     onChanged: _submitting ? null : (v) => setState(() => _returnReason = v ?? ''),
                   ),
@@ -270,8 +339,11 @@ class _ExpeditorReturnsPageState extends ConsumerState<ExpeditorReturnsPage> {
                   ElevatedButton.icon(
                     onPressed: _submitting ? null : () => _submitReturn(orderId, slug, items),
                     icon: const Icon(Icons.replay),
-                    label: const Text('QAYTARISHNI YUBORISH'),
-                    style: ElevatedButton.styleFrom(backgroundColor: AppColors.warning),
+                    label: Text(expeditorLabel('ОТПРАВИТЬ ВОЗВРАТ', 'QAYTARISHNI YUBORISH')),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: warnColor,
+                      foregroundColor: Colors.white,
+                    ),
                   ),
                 ],
                 if (policy.allowReloadFromVehicle) ...[
@@ -279,15 +351,15 @@ class _ExpeditorReturnsPageState extends ConsumerState<ExpeditorReturnsPage> {
                   OutlinedButton.icon(
                     onPressed: _submitting ? null : () => _submitReload(orderId, slug),
                     icon: const Icon(Icons.local_shipping),
-                    label: const Text('Avtomobildan qayta yuklash'),
+                    label: Text(expeditorLabel('Догрузить с автомобиля', 'Avtomobildan qayta yuklash')),
                   ),
                 ],
               ],
             ),
           );
         },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Xato: $e')),
+        loading: () => Center(child: CircularProgressIndicator(color: accent)),
+        error: (e, _) => Center(child: Text(expeditorLabel('Ошибка: $e', 'Xatolik: $e'))),
       ),
     );
   }

@@ -1,4 +1,5 @@
 import * as XLSX from "xlsx";
+import { sheetFromAoa } from "../../lib/excel-aoa";
 import type { ReportActor } from "./client-sales-4-report.service";
 import { parseExcelExportQuery } from "./excel-export.parse";
 import { getExcelExportReport } from "./excel-export.report";
@@ -66,9 +67,9 @@ export async function exportExcelExportXlsx(
   ]);
 
   const wb = XLSX.utils.book_new();
-  const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+  const ws = sheetFromAoa([headers, ...rows]);
   ws["!cols"] = headers.map(() => ({ wch: 14 }));
-  XLSX.utils.book_append_sheet(wb, ws, "Excel экспорт");
+  XLSX.utils.book_append_sheet(wb, ws, "Excel eksport");
   const buffer = XLSX.write(wb, { type: "buffer", bookType: "xlsx" }) as Buffer;
   return { buffer, total: report.total, truncated };
 }

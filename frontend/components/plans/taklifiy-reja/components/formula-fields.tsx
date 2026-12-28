@@ -23,27 +23,27 @@ export function FormulaFields({
     <div className="space-y-1">
       <div className="grid grid-cols-[minmax(0,1fr)_52px_84px] gap-1">
         <select
-          aria-label={`${labelPrefix} asos`}
+          aria-label={`${labelPrefix} база`}
           className="h-7 min-w-0 rounded-md border border-[#d5e2da] bg-white px-1.5 text-[10px]"
           value={state.basis}
           disabled={disabled}
           onChange={(e) => state.setBasis(e.target.value as FormulaFieldsState["basis"])}
         >
-          <option value="fact">Sof fakt</option>
-          <option value="previous_plan">Eski reja</option>
+          <option value="fact">Чистый факт</option>
+          <option value="previous_plan">Старый план</option>
         </select>
         <select
-          aria-label={`${labelPrefix} usul`}
+          aria-label={`${labelPrefix} способ`}
           className="h-7 rounded-md border border-[#d5e2da] bg-white px-1 text-[10px]"
           value={state.mode}
           disabled={disabled}
           onChange={(e) => state.setMode(e.target.value as FormulaFieldsState["mode"])}
         >
           <option value="percent">%</option>
-          <option value="amount">so‘m</option>
+          <option value="amount">сум</option>
         </select>
         <input
-          aria-label={`${labelPrefix} qiymat`}
+          aria-label={`${labelPrefix} значение`}
           className={cx(
             "numeric h-7 min-w-0 rounded-md border bg-white px-1.5 text-[11px] font-semibold",
             state.error ? "border-red-300" : "border-[#d5e2da]"
@@ -67,7 +67,7 @@ export function FormulaFields({
             className="rounded border border-[#dbe6df] bg-white px-1 py-px text-[8px] leading-3 text-[#6d8375] hover:border-brand-300 hover:text-brand-700"
             onClick={() => state.setRaw(String(n))}
           >
-            +{state.mode === "percent" ? `${n}%` : `${n / 1000000} mln`}
+            +{state.mode === "percent" ? `${n}%` : `${n / 1000000} млн`}
           </button>
         ))}
         {trailing && <span className="ml-auto flex items-center gap-1">{trailing}</span>}

@@ -146,7 +146,7 @@ export function OrdersBulkExportSettingsDialog({
           <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
             <input
               type="checkbox"
-              className="size-4 rounded border-input accent-teal-600"
+              className="size-4 rounded border-input accent-[var(--salec-color-action-primary)]"
               checked={allEnabled}
               ref={(el) => {
                 if (el) {
@@ -180,7 +180,7 @@ export function OrdersBulkExportSettingsDialog({
                   <div className="flex items-center gap-2">
                     <input
                       type="checkbox"
-                      className="size-4 shrink-0 rounded border-input accent-teal-600"
+                      className="size-4 shrink-0 rounded border-input accent-[var(--salec-color-action-primary)]"
                       checked={on}
                       onChange={() => toggleEnabled(id)}
                       aria-label={tpl.label}
@@ -198,7 +198,7 @@ export function OrdersBulkExportSettingsDialog({
                         type="button"
                         className={cn(
                           "flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted",
-                          expanded && "bg-teal-50 text-teal-700 dark:bg-teal-950/50 dark:text-teal-400"
+                          expanded && "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-status-success)] dark:bg-[var(--salec-color-soft-success)]/50 dark:text-[var(--salec-color-action-primary)]"
                         )}
                         title="Настройки шаблона"
                         aria-expanded={expanded}
@@ -265,7 +265,7 @@ export function OrdersBulkExportSettingsDialog({
         <div className="border-t border-border bg-muted/20 px-6 py-4">
           <button
             type="button"
-            className="w-full rounded-lg bg-teal-600 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-teal-700"
+            className="w-full rounded-lg bg-[var(--salec-color-action-primary)] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[var(--salec-color-action-primary-hover)]"
             onClick={() => {
               onSave(categoryId, draft);
               onOpenChange(false);

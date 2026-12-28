@@ -192,7 +192,6 @@ String kpiAgentSubtitle(AgentKpiResult data, {String fallbackName = '', String f
       ? data.agentCode!.trim()
       : fallbackCode.trim();
   if (name.isEmpty && code.isEmpty) return 'сегодня и месяц';
-  if (code.isEmpty) return '$name · сегодня и месяц';
-  if (name.isEmpty) return '$code · сегодня и месяц';
+  if (name.isNotEmpty) return '$name · сегодня и месяц';
   return '$code · сегодня и месяц';
 }

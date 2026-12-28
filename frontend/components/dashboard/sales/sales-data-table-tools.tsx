@@ -76,7 +76,7 @@ export function matchesColumnFilter(value: CellValue, query: string): boolean {
 export function SortIndicator({ active, dir }: { active: boolean; dir: "asc" | "desc" }) {
   if (!active) return null;
   const Icon = dir === "asc" ? ArrowUp : ArrowDown;
-  return <Icon className="ml-1 inline h-3.5 w-3.5 text-teal-600" aria-hidden />;
+  return <Icon className="ml-1 inline h-3.5 w-3.5 text-[var(--salec-color-action-primary)]" aria-hidden />;
 }
 
 export function SalesTableSettingsPanel<T>({

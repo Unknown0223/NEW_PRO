@@ -30,7 +30,8 @@ describe("parsePeriod", () => {
   it("uz-lotin: 'bu oy'", () => {
     const p = parsePeriod("bu oy", "2026-11-15");
     expect(p.from).toBe("2026-11-01");
-    expect(p.to).toBe("2026-11-30");
+    // Joriy oy — bugungi kungacha (kelajak kunlar emas).
+    expect(p.to).toBe("2026-11-15");
   });
 
   it("uz-lotin: 'shu hafta'", () => {
@@ -54,13 +55,14 @@ describe("parsePeriod", () => {
   it("quarter: 'shu chorak'", () => {
     const p = parsePeriod("shu chorak", "2026-11-12");
     expect(p.from).toBe("2026-10-01");
-    expect(p.to).toBe("2026-12-31");
+    // Joriy chorak — bugungi kungacha.
+    expect(p.to).toBe("2026-11-12");
   });
 });
 
 describe("formatPeriodLabel", () => {
   it("label qaytaradi", () => {
-    expect(formatPeriodLabel("2026-11-01", "2026-11-30")).toContain("2026");
+    expect(formatPeriodLabel({ from: "2026-11-01", to: "2026-11-30" })).toContain("2026");
   });
 });
 

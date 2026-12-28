@@ -1,3 +1,5 @@
+import '../expeditor/shared/tezyuk_expeditor_chrome.dart';
+
 enum AttendanceGateStepKind { liveness, workplace, video, submit }
 
 /// Birinchi kirish (gate) — bitta oqim, akkaunt shartiga qarab.
@@ -31,25 +33,33 @@ List<AttendanceGateStep> buildAttendanceGateSteps({
     final steps = <AttendanceGateStep>[
       AttendanceGateStep(
         kind: AttendanceGateStepKind.liveness,
-        title: 'Face ID · проверка лица',
-        hint:
-            'Следуйте стрелкам ($n). Селфи сверят с эталоном ЭТОГО аккаунта — чужое лицо в табель не попадёт',
+        title: expeditorLabel('Face ID · проверка лица', 'Face ID · yuz tekshiruvi'),
+        hint: expeditorLabel(
+          'Следуйте стрелкам ($n). Селфи сверят с эталоном ЭТОГО аккаунта — чужое лицо в табель не попадёт',
+          'Strelkalarga amal qiling ($n). Selfi AYNAN SHU akkaunt etaloni bilan solishtiriladi — begona yuz tabelga tushmaydi',
+        ),
       ),
     ];
     if (requireDualCamera) {
       steps.add(
-        const AttendanceGateStep(
+        AttendanceGateStep(
           kind: AttendanceGateStepKind.workplace,
-          title: 'Рабочее место',
-          hint: 'Задняя камера: стол, стол или объект на рабочем месте',
+          title: expeditorLabel('Рабочее место', 'Ish joyi'),
+          hint: expeditorLabel(
+            'Задняя камера: стол, стол или объект на рабочем месте',
+            'Orqa kamera: stol yoki ish joyidagi obyekt',
+          ),
         ),
       );
     }
     steps.add(
-      const AttendanceGateStep(
+      AttendanceGateStep(
         kind: AttendanceGateStepKind.submit,
-        title: 'ПРИХОД + Face ID',
-        hint: 'Только при совпадении с эталоном аккаунта отметка попадёт в табель',
+        title: expeditorLabel('ПРИХОД + Face ID', 'KELISH + Face ID'),
+        hint: expeditorLabel(
+          'Только при совпадении с эталоном аккаунта отметка попадёт в табель',
+          'Faqat akkaunt etaloniga mos kelsa otmetka tabelga tushadi',
+        ),
       ),
     );
     return steps;
@@ -57,28 +67,40 @@ List<AttendanceGateStep> buildAttendanceGateSteps({
 
   if (videoEnabled) {
     final codeHint = videoCodeRequired && dayCode != null
-        ? 'Произнесите код $dayCode на фронт-видео, затем снимите рабочее место (задняя камера)'
-        : 'Фронт-видео с лицом, затем задняя камера рабочего места';
+        ? expeditorLabel(
+            'Произнесите код $dayCode на фронт-видео, затем снимите рабочее место (задняя камера)',
+            'Old videoda $dayCode kodini ayting, so\'ng ish joyini suratga oling (orqa kamera)',
+          )
+        : expeditorLabel(
+            'Фронт-видео с лицом, затем задняя камера рабочего места',
+            'Yuz bilan old video, so\'ng ish joyi uchun orqa kamera',
+          );
     return [
       AttendanceGateStep(
         kind: AttendanceGateStepKind.video,
-        title: 'Видео + код',
+        title: expeditorLabel('Видео + код', 'Video + kod'),
         hint: codeHint,
       ),
-      const AttendanceGateStep(
+      AttendanceGateStep(
         kind: AttendanceGateStepKind.submit,
-        title: 'ПРИХОД',
-        hint: 'Сервер проверит код и примет отметку в табель',
+        title: expeditorLabel('ПРИХОД', 'KELISH'),
+        hint: expeditorLabel(
+          'Сервер проверит код и примет отметку в табель',
+          'Server kodni tekshiradi va otmetkani tabelga qabul qiladi',
+        ),
       ),
     ];
   }
 
   if (kioskAllowed) {
-    return const [
+    return [
       AttendanceGateStep(
         kind: AttendanceGateStepKind.submit,
-        title: 'Вход',
-        hint: 'Киоск доступен после входа в приложение',
+        title: expeditorLabel('Вход', 'Kirish'),
+        hint: expeditorLabel(
+          'Киоск доступен после входа в приложение',
+          'Kiosk ilovaga kirgandan so\'ng ochiladi',
+        ),
       ),
     ];
   }

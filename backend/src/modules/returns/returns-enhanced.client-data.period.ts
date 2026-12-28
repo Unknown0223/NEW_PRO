@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
+import { snapshotFlagFromOrderRow } from "./returns-snapshot-bonus.pure";
 import type { ClientReturnsData, OrderItemSummary } from "./returns-enhanced.types";
 import {
   adjustOrderItemsQtyAfterPriorReturns,
@@ -11,6 +12,7 @@ import { mergeOptionalDateRange } from "./returns-filter.service";
 import { buildReturnFilterMetaForClient } from "./returns-filter.stats";
 import { logReturnFilterDecision } from "./returns-filter.log";
 import { POLKI_SOURCE_ORDER_STATUS } from "./returns-enhanced.client-data.shared";
+import { normalizeOrderBonusSumFromItems } from "../orders/domain/order.bonus-sum.pure";
 
 export async function loadClientReturnsPeriodData(
   tenantId: number,
@@ -59,6 +61,8 @@ export async function loadClientReturnsPeriodData(
       total_sum: true,
       bonus_sum: true,
       created_at: true,
+      applied_auto_bonus_rule_ids: true,
+      applied_bonus_rules_snapshot: true,
       items: {
         select: {
           product_id: true,
@@ -156,9 +160,12 @@ export async function loadClientReturnsPeriodData(
       number: o.number,
       status: o.status,
       total_sum: o.total_sum.toString(),
-      bonus_sum: o.bonus_sum.toString(),
-      created_at: o.created_at.toISOString()
+      bonus_sum: normalizeOrderBonusSumFromItems(o.bonus_sum.toString(), o.items),
+      created_at: o.created_at.toISOString(),
+      bonus_return_snapshot: snapshotFlagFromOrderRow(o)
     })),
+    bonus_return_snapshot:
+      openOrders.length > 0 && openOrders.every((o) => snapshotFlagFromOrderRow(o)),
     items: openItems,
     order_balances: orderBalances.filter((b) => openOrderIds.has(b.order_id)),
     total_orders: openOrders.length,

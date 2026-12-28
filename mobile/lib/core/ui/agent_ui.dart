@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 import '../l10n/app_strings_ru.dart';
 import '../errors/user_facing_error.dart';
 import '../theme/app_colors.dart';
-import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
+import '../theme/generated/salec_tokens.dart';
+import 'agent_toast_layout.dart';
 import 'client_photo_thumb.dart';
 
 /// Agent 2.0 shablon UI — umumiy komponentlar.
@@ -369,62 +370,6 @@ class AgentBottomNav extends StatelessWidget {
   }
 }
 
-/// Shablondagi `Icon name="grid"` (3 kvadrat + 4 nuqta).
-class _AgentGridIcon extends StatelessWidget {
-  final double size;
-  final Color color;
-  const _AgentGridIcon({required this.size, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(
-      size: Size.square(size),
-      painter: _AgentGridIconPainter(color: color),
-    );
-  }
-}
-
-class _AgentGridIconPainter extends CustomPainter {
-  final Color color;
-  const _AgentGridIconPainter({required this.color});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final stroke = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = size.width * 0.085
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-
-    // Based on 24x24 grid.
-    double s(double v) => v * (size.width / 24.0);
-
-    final r = Radius.circular(s(1));
-    final rects = [
-      RRect.fromRectAndRadius(Rect.fromLTWH(s(4), s(4), s(6), s(6)), r),
-      RRect.fromRectAndRadius(Rect.fromLTWH(s(14), s(4), s(6), s(6)), r),
-      RRect.fromRectAndRadius(Rect.fromLTWH(s(4), s(14), s(6), s(6)), r),
-    ];
-    for (final rr in rects) {
-      canvas.drawRRect(rr, stroke);
-    }
-
-    final fill = Paint()..color = color;
-    for (final c in [
-      Offset(s(15), s(15)),
-      Offset(s(20), s(15)),
-      Offset(s(15), s(20)),
-      Offset(s(20), s(20)),
-    ]) {
-      canvas.drawCircle(c, s(1.2), fill);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _AgentGridIconPainter oldDelegate) => oldDelegate.color != color;
-}
-
 /// Oq kartochka (radius 16).
 class AgentSurfaceCard extends StatelessWidget {
   final Widget child;
@@ -470,7 +415,8 @@ class AgentPrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = color ?? AppColors.primary;
+    // Stage 4: default fill is Salec action primary (not Tezyuk cover).
+    final bg = color ?? SalecTokens.actionPrimary;
     return SizedBox(
       width: double.infinity,
       height: height,
@@ -478,9 +424,9 @@ class AgentPrimaryButton extends StatelessWidget {
         onPressed: onPressed,
         style: ElevatedButton.styleFrom(
           backgroundColor: bg,
-          disabledBackgroundColor: const Color(0xFFCBD5E1),
-          disabledForegroundColor: Colors.white,
-          foregroundColor: Colors.white,
+          disabledBackgroundColor: SalecTokens.actionDisabledBg,
+          disabledForegroundColor: SalecTokens.actionDisabledFg,
+          foregroundColor: SalecTokens.actionOnPrimary,
           elevation: onPressed == null ? 0 : 4,
           shadowColor: onPressed == null ? Colors.transparent : bg.withValues(alpha: 0.25),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(borderRadius)),
@@ -1138,9 +1084,12 @@ void showAgentToast(
   final text = UserFacingError.stripTechnical(message);
   final messenger = ScaffoldMessenger.of(context);
   final mq = MediaQuery.of(context);
-  final top = mq.padding.top;
-  // Floating SnackBar default pastga yopishadi — margin bilan tepaga ko‘taramiz.
-  final bottomMargin = (mq.size.height - top - 112).clamp(80.0, mq.size.height);
+  final top = agentToastTopOffset(
+    statusBar: mq.padding.top,
+    toolbarHeight: kToolbarHeight,
+  );
+  // Floating SnackBar pastdan chiqadi — header ostiga qo‘yamiz.
+  final bottomMargin = (mq.size.height - top - 72).clamp(0.0, mq.size.height);
   messenger.hideCurrentSnackBar();
   messenger.showSnackBar(
     SnackBar(

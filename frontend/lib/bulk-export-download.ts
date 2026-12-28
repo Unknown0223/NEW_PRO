@@ -18,25 +18,18 @@ export type RegisterSheetData = {
   rows: (string | number | boolean | null | undefined)[][];
 };
 
-function uniqueFileName(base: string, used: Set<string>): string {
-  const safe = base.replace(/[<>:"/\\|?*\x00-\x1f]/g, "_").trim() || "file.xlsx";
-  const withExt = safe.toLowerCase().endsWith(".xlsx") ? safe : `${safe}.xlsx`;
-  if (!used.has(withExt)) {
-    used.add(withExt);
-    return withExt;
-  }
-  const dot = withExt.lastIndexOf(".");
-  const stem = dot > 0 ? withExt.slice(0, dot) : withExt;
-  const ext = dot > 0 ? withExt.slice(dot) : ".xlsx";
-  let n = 2;
-  while (used.has(`${stem} (${n})${ext}`)) n++;
-  const name = `${stem} (${n})${ext}`;
-  used.add(name);
-  return name;
+/** Brauzer download nomi: har doim bitta .xlsx (eski .zip / .zip.xlsx nomlarini tuzatadi). */
+export function normalizeBulkDownloadFilename(filename: string): string {
+  const name = filename.trim() || "file.xlsx";
+  const lower = name.toLowerCase();
+  if (lower.endsWith(".zip.xlsx")) return `${name.slice(0, -9)}.xlsx`;
+  if (lower.endsWith(".zip")) return `${name.slice(0, -4)}.xlsx`;
+  if (lower.endsWith(".xlsx")) return name;
+  return `${name}.xlsx`;
 }
 
 function triggerBlobDownload(blob: Blob, filename: string) {
-  const out = filename.toLowerCase().endsWith(".xlsx") ? filename : `${filename}.xlsx`;
+  const out = normalizeBulkDownloadFilename(filename);
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -85,19 +78,6 @@ async function fetchTemplateBlob(
     fallbackFilename: `${template.label}.xlsx`
   });
   return blob;
-}
-
-async function downloadAsZip(sources: XlsxSheetSource[], zipName: string): Promise<void> {
-  const used = new Set<string>();
-  const JSZip = (await import("jszip")).default;
-  const zip = new JSZip();
-  for (const s of sources) {
-    const name = uniqueFileName(`${s.label}.xlsx`, used);
-    const data = s.data instanceof Blob ? s.data : s.data;
-    zip.file(name, data);
-  }
-  const zipBlob = await zip.generateAsync({ type: "blob" });
-  triggerBlobDownload(zipBlob, zipName);
 }
 
 export async function downloadBulkExportSelection(args: {
@@ -153,32 +133,32 @@ export async function downloadBulkExportSelection(args: {
 
   if (sources.length === 1) {
     const only = sources[0]!;
-    const blob =
-      only.data instanceof Blob
-        ? only.data
-        : new Blob([only.data], {
-            type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-          });
-    triggerBlobDownload(blob, outName);
-    return;
-  }
-
-  try {
-    const merged = await mergeXlsxSourcesToBuffer(sources);
+    if (only.data instanceof Blob) {
+      triggerBlobDownload(only.data, outName);
+      return;
+    }
+    const bytes =
+      only.data instanceof ArrayBuffer
+        ? new Uint8Array(only.data)
+        : (() => {
+            const copy = new Uint8Array(only.data.byteLength);
+            copy.set(new Uint8Array(only.data.buffer, only.data.byteOffset, only.data.byteLength));
+            return copy;
+          })();
     triggerBlobDownload(
-      new Blob([merged], {
+      new Blob([bytes as BlobPart], {
         type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
       }),
       outName
     );
-  } catch (mergeErr) {
-    console.error("[bulk-export] merge failed, fallback zip", mergeErr);
-    try {
-      await downloadAsZip(sources, `zagruzka_${day}.zip`);
-    } catch (zipErr) {
-      const mergeMsg = mergeErr instanceof Error ? mergeErr.message : "Ошибка объединения";
-      const zipMsg = zipErr instanceof Error ? zipErr.message : "Ошибка ZIP";
-      throw new Error(`${mergeMsg}. ZIP: ${zipMsg}`);
-    }
+    return;
   }
+
+  const merged = await mergeXlsxSourcesToBuffer(sources);
+  triggerBlobDownload(
+    new Blob([merged], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    }),
+    outName
+  );
 }

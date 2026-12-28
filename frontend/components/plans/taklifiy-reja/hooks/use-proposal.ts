@@ -190,7 +190,7 @@ export function useProposal() {
           queryKey: proposalKeys.draft(tenantSlug, context.directionId, context.target)
         });
       } catch (e) {
-        notify(e instanceof Error ? e.message : "Draft saqlanmadi", "error");
+        notify(e instanceof Error ? e.message : "Черновик не сохранён", "error");
       } finally {
         setSaving(false);
       }
@@ -224,7 +224,7 @@ export function useProposal() {
   const deleteDraftRow = useCallback(
     (kpiGroupId: number, key: string, _n?: string) => {
       setRemoved((r) => [...r, { kpiGroupId, key }]);
-      notify("Qator draftdan olib tashlandi", "info");
+      notify("Строка убрана из черновика", "info");
     },
     [notify]
   );
@@ -235,7 +235,7 @@ export function useProposal() {
   const renameDraft = useCallback(
     (name: string) => {
       if (draftMeta) setDraftMeta({ ...draftMeta, name });
-      notify("Draft nomi yangilandi");
+      notify("Название черновика обновлено");
     },
     [draftMeta, notify]
   );
@@ -244,10 +244,10 @@ export function useProposal() {
     setRemoved([]);
     setHistory([]);
     setDraftMeta(null);
-    notify("Draft tozalandi", "info");
+    notify("Черновик очищен", "info");
   }, [notify]);
   const importDraft = useCallback(
-    (_draft: unknown) => notify("Server draft JSON import hozircha o‘chirilgan", "info"),
+    (_draft: unknown) => notify("Импорт JSON серверного черновика пока отключён", "info"),
     [notify]
   );
 
@@ -262,23 +262,23 @@ export function useProposal() {
       ),
       "text/csv;charset=utf-8"
     );
-    notify("CSV eksport qilindi");
+    notify("CSV экспортирован");
   }, [context, input, result, visibleKpiIds, kpiGroups, notify]);
 
   const applyDraft = useCallback(async () => {
     if (!tenantSlug || !draftMeta) {
-      notify("Avval draftni saqlang", "info");
+      notify("Сначала сохраните черновик", "info");
       return;
     }
     setSaving(true);
     try {
       await applyProposalDraft(tenantSlug, draftMeta.id, draftMeta.version);
-      notify("Tayyor qatorlar draft targetlarga yozildi");
+      notify("Готовые строки записаны в целевые черновики");
       void qc.invalidateQueries({
         queryKey: proposalKeys.draft(tenantSlug, context.directionId, context.target)
       });
     } catch (e) {
-      notify(e instanceof Error ? e.message : "Apply muvaffaqiyatsiz", "error");
+      notify(e instanceof Error ? e.message : "Применение не удалось", "error");
     } finally {
       setSaving(false);
     }
@@ -286,7 +286,7 @@ export function useProposal() {
 
   const sharedDraft = {
     key: `${context.directionId}:${context.target.year}-${context.target.month}`,
-    name: draftMeta?.name ?? "Umumiy draft",
+    name: draftMeta?.name ?? "Общий черновик",
     context,
     configs,
     visibleKpiIds,

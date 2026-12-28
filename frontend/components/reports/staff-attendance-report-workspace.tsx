@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Camera, Download, RefreshCw } from "lucide-react";
+import { PageHeader } from "@/components/dashboard/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -81,14 +82,13 @@ export function StaffAttendanceReportWorkspace() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Посещения сотрудников</h1>
-          <p className="text-sm text-muted-foreground">
-            Табель / Face ID отметки за период. Снимок — только с отметки (photo_front).
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+      <PageHeader
+        headingId="reports-staff-attendance-title"
+        className="border-0 pb-0"
+        title="Посещения сотрудников"
+        description="Табель / Face ID отметки за период. Снимок — только с отметки (photo_front)."
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
           <Input type="date" className="h-9 w-auto" value={from} onChange={(e) => setFrom(e.target.value)} />
           <Input type="date" className="h-9 w-auto" value={to} onChange={(e) => setTo(e.target.value)} />
           <Input
@@ -105,8 +105,9 @@ export function StaffAttendanceReportWorkspace() {
               <Download className="mr-1 size-3.5" /> Excel
             </Button>
           ) : null}
-        </div>
-      </div>
+          </div>
+        }
+      />
 
       {error ? <Card className="p-3 text-sm text-red-700">{error}</Card> : null}
       {marksQ.isError ? <Card className="p-3 text-sm text-red-700">Не удалось загрузить отметки.</Card> : null}
@@ -148,7 +149,7 @@ export function StaffAttendanceReportWorkspace() {
                     <td className="px-3 py-2">{row.source}</td>
                     <td className="px-3 py-2">
                       {row.has_photo_front ? (
-                        <span className="inline-flex items-center gap-1 text-teal-700">
+                        <span className="inline-flex items-center gap-1 text-[var(--salec-color-status-success)]">
                           <Camera className="size-3.5" /> да
                         </span>
                       ) : (

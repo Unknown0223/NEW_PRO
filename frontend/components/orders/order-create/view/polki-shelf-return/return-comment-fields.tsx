@@ -101,7 +101,7 @@ export function ReturnCommentFields({ vm }: { vm: OrderCreateVm }) {
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
           <span className="inline-flex items-center gap-1">
-            <Shield className="h-3.5 w-3.5 text-emerald-500" aria-hidden />
+            <Shield className="h-3.5 w-3.5 text-[var(--salec-color-status-success)]" aria-hidden />
             Данные передаются ответственному менеджеру
           </span>
           <Button

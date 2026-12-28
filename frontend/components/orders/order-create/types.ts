@@ -110,6 +110,12 @@ export type PolkiLinesTableProps = {
   polkiAutoBonusPreviewPending?: boolean;
   polkiAutoBonusPreviewError?: boolean;
   polkiBonusCalcMode?: import("./view/polki-shelf-return/polki-bonus-calc").PolkiBonusCalcMode;
+  polkiSnapshotBonus?: boolean;
+  polkiPaidQty?: Record<string, string>;
+  setPolkiPaidQty?: Dispatch<SetStateAction<Record<string, string>>>;
+  polkiBonusQty?: Record<string, string>;
+  setPolkiBonusQty?: Dispatch<SetStateAction<Record<string, string>>>;
+  polkiCatalogProducts?: Array<{ id: number; name: string }>;
 };
 
 export type OrderCreateContextResponse = {

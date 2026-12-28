@@ -51,12 +51,12 @@ export function AgentRestrictionsDialog({
 
   return (
     <AgentTemplateModal title="Ограничения" onClose={onClose} width="max-w-lg">
-      <div className="mb-4 flex items-center gap-2.5 rounded-xl border border-teal-100 bg-gradient-to-r from-teal-50 to-emerald-50/60 px-3.5 py-2.5">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teal-600 text-sm text-white shadow-sm">
+      <div className="mb-4 flex items-center gap-2.5 rounded-xl border border-[color-mix(in_srgb,var(--salec-color-status-success)_25%,white)] bg-gradient-to-r from-[var(--salec-color-soft-success)] to-[var(--salec-color-soft-success)]/60 px-3.5 py-2.5">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--salec-color-action-primary)] text-sm text-white shadow-sm">
           {chipCount > 1 ? chipCount : "👤"}
         </span>
         <div className="min-w-0">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-teal-600">
+          <p className="text-[11px] font-medium uppercase tracking-wide text-[var(--salec-color-action-primary)]">
             {chipCount > 1 ? "Агенты" : "Агент"}
           </p>
           <p className="truncate text-sm font-semibold text-slate-800">{chipLabel}</p>
@@ -71,7 +71,7 @@ export function AgentRestrictionsDialog({
         </p>
         <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
           Откройте{" "}
-          <Link href={slotHref} className="font-semibold text-teal-700 underline">
+          <Link href={slotHref} className="font-semibold text-[var(--salec-color-status-success)] underline">
             Рабочее место
           </Link>{" "}
           → «Конфигурация места» и задайте типы цен, entitlements и прочие параметры места.

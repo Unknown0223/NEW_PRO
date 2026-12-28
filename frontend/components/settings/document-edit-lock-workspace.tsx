@@ -346,7 +346,7 @@ export function DocumentEditLockWorkspace() {
             </span>
           </div>
           <div className="flex gap-2 text-xs leading-relaxed text-muted-foreground">
-            <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
+            <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--salec-color-status-success)]" />
             <span>
               <span className="font-medium text-foreground">Временно</span> — конкретный документ +
               конкретный сотрудник
@@ -385,7 +385,7 @@ export function DocumentEditLockWorkspace() {
 
       {msg ? (
         <p
-          className="rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm text-teal-950 dark:border-teal-800 dark:bg-teal-950/40 dark:text-teal-100"
+          className="rounded-xl border border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] bg-[var(--salec-color-soft-success)] px-4 py-3 text-sm text-[var(--salec-color-soft-on-success)] dark:border-[var(--salec-color-action-primary)] dark:bg-[var(--salec-color-soft-success)]/40 dark:text-[var(--salec-color-action-primary)]"
           role="status"
         >
           {msg}
@@ -422,7 +422,7 @@ export function DocumentEditLockWorkspace() {
                 className={cn(
                   "mt-3 flex gap-2 rounded-lg border px-3 py-2.5 text-sm",
                   settings.enabled
-                    ? "border-teal-200 bg-teal-50 text-teal-950 dark:border-teal-800 dark:bg-teal-950/30 dark:text-teal-100"
+                    ? "border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] bg-[var(--salec-color-soft-success)] text-[var(--salec-color-soft-on-success)] dark:border-[var(--salec-color-action-primary)] dark:bg-[var(--salec-color-soft-success)]/30 dark:text-[var(--salec-color-action-primary)]"
                     : "border-amber-200 bg-amber-50 text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100"
                 )}
               >

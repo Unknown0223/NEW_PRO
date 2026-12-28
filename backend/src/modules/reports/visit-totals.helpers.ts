@@ -300,8 +300,9 @@ export function decToString(v: Prisma.Decimal | string | number | null | undefin
 }
 
 export function agentLabel(name: string, code: string | null): string {
-  const c = (code ?? "").trim();
-  return c ? `${c} — ${name}` : name;
+  const n = (name ?? "").trim();
+  if (n) return n;
+  return (code ?? "").trim();
 }
 
 export function matchesSearch(label: string, search: string): boolean {

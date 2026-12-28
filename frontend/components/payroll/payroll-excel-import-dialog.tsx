@@ -89,7 +89,7 @@ export function PayrollExcelImportDialog<T>(p: Props<T>) {
         <p className="text-[12.5px] leading-relaxed text-muted-foreground">{p.hint}</p>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" className={PAYROLL_BTN.secondary} onClick={() => void downloadXlsx(p.templateFile, p.templateHeader, [])}>
-            <Download className="text-emerald-600" /> Шаблон
+            <Download className="text-[var(--salec-color-action-primary)]" /> Шаблон
           </button>
           <span className="text-[12px] text-muted-foreground">Колонки: {p.templateHeader.join(", ")}</span>
         </div>
@@ -114,7 +114,7 @@ export function PayrollExcelImportDialog<T>(p: Props<T>) {
                     <td className={CELL}>{r.code}</td>
                     <td className={CELL}>{r.fio ?? "—"}</td>
                     <td className={cn(CELL, "text-right tabular-nums")}>{money(r.amount ?? null)}</td>
-                    <td className={cn(CELL, okSet.has(r.status) ? "text-emerald-700" : "text-rose-700")}>
+                    <td className={cn(CELL, okSet.has(r.status) ? "text-[var(--salec-color-status-success)]" : "text-rose-700")}>
                       {p.statusLabels[r.status] ?? r.status}
                       {r.note ? <span className="ml-1 text-[12px] text-muted-foreground">{r.note}</span> : null}
                     </td>

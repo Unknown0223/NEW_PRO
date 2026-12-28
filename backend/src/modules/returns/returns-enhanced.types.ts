@@ -44,7 +44,10 @@ export type ClientReturnsData = {
     total_sum: string;
     bonus_sum: string;
     created_at: string;
+    bonus_return_snapshot?: boolean;
   }[];
+  /** Barcha manba zakazlar shartsiz bonus (SalesDoc snapshot). */
+  bonus_return_snapshot?: boolean;
   items: OrderItemSummary[];
   /** Po zakaz: boshlang‘ich / qaytarilgan / qoldiq (pullik + bonus). */
   order_balance?: OrderReturnBalance | null;

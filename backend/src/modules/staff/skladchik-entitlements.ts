@@ -27,7 +27,9 @@ export const SKLADCHIK_ENTITLEMENT_KEYS = [
   "return_invoice_detail",
   "return_invoice_confirm",
   "warehouse_block_list",
-  "warehouse_block_confirm_empty"
+  "warehouse_block_confirm_empty",
+  /** Blok ↔ dastavchik / yuklarni blokka yig‘ish */
+  "warehouse_block_assign"
 ] as const;
 
 export type SkladchikEntitlementKey = (typeof SKLADCHIK_ENTITLEMENT_KEYS)[number];

@@ -5,11 +5,11 @@ import { fmt, formulaLabel, rowStatus } from "@taklifiy/lib/format";
 import { Badge, Button, cx } from "./ui";
 
 function statusTone(status: string): "green" | "red" | "amber" | "neutral" {
-  return status === "Tayyor"
+  return status === "Готово"
     ? "green"
-    : status === "Ma’lumot kerak"
+    : status === "Нужны данные"
       ? "red"
-      : status === "Tekshiring"
+      : status === "Проверьте"
         ? "amber"
         : "neutral";
 }
@@ -34,8 +34,8 @@ export function CompactCell({
     <td key={id} className="px-2 py-1.5 align-top">
       <button
         type="button"
-        aria-label={`${employeeName} KPI ${id} katagi`}
-        title="KPI ustunini kengaytirib tafsilotni ko‘rish"
+        aria-label={`Ячейка ${employeeName} KPI ${id}`}
+        title="Раскрыть столбец KPI и посмотреть детали"
         onClick={() => onExpand(id)}
         className="w-full rounded-md border border-transparent px-2 py-1 text-left transition hover:border-brand-200 hover:bg-brand-50/50"
       >
@@ -44,7 +44,7 @@ export function CompactCell({
             "numeric block text-[11px] font-bold",
             row?.row?.value == null
               ? "text-[#b1bbb4]"
-              : status === "Ma’lumot kerak"
+              : status === "Нужны данные"
                 ? "text-red-500"
                 : "text-brand-700"
           )}
@@ -55,11 +55,11 @@ export function CompactCell({
           <span
             className={cx(
               "size-1.5 shrink-0 rounded-full",
-              status === "Tayyor"
+              status === "Готово"
                 ? "bg-brand-500"
-                : status === "Ma’lumot kerak"
+                : status === "Нужны данные"
                   ? "bg-red-400"
-                  : status === "Tekshiring"
+                  : status === "Проверьте"
                     ? "bg-amber-400"
                     : "bg-[#c5d1c8]"
             )}
@@ -72,8 +72,8 @@ export function CompactCell({
         <div className="mt-1 flex justify-end">
           <button
             type="button"
-            aria-label={`${employeeName} KPI ${id} tarixi`}
-            title="Katak tarixi (kim / qachon / nima)"
+            aria-label={`История ${employeeName} KPI ${id}`}
+            title="История ячейки (кто / когда / что)"
             className="icon-btn size-5"
             onClick={() => onHistory({ kpiGroupId: id, key: row.key, employeeName })}
           >
@@ -81,7 +81,7 @@ export function CompactCell({
           </button>
         </div>
       ) : (
-        <p className="mt-1 text-right text-[9px] text-[#a0aba4]">Qator o‘chirilgan</p>
+        <p className="mt-1 text-right text-[9px] text-[#a0aba4]">Строка удалена</p>
       )}
     </td>
   );
@@ -100,14 +100,14 @@ export function DetailCells({
   onDelete: (row: DraftRow) => void;
 }) {
   const label = `${employeeName} KPI ${id}`;
-  const status = row?.row ? rowStatus(row.row) : "O‘chirilgan";
+  const status = row?.row ? rowStatus(row.row) : "Удалён";
   return (
     <>
       <td className="px-2 py-1.5 align-top">
         <span className="numeric block text-[10px] font-semibold">{fmt(row?.fact)}</span>
         {row && !row.factUsable && row.previousPlan && (
           <span className="block truncate text-[8px] font-medium text-sky-700">
-            Eski reja {fmt(row.previousPlan)} so‘m
+            Старый план {fmt(row.previousPlan)} сум
           </span>
         )}
       </td>
@@ -126,27 +126,27 @@ export function DetailCells({
             <span className="block truncate text-[#a0aba4]">{row.lastChange.action}</span>
           </>
         ) : (
-          <span className="text-[#b0bbb3]">O‘zgartirilmagan</span>
+          <span className="text-[#b0bbb3]">Не изменялось</span>
         )}
       </td>
       <td className="px-2 py-1.5">
         {row ? (
           <div className="flex flex-wrap gap-1">
             <Button
-              aria-label={`${label} qatorini tahrirlash`}
-              title="Qatorni joyida tahrirlash"
+              aria-label={`Редактировать строку ${label}`}
+              title="Редактировать строку на месте"
               className="h-7 px-2 text-[10px]"
               onClick={() => onEdit({ kpiGroupId: id, key: row.key })}
             >
-              <Pencil size={10} /> Tahrir
+              <Pencil size={10} /> Правка
             </Button>
             <Button
-              aria-label={`${label} tarixi`}
-              title="Katak tarixi"
+              aria-label={`История ${label}`}
+              title="История ячейки"
               className="h-7 px-2 text-[10px]"
               onClick={() => onHistory({ kpiGroupId: id, key: row.key, employeeName })}
             >
-              <History size={10} /> Tarix
+              <History size={10} /> История
               {row.changes > 0 && (
                 <span className="rounded bg-brand-50 px-1 text-[9px] text-brand-700">
                   {row.changes}
@@ -154,8 +154,8 @@ export function DetailCells({
               )}
             </Button>
             <Button
-              aria-label={`${label} qatorini o‘chirish`}
-              title="Qatorni o‘chirish"
+              aria-label={`Удалить строку ${label}`}
+              title="Удалить строку"
               variant="ghost"
               className="h-7 px-2 text-[10px] hover:text-red-600"
               onClick={() => onDelete(row)}
@@ -164,7 +164,7 @@ export function DetailCells({
             </Button>
           </div>
         ) : (
-          <span className="text-[9px] text-[#a0aba4]">Qator o‘chirilgan</span>
+          <span className="text-[9px] text-[#a0aba4]">Строка удалена</span>
         )}
       </td>
     </>

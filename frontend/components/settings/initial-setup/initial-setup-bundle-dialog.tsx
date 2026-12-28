@@ -110,7 +110,7 @@ export function InitialSetupBundleDialog({
                   {log?.status === "running" ? (
                     <Loader2 className="size-3 shrink-0 animate-spin" />
                   ) : log?.status === "done" ? (
-                    <CheckCircle2 className="size-3 shrink-0 text-emerald-500" />
+                    <CheckCircle2 className="size-3 shrink-0 text-[var(--salec-color-status-success)]" />
                   ) : log?.status === "skipped" ? (
                     <SkipForward className="size-3 shrink-0 opacity-60" />
                   ) : (

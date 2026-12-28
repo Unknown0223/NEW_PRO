@@ -2976,48 +2976,6 @@ class _OrderBonusDiscountSheetState extends State<OrderBonusDiscountSheet> {
     );
   }
 
-  Widget _giftProductReadOnlyRow(OrderBonusPreviewRule rule, GiftProductPreview g) {
-    final orderQty = _orderQtyByProduct();
-    var qty = _giftQtyFor(rule, g.productId);
-    if (qty <= 0 && _hasPerSkuBonusPlan(rule)) {
-      qty = _assortmentBonusForGift(rule, g, orderQty);
-    }
-    if (qty <= 0) return const SizedBox.shrink();
-    final shortage = _giftStockShortage(rule, g);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 6),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: shortage > 0 ? AppColors.error.withValues(alpha: 0.04) : Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: shortage > 0 ? AppColors.error.withValues(alpha: 0.35) : Colors.grey.shade200,
-        ),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(g.name, style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.w500)),
-                const SizedBox(height: 4),
-                _giftStockSubtitle(rule, g),
-              ],
-            ),
-          ),
-          Text(
-            '× $qty',
-            style: AppTypography.headlineSmall.copyWith(
-              color: shortage > 0 ? AppColors.error : AppColors.agentAccent,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _discountPercentBlock(OrderDiscountPreviewRule d) {
     final pct = d.discountPct?.toStringAsFixed(0) ?? '0';
     final selected = _selectedDiscountRuleId == d.ruleId;

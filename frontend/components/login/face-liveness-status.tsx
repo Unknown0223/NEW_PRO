@@ -50,20 +50,20 @@ export function FaceLivenessStatus({
             {Array.from({ length: Math.max(total, 1) }, (_, i) => (
               <span
                 key={i}
-                className={`h-1.5 rounded-full transition-all duration-300 ${
+                className={`h-1.5 rounded-full transition-colors duration-300 ${
                   i < doneCount
-                    ? "w-4 bg-emerald-500"
+                    ? "w-4 bg-[var(--salec-color-status-success)]"
                     : i === stepIdx && phase === "liveness"
-                      ? "w-5 bg-teal-500"
+                      ? "w-5 bg-[var(--salec-color-action-primary)]"
                       : verifying || phase === "align"
-                        ? "w-4 bg-teal-400"
+                        ? "w-4 bg-[var(--salec-color-action-primary)]"
                         : "w-2.5 bg-slate-200"
                 }`}
               />
             ))}
             <span
-              className={`h-1.5 rounded-full transition-all duration-300 ${
-                verifying || outcome === "success" ? "w-4 bg-emerald-500" : "w-2.5 bg-slate-200"
+              className={`h-1.5 rounded-full transition-colors duration-300 ${
+                verifying || outcome === "success" ? "w-4 bg-[var(--salec-color-status-success)]" : "w-2.5 bg-slate-200"
               }`}
               title="Сервер"
             />
@@ -81,14 +81,14 @@ export function FaceLivenessStatus({
         {detectorReady && !detectorError && phase === "liveness" && !outcome ? (
           <div className="mx-auto mt-2 h-1.5 w-full max-w-[12rem] overflow-hidden rounded-full bg-slate-200">
             <div
-              className="h-full rounded-full bg-teal-500 transition-[width] duration-100"
+              className="h-full rounded-full bg-[var(--salec-color-action-primary)] transition-[width] duration-100"
               style={{ width: `${Math.round(shownProgress * 100)}%` }}
             />
           </div>
         ) : null}
         {verifying && !outcome ? (
           <div className="mx-auto mt-2 h-1.5 w-full max-w-[12rem] overflow-hidden rounded-full bg-slate-200">
-            <div className="h-full w-1/2 animate-pulse rounded-full bg-teal-500" />
+            <div className="h-full w-1/2 animate-pulse rounded-full bg-[var(--salec-color-action-primary)]" />
           </div>
         ) : null}
       </div>

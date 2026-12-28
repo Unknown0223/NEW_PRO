@@ -63,13 +63,7 @@ async function replaceUserRoleLinksTx(
   });
 }
 
-/** Некорректный список подчинённых (не тот тенант, сам себе и т.п.). */
-export class SuperviseePatchError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "SuperviseePatchError";
-  }
-}
+export { SuperviseePatchError } from "./access-supervisee-patch";
 
 export type ApplyAccessUserPatchTxOpts = {
   permissionIdByKey?: ReadonlyMap<string, number>;
@@ -245,63 +239,17 @@ export async function applyAccessUserPatchBodyTx(
       },
       txOpts?.scopeTx
     );
+    if (body.territory_ids !== undefined) {
+      const { syncAccessTerritoriesToActiveSlot } = await import(
+        "../work-slots/work-slots.territory-access-sync"
+      );
+      await syncAccessTerritoriesToActiveSlot(tx, tenantId, userId);
+    }
   }
 
   if (superviseeTouched) {
-    const { getActiveSlotForUser } = await import("../work-slots/work-slots.query.read");
-    const activeSlot = await getActiveSlotForUser(userId);
-    if (activeSlot != null) {
-      const slotMeta = await tx.workSlot.findFirst({
-        where: { id: activeSlot.slot_id, tenant_id: tenantId },
-        select: { slot_type: true }
-      });
-      if (slotMeta?.slot_type === "supervisor") {
-        throw new SuperviseePatchError(
-          "Подчинённые настраиваются в Рабочее место → Команда (WORKPLACE_ON_SLOT)."
-        );
-      }
-    }
-    const raw = body.supervisee_user_ids ?? [];
-    const desired = [...new Set(raw)];
-    if (desired.includes(userId)) {
-      throw new SuperviseePatchError("Нельзя назначить самого себя подчинённым.");
-    }
-    if (desired.length > 0) {
-      const found = await tx.user.findMany({
-        where: { tenant_id: tenantId, id: { in: desired } },
-        select: { id: true }
-      });
-      if (found.length !== desired.length) {
-        throw new SuperviseePatchError("Один или несколько пользователей не найдены в организации.");
-      }
-    }
-    await tx.userStaffLink.deleteMany({
-      where: {
-        user_id: userId,
-        ...(desired.length > 0 ? { staff_user_id: { notIn: desired } } : {})
-      }
-    });
-    if (desired.length > 0) {
-      await tx.userStaffLink.createMany({
-        data: desired.map((staff_user_id) => ({ tenant_id: tenantId, user_id: userId, staff_user_id })),
-        skipDuplicates: true
-      });
-    }
-    await tx.user.updateMany({
-      where: {
-        tenant_id: tenantId,
-        supervisor_user_id: userId,
-        ...(desired.length > 0 ? { id: { notIn: desired } } : {})
-      },
-      data: { supervisor_user_id: null }
-    });
-    // Supervayzer ierarxiyasi (bitta rahbar) faqat supervisor roli uchun; boshqalar xodimni boshqalardan tortib olmasin.
-    if (desired.length > 0 && rbacRole === "supervisor") {
-      await tx.user.updateMany({
-        where: { tenant_id: tenantId, id: { in: desired } },
-        data: { supervisor_user_id: userId }
-      });
-    }
+    const { applyAccessSuperviseePatch } = await import("./access-supervisee-patch");
+    await applyAccessSuperviseePatch(tx, tenantId, userId, body.supervisee_user_ids, rbacRole);
   }
 }
 

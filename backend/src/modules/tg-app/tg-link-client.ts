@@ -94,7 +94,9 @@ export async function onClientCode(ctx: ChatCtx, raw: string, fresh: boolean): P
           select: { telegram_id: true }
         })
       : [],
-    prisma.tgClientLink.count({ where: { telegram_id: ctx.telegramId, status: { in: ["active", "pending"] } } })
+    prisma.tgClientLink.count({
+      where: { tenant_id: ctx.tenantId, telegram_id: ctx.telegramId, status: { in: ["active", "pending"] } }
+    })
   ]);
 
   const already = linksForClient.some((l) => l.telegram_id === ctx.telegramId);

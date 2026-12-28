@@ -341,7 +341,7 @@ export function ClientsTemplateFiltersPanel({
               onClick={() => patch({ activeFilter: "true" })}
               className={
                 draft.activeFilter !== "false"
-                  ? "rounded-md bg-emerald-500 px-3 py-1.5 text-sm font-semibold text-white shadow-sm"
+                  ? "rounded-md bg-[var(--salec-color-status-success)] px-3 py-1.5 text-sm font-semibold text-white shadow-sm"
                   : "rounded-md px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-card hover:text-gray-900"
               }
             >
@@ -378,7 +378,7 @@ export function ClientsTemplateFiltersPanel({
               ref={dateAnchorRef}
               type="button"
               onClick={() => setDateOpen(true)}
-              className="mx-1 whitespace-nowrap font-medium text-gray-700 hover:text-emerald-700"
+              className="mx-1 whitespace-nowrap font-medium text-gray-700 hover:text-[var(--salec-color-status-success)]"
             >
               {dateLabel}
             </button>
@@ -397,7 +397,7 @@ export function ClientsTemplateFiltersPanel({
           {canCreate ? (
             <Link
               href="/clients/new"
-              className="whitespace-nowrap rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-600"
+              className="whitespace-nowrap rounded-lg bg-[var(--salec-color-status-success)] px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[var(--salec-color-action-primary)]"
             >
               Добавить клиента
             </Link>
@@ -431,7 +431,7 @@ export function ClientsTemplateFiltersPanel({
           <button
             type="button"
             onClick={onApply}
-            className="h-[38px] flex-1 whitespace-nowrap rounded-lg bg-emerald-500 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-600"
+            className="h-[38px] flex-1 whitespace-nowrap rounded-lg bg-[var(--salec-color-status-success)] text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[var(--salec-color-action-primary)]"
           >
             Применить
           </button>

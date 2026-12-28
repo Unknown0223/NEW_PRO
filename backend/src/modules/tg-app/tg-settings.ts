@@ -83,7 +83,11 @@ export async function doUnlink(ctx: ChatCtx, id: Identity): Promise<void> {
     await staffLogout(ctx, id.user.id);
   } else {
     await prisma.tgClientLink.updateMany({
-      where: { telegram_id: ctx.telegramId, status: { in: ["active", "pending"] } },
+      where: {
+        tenant_id: ctx.tenantId,
+        telegram_id: ctx.telegramId,
+        status: { in: ["active", "pending"] }
+      },
       data: { status: "revoked", revoked_at: new Date(), revoke_reason: "self_unlink" }
     });
     await logAttempt({ tenantId: ctx.tenantId, telegramId: ctx.telegramId, kind: "client_unlink", ok: true });

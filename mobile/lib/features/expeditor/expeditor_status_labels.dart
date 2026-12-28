@@ -1,20 +1,22 @@
+import 'shared/tezyuk_expeditor_chrome.dart';
+
 /// Ekspeditor buyurtma holati — foydalanuvchiga ko'rinadigan matn.
 String expeditorStatusLabel(String status) {
   switch (status.trim().toLowerCase()) {
     case 'new':
-      return 'Yangi';
+      return expeditorLabel('Новый', 'Yangi');
     case 'confirmed':
-      return 'Tasdiqlangan';
+      return expeditorLabel('Подтверждён', 'Tasdiqlangan');
     case 'picking':
-      return 'Yig\'ilmoqda';
+      return expeditorLabel('Комплектация', 'Yig\'ilmoqda');
     case 'delivering':
-      return 'Yetkazilmoqda';
+      return expeditorLabel('В доставке', 'Yetkazilmoqda');
     case 'delivered':
-      return 'Yetkazildi';
+      return expeditorLabel('Доставлено', 'Yetkazildi');
     case 'returned':
-      return 'Qaytarildi';
+      return expeditorLabel('Возврат', 'Qaytarildi');
     case 'cancelled':
-      return 'Bekor qilindi';
+      return expeditorLabel('Отменён', 'Bekor qilindi');
     default:
       return status;
   }
@@ -23,13 +25,13 @@ String expeditorStatusLabel(String status) {
 String expeditorReturnReasonLabel(String code) {
   switch (code) {
     case 'defective':
-      return 'Nuqsonli mahsulot';
+      return expeditorLabel('Брак', 'Nuqsonli mahsulot');
     case 'wrong':
-      return 'Noto\'g\'ri mahsulot';
+      return expeditorLabel('Неверный товар', 'Noto\'g\'ri mahsulot');
     case 'excess':
-      return 'Ortiqcha';
+      return expeditorLabel('Излишек', 'Ortiqcha');
     case 'other':
-      return 'Boshqa';
+      return expeditorLabel('Другое', 'Boshqa');
     default:
       return code;
   }
@@ -39,13 +41,13 @@ String expeditorReturnReasonLabel(String code) {
 String expeditorPaymentWorkflowLabel(String status) {
   switch (status.trim().toLowerCase()) {
     case 'pending_confirmation':
-      return 'Tasdiqlanmoqda';
+      return expeditorLabel('Ожидает подтверждения', 'Tasdiqlanmoqda');
     case 'confirmed':
-      return 'Tasdiqlandi';
+      return expeditorLabel('Подтверждено', 'Tasdiqlandi');
     case 'rejected':
-      return 'Rad etildi';
+      return expeditorLabel('Отклонено', 'Rad etildi');
     case 'deleted':
-      return 'Bekor qilindi';
+      return expeditorLabel('Отменено', 'Bekor qilindi');
     default:
       return status;
   }

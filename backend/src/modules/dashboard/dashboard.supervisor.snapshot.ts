@@ -49,6 +49,8 @@ import {
 import { loadSupervisorProductAnalyticsBlocks } from "./dashboard.supervisor.snapshot-products";
 import { loadSupervisorVisitAndSalesBlocks } from "./dashboard.supervisor.snapshot-visits";
 import { loadSupervisorMonthlyKpiPlanBlock } from "../plans/plans.monitoring-aggregates";
+import { loadPaymentMethodEntriesForResolve } from "../tenant-settings/tenant-settings.profile.read";
+import { labelSupervisorPaymentMethods } from "./dashboard.payment-labels";
 
 export async function getSupervisorDashboardSnapshot(
   tenantId: number,
@@ -134,10 +136,10 @@ export async function getSupervisorDashboardSnapshot(
     }))
     .sort((a, b) => a.name.localeCompare(b.name, "ru"));
 
-  const salesByPaymentMethod = paymentBreakdownRows.map((row) => ({
-    method: row.method === "_" ? "" : row.method,
-    sum: decToString(row.s)
-  }));
+  const salesByPaymentMethod = labelSupervisorPaymentMethods(
+    paymentBreakdownRows,
+    await loadPaymentMethodEntriesForResolve(tenantId)
+  );
 
   const monthlyPlan = await loadSupervisorMonthlyKpiPlanBlock(tenantId, filters);
 

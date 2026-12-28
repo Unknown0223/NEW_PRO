@@ -4,79 +4,53 @@
  * Hech qachon xom obyekt qaytarmaydi: barcha qiymatlar satrga aylantiriladi,
  * maxfiy maydonlar (parol/token/PINFL/INN) olib tashlanadi.
  */
+import { chrome, columnLabelFor, displayCellValue, HIDDEN_COLUMN_KEYS } from "./ai.labels";
 import { money, truncate } from "./ai.text";
 import type { AiTableResult } from "./ai.types";
 
-const SECRET_KEY = /(password|passwd|token|secret|hash|pinfl|passport|inn|refresh)/i;
+const SECRET_KEY = /(password|passwd|token|secret|hash|pinfl|passport|refresh|(^|_)inn(_|$))/i;
 const MONEY_KEY = /(sum|amount|price|debt|balance|revenue|cost|total|outstanding|salary|limit|paid|refund|profit)/i;
 const DATE_KEY = /(date|_at$|created|updated|paid_at|delivered_at)/i;
 const ID_KEY = /(^id$|_id$|number|raqam|sku|code|login)/i;
-
-const COLUMN_LABELS: Record<string, string> = {
-  id: "ID",
-  number: "Raqam",
-  name: "Nomi",
-  client_name: "Mijoz",
-  client_legal_name: "Yuridik nom",
-  client_code: "Mijoz kodi",
-  client_id: "Mijoz ID",
-  agent_name: "Agent",
-  expeditor_name: "Ekspeditor",
-  fio: "F.I.SH",
-  login: "Login",
-  role: "Rol",
-  status: "Holat",
-  phone: "Telefon",
-  sku: "SKU",
-  qty: "Miqdor",
-  quantity: "Miqdor",
-  price: "Narx",
-  amount: "Summa",
-  total_sum: "Summa",
-  outstanding: "Qarz",
-  balance: "Balans",
-  debt: "Qarz",
-  revenue: "Tushum",
-  date: "Sana",
-  created_at: "Sana",
-  paid_at: "To‘lov sanasi",
-  payment_type: "To‘lov turi",
-  cash_desk_name: "Kassa",
-  category: "Kategoriya",
-  is_active: "Faol",
-  expense_type: "Rasm turi",
-  expense_date: "Sana",
-  order_count: "Buyurtma",
-  payment_sum: "To‘lov",
-  return_amount: "Vozvrat",
-  net_revenue: "Sof tushum",
-  warehouse_name: "Ombor",
-  unit: "O‘lchov"
-};
+const TASHKENT_OFFSET_MS = 5 * 3_600_000;
 
 export function columnLabel(key: string): string {
-  return COLUMN_LABELS[key] ?? key.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+  return columnLabelFor(key);
 }
 
 export function isSecretKey(key: string): boolean {
   return SECRET_KEY.test(key);
 }
 
+function pad2(n: number): string {
+  return String(n).padStart(2, "0");
+}
+
 function formatDateCell(value: unknown): string {
   const s = String(value);
   const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (iso) return `${iso[3]}.${iso[2]}.${iso[1]}`;
+  const parsed = Date.parse(s);
+  if (!Number.isNaN(parsed)) {
+    const local = new Date(parsed + TASHKENT_OFFSET_MS);
+    return `${pad2(local.getUTCDate())}.${pad2(local.getUTCMonth() + 1)}.${local.getUTCFullYear()}`;
+  }
   return truncate(s, 24);
 }
 
 function cell(key: string, value: unknown): string {
+  const ui = chrome();
   if (value === null || value === undefined || value === "") return "—";
-  if (typeof value === "boolean") return value ? "Ha" : "Yo‘q";
+  if (typeof value === "boolean") return value ? ui.yes : ui.no;
   if (typeof value === "object") return "—";
   if (MONEY_KEY.test(key) && Number.isFinite(Number(value))) return money(value, "");
   if (DATE_KEY.test(key)) return formatDateCell(value);
-  const text = String(value);
+  const text = displayCellValue(key, String(value));
   return ID_KEY.test(key) ? truncate(text, 32) : truncate(text, 48);
+}
+
+function isHiddenColumn(key: string): boolean {
+  return isSecretKey(key) || HIDDEN_COLUMN_KEYS.has(key) || key.startsWith("_");
 }
 
 function isPrimitive(value: unknown): boolean {
@@ -108,10 +82,11 @@ export function rowTotal(payload: unknown): number | undefined {
 
 function chooseColumns(rows: Array<Record<string, unknown>>, preferred: string[]): string[] {
   const first = rows[0] ?? {};
-  const available = Object.keys(first).filter((key) => !isSecretKey(key) && isPrimitive(first[key]));
+  const available = Object.keys(first).filter((key) => !isHiddenColumn(key) && isPrimitive(first[key]));
   const picked = preferred.filter((key) => available.includes(key));
+  const unknown = chrome().unknownCol;
   const rankedExtra = available
-    .filter((key) => !picked.includes(key) && !key.startsWith("_"))
+    .filter((key) => !picked.includes(key) && !key.startsWith("_") && columnLabel(key) !== unknown)
     .sort((a, b) => {
       const score = (key: string) =>
         (MONEY_KEY.test(key) ? 8 : 0) +
@@ -134,20 +109,30 @@ export type GenericTableOptions = {
 
 /** Universal jadval: har qanday `{data: [...]}` javobi uchun. */
 export function genericTable(payload: unknown, opts: GenericTableOptions): AiTableResult {
+  const ui = chrome();
   const rows = pickRows(payload);
   const maxRows = Math.max(1, opts.maxRows ?? 50);
   const total = rowTotal(payload);
   if (!rows.length) {
-    return { title: opts.title, summary: opts.summary ?? "Yozuv topilmadi", columns: [], rows: [], source: opts.source };
+    return {
+      title: opts.title,
+      summary: opts.summary ?? ui.emptyFor(opts.title),
+      columns: [],
+      rows: [],
+      source: opts.source
+    };
   }
   const columns = chooseColumns(rows, opts.preferred ?? []);
   const shown = rows.slice(0, maxRows);
-  const summary = opts.summary ?? `${total ?? rows.length} ta yozuv`;
+  const summary = opts.summary ?? ui.rows(total ?? rows.length);
+  const rawRows = shown.map((row) => columns.map((key) => cell(key, row[key])));
+  const keep = columns.map((_, index) => rawRows.some((row) => row[index] && row[index] !== "—"));
+  const kept = keep.some(Boolean) ? keep : columns.map(() => true);
   return {
     title: opts.title,
     summary,
-    columns: columns.map(columnLabel),
-    rows: shown.map((row) => columns.map((key) => cell(key, row[key]))),
+    columns: columns.filter((_, index) => kept[index]).map(columnLabel),
+    rows: rawRows.map((row) => row.filter((_, index) => kept[index])),
     source: opts.source,
     truncated: rows.length > shown.length
   };
@@ -158,6 +143,7 @@ export function metricsTable(
   payload: unknown,
   opts: { title: string; keys: Array<{ key: string; label: string; money?: boolean }>; summary?: string; source?: string }
 ): AiTableResult {
+  const ui = chrome();
   const obj = (payload && typeof payload === "object" ? payload : {}) as Record<string, unknown>;
   const rows = opts.keys
     .filter((item) => obj[item.key] !== undefined)
@@ -165,7 +151,7 @@ export function metricsTable(
   return {
     title: opts.title,
     summary: opts.summary ?? "",
-    columns: ["Ko‘rsatkich", "Qiymat"],
+    columns: [ui.metric, ui.value],
     rows,
     source: opts.source
   };

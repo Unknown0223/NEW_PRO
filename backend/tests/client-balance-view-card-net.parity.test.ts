@@ -117,11 +117,13 @@ describe.skipIf(!dbReady)("card_net characterization (loadLedgerCardNetByClient)
       }
 
       if (ev.type === "order") {
-        const number = `${TAG}-${caseId}-${clientKey}-${ev.ref}-${Date.now()}-${Math.floor(Math.random() * 1e5)}`;
+        const number =
+          ev.number?.trim() ||
+          `${TAG}-${caseId}-${clientKey}-${ev.ref}-${Date.now()}-${Math.floor(Math.random() * 1e5)}`;
         const order = await prisma.order.create({
           data: {
             tenant_id: tenantId,
-            number,
+            number: number.slice(0, 64),
             client_id: clientId,
             warehouse_id: warehouseId,
             order_type: ev.order_type ?? "order",

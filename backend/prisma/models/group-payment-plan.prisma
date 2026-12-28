@@ -1,0 +1,17 @@
+/// Планы → План оплаты: agent × oy uchun bitta summa (yig'iladigan to'lovlar rejasi).
+model AgentPaymentPlan {
+  id         Int      @id @default(autoincrement())
+  tenant_id  Int
+  user_id    Int
+  year       Int
+  month      Int
+  amount     Decimal  @default(0) @db.Decimal(18, 2)
+  comment    String?
+  updated_by Int?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@unique([tenant_id, user_id, year, month], map: "agent_payment_plans_unique")
+  @@index([tenant_id, year, month])
+  @@map("agent_payment_plans")
+}

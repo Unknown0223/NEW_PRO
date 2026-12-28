@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/components/dashboard/page-header";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -29,6 +30,13 @@ import { formatNumberGrouped } from "@/lib/format-numbers";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  collectTransferPayloadLines,
+  findTransferStockOverflow,
+  parseTransferQty,
+  summarizeTransferDrafts,
+  type TransferLineDraft
+} from "./transfer-amaliyot-drafts.pure";
 
 type Warehouse = { id: number; name: string };
 type AgentPick = { id: number; fio: string; login: string; is_active: boolean };
@@ -46,7 +54,7 @@ type ProductRow = {
   category: { id: number; name: string } | null;
 };
 
-type LineDraft = { qty: string; block: string; batch_no: string; line_comment: string };
+type LineDraft = TransferLineDraft;
 
 const emptyDraft = (): LineDraft => ({ qty: "", block: "", batch_no: "", line_comment: "" });
 
@@ -80,8 +88,7 @@ async function fetchAllProductsInCategory(
 }
 
 function parseQty(s: string): number {
-  const n = Number.parseFloat(String(s).trim().replace(",", "."));
-  return Number.isFinite(n) ? n : NaN;
+  return parseTransferQty(s);
 }
 
 function blockHint(p: ProductRow): string {
@@ -138,6 +145,7 @@ export function TransferAmaliyotWorkspace() {
   const [prodError, setProdError] = useState<string | null>(null);
   const [rowFilter, setRowFilter] = useState("");
   const [drafts, setDrafts] = useState<Record<number, LineDraft>>({});
+  const [productSkuById, setProductSkuById] = useState<Record<number, string>>({});
 
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -201,10 +209,11 @@ export function TransferAmaliyotWorkspace() {
       setWhError(null);
       try {
         const params = new URLSearchParams();
+        params.set("purpose", "transfer");
         if (agentFilterId.trim()) params.set("selected_agent_id", agentFilterId.trim());
         const qs = params.toString();
         const res = await apiFetch<{ data?: Warehouse[] }>(
-          `/api/${tenant}/warehouses${qs ? `?${qs}` : ""}`
+          `/api/${tenant}/warehouses?${qs}`
         );
         const list = res.data ?? [];
         const branchMap = new Map<number, string>();
@@ -305,14 +314,17 @@ export function TransferAmaliyotWorkspace() {
         const list = await fetchAllProductsInCategory(tenant, cid, ac.signal);
         if (!ac.signal.aborted) {
           setProducts(list);
-          setDrafts({});
+          setProductSkuById((prev) => {
+            const next = { ...prev };
+            for (const p of list) next[p.id] = p.sku;
+            return next;
+          });
           setRowFilter("");
         }
       } catch (e) {
         if (e instanceof Error && e.name === "AbortError") return;
         if (!ac.signal.aborted) {
           setProducts([]);
-          setDrafts({});
           setProdError(getUserFacingError(e, "Не удалось загрузить товары"));
         }
       } finally {
@@ -339,23 +351,16 @@ export function TransferAmaliyotWorkspace() {
   }, [products, rowFilter]);
 
   const summary = useMemo(() => {
-    let withQty = 0;
-    let sumQty = 0;
     let withBron = 0;
     for (const p of products) {
       const st = stockByProductId.get(p.id);
       if (st && parseDec(st.reserved) > 0) withBron += 1;
-      const d = drafts[p.id] ?? emptyDraft();
-      const q = parseQty(d.qty);
-      if (Number.isFinite(q) && q > 0) {
-        withQty += 1;
-        sumQty += q;
-      }
     }
+    const draftSummary = summarizeTransferDrafts(drafts);
     return {
       totalInCategory: products.length,
-      linesWithQty: withQty,
-      sumQty,
+      linesWithQty: draftSummary.linesWithQty,
+      sumQty: draftSummary.sumQty,
       withBron,
     };
   }, [products, drafts, stockByProductId]);
@@ -385,14 +390,8 @@ export function TransferAmaliyotWorkspace() {
   }, []);
 
   const clearQuantities = useCallback(() => {
-    setDrafts((prev) => {
-      const next = { ...prev };
-      for (const p of products) {
-        next[p.id] = emptyDraft();
-      }
-      return next;
-    });
-  }, [products]);
+    setDrafts({});
+  }, []);
 
   const destOptions = useMemo(() => {
     const sid = Number.parseInt(sourceId, 10);
@@ -413,38 +412,25 @@ export function TransferAmaliyotWorkspace() {
       setFormError("Склад-отправитель и склад-получатель не должны совпадать.");
       return;
     }
-    const payloadLines: {
-      product_id: number;
-      qty: number;
-      batch_no: string | null;
-      comment: string | null;
-    }[] = [];
-    for (const p of products) {
-      const d = drafts[p.id] ?? emptyDraft();
-      const qty = parseQty(d.qty);
-      if (!Number.isFinite(qty) || qty <= 0) continue;
-      payloadLines.push({
-        product_id: p.id,
-        qty,
-        batch_no: d.batch_no.trim() || null,
-        comment: d.line_comment.trim() || null,
-      });
-    }
+    const payloadLines = collectTransferPayloadLines(drafts);
     if (payloadLines.length === 0) {
       setFormError("Укажите количество (больше 0) хотя бы для одного товара.");
       return;
     }
-    const eps = 1e-6;
-    for (const line of payloadLines) {
-      const st = stockByProductId.get(line.product_id);
-      const av = st ? parseDec(st.available) : 0;
-      if (line.qty > av + eps) {
-        const p = products.find((x) => x.id === line.product_id);
-        setFormError(
-          `${p?.sku ?? line.product_id}: перемещение ${line.qty}, доступно (остаток − бронь) ${av}. Забронированное количество не отправляется.`
-        );
-        return;
-      }
+    const availableByProductId = new Map<number, number>();
+    for (const [productId, st] of stockByProductId) {
+      availableByProductId.set(productId, parseDec(st.available));
+    }
+    const overflow = findTransferStockOverflow(payloadLines, availableByProductId);
+    if (overflow) {
+      const sku =
+        productSkuById[overflow.product_id] ??
+        products.find((x) => x.id === overflow.product_id)?.sku ??
+        overflow.product_id;
+      setFormError(
+        `${sku}: перемещение ${overflow.qty}, доступно (остаток − бронь) ${overflow.available}. Забронированное количество не отправляется.`
+      );
+      return;
     }
     setSubmitting(true);
     try {
@@ -484,31 +470,33 @@ export function TransferAmaliyotWorkspace() {
 
   return (
     <div className="w-full space-y-4 pb-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight">
-            {branchScope ? "Перемещение между филиалами" : "Оформление перемещения"}
-          </h1>
-          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            {branchScope
-              ? "Сначала документ «Новый», затем «Ожидание подтверждения». Остаток принимающего склада меняется только после подтверждения."
-              : "Перемещение товаров между складами. Количество не может превышать доступный остаток."}
-          </p>
-          {branchScope ? (
-            <div className="mt-3 flex flex-wrap gap-2 text-xs">
+      <PageHeader
+        headingId="stock-transfer-amaliyot-title"
+        className="border-0 pb-0"
+        title={branchScope ? "Перемещение между филиалами" : "Оформление перемещения"}
+        description={
+          branchScope
+            ? "Сначала документ «Новый», затем «Ожидание подтверждения». Остаток принимающего склада меняется только после подтверждения."
+            : "Перемещение товаров между складами. Количество не может превышать доступный остаток."
+        }
+        meta={
+          branchScope ? (
+            <div className="flex flex-wrap gap-2 text-xs">
               <span className="rounded-full bg-yellow-100 px-2.5 py-1 font-medium text-yellow-900">Новый</span>
               <span className="rounded-full bg-amber-100 px-2.5 py-1 font-medium text-amber-950">Ожидание</span>
               <span className="rounded-full bg-green-100 px-2.5 py-1 font-medium text-green-900">На складе после подтверждения</span>
             </div>
-          ) : null}
-        </div>
-        <Link
-          href={branchScope ? "/stock/transfers?scope=branch" : "/stock/transfers"}
-          className={cn(buttonVariants({ variant: "outline" }), "shrink-0 self-start sm:self-center")}
-        >
-          К журналу
-        </Link>
-      </div>
+          ) : null
+        }
+        actions={
+          <Link
+            href={branchScope ? "/stock/transfers?scope=branch" : "/stock/transfers"}
+            className={cn(buttonVariants({ variant: "outline" }), "shrink-0")}
+          >
+            К журналу
+          </Link>
+        }
+      />
 
       <form onSubmit={(e) => void onSubmit(e)} className="space-y-4">
         <div className="grid items-start gap-4 lg:grid-cols-[1fr_minmax(260px,300px)] xl:grid-cols-[1fr_320px]">

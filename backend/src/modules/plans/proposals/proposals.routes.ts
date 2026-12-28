@@ -40,7 +40,12 @@ function mapErr(
   e: unknown
 ) {
   const msg = e instanceof Error ? e.message : "";
-  if (msg === "BAD_DIRECTION" || msg === "NO_KPI" || msg.startsWith("MISSING_CONFIG")) {
+  if (
+    msg === "BAD_DIRECTION" ||
+    msg === "NO_KPI" ||
+    msg === "BAD_ROW_REF" ||
+    msg.startsWith("MISSING_CONFIG")
+  ) {
     return sendApiError(reply, request, 400, "ValidationError", msg);
   }
   if (msg === "NOT_FOUND") return sendApiError(reply, request, 404, "NotFound", msg);

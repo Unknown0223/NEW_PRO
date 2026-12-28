@@ -16,7 +16,7 @@ import type { PayrollItem } from "@/components/payroll/payroll-items-workspace";
 import { FORMULA_SCOPES, type FormulaDraft } from "@/components/payroll/payroll-formula-editor";
 import { PayrollFormulaBuilder } from "@/components/payroll/payroll-formula-builder";
 import { useSaveFormula } from "@/components/payroll/payroll-formula-modal";
-import { PayrollPageTitle, PayrollRelatedBar, PayrollSegmentedTabs } from "@/components/payroll/kit/payroll-kit-layout";
+import { PayrollPageTitle, PayrollSegmentedTabs } from "@/components/payroll/kit/payroll-kit-layout";
 import {
   PAYROLL_CARD,
   PAYROLL_TABLE,
@@ -129,14 +129,13 @@ export function PayrollFormulasWorkspace() {
 
   return (
     <PageShell className="payroll-template">
-      <PayrollRelatedBar current="formulas" />
       <PayrollPageTitle
         title="Формулы"
         description="Формулы бонусов, надбавок и оклада. Значения — в квадратных скобках, разделитель аргументов — «;», десятичная — «.»."
         actions={
           canEdit ? (
             <Button variant="outline" disabled={preset.isPending} onClick={() => void applyPreset()}>
-              <FileSpreadsheet className="mr-1.5 size-4 text-emerald-600" /> Шаблон РЕС
+              <FileSpreadsheet className="mr-1.5 size-4 text-[var(--salec-color-action-primary)]" /> Шаблон РЕС
             </Button>
           ) : null
         }

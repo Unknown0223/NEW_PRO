@@ -19,11 +19,27 @@ void main() {
     expect(roleWelcomeStepHold, const Duration(milliseconds: 430));
     expect(roleWelcomeDoneHold, const Duration(milliseconds: 800));
     expect(roleWelcomeLeaveHold, const Duration(milliseconds: 900));
-    expect(roleWelcomeHelloDelay, const Duration(milliseconds: 1250));
-    expect(roleWelcomeNameBaseDelay, const Duration(milliseconds: 1320));
+    expect(roleWelcomeHelloDelay, const Duration(milliseconds: 100));
+    expect(roleWelcomeNameBaseDelay, const Duration(milliseconds: 170));
     expect(roleWelcomeNameLetterStep, const Duration(milliseconds: 45));
-    expect(roleWelcomeWordmarkDelay, const Duration(milliseconds: 1650));
-    expect(roleWelcomeTaglineDelay, const Duration(milliseconds: 1780));
+    expect(roleWelcomeWordmarkDelay, const Duration(milliseconds: 500));
+    expect(roleWelcomeTaglineDelay, const Duration(milliseconds: 630));
+    expect(
+      roleWelcomeRevealHold + roleWelcomeHelloDelay,
+      const Duration(milliseconds: 1250),
+    );
+    expect(
+      roleWelcomeRevealHold + roleWelcomeNameBaseDelay,
+      const Duration(milliseconds: 1320),
+    );
+    expect(
+      roleWelcomeRevealHold + roleWelcomeWordmarkDelay,
+      const Duration(milliseconds: 1650),
+    );
+    expect(
+      roleWelcomeRevealHold + roleWelcomeTaglineDelay,
+      const Duration(milliseconds: 1780),
+    );
   });
 
   test('SPLASH_META covers mobile roles', () {

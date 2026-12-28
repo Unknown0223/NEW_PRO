@@ -173,26 +173,26 @@ describe("buildScreenMatchingPivotAoA — classic multi-column = UI", () => {
     // header + 2×6 daraja + grand total
     expect(aoa.length).toBe(14);
 
-    // Birinchi zanjir ildizi
-    expect(aoa[1]).toEqual(["Asosiy mijoz (tashqi)", "", "", "", "", "", "2"]);
+    // Birinchi zanjir ildizi — qiymatlar xom son (Excel).
+    expect(aoa[1]).toEqual(["Asosiy mijoz (tashqi)", "", "", "", "", "", 2]);
 
     // Birinchi zanjir leaf (agent)
     const leaf1 = aoa[6]!;
-    expect(leaf1).toEqual(["", "", "", "", "", "Agent 01 TEST", "2"]);
+    expect(leaf1).toEqual(["", "", "", "", "", "Agent 01 TEST", 2]);
 
     // Ikkinchi mijoz ildizi
     expect(aoa[7]![0]).toBe("Asosiy mijoz (baza) (пром.)");
-    expect(aoa[7]![6]).toBe("2");
+    expect(aoa[7]![6]).toBe(2);
 
     // Ikkinchi leaf
     const leaf2 = aoa[12]!;
     expect(leaf2[5]).toBe("Agent 01 TEST");
-    expect(leaf2[6]).toBe("2");
+    expect(leaf2[6]).toBe(2);
 
     const total = aoa[13]!;
     expect(total[0]).toBe("Итого");
     expect(total.slice(1, 6)).toEqual(["", "", "", "", ""]);
-    expect(total[6]).toBe("2");
+    expect(total[6]).toBe(2);
   });
 
   it("UI flatten pathLabels match export labels (before classic blanking)", () => {
@@ -305,6 +305,6 @@ describe("buildScreenMatchingPivotAoA — classic multi-column = UI", () => {
     };
     const aoa = buildScreenMatchingPivotAoA(flatData, flatConfig, fields);
     expect(aoa[0]).toEqual(["Клиент", "Агент", "Заказ ID"]);
-    expect(aoa[1]).toEqual(["A", "Agent", "2"]);
+    expect(aoa[1]).toEqual(["A", "Agent", 2]);
   });
 });

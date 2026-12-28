@@ -62,7 +62,7 @@ export function PlanningFilterDropdown({
           <div className="absolute left-0 z-50 mt-1 max-h-64 w-64 overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
             <button
               type="button"
-              className="flex w-full px-3 py-1.5 text-left text-xs text-teal-700 hover:bg-teal-50"
+              className="flex w-full px-3 py-1.5 text-left text-xs text-[var(--salec-color-status-success)] hover:bg-[var(--salec-color-soft-success)]"
               onClick={() => onChange([])}
             >
               Сбросить
@@ -79,7 +79,7 @@ export function PlanningFilterDropdown({
                   >
                     <input
                       type="checkbox"
-                      className="size-3.5 accent-teal-600"
+                      className="size-3.5 accent-[var(--salec-color-action-primary)]"
                       checked={checked}
                       onChange={() => {
                         if (checked) onChange(selectedIds.filter((id) => id !== o.id));
@@ -125,7 +125,7 @@ export function PlanningSegmentFilter<T extends string>({
           className={cn(
             "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
             value === o.value
-              ? "bg-teal-600 text-white"
+              ? "bg-[var(--salec-color-action-primary)] text-white"
               : "text-slate-600 hover:bg-slate-50"
           )}
         >

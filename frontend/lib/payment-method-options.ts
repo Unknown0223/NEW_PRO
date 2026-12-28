@@ -66,7 +66,7 @@ export function paymentMethodSelectOptions(
     for (const s of legacy) {
       if (seen.has(s)) continue;
       seen.add(s);
-      out.push({ value: s, label: s });
+      out.push({ value: s, label: resolvePaymentMethodDisplayLabel(s) });
     }
     return out.sort((a, b) => a.label.localeCompare(b.label, "uz"));
   }
@@ -83,7 +83,12 @@ export function paymentMethodSelectOptionsWithCurrent(
   const cur = currentPaymentType?.trim();
   if (!cur) return base;
   if (base.some((o) => o.value === cur)) return base;
-  return [{ value: cur, label: cur }, ...base];
+  const entries = refs?.payment_method_entries;
+  const curLabel = resolvePaymentMethodDisplayLabel(cur, entries);
+  if (base.some((o) => o.label === curLabel)) {
+    return [{ value: cur, label: curLabel }, ...base.filter((o) => o.label !== curLabel)];
+  }
+  return [{ value: cur, label: curLabel }, ...base];
 }
 
 export function defaultPaymentTypeValue(opts: PaymentMethodSelectOption[]): string {

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/navigation/pop_or_go_home.dart';
 import '../../../core/theme/app_typography.dart';
 import '../expeditor_providers.dart';
+import 'tezyuk_expeditor_chrome.dart';
 import '../shell/expeditor_drawer.dart';
 
 /// Yetkazilgan buyurtmalar ro'yxati — to'lov yoki qaytarish uchun tanlash.
@@ -31,7 +33,10 @@ class ExpeditorOrderPicker extends ConsumerWidget {
     final orders = ref.watch(deliveriesProvider(null));
 
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(
+        leading: appBarBackLeading(context),
+        title: Text(title),
+      ),
       drawer: const ExpeditorDrawer(),
       body: orders.when(
         data: (list) {
@@ -79,7 +84,7 @@ class ExpeditorOrderPicker extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Xato: $e')),
+        error: (e, _) => Center(child: Text(expeditorLabel('Ошибка: $e', 'Xatolik: $e'))),
       ),
     );
   }

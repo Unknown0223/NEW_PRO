@@ -2,15 +2,26 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
 import { clampPct, decToString } from "./dashboard.helpers";
 import { executionPctFromPlanFact } from "../plans/plans.monitoring-aggregates";
-import type { SalesMonitoringSnapshot } from "./sales-monitoring.types";
 import type { SalesMonitoringBuildBase } from "./sales-monitoring.snapshot.base";
 
 import type { SalesMonitoringBreakdownBlock } from "./sales-monitoring.snapshot.rest";
+import { listSalesChannelRefs } from "../sales-directions/sales-directions.channels";
+import { listTradeDirections } from "../sales-directions/sales-directions.trade";
+import {
+  salesChannelLabelFromStored,
+  tradeDirectionLabelFromStored
+} from "../reports/report-display-labels.pure";
 
 export async function buildSalesMonitoringBreakdown(
   base: SalesMonitoringBuildBase
 ): Promise<SalesMonitoringBreakdownBlock> {
-  const { salesScope, allClientScope, filters } = base;
+  const { salesScope, allClientScope, tenantId } = base;
+  const [directionCatalogRows, channelCatalogRows] = await Promise.all([
+    listTradeDirections(tenantId, { is_active: true }),
+    listSalesChannelRefs(tenantId, { is_active: true })
+  ]);
+  const directionCatalog = directionCatalogRows.map((d) => ({ name: d.name, code: d.code }));
+  const channelCatalog = channelCatalogRows.map((d) => ({ name: d.name, code: d.code }));
   const [categoryRows, groupRows] = await Promise.all([
     prisma.$queryRaw<
       Array<{ category: string; sales_sum: Prisma.Decimal; orders_count: bigint; line_qty: Prisma.Decimal }>
@@ -220,11 +231,17 @@ export async function buildSalesMonitoringBreakdown(
     };
   });
 
-  const tdGrand = tdRows.reduce((acc, r) => acc.add(r.sales_sum), new Prisma.Decimal(0));
-  const trade_directions = tdRows.map((r) => ({
-    direction: r.direction,
-    sales_sum: decToString(r.sales_sum),
-    share_pct: tdGrand.gt(0) ? clampPct(r.sales_sum.div(tdGrand).mul(100).toNumber()) : 0
+  const tdMerged = new Map<string, Prisma.Decimal>();
+  for (const r of tdRows) {
+    const direction = tradeDirectionLabelFromStored(r.direction, directionCatalog) || r.direction;
+    tdMerged.set(direction, (tdMerged.get(direction) ?? new Prisma.Decimal(0)).add(r.sales_sum));
+  }
+  const tdLabeled = [...tdMerged.entries()].sort((a, b) => b[1].comparedTo(a[1]));
+  const tdGrand = tdLabeled.reduce((acc, [, sum]) => acc.add(sum), new Prisma.Decimal(0));
+  const trade_directions = tdLabeled.map(([direction, sales_sum]) => ({
+    direction,
+    sales_sum: decToString(sales_sum),
+    share_pct: tdGrand.gt(0) ? clampPct(sales_sum.div(tdGrand).mul(100).toNumber()) : 0
   }));
 
   const daily_sales = dailyRows.map((r) => ({
@@ -232,17 +249,35 @@ export async function buildSalesMonitoringBreakdown(
     sales_sum: decToString(r.sales_sum),
     orders_count: Number(r.orders_count)
   }));
-  const chGrand = chRows.reduce((acc, r) => acc.add(r.sales_sum), new Prisma.Decimal(0));
-  const sales_channels = chRows.map((r) => {
-    const ordN = Number(r.orders_count ?? 0n);
+  const chMerged = new Map<
+    string,
+    { sales_sum: Prisma.Decimal; orders_count: number; active_clients: number }
+  >();
+  for (const r of chRows) {
+    const channel = salesChannelLabelFromStored(r.channel, channelCatalog) || r.channel;
+    const prev = chMerged.get(channel) ?? {
+      sales_sum: new Prisma.Decimal(0),
+      orders_count: 0,
+      active_clients: 0
+    };
+    chMerged.set(channel, {
+      sales_sum: prev.sales_sum.add(r.sales_sum),
+      orders_count: prev.orders_count + Number(r.orders_count ?? 0n),
+      active_clients: prev.active_clients + Number(r.active_clients ?? 0n)
+    });
+  }
+  const chLabeled = [...chMerged.entries()].sort((a, b) => b[1].sales_sum.comparedTo(a[1].sales_sum));
+  const chGrand = chLabeled.reduce((acc, [, r]) => acc.add(r.sales_sum), new Prisma.Decimal(0));
+  const sales_channels = chLabeled.map(([channel, r]) => {
+    const ordN = r.orders_count;
     const sumN = Number(decToString(r.sales_sum));
     const avgCheck = ordN > 0 ? decToString(Math.round((sumN / ordN + Number.EPSILON) * 100) / 100) : "0";
     return {
-      channel: r.channel,
+      channel,
       sales_sum: decToString(r.sales_sum),
       share_pct: chGrand.gt(0) ? clampPct(r.sales_sum.div(chGrand).mul(100).toNumber()) : 0,
       orders_count: ordN,
-      active_clients: Number(r.active_clients ?? 0n),
+      active_clients: r.active_clients,
       avg_check: avgCheck
     };
   });

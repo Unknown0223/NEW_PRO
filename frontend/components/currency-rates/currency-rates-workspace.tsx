@@ -28,6 +28,7 @@ import { formatNumberGrouped } from "@/lib/format-numbers";
 import { STALE } from "@/lib/query-stale";
 import { getUserFacingError, withApiSupportLine } from "@/lib/error-utils";
 import { usePermissions } from "@/lib/use-permissions";
+import { catalogPickerTitle } from "@/lib/person-display";
 import { cn } from "@/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError, type AxiosError } from "axios";
@@ -57,6 +58,12 @@ function monthRange(): { from: string; to: string } {
   const pad = (n: number) => String(n).padStart(2, "0");
   const last = new Date(y, d.getMonth() + 1, 0).getDate();
   return { from: `${y}-${pad(m)}-01`, to: `${y}-${pad(m)}-${pad(last)}` };
+}
+
+function currencyVisibleName(code: string, entries: CurrencyEntry[] | undefined): string {
+  const needle = code.trim().toUpperCase();
+  const hit = (entries ?? []).find((e) => e.code.trim().toUpperCase() === needle);
+  return catalogPickerTitle(hit?.name) || needle;
 }
 
 function fmtRate(s: string): string {
@@ -322,10 +329,17 @@ export function CurrencyRatesWorkspace() {
       `currency-rates-${from}_${to}.xlsx`,
       "Курсы",
       ["Дата", "База", "Котировка", "Курс (1 база)", "Источник", "Примечание"],
-      rows.map((r) => [r.rate_date, r.base_currency, r.quote_currency, r.rate, r.source ?? "", r.note ?? ""]),
+      rows.map((r) => [
+        r.rate_date,
+        currencyVisibleName(r.base_currency, profileQ.data?.references?.currency_entries),
+        currencyVisibleName(r.quote_currency, profileQ.data?.references?.currency_entries),
+        r.rate,
+        r.source ?? "",
+        r.note ?? ""
+      ]),
       { colWidths: [12, 10, 12, 18, 14, 28] }
     );
-  }, [from, to, listQ.data?.data]);
+  }, [from, to, listQ.data?.data, profileQ.data?.references?.currency_entries]);
 
   if (!hydrated) return <p className="text-sm text-muted-foreground">Загрузка сессии…</p>;
   if (!tenantSlug) {
@@ -418,7 +432,7 @@ export function CurrencyRatesWorkspace() {
             <Button
               type="button"
               size="sm"
-              className="h-10 gap-1 bg-teal-600 hover:bg-teal-700"
+              className="h-10 gap-1 bg-[var(--salec-color-action-primary)] hover:bg-[var(--salec-color-action-primary-hover)]"
               disabled={profileQ.isLoading}
               onClick={openCreate}
             >
@@ -473,8 +487,12 @@ export function CurrencyRatesWorkspace() {
               rows.map((r) => (
                 <tr key={r.id} className="border-b border-border dark:border-border">
                   <td className="px-3 py-2 tabular-nums">{r.rate_date}</td>
-                  <td className="px-3 py-2 font-medium">{r.base_currency}</td>
-                  <td className="px-3 py-2 font-medium">{r.quote_currency}</td>
+                  <td className="px-3 py-2 font-medium">
+                    {currencyVisibleName(r.base_currency, profileQ.data?.references?.currency_entries)}
+                  </td>
+                  <td className="px-3 py-2 font-medium">
+                    {currencyVisibleName(r.quote_currency, profileQ.data?.references?.currency_entries)}
+                  </td>
                   <td className="px-3 py-2 text-right tabular-nums">{fmtRate(r.rate)}</td>
                   <td className="px-3 py-2 text-muted-foreground">{r.source ?? "—"}</td>
                   <td className="max-w-[200px] truncate px-3 py-2 text-muted-foreground" title={r.note ?? ""}>
@@ -607,7 +625,7 @@ export function CurrencyRatesWorkspace() {
                 >
                   {pickerCodes.map((c) => (
                     <option key={c} value={c}>
-                      {c}
+                      {currencyVisibleName(c, profileQ.data?.references?.currency_entries)}
                     </option>
                   ))}
                 </select>
@@ -625,7 +643,7 @@ export function CurrencyRatesWorkspace() {
                   >
                     {quoteSelectOptions.map((c) => (
                       <option key={c} value={c}>
-                        {c}
+                        {currencyVisibleName(c, profileQ.data?.references?.currency_entries)}
                       </option>
                     ))}
                   </select>

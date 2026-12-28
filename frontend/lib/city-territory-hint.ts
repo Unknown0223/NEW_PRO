@@ -15,6 +15,7 @@ export function looksLikeTerritoryStoredCode(value: string): boolean {
   if (!raw) return false;
   if (/^[A-Z0-9]{2,4}[_-][A-Z0-9][A-Z0-9_-]*$/i.test(raw)) return true;
   if (/^[A-Z0-9]{2,4}\s+[A-Z0-9]/i.test(raw) && raw === raw.toUpperCase()) return true;
+  if (raw.includes("_") && raw === raw.toUpperCase() && /[A-Z]/.test(raw)) return true;
   return false;
 }
 

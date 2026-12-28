@@ -11,7 +11,8 @@ import { ORDER_LINES_EDITABLE_STATUSES } from "./order.lines";
 import { assertOrderWarehouseBlockAssignment, enrichOrderDetailRow } from "./order.detail-mappers";
 import {
   patchOrderMetaBlockOnly,
-  patchOrderMetaCommentOnly
+  patchOrderMetaCommentOnly,
+  patchOrderMetaPaymentMethodOnly
 } from "./order.meta.simple-patches";
 import {
   orderDetailInclude,
@@ -82,12 +83,14 @@ export async function updateOrderMeta(
       if (existing.status !== "new") {
         throw new Error("ORDER_HEADER_LOCKED");
       }
-      const updatedPm = await prisma.order.update({
-        where: { id: orderId },
-        data: { payment_method_ref: pmNext },
-        include: orderDetailInclude
-      });
-      return enrichOrderDetailRow(tenantId, updatedPm as unknown as OrderDetailLoaded, viewerRole);
+      return patchOrderMetaPaymentMethodOnly(
+        tenantId,
+        orderId,
+        existing,
+        input,
+        actorUserId,
+        viewerRole
+      );
     }
     const row = await prisma.order.findFirstOrThrow({
       where: { id: orderId, tenant_id: tenantId },
@@ -96,7 +99,7 @@ export async function updateOrderMeta(
     return enrichOrderDetailRow(tenantId, row as unknown as OrderDetailLoaded, viewerRole);
   }
   if (commentOnly) {
-    return patchOrderMetaCommentOnly(tenantId, orderId, existing, input, viewerRole);
+    return patchOrderMetaCommentOnly(tenantId, orderId, existing, input, actorUserId, viewerRole);
   }
   if (blockOnly) {
     return patchOrderMetaBlockOnly(tenantId, orderId, existing, input, actorUserId, viewerRole);
@@ -196,12 +199,6 @@ export async function updateOrderMeta(
   }
 
   const prevBlockId = (existing as { warehouse_block_id?: number | null }).warehouse_block_id ?? null;
-  let nextBlockId = prevBlockId;
-  if (whChanged) {
-    nextBlockId = null;
-  } else if (patchBl) {
-    nextBlockId = input.warehouse_block_id ?? null;
-  }
 
   const updated = await prisma.$transaction(async (tx) => {
     let expeditorResolved: number | null;
@@ -209,6 +206,7 @@ export async function updateOrderMeta(
       expeditorResolved = input.expeditor_user_id!;
     } else if (whChanged || agChanged) {
       expeditorResolved = await resolveAutoExpeditorUserId(tx, tenantId, {
+        clientId: existing.client_id,
         client: {
           category: existing.client.category,
           sales_channel: existing.client.sales_channel,
@@ -236,6 +234,22 @@ export async function updateOrderMeta(
       await assertExpeditorCanTakeNewWork(tenantId, expeditorResolved);
     }
 
+    const exChanged = expeditorResolved !== existing.expeditor_user_id;
+    const { resolveAutoWarehouseBlockId } = await import(
+      "../../stock/warehouse-block-assign.lookup"
+    );
+    const nextBlockId = await resolveAutoWarehouseBlockId({
+      tenantId,
+      prevBlockId,
+      warehouseId: nextWarehouseId,
+      expeditorUserId: expeditorResolved,
+      warehouseChanged: whChanged,
+      expeditorChanged: exChanged,
+      hasExplicitBlockPatch: patchBl,
+      explicitBlockId: patchBl ? (input.warehouse_block_id ?? null) : null,
+      tx
+    });
+
     await assertOrderWarehouseBlockAssignment(
       tenantId,
       nextWarehouseId,
@@ -243,7 +257,6 @@ export async function updateOrderMeta(
       nextBlockId
     );
 
-    const exChanged = expeditorResolved !== existing.expeditor_user_id;
     const blockChanged = nextBlockId !== prevBlockId;
     if (!whChanged && !agChanged && !exChanged && !commentChanged && !pmChanged && !blockChanged) {
       return tx.order.findFirstOrThrow({

@@ -62,7 +62,7 @@ export function OrderStatusDatetimeDialog({
           <Button
             type="button"
             size="sm"
-            className="bg-teal-700 text-white hover:bg-teal-800"
+            className="salec-action-fill"
             disabled={!value.trim() || isPending}
             onClick={() => onConfirm(value)}
           >

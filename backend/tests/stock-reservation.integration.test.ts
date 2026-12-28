@@ -10,7 +10,8 @@ import {
   assertAvailable,
   consume,
   release,
-  reserve
+  reserve,
+  unconsume
 } from "../src/modules/stock/stock-reservation";
 
 const marker = join(__dirname, ".db-integration-ready");
@@ -169,6 +170,23 @@ describe.skipIf(!dbReady)("StockReservation", () => {
     const row = await readStock(tenantId, warehouseId, productId);
     expect(row?.qty.toString()).toBe("11");
     expect(row?.reserved_qty.toString()).toBe("2");
+  });
+
+  it("unconsume — consume ni bekor (qty+reserved oshadi)", async () => {
+    const { tenantId, warehouseId, productId } = await fixture();
+    await seedStock({ tenantId, warehouseId, productId, qty: "11", reserved: "2" });
+
+    await prisma.$transaction((tx) =>
+      unconsume(tx, {
+        tenantId,
+        warehouseId,
+        needByProduct: new Map([[productId, new Prisma.Decimal(4)]])
+      })
+    );
+
+    const row = await readStock(tenantId, warehouseId, productId);
+    expect(row?.qty.toString()).toBe("15");
+    expect(row?.reserved_qty.toString()).toBe("6");
   });
 
   it("consume — qty yetmasa manfiyga tushirmaydi (reserved > qty)", async () => {

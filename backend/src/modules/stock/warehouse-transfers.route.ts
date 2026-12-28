@@ -135,8 +135,9 @@ export async function registerWarehouseTransferRoutes(app: FastifyInstance) {
       branchMove ? ["warehouse.peremeshchenie_filial.create"] : ["warehouse.peremeshchenie.create"]
     );
     if (!allowed) return;
+    const jwtUser = getAccessUser(request);
     try {
-      const data = await createTransfer(request.tenant!.id, request.body as any);
+      const data = await createTransfer(request.tenant!.id, request.body as any, Number(jwtUser.sub));
       return reply.status(201).send(data);
     } catch (e) {
       if (replyWarehouseTransferError(reply, request, e)) return;
@@ -175,9 +176,10 @@ app.post("/api/:slug/transfers/:id/start", { preHandler: preWrite }, async (requ
       kind === "branch" ? ["warehouse.peremeshchenie_filial.status"] : ["warehouse.peremeshchenie.transfer"]
     );
     if (!allowed) return;
+    const jwtUser = getAccessUser(request);
     try {
       await assertDocWritableById(request, "stock", parseInt(id), "transfer");
-      await startTransfer(request.tenant!.id, parseInt(id));
+      await startTransfer(request.tenant!.id, parseInt(id), Number(jwtUser.sub));
       return reply.send({ ok: true });
     } catch (e) {
       if (replyWarehouseTransferError(reply, request, e)) return;

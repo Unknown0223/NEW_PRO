@@ -210,7 +210,7 @@ class _TabelDaySheetBody extends StatelessWidget {
                 ),
               ),
               Text(
-                '${e.role} · ${e.code ?? e.login}',
+                e.role,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(

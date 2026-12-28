@@ -147,7 +147,7 @@ export function OrdersSelectionTotalsDialog({
           </div>
         </dl>
 
-        <div className="max-h-[min(68vh,680px)] overflow-y-auto overflow-x-auto rounded-lg border border-teal-200/60 bg-[#f0fdfc] p-3 dark:border-teal-900/40 dark:bg-teal-950/25 sm:p-4">
+        <div className="max-h-[min(68vh,680px)] overflow-y-auto overflow-x-auto rounded-lg border border-[color-mix(in_srgb,var(--salec-color-action-primary)_60%,transparent)] bg-[#f0fdfc] p-3 dark:border-[color-mix(in_srgb,var(--salec-color-action-primary)_40%,transparent)] dark:bg-[var(--salec-color-soft-success)]/25 sm:p-4">
           {linesQ.isLoading ? (
             <p className="py-4 text-center text-sm text-muted-foreground">Загрузка товаров…</p>
           ) : linesQ.isError ? (
@@ -163,7 +163,7 @@ export function OrdersSelectionTotalsDialog({
             <>
               <OrdersProductsByCategoryView items={aggregated} />
               {grandTotals.sum > 0 ? (
-                <p className="mt-3 text-xs font-medium text-teal-800 dark:text-teal-300">
+                <p className="mt-3 text-xs font-medium text-[var(--salec-color-soft-on-success)] dark:text-[var(--salec-color-action-primary)]">
                   Итого: {formatNumberGrouped(grandTotals.sum, { maxFractionDigits: 2 })}
                   {grandTotals.bonusQty > 0
                     ? ` · бонус ${formatNumberGrouped(grandTotals.bonusQty, { maxFractionDigits: 3 })} шт.`

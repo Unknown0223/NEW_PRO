@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
+import { buildClientAccessScopeWhereForActor } from "./access-client-scope.resolve";
 import {
   EMPTY_ACCESS_SCOPE,
   actorHasUnrestrictedDataScope,
@@ -15,15 +16,19 @@ import {
 } from "./access-staff-scope";
 import {
   branchFieldMatchesKeys,
+  composeBranchWarehouseStaffDimension,
+  oblastBranchKeysFromTerritoryNames,
   mergeBranchCodesForScope,
   mergeCashDeskIdsForScope,
   mergeGeoStaffIds,
   mergeTerritoryTermsForScope,
   mergeWarehouseIdsForScope,
-  normalizeBranchKey
+  normalizeBranchKey,
+  warehouseMatchesBranchKeys
 } from "./access-scope-from-slot";
 
 export type { AccessAgentScope, ScopedReportActor } from "./access-staff-scope";
+export { buildClientAccessScopeWhereForActor, resolveClientAccessScopeInput } from "./access-client-scope.resolve";
 export {
   buildActorPaymentGrantOr,
   buildClientAgentScopeWhere,
@@ -71,6 +76,20 @@ async function listStaffIdsLinkedToTerritories(
   if (terms.length > 0) {
     const stringMatches = await listStaffIdsByTerritoryTerms(tenantId, terms, opts);
     for (const id of stringMatches) ids.add(id);
+  }
+  const oblastKeys = new Set(oblastBranchKeysFromTerritoryNames(terms));
+  if (oblastKeys.size > 0) {
+    const branched = await prisma.user.findMany({
+      where: {
+        tenant_id: tenantId,
+        branch: { not: null },
+        ...(opts.includeInactive ? {} : { is_active: true })
+      },
+      select: { id: true, branch: true }
+    });
+    for (const u of branched) {
+      if (branchFieldMatchesKeys(u.branch, oblastKeys)) ids.add(u.id);
+    }
   }
   if (ids.size === 0) return [];
   const inTenant = await prisma.user.findMany({
@@ -146,6 +165,37 @@ async function listStaffIdsByTerritoryTerms(
   return inTenant.map((u) => u.id);
 }
 
+async function listStaffIdsLinkedToWarehouses(
+  tenantId: number,
+  warehouseIds: number[],
+  opts: { includeInactive: boolean }
+): Promise<number[]> {
+  const ids = uniquePositiveIds(warehouseIds);
+  if (ids.length === 0) return [];
+  const [byField, byLink] = await Promise.all([
+    prisma.user.findMany({
+      where: {
+        tenant_id: tenantId,
+        warehouse_id: { in: ids },
+        ...(opts.includeInactive ? {} : { is_active: true })
+      },
+      select: { id: true }
+    }),
+    prisma.warehouseUserLink.findMany({
+      where: { warehouse_id: { in: ids }, user: { tenant_id: tenantId } },
+      select: { user_id: true }
+    })
+  ]);
+  const merged = uniquePositiveIds([...byField.map((u) => u.id), ...byLink.map((l) => l.user_id)]);
+  if (merged.length === 0) return [];
+  if (opts.includeInactive) return merged;
+  const active = await prisma.user.findMany({
+    where: { tenant_id: tenantId, id: { in: merged }, is_active: true },
+    select: { id: true }
+  });
+  return active.map((u) => u.id);
+}
+
 async function listStaffIdsLinkedToBranches(
   tenantId: number,
   branchCodes: string[],
@@ -154,7 +204,8 @@ async function listStaffIdsLinkedToBranches(
   const keys = new Set(branchCodes.map((c) => normalizeBranchKey(c)).filter(Boolean));
   if (keys.size === 0) return [];
   // Apostrof / registr farqi («Farg'ona» vs «Fargona») — JS da solishtiriladi.
-  const [byField, byLink, bySlot] = await Promise.all([
+  // «001» / «f5-WH» kabi kodlar ombor orqali ham topiladi.
+  const [byField, byLink, bySlot, warehouses] = await Promise.all([
     prisma.user.findMany({
       where: {
         tenant_id: tenantId,
@@ -177,6 +228,10 @@ async function listStaffIdsLinkedToBranches(
           select: { user_id: true }
         }
       }
+    }),
+    prisma.warehouse.findMany({
+      where: { tenant_id: tenantId },
+      select: { id: true, code: true, name: true }
     })
   ]);
   const ids = new Set<number>();
@@ -190,6 +245,13 @@ async function listStaffIdsLinkedToBranches(
     const slotKeys = [slot.branch_code, ...(slot.branch_codes ?? [])].map((c) => normalizeBranchKey(c));
     if (!slotKeys.some((k) => k && keys.has(k))) continue;
     for (const link of slot.user_links) ids.add(link.user_id);
+  }
+  const matchedWhIds = warehouses
+    .filter((w) => warehouseMatchesBranchKeys(w, keys))
+    .map((w) => w.id);
+  if (matchedWhIds.length > 0) {
+    const byWh = await listStaffIdsLinkedToWarehouses(tenantId, matchedWhIds, opts);
+    for (const id of byWh) ids.add(id);
   }
   if (ids.size === 0) return [];
   const inTenant = await prisma.user.findMany({
@@ -216,8 +278,17 @@ export async function loadAccessDataScope(
   const includeInactive = opts?.includeInactive === true;
   const activeClause = includeInactive ? {} : { is_active: true };
 
-  const [u, supervisees, staffLinks, territoryLinks, warehouseLinks, cashLinks, branchLinks, activeSlotLink] =
-    await Promise.all([
+  const [
+    u,
+    supervisees,
+    staffLinks,
+    territoryLinks,
+    warehouseLinks,
+    cashLinks,
+    branchLinks,
+    paymentMethodLinks,
+    activeSlotLink
+  ] = await Promise.all([
       prisma.user.findFirst({
         where: { id: userId, tenant_id: tenantId },
         select: {
@@ -248,6 +319,10 @@ export async function loadAccessDataScope(
       prisma.userBranchLink.findMany({
         where: { user_id: userId, tenant_id: tenantId },
         select: { branch_code: true }
+      }),
+      prisma.userPaymentMethodLink.findMany({
+        where: { user_id: userId, tenant_id: tenantId },
+        select: { payment_method: true }
       }),
       prisma.slotUserLink.findFirst({
         where: { user_id: userId, ended_at: null },
@@ -282,21 +357,43 @@ export async function loadAccessDataScope(
     slot?.slot_type === "supervisor"
       ? uniquePositiveIds(slot.supervisee_agent_slot_ids ?? [])
       : [];
-  const [territoryStaffIds, branchStaffIds, termStaffIds, teamUserIds] = await Promise.all([
-    listStaffIdsLinkedToTerritories(tenantId, territory_ids, { includeInactive }),
-    listStaffIdsLinkedToBranches(tenantId, branchCodes, { includeInactive }),
-    listStaffIdsByTerritoryTerms(tenantId, territoryTerms, { includeInactive }),
-    teamSlotIds.length === 0
-      ? Promise.resolve([] as number[])
-      : prisma.slotUserLink
-          .findMany({
-            where: { slot_id: { in: teamSlotIds }, ended_at: null },
-            select: { user_id: true }
+  const warehouse_ids = mergeWarehouseIdsForScope(
+    warehouseLinks.map((l) => l.warehouse_id),
+    slot
+  );
+  const [territoryStaffIds, branchStaffIds, warehouseStaffIds, termStaffIds, teamUserIds, linkedTerritories] =
+    await Promise.all([
+      listStaffIdsLinkedToTerritories(tenantId, territory_ids, { includeInactive }),
+      listStaffIdsLinkedToBranches(tenantId, branchCodes, { includeInactive }),
+      listStaffIdsLinkedToWarehouses(tenantId, warehouse_ids, { includeInactive }),
+      listStaffIdsByTerritoryTerms(tenantId, territoryTerms, { includeInactive }),
+      teamSlotIds.length === 0
+        ? Promise.resolve([] as number[])
+        : prisma.slotUserLink
+            .findMany({
+              where: { slot_id: { in: teamSlotIds }, ended_at: null },
+              select: { user_id: true }
+            })
+            .then((rows) => uniquePositiveIds(rows.map((r) => r.user_id))),
+      territory_ids.length === 0
+        ? Promise.resolve([] as { name: string | null; code: string | null }[])
+        : prisma.territory.findMany({
+            where: { tenant_id: tenantId, id: { in: territory_ids }, deleted_at: null },
+            select: { name: true, code: true }
           })
-          .then((rows) => uniquePositiveIds(rows.map((r) => r.user_id)))
-  ]);
+    ]);
 
-  // Dostup + ish o‘rni: hudud, filial va hodimlar — alohida filtrlar, hammasi kesishadi.
+  const territory_terms = [
+    ...new Set([
+      ...territoryTerms,
+      ...linkedTerritories.flatMap((t) => [t.name?.trim(), t.code?.trim()]).filter((s): s is string => Boolean(s))
+    ])
+  ];
+  const payment_methods = [
+    ...new Set(paymentMethodLinks.map((l) => l.payment_method.trim()).filter(Boolean))
+  ];
+
+  // Dostup + ish o‘rni: hudud, filial∪ombor va hodimlar — alohida filtrlar, hammasi kesishadi.
   // SVR slotda jamoa bo‘sh ([]) — faqat geo; eski supervisor_user_id qoldiqlari «hamma» qilib yubormasin.
   const isSupervisorSlot = slot?.slot_type === "supervisor";
   const explicitIds = uniquePositiveIds(
@@ -305,6 +402,12 @@ export async function loadAccessDataScope(
       : [...supervisees.map((s) => s.id), ...staffLinks.map((l) => l.staff_user_id), ...teamUserIds]
   );
   const territoryStaff = mergeGeoStaffIds(territoryStaffIds, termStaffIds);
+  const branchWhDim = composeBranchWarehouseStaffDimension({
+    branchCodes,
+    branchStaffIds,
+    warehouseIds: warehouse_ids,
+    warehouseStaffIds
+  });
   let territoryRestricts = territory_ids.length > 0 || territoryTerms.length > 0;
   // Hudud katalogining deyarli hammasi yoki geo orqali deyarli barcha hodimlar —
   // shaxsiy filtr emas (profil «ANDIJON…» + 100% hudud bog‘lanishi jamoani siqmasin).
@@ -321,7 +424,7 @@ export async function loadAccessDataScope(
         totalTerritoryCount: totalTerritories,
         territoryStaffCount: territoryStaff.length,
         activeStaffCount: activeStaff,
-        hasBranchBinding: branchCodes.length > 0 && branchStaffIds.length > 0
+        hasBranchBinding: branchWhDim.bound && branchWhDim.staffIds.length > 0
       })
     ) {
       territoryRestricts = false;
@@ -332,7 +435,7 @@ export async function loadAccessDataScope(
       bound: territoryRestricts,
       staffIds: territoryStaff
     },
-    { bound: branchCodes.length > 0, staffIds: branchStaffIds },
+    branchWhDim,
     { bound: explicitIds.length > 0, staffIds: explicitIds }
   ]);
   const bound_staff_ids =
@@ -364,15 +467,16 @@ export async function loadAccessDataScope(
     bound_agent_ids,
     bound_staff_ids,
     territory_ids,
-    warehouse_ids: mergeWarehouseIdsForScope(
-      warehouseLinks.map((l) => l.warehouse_id),
-      slot
-    ),
+    warehouse_ids,
     cash_desk_ids: mergeCashDeskIdsForScope(
       cashLinks.map((l) => l.cash_desk_id),
       slot
     ),
-    trade_direction_ids: u?.trade_direction_links.map((x) => x.trade_direction_id) ?? []
+    trade_direction_ids: u?.trade_direction_links.map((x) => x.trade_direction_id) ?? [],
+    branch_codes: branchCodes,
+    territory_terms,
+    staff_dimension_bound: explicitIds.length > 0,
+    payment_methods
   };
 }
 
@@ -435,7 +539,7 @@ export async function assertClientAllowedForActor(
   actor: { userId: number | null; role: string }
 ): Promise<void> {
   const enriched = await enrichScopedReportActor(tenantId, actor);
-  const scopeWhere = buildClientAgentScopeWhere(enriched);
+  const scopeWhere = await buildClientAccessScopeWhereForActor(tenantId, enriched);
   if (scopeWhere === null) return;
   const found = await prisma.client.findFirst({
     where: { id: clientId, tenant_id: tenantId, AND: [scopeWhere] },

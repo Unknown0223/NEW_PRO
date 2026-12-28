@@ -91,7 +91,7 @@ export function MainInfoStep({ form, update, errors, catalogs }: StepProps) {
                   type="button"
                   onClick={generateBarcode}
                   title="Сгенерировать штрихкод"
-                  className="flex h-7 w-7 items-center justify-center rounded-lg bg-teal-50 text-teal-600 transition-colors hover:bg-teal-100"
+                  className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--salec-color-soft-success)] text-[var(--salec-color-action-primary)] transition-colors hover:bg-[var(--salec-color-soft-success)]"
                 >
                   <Barcode className="h-4 w-4" />
                 </button>
@@ -217,9 +217,9 @@ export function DimensionsStep({ form, update }: StepProps) {
               type="button"
               onClick={() => update("dimensionUnit", un)}
               className={cn(
-                "rounded-lg px-4 py-1.5 text-sm font-medium transition-all",
+                "rounded-lg px-4 py-1.5 text-sm font-medium transition-colors",
                 form.dimensionUnit === un
-                  ? "bg-white text-teal-600 shadow-sm"
+                  ? "bg-white text-[var(--salec-color-action-primary)] shadow-sm"
                   : "text-slate-500 hover:text-slate-700"
               )}
             >
@@ -246,13 +246,13 @@ export function DimensionsStep({ form, update }: StepProps) {
           </Field>
         </div>
 
-        <div className="mt-5 flex items-center gap-4 rounded-2xl border border-teal-100 bg-gradient-to-br from-teal-50 to-emerald-50 p-4">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white text-teal-600 shadow-sm">
+        <div className="mt-5 flex items-center gap-4 rounded-2xl border border-[color-mix(in_srgb,var(--salec-color-status-success)_25%,white)] bg-gradient-to-br from-[var(--salec-color-soft-success)] to-[var(--salec-color-soft-success)] p-4">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white text-[var(--salec-color-action-primary)] shadow-sm">
             <Box className="h-6 w-6" />
           </div>
           <div>
-            <p className="text-xs font-medium tracking-wide text-teal-700/70 uppercase">Объём (в реальном времени)</p>
-            <p className="text-2xl font-semibold text-teal-700 tabular-nums">
+            <p className="text-xs font-medium tracking-wide text-[var(--salec-color-status-success)]/70 uppercase">Объём (в реальном времени)</p>
+            <p className="text-2xl font-semibold text-[var(--salec-color-status-success)] tabular-nums">
               {volume.toFixed(3)} <span className="text-sm font-medium">m³</span>
             </p>
           </div>
@@ -295,10 +295,10 @@ export function DimensionsStep({ form, update }: StepProps) {
               e.dataTransfer.files?.[0] && readFile(e.dataTransfer.files[0]);
             }}
             className={cn(
-              "flex h-64 w-full flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed transition-all",
+              "flex h-64 w-full flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed transition-colors",
               dragging
-                ? "border-teal-400 bg-teal-50"
-                : "border-slate-200 bg-slate-50/60 hover:border-teal-300 hover:bg-teal-50/40"
+                ? "border-[var(--salec-color-action-primary)] bg-[var(--salec-color-soft-success)]"
+                : "border-slate-200 bg-slate-50/60 hover:border-[color-mix(in_srgb,var(--salec-color-status-success)_45%,white)] hover:bg-[var(--salec-color-soft-success)]/40"
             )}
           >
             <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-white text-slate-400 shadow-sm">
@@ -371,7 +371,7 @@ export function PackagingStep({ form, update }: StepProps) {
                 }
               ])
             }
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 transition-all hover:border-teal-300 hover:bg-teal-50 hover:text-teal-700"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:border-[color-mix(in_srgb,var(--salec-color-status-success)_45%,white)] hover:bg-[var(--salec-color-soft-success)] hover:text-[var(--salec-color-status-success)]"
           >
             <Box className="h-3.5 w-3.5" />
             {t.label}
@@ -384,9 +384,9 @@ export function PackagingStep({ form, update }: StepProps) {
           <div
             key={p.id}
             className={cn(
-              "relative rounded-2xl border p-4 transition-all",
+              "relative rounded-2xl border p-4 transition-colors",
               p.isMain
-                ? "border-teal-300 bg-teal-50/50 ring-2 ring-teal-500/10"
+                ? "border-[color-mix(in_srgb,var(--salec-color-status-success)_45%,white)] bg-[var(--salec-color-soft-success)]/50 ring-2 ring-[color-mix(in_srgb,var(--salec-color-soft-success)_10%,transparent)]"
                 : "border-slate-200 bg-white hover:border-slate-300"
             )}
           >
@@ -395,7 +395,7 @@ export function PackagingStep({ form, update }: StepProps) {
                 <span
                   className={cn(
                     "flex h-9 w-9 items-center justify-center rounded-xl",
-                    p.isMain ? "bg-teal-500 text-white" : "bg-slate-100 text-slate-500"
+                    p.isMain ? "bg-[var(--salec-color-action-primary)] text-white" : "bg-slate-100 text-slate-500"
                   )}
                 >
                   <Box className="h-4 w-4" />
@@ -428,13 +428,13 @@ export function PackagingStep({ form, update }: StepProps) {
               onClick={() => setMain(p.id)}
               className={cn(
                 "mt-3 flex items-center gap-1.5 text-xs font-medium transition-colors",
-                p.isMain ? "text-teal-600" : "text-slate-400 hover:text-teal-600"
+                p.isMain ? "text-[var(--salec-color-action-primary)]" : "text-slate-400 hover:text-[var(--salec-color-action-primary)]"
               )}
             >
               <span
                 className={cn(
                   "flex h-4 w-4 items-center justify-center rounded border transition-colors",
-                  p.isMain ? "border-teal-500 bg-teal-500 text-white" : "border-slate-300"
+                  p.isMain ? "border-[var(--salec-color-action-primary)] bg-[var(--salec-color-action-primary)] text-white" : "border-slate-300"
                 )}
               >
                 {p.isMain ? <Check className="h-3 w-3" /> : null}
@@ -445,7 +445,7 @@ export function PackagingStep({ form, update }: StepProps) {
         ))}
 
         {adding ? (
-          <div className="rounded-2xl border-2 border-dashed border-teal-300 bg-teal-50/30 p-4 sm:col-span-2">
+          <div className="rounded-2xl border-2 border-dashed border-[color-mix(in_srgb,var(--salec-color-status-success)_45%,white)] bg-[var(--salec-color-soft-success)]/30 p-4 sm:col-span-2">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
               <Field label="Название" className="col-span-2">
                 <TextInput
@@ -499,7 +499,7 @@ export function PackagingStep({ form, update }: StepProps) {
                 type="button"
                 onClick={addPackaging}
                 disabled={!draft.name.trim()}
-                className="rounded-xl bg-teal-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-teal-600 disabled:opacity-40"
+                className="rounded-xl bg-[var(--salec-color-action-primary)] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[var(--salec-color-action-primary-hover)] disabled:opacity-40"
               >
                 Добавить
               </button>
@@ -509,7 +509,7 @@ export function PackagingStep({ form, update }: StepProps) {
           <button
             type="button"
             onClick={() => setAdding(true)}
-            className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-200 text-slate-400 transition-all hover:border-teal-300 hover:bg-teal-50/40 hover:text-teal-600"
+            className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-200 text-slate-400 transition-colors hover:border-[color-mix(in_srgb,var(--salec-color-status-success)_45%,white)] hover:bg-[var(--salec-color-soft-success)]/40 hover:text-[var(--salec-color-action-primary)]"
           >
             <Plus className="h-5 w-5" />
             <span className="text-sm font-medium">Добавить упаковку</span>

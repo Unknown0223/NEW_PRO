@@ -1,4 +1,5 @@
 import * as XLSX from "xlsx";
+import { sheetFromAoa } from "../../lib/excel-aoa";
 import type { ReportActor } from "./client-sales-4-report.service";
 import { parseBalanceControlReportQuery } from "./balance-control-report.parse";
 import { getBalanceControlReport } from "./balance-control-report.report";
@@ -37,7 +38,7 @@ export async function exportBalanceControlReportXlsx(
   ]);
 
   const wb = XLSX.utils.book_new();
-  const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+  const ws = sheetFromAoa([headers, ...rows]);
   ws["!cols"] = headers.map(() => ({ wch: 16 }));
   XLSX.utils.book_append_sheet(wb, ws, "Балансы");
   const buffer = XLSX.write(wb, { type: "buffer", bookType: "xlsx" }) as Buffer;

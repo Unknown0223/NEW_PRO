@@ -68,6 +68,12 @@ export const bulkProductsEquipmentBodySchema = z.object({
   is_equipment: z.boolean()
 });
 
+/** POST `/api/:slug/products/bulk-patch` */
+export const bulkProductsPatchBodySchema = z.object({
+  product_ids: z.array(z.number().int().positive()).min(1).max(500),
+  patch: updateProductBodySchema
+});
+
 function parseFilterId(raw: string | undefined): number | undefined {
   if (!raw?.trim()) return undefined;
   const n = Number.parseInt(raw.trim(), 10);

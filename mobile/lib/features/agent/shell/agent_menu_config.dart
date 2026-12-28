@@ -19,6 +19,7 @@ class AgentMenuItem {
 List<AgentMenuItem> agentMenuItems(MobileConfig? config) {
   final items = <AgentMenuItem>[
     const AgentMenuItem(label: 'Главная', route: '/home'),
+    const AgentMenuItem(label: 'AI Yordamchi', route: '/assistant'),
     const AgentMenuItem(
       label: 'Добавить новую торговую точку',
       route: '/clients/new',
@@ -49,6 +50,7 @@ List<AgentMenuItem> agentMenuItems(MobileConfig? config) {
       label: 'Отметка посещаемости (Приход / Уход)',
       route: '/attendance',
     ),
+    const AgentMenuItem(label: 'Замещение (cover)', route: '/cover'),
     const AgentMenuItem(label: 'Настройки', route: '/settings'),
   ];
   return items.where((it) => it.visible?.call(config) ?? true).toList();
@@ -103,6 +105,7 @@ const agentNavigationPages = <String>[
   '/orders/special',
   '/search',
   '/route',
+  '/assistant',
 ];
 
 const agentShellTabPaths = <String>[

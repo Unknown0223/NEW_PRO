@@ -197,7 +197,7 @@ export function PaymentsTemplateFiltersPanel({
                   <input
                     type="radio"
                     name="deal_type"
-                    className="h-4 w-4 accent-emerald-500"
+                    className="h-4 w-4 accent-[var(--salec-color-action-primary)]"
                     checked={draft.deal_type === value}
                     onChange={() => onDraftChange({ deal_type: value })}
                   />
@@ -223,7 +223,7 @@ export function PaymentsTemplateFiltersPanel({
               ref={dateAnchorRef}
               type="button"
               onClick={() => setDateOpen(true)}
-              className="mx-1 whitespace-nowrap font-medium text-gray-700 hover:text-emerald-700"
+              className="mx-1 whitespace-nowrap font-medium text-gray-700 hover:text-[var(--salec-color-status-success)]"
             >
               {dateLabel}
             </button>
@@ -280,7 +280,7 @@ export function PaymentsTemplateFiltersPanel({
             </span>
             <input
               type="range"
-              className="h-1.5 w-full cursor-pointer accent-emerald-500"
+              className="h-1.5 w-full cursor-pointer accent-[var(--salec-color-action-primary)]"
               min={0}
               max={amountSliderMax}
               value={amountMaxDisplay}
@@ -302,7 +302,7 @@ export function PaymentsTemplateFiltersPanel({
           <button
             type="button"
             onClick={onApply}
-            className="h-[42px] min-w-[120px] flex-1 whitespace-nowrap rounded-lg bg-emerald-500 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-600"
+            className="h-[42px] min-w-[120px] flex-1 whitespace-nowrap rounded-lg bg-[var(--salec-color-status-success)] px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[var(--salec-color-action-primary)]"
           >
             Применить
           </button>

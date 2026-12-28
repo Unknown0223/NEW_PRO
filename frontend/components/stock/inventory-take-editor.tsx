@@ -12,6 +12,7 @@ import {
 } from "@/lib/api-validation-details";
 import { formatNumberGrouped } from "@/lib/format-numbers";
 import { STALE } from "@/lib/query-stale";
+import { catalogPickerTitle } from "@/lib/person-display";
 import { getUserFacingError, withApiSupportLine } from "@/lib/error-utils";
 import { isAxiosError } from "axios";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -413,8 +414,7 @@ export function InventoryTakeEditor({ tenantSlug, takeId, onClose }: Props) {
                           className="hover:bg-muted/80 flex w-full items-start gap-2 px-3 py-2 text-left"
                           onClick={() => addProduct(p)}
                         >
-                          <span className="font-mono text-xs text-muted-foreground">{p.sku}</span>
-                          <span className="flex-1">{p.name}</span>
+                          <span className="flex-1">{catalogPickerTitle(p.name) || p.sku}</span>
                         </button>
                       </li>
                     ))}

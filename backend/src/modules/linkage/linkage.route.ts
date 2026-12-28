@@ -8,13 +8,20 @@ import {
 } from "../auth/auth.prehandlers";
 import { parseSelectedMastersFromQuery, resolveConstraintScope } from "./linkage.service";
 
-/** Zakaz yaratish/ko‘rish konteksti — katalog + legacy «Заказы / Заказ» (`legacy-permissions.generated.ts`). */
+/** Linkage picker: buyurtma, mijoz filtri, kassa to‘lovi va mijoz xarajati. */
 const LINKAGE_OPTIONS_ANY = [
   "orders.view",
   "orders.create",
+  "orders.zakaz.view",
+  "orders.sozdanie.create",
   "orders.zakaz.spisok_zakazov",
   "orders.zakaz.prosmotr_zakaza",
-  "orders.zakaz.sozdanie_zakaza"
+  "orders.zakaz.sozdanie_zakaza",
+  "clients.klient.view",
+  "cash.oplaty_klientov.view",
+  "cash.oplaty_klientov.create",
+  "cash.rashody_klienta.view",
+  "cash.rashody_klienta.create"
 ] as const;
 
 const linkageOptionsPreHandler = [

@@ -4,6 +4,7 @@ import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PrismaClient } from "@prisma/client";
 import { buildApp } from "../src/app";
+import { cleanupLeakedWorkSlotFixtures } from "./work-slots.integration.cleanup";
 
 const marker = join(__dirname, ".db-integration-ready");
 const dbReady = existsSync(marker) && readFileSync(marker, "utf8").trim() === "1";
@@ -38,6 +39,8 @@ describe.skipIf(!dbReady)("work-slots API (database)", () => {
   });
 
   afterAll(async () => {
+    const tenant = await prisma.tenant.findUnique({ where: { slug: "test1" } });
+    if (tenant) await cleanupLeakedWorkSlotFixtures(prisma, tenant.id);
     await prisma.$disconnect();
     await app.close();
   });

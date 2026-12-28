@@ -24,7 +24,11 @@ async function adminToken(): Promise<string> {
 describe.skipIf(!dbReady)("plans approvers API (database)", () => {
   let directionId: number;
   let supervisorId: number;
-  let employeeId: number;
+  let agentId: number;
+  let levelId: number;
+  let leaderId: number;
+  let agentPrev: { supervisor_user_id: number | null; trade_direction_id: number | null } | null =
+    null;
 
   beforeAll(async () => {
     await app.ready();
@@ -64,14 +68,43 @@ describe.skipIf(!dbReady)("plans approvers API (database)", () => {
     });
     supervisorId = supervisor.id;
 
-    const employee = await prisma.user.findFirstOrThrow({
+    const agent = await prisma.user.findFirstOrThrow({
       where: { tenant_id: tenant.id, role: "agent", is_active: true },
+      select: { id: true, supervisor_user_id: true, trade_direction_id: true }
+    });
+    agentId = agent.id;
+    agentPrev = {
+      supervisor_user_id: agent.supervisor_user_id,
+      trade_direction_id: agent.trade_direction_id
+    };
+    await prisma.user.update({
+      where: { id: agent.id },
+      data: { supervisor_user_id: supervisorId, trade_direction_id: directionId }
+    });
+
+    const level = await prisma.user.findFirstOrThrow({
+      where: { tenant_id: tenant.id, role: "operator", is_active: true },
       select: { id: true }
     });
-    employeeId = employee.id;
+    levelId = level.id;
+
+    const leader = await prisma.user.findFirstOrThrow({
+      where: { tenant_id: tenant.id, role: "admin", is_active: true },
+      select: { id: true }
+    });
+    leaderId = leader.id;
   });
 
   afterAll(async () => {
+    if (agentPrev) {
+      await prisma.user.update({
+        where: { id: agentId },
+        data: {
+          supervisor_user_id: agentPrev.supervisor_user_id,
+          trade_direction_id: agentPrev.trade_direction_id
+        }
+      });
+    }
     await prisma.$disconnect();
     await app.close();
   });
@@ -89,18 +122,17 @@ describe.skipIf(!dbReady)("plans approvers API (database)", () => {
 
   it("PUT then GET persists approval chain (replace)", async () => {
     const token = await adminToken();
-    const leaderId = employeeId;
 
     const put = await request(app.server)
       .put(`/api/test1/plans/approvers?direction_id=${directionId}`)
       .set("Authorization", `Bearer ${token}`)
       .send({
-        rows: [{ supervisor_user_id: supervisorId, levels: [employeeId, null] }],
+        rows: [{ supervisor_user_id: supervisorId, levels: [levelId, null] }],
         leaders: [leaderId]
       });
     expect(put.status).toBe(200);
     expect(put.body.data.rows).toHaveLength(1);
-    expect(put.body.data.rows[0].levels[0]).toBe(employeeId);
+    expect(put.body.data.rows[0].levels[0]).toBe(levelId);
     expect(put.body.data.leaders).toContain(leaderId);
 
     const get = await request(app.server)
@@ -108,8 +140,21 @@ describe.skipIf(!dbReady)("plans approvers API (database)", () => {
       .set("Authorization", `Bearer ${token}`);
     expect(get.status).toBe(200);
     expect(get.body.data.rows[0].supervisor_user_id).toBe(supervisorId);
-    expect(get.body.data.rows[0].levels[0]).toBe(employeeId);
+    expect(get.body.data.rows[0].levels[0]).toBe(levelId);
     expect(get.body.data.leaders).toContain(leaderId);
+  });
+
+  it("PUT rejects agent as level or leader", async () => {
+    const token = await adminToken();
+    const bad = await request(app.server)
+      .put(`/api/test1/plans/approvers?direction_id=${directionId}`)
+      .set("Authorization", `Bearer ${token}`)
+      .send({
+        rows: [{ supervisor_user_id: supervisorId, levels: [agentId, null] }],
+        leaders: [agentId]
+      });
+    expect(bad.status).toBe(400);
+    expect(bad.body.error).toBe("ValidationError");
   });
 
   it("PUT rejects invalid direction_id", async () => {

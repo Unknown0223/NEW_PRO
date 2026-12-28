@@ -2,6 +2,12 @@ import { prisma } from "../../config/database";
 import { withTransaction } from "../../lib/db-context";
 import { invalidateStock } from "../../lib/redis-cache";
 import { appendTenantAuditEvent, AuditEntityType } from "../../lib/tenant-audit";
+import {
+  canTransitionGoodsReceiptStatus,
+  goodsReceiptStatusNeedsStockApply,
+  goodsReceiptStatusNeedsStockReverse,
+  isGoodsReceiptStatusRestore
+} from "./goods-receipt-status.pure";
 import { applyStockReceipt, reverseStockReceiptInTx } from "./stock.service";
 
 export async function deleteGoodsReceiptDraft(
@@ -126,20 +132,15 @@ export async function updateGoodsReceiptStatus(
   }
 
   const from = rec.status;
-  const allowedTransitions: Record<string, Set<string>> = {
-    draft: new Set(["draft", "editing", "posted", "cancelled"]),
-    editing: new Set(["draft", "editing", "posted", "cancelled"]),
-    posted: new Set(["posted", "cancelled"]),
-    cancelled: new Set(["cancelled"])
-  };
-  const allowed = allowedTransitions[from];
-  if (!allowed || !allowed.has(status)) {
-    if (from === "cancelled") throw new Error("CANCELLED_IMMUTABLE");
-    if (from === "posted") throw new Error("POSTED_IMMUTABLE");
+  if (!canTransitionGoodsReceiptStatus(from, status)) {
+    if (from === "cancelled" && !isGoodsReceiptStatusRestore(from, status)) {
+      throw new Error("CANCELLED_IMMUTABLE");
+    }
+    if (from === "posted" && status !== "cancelled") throw new Error("POSTED_IMMUTABLE");
     throw new Error("INVALID_TRANSITION");
   }
 
-  if ((from === "draft" || from === "editing") && status === "posted") {
+  if (goodsReceiptStatusNeedsStockApply(from, status)) {
     await applyStockReceipt(
       tenantId,
       {
@@ -158,7 +159,7 @@ export async function updateGoodsReceiptStatus(
 
   let updated: { id: number; number: string; status: string };
 
-  if (from === "posted" && status === "cancelled") {
+  if (goodsReceiptStatusNeedsStockReverse(from, status)) {
     const reverseItems = rec.lines
       .map((l) => ({ product_id: l.product_id, qty: Number(l.qty) }))
       .filter((l) => Number.isFinite(l.qty) && l.qty > 0);
@@ -194,6 +195,7 @@ export async function updateGoodsReceiptStatus(
       number: rec.number,
       from,
       to: status,
+      ...(isGoodsReceiptStatusRestore(from, status) ? { restored_from_cancelled: true } : {}),
       ...(stockReverse
         ? {
             stock_reversed: true,

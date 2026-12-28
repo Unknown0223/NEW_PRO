@@ -1,4 +1,5 @@
 import { NAV_PERM } from "@/components/dashboard/nav-permission-keys";
+import { ORDER_SOSTAV_EDIT_ANY } from "@/lib/order-edit-access";
 
 export type OrderCreatePageAccess = { label: string; anyOf: readonly string[] };
 
@@ -13,7 +14,7 @@ export function orderCreatePageAccess(orderType: string, editOrderId: number | n
       return { label: "Создать обмен", anyOf: NAV_PERM.exchangeCreate };
     default:
       return editOrderId != null
-        ? { label: "Редактирование заказа", anyOf: ["orders.zakaz.update"] }
+        ? { label: "Редактирование заказа", anyOf: ORDER_SOSTAV_EDIT_ANY }
         : { label: "Создать заказ", anyOf: NAV_PERM.ordersCreate };
   }
 }

@@ -3,20 +3,31 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/api/media_url.dart';
 import '../../../core/api/mobile_api.dart';
 import '../../../core/auth/session.dart';
+import '../../../core/config/app_product.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/ui/agent_ui.dart';
 import '../../agent/clients/client_photo_report_flow.dart';
+import '../shared/tezyuk_expeditor_chrome.dart';
 import 'expeditor_photo_flow.dart';
+import 'expeditor_photo_tiles.dart';
+import 'tezyuk_photo_card.dart';
 
 /// Ekspeditor — mijoz fotohisoboti (agentnikidek). Vizit kartasi ichida
 /// gorizontal karusel: rasm olish (kamera), ko'rish, almashtirish, o'chirish.
 class ExpeditorPhotoSection extends ConsumerStatefulWidget {
   final int clientId;
-  const ExpeditorPhotoSection({super.key, required this.clientId});
+  final bool visitStarted;
+  final ValueChanged<int>? onTodayCountChanged;
+
+  const ExpeditorPhotoSection({
+    super.key,
+    required this.clientId,
+    this.visitStarted = false,
+    this.onTodayCountChanged,
+  });
 
   @override
   ConsumerState<ExpeditorPhotoSection> createState() =>
@@ -43,7 +54,10 @@ class _ExpeditorPhotoSectionState extends ConsumerState<ExpeditorPhotoSection> {
     try {
       final rows =
           await ref.read(mobileApiProvider).getClientPhotoReports(slug, widget.clientId);
-      if (mounted) setState(() => _photos = rows);
+      if (mounted) {
+        setState(() => _photos = rows);
+        widget.onTodayCountChanged?.call(rows.where(_isToday).length);
+      }
     } catch (_) {
       // jim — bo'sh holatda ko'rinadi
     } finally {
@@ -69,11 +83,14 @@ class _ExpeditorPhotoSectionState extends ConsumerState<ExpeditorPhotoSection> {
         clientId: widget.clientId,
       );
       if (res != null) {
-        _toast('Фото добавлено', color: AppColors.success);
+        _toast(
+          expeditorLabel('Фото добавлено', 'Foto qo\'shildi'),
+          color: AppColors.success,
+        );
         await _load();
       }
     } catch (e) {
-      _toast('Ошибка: $e', color: AppColors.error);
+      _toast(expeditorLabel('Ошибка: $e', 'Xatolik: $e'), color: AppColors.error);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -93,11 +110,14 @@ class _ExpeditorPhotoSectionState extends ConsumerState<ExpeditorPhotoSection> {
         existing: photo,
       );
       if (res != null) {
-        _toast('Фото заменено', color: AppColors.success);
+        _toast(
+          expeditorLabel('Фото заменено', 'Foto almashtirildi'),
+          color: AppColors.success,
+        );
         await _load();
       }
     } catch (e) {
-      _toast('Ошибка: $e', color: AppColors.error);
+      _toast(expeditorLabel('Ошибка: $e', 'Xatolik: $e'), color: AppColors.error);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -107,17 +127,22 @@ class _ExpeditorPhotoSectionState extends ConsumerState<ExpeditorPhotoSection> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Удалить фото?'),
-        content: const Text('Это действие нельзя отменить.'),
+        title: Text(expeditorLabel('Удалить фото?', 'Foto o\'chirilsinmi?')),
+        content: Text(
+          expeditorLabel(
+            'Это действие нельзя отменить.',
+            'Bu amalni bekor qilib bo\'lmaydi.',
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Отмена'),
+            child: Text(expeditorLabel('Отмена', 'Bekor qilish')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: TextButton.styleFrom(foregroundColor: AppColors.error),
-            child: const Text('Удалить'),
+            child: Text(expeditorLabel('Удалить', 'O\'chirish')),
           ),
         ],
       ),
@@ -129,10 +154,13 @@ class _ExpeditorPhotoSectionState extends ConsumerState<ExpeditorPhotoSection> {
       await ref
           .read(mobileApiProvider)
           .deleteClientPhotoReport(slug, widget.clientId, photo.id);
-      _toast('Фото удалено', color: AppColors.success);
+      _toast(
+        expeditorLabel('Фото удалено', 'Foto o\'chirildi'),
+        color: AppColors.success,
+      );
       await _load();
     } catch (e) {
-      _toast('Ошибка: $e', color: AppColors.error);
+      _toast(expeditorLabel('Ошибка: $e', 'Xatolik: $e'), color: AppColors.error);
     }
   }
 
@@ -141,7 +169,7 @@ class _ExpeditorPhotoSectionState extends ConsumerState<ExpeditorPhotoSection> {
       context: context,
       barrierColor: Colors.black.withValues(alpha: 0.92),
       builder: (_) =>
-          _PhotoFullscreen(clientId: widget.clientId, photo: photo),
+          ExpeditorPhotoFullscreen(clientId: widget.clientId, photo: photo),
     );
   }
 
@@ -152,6 +180,19 @@ class _ExpeditorPhotoSectionState extends ConsumerState<ExpeditorPhotoSection> {
 
   @override
   Widget build(BuildContext context) {
+    if (useTezyukExpeditorUi) {
+      return TezyukPhotoCard(
+        clientId: widget.clientId,
+        photos: _photos.where(_isToday).toList(growable: false),
+        loading: _loading,
+        busy: _busy,
+        visitStarted: widget.visitStarted,
+        onAdd: _add,
+        onView: _view,
+        onReplace: _replace,
+        onDelete: _delete,
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -160,8 +201,8 @@ class _ExpeditorPhotoSectionState extends ConsumerState<ExpeditorPhotoSection> {
             const Icon(Icons.photo_camera_outlined,
                 size: 18, color: AppColors.expeditorAccent,),
             const SizedBox(width: 6),
-            const Text('Фотоотчёт',
-                style: TextStyle(
+            Text(expeditorLabel('Фотоотчёт', 'Foto otchot'),
+                style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
                     color: AppColors.expeditorAccent,),),
@@ -201,7 +242,7 @@ class _ExpeditorPhotoSectionState extends ConsumerState<ExpeditorPhotoSection> {
                     final p = visiblePhotos[index];
                     return SizedBox(
                       width: 150,
-                      child: _PhotoTile(
+                      child: ExpeditorPhotoTile(
                         clientId: widget.clientId,
                         photo: p,
                         onView: () => _view(p),
@@ -238,7 +279,10 @@ class _ExpeditorPhotoSectionState extends ConsumerState<ExpeditorPhotoSection> {
                 const Icon(Icons.add_a_photo_outlined,
                     size: 28, color: AppColors.expeditorAccent,),
                 const SizedBox(height: 8),
-                Text(_photos.isEmpty ? 'Добавить' : 'Ещё фото',
+                Text(
+                    _photos.isEmpty
+                        ? expeditorLabel('Добавить', 'Qo\'shish')
+                        : expeditorLabel('Ещё фото', 'Yana foto'),
                     style: AppTypography.bodySmall.copyWith(
                         color: AppColors.expeditorAccent,
                         fontWeight: FontWeight.w700,),),
@@ -246,232 +290,6 @@ class _ExpeditorPhotoSectionState extends ConsumerState<ExpeditorPhotoSection> {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _PhotoTile extends ConsumerStatefulWidget {
-  final int clientId;
-  final ClientPhotoReport photo;
-  final VoidCallback onView;
-  final VoidCallback onReplace;
-  final VoidCallback onDelete;
-
-  const _PhotoTile({
-    required this.clientId,
-    required this.photo,
-    required this.onView,
-    required this.onReplace,
-    required this.onDelete,
-  });
-
-  @override
-  ConsumerState<_PhotoTile> createState() => _PhotoTileState();
-}
-
-class _PhotoTileState extends ConsumerState<_PhotoTile> {
-  String? _imageUrl;
-  bool _loading = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _sync();
-  }
-
-  @override
-  void didUpdateWidget(covariant _PhotoTile oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.photo.id != widget.photo.id) _sync();
-  }
-
-  void _sync() {
-    final inline = widget.photo.imageUrl.trim();
-    if (inline.isNotEmpty) {
-      setState(() => _imageUrl = inline);
-      return;
-    }
-    unawaited(_fetch());
-  }
-
-  Future<void> _fetch() async {
-    if (_loading) return;
-    setState(() => _loading = true);
-    final slug = ref.read(sessionProvider).tenantSlug ?? '';
-    if (slug.isEmpty) {
-      if (mounted) setState(() => _loading = false);
-      return;
-    }
-    try {
-      final row = await ref
-          .read(mobileApiProvider)
-          .getClientPhotoReport(slug, widget.clientId, widget.photo.id);
-      if (mounted) {
-        setState(() {
-          _imageUrl = row.imageUrl.trim().isNotEmpty ? row.imageUrl : null;
-          _loading = false;
-        });
-      }
-    } catch (_) {
-      if (mounted) setState(() => _loading = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final hasImage = (_imageUrl ?? '').trim().isNotEmpty;
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Material(
-            color: AppColors.surfaceVariant,
-            child: InkWell(
-              onTap: hasImage ? widget.onView : null,
-              child: _loading
-                  ? const Center(
-                      child: CircularProgressIndicator(strokeWidth: 2),)
-                  : hasImage
-                      ? MediaImage(
-                          source: _imageUrl!,
-                          width: double.infinity,
-                          height: double.infinity,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => const Center(
-                              child: Icon(Icons.broken_image_outlined,
-                                  size: 32,),),
-                        )
-                      : const Center(
-                          child: Icon(Icons.image_not_supported_outlined,
-                              size: 32,),),
-            ),
-          ),
-          Positioned(
-            right: 6,
-            top: 6,
-            child: _IconBtn(
-              icon: Icons.cameraswitch_outlined,
-              color: const Color(0xFF0F766E),
-              onTap: widget.onReplace,
-            ),
-          ),
-          Positioned(
-            right: 6,
-            bottom: 6,
-            child: _IconBtn(
-              icon: Icons.delete_outline,
-              color: AppColors.error,
-              onTap: widget.onDelete,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _IconBtn extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  final VoidCallback onTap;
-  const _IconBtn(
-      {required this.icon, required this.color, required this.onTap,});
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white.withValues(alpha: 0.94),
-      shape: const CircleBorder(),
-      elevation: 2,
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(6),
-          child: Icon(icon, color: color, size: 18),
-        ),
-      ),
-    );
-  }
-}
-
-class _PhotoFullscreen extends ConsumerStatefulWidget {
-  final int clientId;
-  final ClientPhotoReport photo;
-  const _PhotoFullscreen({required this.clientId, required this.photo});
-
-  @override
-  ConsumerState<_PhotoFullscreen> createState() => _PhotoFullscreenState();
-}
-
-class _PhotoFullscreenState extends ConsumerState<_PhotoFullscreen> {
-  String? _imageUrl;
-  bool _loading = false;
-
-  @override
-  void initState() {
-    super.initState();
-    final inline = widget.photo.imageUrl.trim();
-    if (inline.isNotEmpty) {
-      _imageUrl = inline;
-    } else {
-      unawaited(_fetch());
-    }
-  }
-
-  Future<void> _fetch() async {
-    setState(() => _loading = true);
-    final slug = ref.read(sessionProvider).tenantSlug ?? '';
-    if (slug.isEmpty) {
-      if (mounted) setState(() => _loading = false);
-      return;
-    }
-    try {
-      final row = await ref
-          .read(mobileApiProvider)
-          .getClientPhotoReport(slug, widget.clientId, widget.photo.id);
-      if (mounted) {
-        setState(() {
-          _imageUrl = row.imageUrl.trim().isNotEmpty ? row.imageUrl : null;
-          _loading = false;
-        });
-      }
-    } catch (_) {
-      if (mounted) setState(() => _loading = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final hasImage = (_imageUrl ?? '').trim().isNotEmpty;
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.all(12),
-      child: Stack(
-        children: [
-          Center(
-            child: _loading
-                ? const CircularProgressIndicator(color: Colors.white)
-                : hasImage
-                    ? InteractiveViewer(
-                        maxScale: 4,
-                        child: MediaImage(source: _imageUrl!, fit: BoxFit.contain),
-                      )
-                    : const Icon(Icons.broken_image_outlined,
-                        color: Colors.white, size: 48,),
-          ),
-          Positioned(
-            right: 0,
-            top: 0,
-            child: IconButton(
-              icon: const Icon(Icons.close, color: Colors.white, size: 28),
-              onPressed: () => Navigator.pop(context),
-            ),
-          ),
-        ],
       ),
     );
   }

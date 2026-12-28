@@ -20,7 +20,6 @@ export async function findKpiGroupAgentsInDirection(
   });
   const byId = new Map<number, UserRow>();
   for (const row of rows) {
-    if (row.user.supervisor_user_id == null) continue;
     byId.set(row.user.id, row.user);
   }
   return [...byId.values()];

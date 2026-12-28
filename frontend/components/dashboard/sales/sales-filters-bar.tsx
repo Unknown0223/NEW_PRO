@@ -80,13 +80,13 @@ export function SalesFiltersBar(props: {
     <section className="sales-dashboard-panel sales-motion-slide-up">
       <div className="mb-4 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-teal-600">Продажи</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[var(--salec-color-action-primary)]">Продажи</p>
           <h2 className="text-xl font-bold text-slate-950">Продажи</h2>
           <p className="mt-0.5 text-xs text-slate-500">
             Аналитика продаж: покрытие, структура оплат, территории и эффективность агентов.
           </p>
           {paymentFilterLabel ? (
-            <p className="mt-1 text-xs text-teal-700">
+            <p className="mt-1 text-xs text-[var(--salec-color-status-success)]">
               Способ оплаты: <span className="font-semibold">{paymentFilterLabel}</span>
             </p>
           ) : null}
@@ -160,7 +160,7 @@ export function SalesFiltersBar(props: {
         />
         <button
           type="button"
-          className="h-12 rounded-xl bg-teal-500/50 px-3 text-sm font-bold text-white transition hover:bg-teal-600"
+          className="h-12 rounded-xl bg-[var(--salec-color-action-primary)]/50 px-3 text-sm font-bold text-white transition hover:bg-[var(--salec-color-action-primary-hover)]"
           onClick={onReset}
           title="Сбросить"
           aria-label="Сбросить"
@@ -171,7 +171,7 @@ export function SalesFiltersBar(props: {
           {exportAction}
           <button
             type="button"
-            className="h-12 flex-1 rounded-xl bg-teal-600 px-4 text-sm font-bold text-white shadow-sm shadow-teal-200 transition hover:bg-teal-700"
+            className="h-12 flex-1 rounded-xl bg-[var(--salec-color-action-primary)] px-4 text-sm font-bold text-white shadow-sm transition hover:bg-[var(--salec-color-action-primary-hover)]"
             onClick={onApply}
           >
             Применить
@@ -181,7 +181,7 @@ export function SalesFiltersBar(props: {
 
       <button
         type="button"
-        className="mt-3 flex w-full items-center justify-center gap-1 text-xs font-medium text-slate-500 hover:text-teal-700"
+        className="mt-3 flex w-full items-center justify-center gap-1 text-xs font-medium text-slate-500 hover:text-[var(--salec-color-status-success)]"
         onClick={() => setMoreOpen((v) => !v)}
       >
         {moreOpen ? "Скрыть доп. фильтры" : "Бренд, направление, территория"}

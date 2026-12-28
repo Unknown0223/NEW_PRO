@@ -244,7 +244,7 @@ function ThemePreviewCard({
       type="button"
       onClick={onSelect}
       className={cn(
-        "group relative flex w-full flex-col overflow-hidden rounded-xl border bg-card text-left shadow-sm transition-all",
+        "group relative flex w-full flex-col overflow-hidden rounded-xl border bg-card text-left shadow-sm transition-colors",
         "hover:border-primary/40 hover:shadow-md",
         active && "border-primary ring-2 ring-primary/25"
       )}

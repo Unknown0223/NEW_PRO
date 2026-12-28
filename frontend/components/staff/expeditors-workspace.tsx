@@ -22,6 +22,10 @@ import { messageFromStaffCreateError } from "@/lib/staff-api-errors";
 import { matchesSearchTokens } from "@/lib/search-text";
 import { KeyRound, Pencil, UserMinus } from "lucide-react";
 import { StaffFaceReferencePanel } from "@/components/staff/staff-face-reference-panel";
+import {
+  StaffCreateFaceField,
+  useStaffCreateFaceRequired
+} from "@/components/staff/staff-create-face-field";
 import { WorkplaceMovedNotice } from "@/components/staff/workplace-moved-notice";
 import { StaffPasswordChangeDialog } from "@/components/staff/staff-password-change-dialog";
 import { ExpeditorsFiltersRow } from "@/components/staff/expeditors-filters-row";
@@ -44,6 +48,7 @@ import { buildTerritoryTreeOnlyCascade } from "@/lib/territory-client-filters";
 import type { TerritoryNode } from "@/lib/territory-tree";
 import {
   StaffKomandaApkCell,
+  StaffKomandaAppAccessToggle,
   StaffKomandaBranchCell,
   StaffKomandaCreatedAtCell,
   StaffKomandaDeviceCell,
@@ -127,6 +132,7 @@ type TenantProfile = {
 const COLS = [
   "Ф.И.О",
   "Авторизоваться",
+  "Доступ к приложению",
   "Телефон",
   "Склад",
   "Версия APK",
@@ -138,11 +144,12 @@ const COLS = [
   "Дата создания"
 ] as const;
 
-/** v2: код / должность / сессии / app_access olib tashlandi — Рабочее место */
-const EXPEDITOR_TABLE_ID = "staff.expeditors.v2";
+/** v3: «Доступ к приложению» qaytarildi (mobil kirish kill-switch). */
+const EXPEDITOR_TABLE_ID = "staff.expeditors.v3";
 const EXPEDITOR_COLUMN_IDS = [
   "fio",
   "login",
+  "app_access",
   "phone",
   "warehouse",
   "apk_version",
@@ -316,6 +323,17 @@ export function ExpeditorsWorkspace({ tenantSlug }: Props) {
     }
   });
 
+  const appAccessMut = useMutation({
+    mutationFn: async (input: { id: number; app_access: boolean }) => {
+      await api.patch(`/api/${tenantSlug}/expeditors/${input.id}`, {
+        app_access: input.app_access
+      });
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["expeditors", tenantSlug] });
+    }
+  });
+
   const filteredRows = useMemo(() => {
     const src = listQ.data ?? [];
     const q = search.trim().toLowerCase();
@@ -463,6 +481,8 @@ export function ExpeditorsWorkspace({ tenantSlug }: Props) {
         return formatPersonDisplayName(r);
       case "login":
         return r.login;
+      case "app_access":
+        return r.app_access ? "Вкл" : "Выкл";
       case "phone":
         return r.phone ?? "";
       case "warehouse":
@@ -503,6 +523,14 @@ export function ExpeditorsWorkspace({ tenantSlug }: Props) {
         );
       case "login":
         return <StaffKomandaLoginCell login={r.login} />;
+      case "app_access":
+        return (
+          <StaffKomandaAppAccessToggle
+            checked={r.app_access}
+            disabled={!perms.canUpdate || appAccessMut.isPending || bulk.bulkBusy}
+            onChange={(next) => void appAccessMut.mutateAsync({ id: r.id, app_access: next })}
+          />
+        );
       case "phone":
         return <StaffKomandaPhoneCell phone={r.phone} />;
       case "warehouse":
@@ -546,6 +574,7 @@ export function ExpeditorsWorkspace({ tenantSlug }: Props) {
       />
 
       <StaffWorkspaceFilterPanel
+        filtersLayout="clients-row"
         filters={
           <ExpeditorsFiltersRow
             draftBranch={draftBranch}
@@ -563,8 +592,7 @@ export function ExpeditorsWorkspace({ tenantSlug }: Props) {
           />
         }
         onReset={resetFilters}
-        onApply={applyFilters}
-        tab={tab}
+        onApply={applyFilters}        tab={tab}
         onTabChange={setTab}
         pageSize={pageSize}
         onPageSizeChange={(n) => tablePrefs.setPageSize(n)}
@@ -664,6 +692,8 @@ export function ExpeditorsWorkspace({ tenantSlug }: Props) {
           count={selectedIds.size}
           isActiveTab={tab === "active"}
           busy={bulk.bulkBusy}
+          onToggleAccess={perms.canUpdate ? () => bulk.onToggleAccess() : undefined}
+          allAccessOn={bulk.allAccessOn}
           onToggleActive={
             (tab === "active" && perms.canDeactivate) || (tab === "inactive" && perms.canActivate)
               ? () => bulk.onRequestToggleActive(tab === "active")
@@ -804,6 +834,8 @@ function AgentAddDialog({
   const [password, setPassword] = useState("");
   const [kpi_color, setKpi] = useState("#ef4444");
   const [showPw, setShowPw] = useState(false);
+  const [faceImage, setFaceImage] = useState<string | null>(null);
+  const faceRequired = useStaffCreateFaceRequired(tenantSlug);
 
   useEffect(() => {
     if (!open) return;
@@ -817,6 +849,7 @@ function AgentAddDialog({
     setLogin("");
     setPassword(randomPassword());
     setKpi("#ef4444");
+    setFaceImage(null);
   }, [open]);
 
   return (
@@ -864,6 +897,7 @@ function AgentAddDialog({
               👁
             </Button>
           </div>
+          <StaffCreateFaceField tenantSlug={tenantSlug} value={faceImage} onChange={setFaceImage} />
           <label className="flex items-center gap-2 text-sm">
             KPI цвет
             <input type="color" value={kpi_color} onChange={(e) => setKpi(e.target.value)} className="h-8 w-12" />
@@ -874,7 +908,8 @@ function AgentAddDialog({
             type="button"
             className="w-full"
             disabled={loading || !first_name.trim() || !login.trim() || password.length < 6}
-            onClick={() =>
+            onClick={() => {
+              if (faceRequired && !faceImage) return;
               onSubmit({
                 first_name: first_name.trim(),
                 last_name: last_name.trim() || null,
@@ -886,9 +921,10 @@ function AgentAddDialog({
                 login: login.trim().toLowerCase(),
                 password,
                 kpi_color: kpi_color || null,
+                ...(faceImage ? { face_image_base64: faceImage } : {}),
                 can_authorize: true
-              })
-            }
+              });
+            }}
           >
             Добавить
           </Button>

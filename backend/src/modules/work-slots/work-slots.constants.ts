@@ -32,7 +32,8 @@ export const SLOT_TYPE_CODE_PREFIX: Record<WorkSlotType, string> = {
   manager: "M",
   regional_manager: "R",
   accountant: "B",
-  warehouse_manager: "W"
+  warehouse_manager: "W",
+  hr: "H"
 };
 
 /** Asosiy User.role — tip bilan bir xil. */

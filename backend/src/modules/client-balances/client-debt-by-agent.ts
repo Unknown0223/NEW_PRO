@@ -8,6 +8,7 @@ import {
 } from "../orders/order-merchandise-net";
 import { LARGE_CLIENT_IDS_CHUNK } from "./client-balances.constants";
 import { sqlIntIdToNumber } from "./client-balances.payments.util";
+import { resolveWorkplaceAgentId } from "./client-balances.workplace-agent.pure";
 
 export type ClientDebtSplit = {
   legacy_debt: Prisma.Decimal;
@@ -118,30 +119,74 @@ export async function loadWorkplaceAgentByClient(
 
     const slotIds = [
       ...new Set(
-        assignments
-          .map((a) => a.work_slot_id)
-          .filter((id): id is number => id != null && id > 0)
+        assignments.map((a) => a.work_slot_id).filter((id): id is number => id != null && id > 0)
+      )
+    ];
+    const slotAgentIds = [
+      ...new Set(
+        assignments.map((a) => a.agent_id).filter((id): id is number => id != null && id > 0)
       )
     ];
     const userBySlot = new Map<number, number>();
-    if (slotIds.length > 0) {
+    const agentsWithOpenSlot = new Set<number>();
+    if (slotIds.length > 0 || slotAgentIds.length > 0) {
       const links = await prisma.slotUserLink.findMany({
-        where: { tenant_id: tenantId, slot_id: { in: slotIds }, ended_at: null },
+        where: {
+          tenant_id: tenantId,
+          ended_at: null,
+          OR: [{ slot_id: { in: slotIds } }, { user_id: { in: slotAgentIds } }]
+        },
         select: { slot_id: true, user_id: true }
       });
       for (const l of links) {
-        if (l.user_id > 0) userBySlot.set(l.slot_id, l.user_id);
+        if (l.user_id <= 0) continue;
+        if (slotIds.includes(l.slot_id)) userBySlot.set(l.slot_id, l.user_id);
+        agentsWithOpenSlot.add(l.user_id);
+      }
+    }
+
+    const slotUserOf = (a: (typeof assignments)[number]) =>
+      a.work_slot_id != null && a.work_slot_id > 0
+        ? (userBySlot.get(a.work_slot_id) ?? null)
+        : null;
+    const conflictIds = assignments
+      .filter((a) => {
+        const su = slotUserOf(a);
+        return (
+          a.agent_id != null &&
+          a.agent_id > 0 &&
+          su != null &&
+          su !== a.agent_id &&
+          agentsWithOpenSlot.has(a.agent_id)
+        );
+      })
+      .map((a) => a.client_id);
+    const lastOrderAgent = new Map<number, number | null>();
+    if (conflictIds.length > 0) {
+      const rows = await prisma.$queryRaw<Array<{ client_id: number; agent_id: number | null }>>`
+        SELECT DISTINCT ON (o.client_id) o.client_id, o.agent_id
+        FROM orders o
+        WHERE o.tenant_id = ${tenantId}
+          AND o.order_type = 'order'
+          AND o.client_id IN (${Prisma.join(conflictIds)})
+        ORDER BY o.client_id, o.created_at DESC, o.id DESC
+      `;
+      for (const r of rows) {
+        lastOrderAgent.set(sqlIntIdToNumber(r.client_id), r.agent_id);
       }
     }
 
     for (const a of assignments) {
-      const fromSlot =
-        a.work_slot_id != null && a.work_slot_id > 0 ? userBySlot.get(a.work_slot_id) : undefined;
-      if (fromSlot != null && fromSlot > 0) {
-        map.set(a.client_id, fromSlot);
-      } else if (a.agent_id != null && a.agent_id > 0) {
-        map.set(a.client_id, a.agent_id);
-      }
+      map.set(
+        a.client_id,
+        resolveWorkplaceAgentId({
+          cardAgentId: map.get(a.client_id) ?? null,
+          slotAgentId: a.agent_id,
+          slotUserId: slotUserOf(a),
+          slotAgentHasOpenSlot: a.agent_id != null && agentsWithOpenSlot.has(a.agent_id),
+          lastOrderAgentId: lastOrderAgent.get(a.client_id) ?? null
+        })
+      );
     }
   }
 
@@ -215,9 +260,7 @@ export async function splitClientDeliveryDebt(
 
   const agentIds = [
     ...new Set(
-      [...rows.map((r) => r.agent_id), agentId].filter(
-        (id): id is number => id != null && id > 0
-      )
+      [...rows.map((r) => r.agent_id), agentId].filter((id): id is number => id != null && id > 0)
     )
   ];
   const agentRows =
@@ -374,8 +417,7 @@ export async function loadDebtSplitByClient(
       currentId: null as number | null
     };
 
-    const hasCurrent =
-      currentAgent != null && Number.isFinite(currentAgent) && currentAgent > 0;
+    const hasCurrent = currentAgent != null && Number.isFinite(currentAgent) && currentAgent > 0;
     const isOwn = hasCurrent && agentId === currentAgent;
     const isFiredOrUnknown =
       hasCurrent && (agentId == null || agentId < 1 || inactiveAgentIds.has(agentId));
@@ -421,9 +463,7 @@ export async function loadUnpaidDeliveredByOrderAgent(
   tenantId: number
 ): Promise<Map<number, Prisma.Decimal>> {
   const map = new Map<number, Prisma.Decimal>();
-  const rows = await prisma.$queryRaw<
-    Array<{ agent_id: number; unpaid: Prisma.Decimal }>
-  >`
+  const rows = await prisma.$queryRaw<Array<{ agent_id: number; unpaid: Prisma.Decimal }>>`
     WITH cand AS (
       SELECT o.id, o.agent_id, o.total_sum, o.discount_sum, o.applied_auto_bonus_rule_ids
       FROM orders o

@@ -25,7 +25,7 @@ export type SalesTableColumn<T> = {
 
 const TOOL_BTN =
   "grid h-10 w-10 place-items-center rounded-xl border border-border text-slate-600 transition hover:bg-muted";
-const TOOL_BTN_ACTIVE = "border-teal-300 bg-teal-50 text-teal-700";
+const TOOL_BTN_ACTIVE = "border-[color-mix(in_srgb,var(--salec-color-status-success)_45%,white)] bg-[var(--salec-color-soft-success)] text-[var(--salec-color-status-success)]";
 
 function downloadCsv<T extends object>(fileName: string, rows: T[]) {
   if (rows.length === 0) return;
@@ -172,7 +172,7 @@ export function SalesDataTable<T extends object>({
               !canExport && "hidden"
             )}
           >
-            <Download className="h-4 w-4 text-emerald-600" />
+            <Download className="h-4 w-4 text-[var(--salec-color-action-primary)]" />
             Excel
           </button>
           <select
@@ -198,13 +198,13 @@ export function SalesDataTable<T extends object>({
                 setPageIndex(0);
               }}
               placeholder="Поиск"
-              className="h-10 w-full rounded-xl border border-border bg-card pl-9 pr-3 text-sm font-medium text-slate-700 outline-none transition focus:border-teal-400 focus:ring-4 focus:ring-teal-100"
+              className="h-10 w-full rounded-xl border border-border bg-card pl-9 pr-3 text-sm font-medium text-slate-700 outline-none transition focus:border-[var(--salec-color-action-primary)] focus:ring-4 focus:ring-[color-mix(in_srgb,var(--salec-color-status-success)_25%,white)]"
             />
           </label>
           <button
             type="button"
             onClick={resetAll}
-            className="grid h-10 w-10 place-items-center rounded-xl border border-border text-teal-700 transition hover:bg-teal-50"
+            className="grid h-10 w-10 place-items-center rounded-xl border border-border text-[var(--salec-color-status-success)] transition hover:bg-[var(--salec-color-soft-success)]"
             aria-label="Сбросить поиск, фильтры и сортировку"
             title="Сбросить поиск, фильтры и сортировку"
           >
@@ -248,7 +248,7 @@ export function SalesDataTable<T extends object>({
                           typeof (data[0] ? rawColumnValue(data[0], col) : null) === "number" ? "> 1000, 10-50" : "Содержит…"
                         }
                         aria-label={`Фильтр: ${col.header}`}
-                        className="h-8 w-full min-w-[80px] rounded-lg border border-border bg-card px-2 text-xs font-normal text-slate-700 outline-none focus:border-teal-400 focus:ring-2 focus:ring-teal-100"
+                        className="h-8 w-full min-w-[80px] rounded-lg border border-border bg-card px-2 text-xs font-normal text-slate-700 outline-none focus:border-[var(--salec-color-action-primary)] focus:ring-2 focus:ring-[color-mix(in_srgb,var(--salec-color-status-success)_25%,white)]"
                       />
                     </th>
                   ))}
@@ -264,7 +264,7 @@ export function SalesDataTable<T extends object>({
                 </tr>
               ) : null}
               {pageRows.map((row, idx) => (
-                <tr key={rowKey(row, idx)} className="transition hover:bg-teal-50/55">
+                <tr key={rowKey(row, idx)} className="transition hover:bg-[var(--salec-color-soft-success)]/55">
                   {visibleColumns.map((col) => (
                     <td key={col.id} className="px-3 py-3 text-slate-700">
                       {col.cell(row)}
@@ -288,7 +288,7 @@ export function SalesDataTable<T extends object>({
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border p-3 text-sm text-slate-500">
           <span>
-            Показано <strong className="text-teal-700">{start} - {end}</strong> / {filtered.length}
+            Показано <strong className="text-[var(--salec-color-status-success)]">{start} - {end}</strong> / {filtered.length}
           </span>
           <div className="flex items-center gap-2">
             <button
@@ -299,7 +299,7 @@ export function SalesDataTable<T extends object>({
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
-            <span className="rounded-xl bg-teal-600 px-3 py-2 font-bold text-white">{safePage + 1}</span>
+            <span className="rounded-xl bg-[var(--salec-color-action-primary)] px-3 py-2 font-bold text-white">{safePage + 1}</span>
             <span>из {pageCount}</span>
             <button
               type="button"

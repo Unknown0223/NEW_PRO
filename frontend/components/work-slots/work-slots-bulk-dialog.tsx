@@ -296,7 +296,7 @@ export function WorkSlotsBulkDialog({
               className={
                 isDelete
                   ? "rounded-lg bg-red-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-50"
-                  : "rounded-lg bg-gradient-to-r from-teal-600 to-teal-500 px-6 py-2.5 text-sm font-semibold text-white shadow-md shadow-teal-600/25 transition hover:from-teal-700 hover:to-teal-600 disabled:opacity-50"
+                  : "rounded-lg bg-gradient-to-r from-[var(--salec-color-action-primary)] to-[var(--salec-color-action-primary)] px-6 py-2.5 text-sm font-semibold text-white shadow-md transition hover:from-[var(--salec-color-action-primary-hover)] hover:to-[var(--salec-color-action-primary)] disabled:opacity-50"
               }
             >
               {submitLabel}
@@ -463,7 +463,7 @@ export function WorkSlotsBulkDialog({
                 <label className="mt-2 flex cursor-pointer items-center gap-2 text-sm">
                   <input
                     type="checkbox"
-                    className="accent-teal-600"
+                    className="accent-[var(--salec-color-action-primary)]"
                     checked={isUnlimitedMaxSessions(formValues.maxSessions)}
                     disabled={Boolean(destructive) || saving}
                     onChange={(e) =>
@@ -583,7 +583,7 @@ export function WorkSlotsBulkDialog({
                     type="button"
                     className={
                       destructive === "revoke_sessions"
-                        ? "rounded-lg border border-teal-700 bg-teal-50 px-3 py-1.5 text-xs font-medium text-teal-800"
+                        ? "rounded-lg border border-[var(--salec-color-action-primary)] bg-[var(--salec-color-soft-success)] px-3 py-1.5 text-xs font-medium text-[var(--salec-color-soft-on-success)]"
                         : "rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted"
                     }
                     onClick={() => {
@@ -641,18 +641,18 @@ export function WorkSlotsBulkDialog({
               ) : null}
 
               {isRevoke ? (
-                <div className="space-y-3 rounded-xl border border-teal-200/80 bg-teal-50/80 p-4">
+                <div className="space-y-3 rounded-xl border border-[color-mix(in_srgb,var(--salec-color-action-primary)_80%,transparent)] bg-[var(--salec-color-soft-success)]/80 p-4">
                   <div className="flex items-start gap-2 text-sm text-foreground">
-                    <LogOut className="mt-0.5 size-4 shrink-0 text-teal-700" aria-hidden />
+                    <LogOut className="mt-0.5 size-4 shrink-0 text-[var(--salec-color-status-success)]" aria-hidden />
                     <p>
                       У сотрудников на выбранных местах будут завершены все активные сессии
                       (вход на устройствах потребуется заново). Пустые места пропускаются.
                     </p>
                   </div>
-                  <label className="flex cursor-pointer items-start gap-2.5 rounded-md border border-teal-200/60 bg-background/80 p-3">
+                  <label className="flex cursor-pointer items-start gap-2.5 rounded-md border border-[color-mix(in_srgb,var(--salec-color-action-primary)_60%,transparent)] bg-background/80 p-3">
                     <input
                       type="checkbox"
-                      className="mt-0.5 size-4 rounded border-input accent-teal-600"
+                      className="mt-0.5 size-4 rounded border-input accent-[var(--salec-color-action-primary)]"
                       checked={revokeConfirmed}
                       onChange={(e) => setRevokeConfirmed(e.target.checked)}
                     />

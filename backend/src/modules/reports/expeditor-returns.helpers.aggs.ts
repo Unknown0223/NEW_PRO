@@ -16,6 +16,7 @@ import {
   orderTypeLabelRu,
   STATUS_CTE
 } from "./expeditor-returns.helpers.filters";
+import { SQL_ORDER_BONUS_SUM } from "../orders/domain/order.bonus-sum.sql";
 
 function parseDate(v?: string): Date | null {
   if (!v) return null;
@@ -77,7 +78,7 @@ export function ordersCoreCte(tenantId: number, f: ExpeditorReturnsFilters, acto
         o.created_at,
         o.updated_at,
         o.total_sum,
-        o.bonus_sum,
+        ${SQL_ORDER_BONUS_SUM} AS bonus_sum,
         o.request_type_ref,
         c.name AS client_name,
         CASE
@@ -109,7 +110,7 @@ export function ordersCoreCte(tenantId: number, f: ExpeditorReturnsFilters, acto
         )::numeric(15,3) AS delivered_qty,
         0::numeric(15,3) AS extra_order_qty,
         0::numeric(15,3) AS bonus_delivery_qty,
-        COALESCE(o.bonus_sum, 0::numeric) AS bonus_delivery_sum
+        COALESCE(${SQL_ORDER_BONUS_SUM}, 0::numeric) AS bonus_delivery_sum
       FROM orders o
       JOIN clients c ON c.id = o.client_id AND c.tenant_id = ${tenantId}
       LEFT JOIN users ag ON ag.id = COALESCE(o.agent_id, c.agent_id) AND ag.tenant_id = ${tenantId}

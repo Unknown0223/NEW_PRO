@@ -5,6 +5,15 @@ import type { CreateExpenseInput, ExpenseListRow } from "./expenses.types";
 import { assertTenantAccess, enrichExpense, resolveNames } from "./expenses.shared";
 import { assertManualExpenseTypeAllowed, assertNotPayrollExpense } from "./expenses.payroll-guard";
 
+async function resolveExpenseCashDeskId(tenantId: number, cashDeskId: number | null | undefined): Promise<number | null> {
+  if (cashDeskId == null || cashDeskId <= 0) return null;
+  const desk = await prisma.cashDesk.findFirst({
+    where: { id: cashDeskId, tenant_id: tenantId, is_active: true }
+  });
+  if (!desk) throw new Error("BAD_CASH_DESK");
+  return desk.id;
+}
+
 export async function createExpense(
   tenantId: number,
   input: CreateExpenseInput,
@@ -34,6 +43,8 @@ export async function createExpense(
     if (!wh) throw new Error("BAD_WAREHOUSE");
   }
 
+  const cashDeskId = await resolveExpenseCashDeskId(tenantId, input.cash_desk_id);
+
   const amountDec = new Prisma.Decimal(input.amount);
   const uid = actorUserId != null && actorUserId > 0 ? actorUserId : null;
   const expenseDate = input.expense_date ?? new Date();
@@ -46,6 +57,7 @@ export async function createExpense(
       amount: amountDec,
       currency: input.currency || "UZS",
       warehouse_id: input.warehouse_id != null && input.warehouse_id > 0 ? input.warehouse_id : null,
+      cash_desk_id: cashDeskId,
       status: "draft",
       note: input.note?.trim() || null,
       expense_date: expenseDate,
@@ -62,7 +74,7 @@ export async function createExpense(
     payload: { expense_id: expense.id, amount: input.amount, expense_type: type, status: "draft" }
   });
 
-  const { userMap, whMap } = await resolveNames([{
+  const { userMap, whMap } = await resolveNames(tenantId, [{
     id: expense.id,
     agent_id: expense.agent_id,
     warehouse_id: expense.warehouse_id,
@@ -109,6 +121,9 @@ export async function updateExpense(
     }
     updateData.agent_id = input.agent_id > 0 ? input.agent_id : null;
   }
+  if (input.cash_desk_id !== undefined) {
+    updateData.cash_desk_id = await resolveExpenseCashDeskId(tenantId, input.cash_desk_id);
+  }
   if (input.warehouse_id != null) {
     if (input.warehouse_id > 0) {
       const wh = await prisma.warehouse.findFirst({
@@ -126,7 +141,7 @@ export async function updateExpense(
     data: updateData
   });
 
-  const { userMap, whMap } = await resolveNames([{
+  const { userMap, whMap } = await resolveNames(tenantId, [{
     id: expense.id,
     agent_id: expense.agent_id,
     warehouse_id: expense.warehouse_id,

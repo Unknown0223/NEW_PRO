@@ -13,7 +13,6 @@ import { branchLabelLookup, branchVisibleName, type BranchRefRow } from "@/lib/b
 import { cn } from "@/lib/utils";
 import { useNotice } from "@/components/payroll/payroll-ui";
 import { PayrollPageTitle, PayrollSegmentedTabs } from "@/components/payroll/kit/payroll-kit-layout";
-import { PayrollRelatedBar } from "@/components/payroll/kit/payroll-kit-related";
 import { usePayrollConfirm } from "@/components/payroll/kit/payroll-kit-modal";
 import { PAYROLL_CARD, PAYROLL_TABLE, PAYROLL_TD as TD, PAYROLL_TH as TH, PAYROLL_THEAD, PAYROLL_TR, PayrollEmptyRow } from "@/components/payroll/kit/payroll-kit-table";
 import { SchemeOptionsCtx, type SchemeOptions } from "@/components/payroll/schemes/scheme-fields";
@@ -166,7 +165,6 @@ export function PayrollSchemesWorkspace() {
 
   return (
     <PageShell className="payroll-template">
-      <PayrollRelatedBar current="schemes" />
       <PayrollPageTitle
         title="Схемы расчёта"
         description="Кому и как начисляется зарплата: оклад, надбавки, KPI-фонд со шкалой, ставки и условия. Вся настройка — в одном месте, с проверкой на реальном сотруднике."
@@ -210,7 +208,7 @@ export function PayrollSchemesWorkspace() {
                     {s.locked_by ? <Lock className="size-3 text-muted-foreground" /> : null}
                     <span className="truncate">{s.name}</span>
                   </span>
-                  <span className="truncate text-[11px] text-muted-foreground">{s.roles.map(roleLabel).join(", ")}{s.branches.length ? ` · ${s.branches.join(", ")}` : ""}</span>
+                  <span className="truncate text-[11px] text-muted-foreground">{s.roles.map(roleLabel).join(", ")}{s.branches.length ? ` · ${s.branches.map((b) => options.branchLabels?.[b] ?? b).join(", ")}` : ""}</span>
                   <span className="text-[11px] text-muted-foreground">
                     с {ymText(s.valid_from)}
                     {s.valid_to ? ` по ${ymText(s.valid_to)}` : ""} · сотр.: {coverage.get(s.id) ?? 0}
@@ -275,7 +273,7 @@ export function PayrollSchemesWorkspace() {
                   <tr key={m.user_id} className={PAYROLL_TR}>
                     <td className={cn(TD, "font-medium")}>{m.name}</td>
                     <td className={TD}>{roleLabel(m.role)}</td>
-                    <td className={TD}>{m.branch ?? "—"}</td>
+                    <td className={TD}>{(m.branch && (options.branchLabels?.[m.branch] ?? m.branch)) || "—"}</td>
                     <td className={TD}>{m.position ?? "—"}</td>
                     <td className={TD}>
                       {m.scheme_id ? (

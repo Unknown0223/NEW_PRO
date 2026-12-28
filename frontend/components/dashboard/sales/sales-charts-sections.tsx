@@ -168,9 +168,9 @@ export function SalesOrdersRefusalsChart({ data }: { data: SalesDashboardSnapsho
           <p className="mt-2 text-2xl font-black text-slate-950">{fmtCount(okb)}</p>
           <p className="mt-1 text-xs text-slate-400">Закреплённые клиенты</p>
         </div>
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+        <div className="rounded-2xl border border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] bg-[var(--salec-color-soft-success)] p-4">
           <p className="text-sm font-semibold text-slate-500">АКБ</p>
-          <p className="mt-2 text-2xl font-black text-emerald-600">{fmtCount(akb)}</p>
+          <p className="mt-2 text-2xl font-black text-[var(--salec-color-action-primary)]">{fmtCount(akb)}</p>
           <p className="mt-1 text-xs text-slate-400">Клиенты с заказом</p>
         </div>
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">

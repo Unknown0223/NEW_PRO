@@ -13,7 +13,25 @@ export const FAKE_ADMIN_SESSION_RAW = JSON.stringify({
   version: 0
 });
 
+const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost"]);
+
+/** Backend yo‘q holat: 401 sessiyani tozalaydi, 503 `/system-error` ga olib ketadi — shuning uchun 500. */
+async function stubBackendUnavailable(context: BrowserContext) {
+  await context.route(
+    (url) =>
+      LOCAL_HOSTS.has(url.hostname) &&
+      (url.pathname.startsWith("/api/") || url.pathname.startsWith("/auth/")),
+    (route) =>
+      route.fulfill({
+        status: 500,
+        contentType: "application/json",
+        body: JSON.stringify({ error: "E2E_BACKEND_STUB" })
+      })
+  );
+}
+
 export async function installFakeAdminSession(context: BrowserContext) {
+  await stubBackendUnavailable(context);
   await context.addCookies([
     {
       name: "sd_auth",

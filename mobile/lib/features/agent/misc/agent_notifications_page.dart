@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/api/mobile_api.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/config/sync_window_countdown.dart';
+import '../../../core/errors/user_facing_error.dart';
 import '../../../core/notifications/notifications_day_rollover.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
@@ -239,9 +240,13 @@ class _AgentNotificationsPageState extends ConsumerState<AgentNotificationsPage>
       await ref.read(heldOrderSchedulerProvider).submitNow(id);
       if (!mounted) return;
       showAgentToast(context, 'Заказ отправлен', accentColor: AppColors.success);
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
-      showAgentToast(context, 'Не удалось отправить заказ', accentColor: AppColors.error);
+      final msg = UserFacingError.from(
+        e,
+        context: 'Не удалось отправить заказ',
+      ).snackbarText;
+      showAgentToast(context, msg, accentColor: AppColors.error);
     }
   }
 

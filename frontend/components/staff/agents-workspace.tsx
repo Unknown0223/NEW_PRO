@@ -83,8 +83,11 @@ export type AgentRow = {
   app_access: boolean;
   territory: string | null;
   login: string;
+  /** Eski `users.name`. Qidiruvda qoladi, jadvalda ko‘rinish ism+familiya. */
+  name?: string | null;
   is_active: boolean;
   filter_visible?: boolean;
+  supervisor_name?: string | null;
   max_sessions: number;
   active_session_count: number;
   kpi_color: string | null;
@@ -186,6 +189,7 @@ function buildAgentSearchHaystack(r: AgentRow): string {
     r.middle_name ?? "",
     r.code ?? "",
     r.login,
+    r.name ?? "",
     r.phone ?? "",
     r.pinfl ?? "",
     r.device_name ?? "",
@@ -549,6 +553,7 @@ export function AgentsWorkspace({ tenantSlug }: Props) {
       />
 
       <StaffWorkspaceFilterPanel
+        filtersLayout="clients-row"
         filters={
           <AgentsFiltersRow
             draftBranch={draftBranch}
@@ -566,8 +571,7 @@ export function AgentsWorkspace({ tenantSlug }: Props) {
           />
         }
         onReset={resetFilters}
-        onApply={applyFilters}
-        tab={tab}
+        onApply={applyFilters}        tab={tab}
         onTabChange={setTab}
         pageSize={pageSize}
         onPageSizeChange={(n) => tablePrefs.setPageSize(n)}

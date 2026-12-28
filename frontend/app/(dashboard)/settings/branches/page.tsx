@@ -22,6 +22,8 @@ import {
 import { filterSelectClassName } from "@/components/ui/filter-select";
 import { saveProfileReferenceArrayItem, saveProfileReferenceArrayMerged } from "@/lib/settings-profile-save";
 import { api } from "@/lib/api";
+import { cityFilterDisplayLabel } from "@/lib/city-filter-picker";
+import { useCityFilterOptions } from "@/lib/use-city-filter-options";
 import {
   firstMessagePerField,
   firstValidationUserHint,
@@ -31,6 +33,8 @@ import { getUserFacingError, withApiSupportLine } from "@/lib/error-utils";
 import { STALE } from "@/lib/query-stale";
 import { useAuthStore, useAuthStoreHydrated } from "@/lib/auth-store";
 import { usePermissions } from "@/lib/use-permissions";
+import { cityStoredCodeToDisplayLabel } from "@/lib/city-territory-hint";
+import { staffPickerDisplayName } from "@/lib/person-display";
 import { cn } from "@/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
@@ -150,6 +154,7 @@ function formatCompactListLabels(
 
 export default function BranchesSettingsPage() {
   const tenantSlug = useAuthStore((s) => s.tenantSlug);
+  const cityFilterOptions = useCityFilterOptions();
   const hydrated = useAuthStoreHydrated();
   const canEdit = usePermissions().has("settings.filial.update");
   const qc = useQueryClient();
@@ -262,8 +267,8 @@ export default function BranchesSettingsPage() {
   }, [territoryOptions]);
 
   const cityPanelItems = useMemo((): SearchableMultiSelectItem<string>[] => {
-    return cityOptions.map((v) => ({ id: v, title: v }));
-  }, [cityOptions]);
+    return cityOptions.map((v) => ({ id: v, title: cityFilterDisplayLabel(v, cityFilterOptions) }));
+  }, [cityOptions, cityFilterOptions]);
 
   const warehousesQ = useQuery({
     queryKey: ["warehouses", tenantSlug, "branches-picker"],
@@ -538,18 +543,21 @@ export default function BranchesSettingsPage() {
                     <td className="px-3 py-2">{r.name}</td>
                     <td className="max-w-[11rem] truncate px-3 py-2 align-top">
                       {(() => {
-                        const list = r.territories?.length
+                        const list = (r.territories?.length
                           ? r.territories
                           : r.territory?.trim()
                             ? [r.territory.trim()]
-                            : [];
+                            : []
+                        ).map((territory) => cityStoredCodeToDisplayLabel(territory));
                         const { cell, title } = formatCompactListLabels(list, "-");
                         return <span title={title}>{cell}</span>;
                       })()}
                     </td>
                     <td className="max-w-[11rem] truncate px-3 py-2 align-top">
                       {(() => {
-                        const list = r.cities?.length ? r.cities : r.city?.trim() ? [r.city.trim()] : [];
+                        const list = (r.cities?.length ? r.cities : r.city?.trim() ? [r.city.trim()] : []).map(
+                          (city) => cityStoredCodeToDisplayLabel(city)
+                        );
                         const { cell, title } = formatCompactListLabels(list, "-");
                         return <span title={title}>{cell}</span>;
                       })()}
@@ -879,7 +887,7 @@ export default function BranchesSettingsPage() {
                         const checked = usersSelected[group.role]?.has(u.id) ?? false;
                         return (
                           <label key={u.id} className="flex items-center justify-between gap-2 rounded px-2 py-1.5 hover:bg-muted/50">
-                            <span className="text-sm">{u.name} <span className="text-xs text-muted-foreground">({u.login})</span></span>
+                            <span className="text-sm">{staffPickerDisplayName({ name: u.name, login: u.login, id: u.id })}</span>
                             <input
                               type="checkbox"
                               checked={checked}

@@ -113,6 +113,8 @@ export interface OverviewAgent {
   region: string;
   type: Employee["type"];
   online: boolean;
+  /** So‘nggi 48 soatda haqiqiy GPS ping */
+  hasGps?: boolean;
 }
 
 export interface AgentRoute {

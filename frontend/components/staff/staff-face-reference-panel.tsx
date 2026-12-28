@@ -271,7 +271,7 @@ export function StaffFaceReferencePanel({
         "flex flex-col items-center rounded-2xl border bg-gradient-to-b from-slate-50 to-white transition-colors outline-none",
         compact ? "gap-2 px-3 py-3" : "gap-3 px-4 py-5",
         dragOver
-          ? "border-teal-500 border-dashed bg-teal-50/80 ring-2 ring-teal-400/40"
+          ? "border-[var(--salec-color-action-primary)] border-dashed bg-[var(--salec-color-soft-success)]/80 ring-2 ring-[color-mix(in_srgb,var(--salec-color-action-primary)_40%,transparent)]"
           : "border-border/60"
       )}
       tabIndex={0}
@@ -282,7 +282,7 @@ export function StaffFaceReferencePanel({
       onPaste={onPaste}
     >
       <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-800">
-        <Camera className="h-4 w-4 text-teal-700" />
+        <Camera className="h-4 w-4 text-[var(--salec-color-status-success)]" />
         Фото профиля
       </div>
       <div key={tick} className="relative">
@@ -295,11 +295,11 @@ export function StaffFaceReferencePanel({
           hasPhoto={hasPhoto}
           className={cn(
             "border-[3px] shadow-md",
-            dragOver ? "border-teal-400" : "border-teal-100"
+            dragOver ? "border-[var(--salec-color-action-primary)]" : "border-[color-mix(in_srgb,var(--salec-color-status-success)_25%,white)]"
           )}
         />
         {dragOver ? (
-          <div className="pointer-events-none absolute inset-0 grid place-items-center rounded-full bg-teal-600/70 text-[11px] font-semibold text-white">
+          <div className="pointer-events-none absolute inset-0 grid place-items-center rounded-full bg-[var(--salec-color-action-primary)]/70 text-[11px] font-semibold text-white">
             Отпустите
           </div>
         ) : null}

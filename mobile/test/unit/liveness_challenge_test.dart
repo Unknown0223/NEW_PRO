@@ -76,4 +76,9 @@ void main() {
     expect(HeadDirection.left.screenVector.dx, lessThan(0));
     expect(HeadDirection.right.screenVector.dx, greaterThan(0));
   });
+
+  test('fromApiNames accepts Face login hyphen diagonals', () {
+    final c = LivenessChallenge.fromApiNames(['up-left', 'down-right']);
+    expect(c.steps, [HeadDirection.upLeft, HeadDirection.downRight]);
+  });
 }

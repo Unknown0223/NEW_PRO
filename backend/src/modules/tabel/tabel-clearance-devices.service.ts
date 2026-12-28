@@ -167,7 +167,8 @@ export async function updateTabelClearanceSheet(
     status?: "open" | "in_progress" | "approved" | "rejected";
     comment?: string | null;
   },
-  actorUserId: number | null
+  actorUserId: number | null,
+  canApprove = true
 ) {
   const row = await prisma.staffClearanceSheet.findFirst({ where: { id, tenant_id: tenantId } });
   if (!row) throw new Error("NOT_FOUND");
@@ -178,7 +179,7 @@ export async function updateTabelClearanceSheet(
   const eq = patch.equipment_cleared ?? row.equipment_cleared;
   const ws = check.work_slot_cleared;
   const allCleared = w && c && cn && eq && ws;
-  const nextStatus = allCleared ? "approved" : "in_progress";
+  const nextStatus = allCleared && canApprove ? "approved" : "in_progress";
 
   return prisma.staffClearanceSheet.update({
     where: { id },

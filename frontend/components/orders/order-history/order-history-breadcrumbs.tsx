@@ -26,7 +26,7 @@ export function OrderHistoryBreadcrumbs({
           {"href" in item && item.href ? (
             <Link
               href={item.href}
-              className="text-muted-foreground transition-colors hover:text-teal-600 dark:hover:text-teal-400"
+              className="text-muted-foreground transition-colors hover:text-[var(--salec-color-action-primary)] dark:hover:text-[var(--salec-color-action-primary)]"
             >
               {item.label}
             </Link>

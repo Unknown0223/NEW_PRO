@@ -1,18 +1,23 @@
 import '../../agent/sync/full_sync_view.dart';
+import '../shared/tezyuk_expeditor_chrome.dart';
 
 /// «Полная синхронизация» — ekspeditor bosqichlari (shablon).
 class ExpeditorSyncLabels {
-  static const title = 'Полная синхронизация';
+  static String get title =>
+      expeditorLabel('Полная синхронизация', 'To\'liq sinxronlash');
 
-  static const phases = [
-    'Файлы',
-    'Синхронизировать данные локали',
-    'Клиенты',
-    'Заказы',
-    'Библиотека',
-    'Визиты',
-    'Другие',
-  ];
+  static List<String> get phases => [
+        expeditorLabel('Файлы', 'Fayllar'),
+        expeditorLabel(
+          'Синхронизировать данные локали',
+          'Lokal ma\'lumotlarni sinxronlash',
+        ),
+        expeditorLabel('Клиенты', 'Mijozlar'),
+        expeditorLabel('Заказы', 'Buyurtmalar'),
+        expeditorLabel('Библиотека', 'Kutubxona'),
+        expeditorLabel('Визиты', 'Tashriflar'),
+        expeditorLabel('Другие', 'Boshqalar'),
+      ];
 
   static FullSyncViewModel viewModel({
     required bool isSuccess,

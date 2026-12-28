@@ -7,6 +7,7 @@ import { recalcPayrollRecord } from "./payroll.recalc";
 import { ensurePayrollPeriod } from "./payroll.recalc-month";
 import { notifyUsers } from "./payroll.notify";
 import { PayrollError } from "./payroll.route-helpers";
+import { payrollRecordUnique } from "./payroll-record-key";
 
 const ymKey = (y: number, m: number) => `${y}-${String(m).padStart(2, "0")}`;
 
@@ -265,7 +266,7 @@ export async function transferPayrollData(tenantId: number, input: TransferInput
     const chosen = s.lines.filter((l) => !input.item_ids?.length || input.item_ids.includes(l.item_id));
     if (!chosen.length) continue;
     const target = await prisma.payrollRecord.upsert({
-      where: { tenant_id_user_id_year_month: { tenant_id: tenantId, user_id: s.user_id, year: input.to.year, month: input.to.month } },
+      where: payrollRecordUnique(tenantId, s.user_id, input.to.year, input.to.month),
       create: { tenant_id: tenantId, user_id: s.user_id, year: input.to.year, month: input.to.month, role: s.role, branch: s.branch },
       update: {}
     });

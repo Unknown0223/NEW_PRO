@@ -54,6 +54,15 @@ export type AgentBalanceCard = {
   ledger_general_payment_total: string;
 };
 
+export type DirectionBalanceCard = {
+  trade_direction_id: number | null;
+  direction_name: string;
+  remaining_on_orders: string;
+  payment_by_type: ClientBalancePaymentTypeSummary[];
+  ledger_general_debt_total: string;
+  ledger_general_payment_total: string;
+};
+
 export type ClientBalanceLedgerResponse = {
   client: {
     id: number;
@@ -72,6 +81,8 @@ export type ClientBalanceLedgerResponse = {
   ledger_net_balance: string;
   summary_payment_by_type: ClientBalancePaymentTypeSummary[];
   agent_cards: AgentBalanceCard[];
+  /** Kartochkalar: snapshot `trade_direction_id` bo‘yicha (agent emas). */
+  direction_cards: DirectionBalanceCard[];
   rows: ClientLedgerRow[];
   total: number;
   page: number;
@@ -102,6 +113,8 @@ export type UnionRaw = {
   order_id: number | null;
   payment_id: number | null;
   order_number: string | null;
+  /** Linked sale/return order number for payment rows (doc id under ТИП for shelf returns). */
+  linked_order_number?: string | null;
   debt_amount: Prisma.Decimal | null;
   payment_amount: Prisma.Decimal | null;
   payment_type: string | null;

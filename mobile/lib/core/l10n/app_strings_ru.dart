@@ -28,6 +28,8 @@ abstract final class S {
   static const productsVolumeToday = 'Объём товаров сегодня';
   static String orderCreatedBanner(String number) => 'Заказ №$number создан';
   static const orderCreatedBannerHint = 'Заказ успешно отправлен';
+  static const orderQueuedBanner = 'Заказ сохранён — ожидает отправки';
+  static const orderQueuedBannerHint = 'Синхронизация по таймеру или вручную';
 
   static const visitOrder = 'Добавить заказ';
   static const visitComplete = 'Завершить визит';

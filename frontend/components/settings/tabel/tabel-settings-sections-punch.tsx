@@ -23,8 +23,7 @@ type Props = {
 const PUNCH_METHOD_COLS: Array<{ key: PunchMethodKey; label: string }> = [
   { key: "photo", label: "Фото + Face ID" },
   { key: "video", label: "Видео + код" },
-  { key: "kiosk", label: "Киоск" },
-  { key: "terminal", label: "Терминал" }
+  { key: "kiosk", label: "Киоск" }
 ];
 
 const PUNCH_MODE_ROLES = Object.keys(TIMESHEET_ROLE_LABELS);
@@ -134,13 +133,11 @@ export function TabelPunchModesSection({ cur, onPatch }: Props) {
               key={col.key}
               title={col.label}
               hint={
-                col.key === "terminal"
-                  ? "Hikvision / Office-Link. Без мобильных вкладок, если это единственный способ."
-                  : col.key === "kiosk"
-                    ? "Только админ, супервайзер или руководители из списка киоска."
-                    : col.key === "video"
-                      ? "Параметры длительности и кода — на вкладке «Видео и 3-значный код»."
-                      : "Фото с фронтальной/задней камеры и Face ID."
+                col.key === "kiosk"
+                  ? "Только админ, супервайзер или руководители из списка киоска."
+                  : col.key === "video"
+                    ? "Параметры длительности и кода — на вкладке «Видео и 3-значный код»."
+                    : "Фото с фронтальной/задней камеры и Face ID."
               }
               checked={punchMethods[col.key]}
               onChange={(v) => setPunchModes({ methods: { [col.key]: v } })}

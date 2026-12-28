@@ -1,5 +1,6 @@
 import { previewPolkiAutoBonusReverse } from "./returns-bonus-reverse.preview";
 import type { CreatePeriodReturnLine } from "./returns-enhanced.types";
+import { orderUsesSnapshotBonusReturn } from "./returns-snapshot-bonus";
 
 export type ReconciledExplicitLine = {
   product_id: number;
@@ -19,6 +20,21 @@ export async function reconcileOrderScopedExplicitLinesWithPreview(
     lines: CreatePeriodReturnLine[];
   }
 ): Promise<ReconciledExplicitLine[]> {
+  if (await orderUsesSnapshotBonusReturn(tenantId, input.order_id)) {
+    return input.lines
+      .map((l) => ({
+        product_id: l.product_id,
+        paid_qty: l.paid_qty ?? 0,
+        bonus_qty: l.bonus_qty ?? 0,
+        bonus_cash: l.bonus_cash ?? 0,
+        return_qty:
+          l.return_qty != null && l.return_qty > 0
+            ? l.return_qty
+            : (l.paid_qty ?? 0) + (l.bonus_qty ?? 0)
+      }))
+      .filter((l) => l.paid_qty + l.bonus_qty + l.bonus_cash > 0 || (l.return_qty ?? 0) > 0);
+  }
+
   const byProduct = new Map<number, { return_qty: number; bonus_cash: number }>();
   for (const l of input.lines) {
     const phys =

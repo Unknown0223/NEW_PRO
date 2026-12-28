@@ -18,12 +18,12 @@ export function AutomationStatusTabs({
             type="button"
             onClick={() => onChange(s)}
             className={`relative pb-2 text-sm font-medium transition-colors ${
-              status === s ? "text-teal-600" : "text-gray-500 hover:text-gray-700"
+              status === s ? "text-[var(--salec-color-action-primary)]" : "text-gray-500 hover:text-gray-700"
             }`}
           >
             {s === "active" ? "Активный" : "Не активный"}
             {status === s ? (
-              <span className="absolute bottom-0 left-0 right-0 h-0.5 rounded-t bg-teal-600" />
+              <span className="absolute bottom-0 left-0 right-0 h-0.5 rounded-t bg-[var(--salec-color-action-primary)]" />
             ) : null}
           </button>
         ))}
@@ -66,7 +66,7 @@ export function AutomationListToolbar({
       <select
         value={itemsPerPage}
         onChange={(e) => onItemsPerPageChange(Number(e.target.value))}
-        className="cursor-pointer rounded-lg border border-border px-2 py-1 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-teal-500"
+        className="cursor-pointer rounded-lg border border-border px-2 py-1 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-[var(--salec-color-action-primary)]"
       >
         <option value={10}>10</option>
         <option value={25}>25</option>
@@ -79,13 +79,13 @@ export function AutomationListToolbar({
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="Поиск"
-          className="w-full rounded-lg border border-border py-1.5 pl-8 pr-3 text-sm transition-colors hover:border-border focus:border-transparent focus:outline-none focus:ring-2 focus:ring-teal-500"
+          className="w-full rounded-lg border border-border py-1.5 pl-8 pr-3 text-sm transition-colors hover:border-border focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[var(--salec-color-action-primary)]"
         />
       </div>
       <button
         type="button"
         onClick={onRefresh}
-        className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-teal-50 hover:text-teal-600"
+        className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-[var(--salec-color-soft-success)] hover:text-[var(--salec-color-action-primary)]"
         title="Обновить"
       >
         <RefreshCw size={16} />
@@ -94,7 +94,7 @@ export function AutomationListToolbar({
         <button
           type="button"
           onClick={onExport}
-          className="flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm text-emerald-700 transition-colors hover:bg-emerald-100"
+          className="flex items-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] bg-[var(--salec-color-soft-success)] px-3 py-1.5 text-sm text-[var(--salec-color-status-success)] transition-colors hover:bg-[var(--salec-color-soft-success)]"
         >
           <FileSpreadsheet size={14} />
           Excel

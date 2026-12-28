@@ -4,311 +4,304 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/auth/session.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_typography.dart';
-import '../../../core/time/work_region_time.dart';
-import '../../../core/ui/agent_ui_extended.dart';
-import '../../../core/format/money_display.dart';
-import '../../agent/orders/order_create_models.dart' show formatMoneyUz;
 import '../config/expeditor_config_enforcement.dart';
 import '../expeditor_providers.dart';
-import '../shared/balance_by_agent_sheet.dart';
+import '../home/tezyuk_home_header.dart';
+import '../payments/expeditor_payment_list_widgets.dart';
+import '../payments/expeditor_returned_payments_banner.dart';
+import '../payments/tezyuk_pay_chrome.dart';
+import '../shared/expeditor_client_scope.dart';
+import '../shared/expeditor_list_search.pure.dart';
+import '../shared/tezyuk_expeditor_chrome.dart';
+import '../shared/tezyuk_stitch.dart';
 import '../shell/expeditor_drawer.dart';
+import 'expeditor_debtor_card.dart';
 
-class ExpeditorDebtorsPage extends ConsumerWidget {
+/// «To'lovlar» — kassa balansi + To'lovlar / Qarzdorlar tablari.
+class ExpeditorDebtorsPage extends ConsumerStatefulWidget {
   const ExpeditorDebtorsPage({super.key});
 
-  /// Срок + просрочка (server-anchored vaqt bo'yicha).
-  String? _overdue(String? raw) {
-    if (raw == null || raw.isEmpty) return null;
-    final dt = DateTime.tryParse(raw);
-    if (dt == null) return null;
-    final days = serverNowUtc().difference(dt.toUtc()).inDays;
-    final fmt = DateFormat('dd.MM.yyyy').format(workRegionNow(dt));
-    if (days > 0) return '$fmt  Просрочено $days дн';
-    return fmt;
+  @override
+  ConsumerState<ExpeditorDebtorsPage> createState() =>
+      _ExpeditorDebtorsPageState();
+}
+
+class _ExpeditorDebtorsPageState extends ConsumerState<ExpeditorDebtorsPage> {
+  int _tab = 0;
+  String _search = '';
+  int _filter = 0;
+  final _searchCtrl = TextEditingController();
+
+  static const _filterKeys = ['all', 'overdue'];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.invalidate(expeditorReturnedPaymentsProvider);
+    });
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  String _clock(String? iso) {
+    final dt = iso == null || iso.isEmpty
+        ? DateTime.now()
+        : (DateTime.tryParse(iso)?.toLocal() ?? DateTime.now());
+    return DateFormat('HH:mm:ss').format(dt);
+  }
+
+  Future<void> _refresh() async {
+    ref.invalidate(expeditorDebtorsProvider);
+    ref.invalidate(expeditorPaymentsSummaryProvider('list'));
+    ref.invalidate(expeditorReturnedPaymentsProvider);
+  }
+
+  PreferredSizeWidget _appBar(String? syncAt) => tzPayAppBar(
+        leading: Builder(
+          builder: (ctx) => TezyukSquareButton(
+            tooltip: expeditorLabel('Профиль и меню', 'Profil va menyu'),
+            icon: Icons.menu,
+            onTap: () => Scaffold.of(ctx).openDrawer(),
+          ),
+        ),
+        title: expeditorLabel('Оплаты', 'To\'lovlar'),
+        subtitle: Row(
+          children: [
+            Container(
+              width: 8,
+              height: 8,
+              decoration: const BoxDecoration(
+                color: TzColors.success,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              _clock(syncAt),
+              style: TzText.monoMd.copyWith(color: TzColors.primary),
+            ),
+          ],
+        ),
+        actions: [
+          SizedBox(
+            height: 44,
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                textStyle: TzText.labelMd,
+              ),
+              onPressed: () => context.push('/payments'),
+              icon: const Icon(Icons.add, size: 18),
+              label: Text(expeditorLabel('Приход', 'Kirim')),
+            ),
+          ),
+          const TezyukHomeBell(),
+        ],
+      );
+
+  @override
+  Widget build(BuildContext context) {
     final policy = ExpeditorConfigPolicy.fromMobileConfig(
-        ref.watch(sessionProvider).mobileConfig,);
-    final debtors = ref.watch(expeditorDebtorsProvider);
+      ref.watch(sessionProvider.select((s) => s.mobileConfig)),
+    );
+    final syncAt = ref
+        .watch(expeditorDashboardProvider)
+        .valueOrNull?['last_sync_at']
+        ?.toString();
 
     if (!policy.acceptPaymentFromDebtors && !policy.acceptPaymentOnDelivery) {
       return Scaffold(
+        backgroundColor: TzColors.background,
         drawer: const ExpeditorDrawer(),
-        appBar: AppBar(title: const Text('Должники')),
-        body: const Center(child: Text('Оплата отключена в конфигурации')),
+        appBar: _appBar(syncAt),
+        body: Center(
+          child: Text(
+            expeditorLabel(
+              'Оплата отключена в конфигурации',
+              'To\'lov konfiguratsiyada o\'chirilgan',
+            ),
+            style: TzText.bodyMd.copyWith(color: TzColors.onSurfaceVariant),
+          ),
+        ),
       );
     }
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      drawer: const ExpeditorDrawer(),
-      appBar: AppBar(
-        title: const Text('Должники'),
-        actions: [
-          IconButton(icon: const Icon(Icons.search), onPressed: () {}),
-          IconButton(icon: const Icon(Icons.filter_list), onPressed: () {}),
-        ],
+    final paymentsAsync = ref.watch(expeditorPaymentsSummaryProvider('list'));
+    final payments = ((paymentsAsync.valueOrNull?['data'] as List?) ?? const [])
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .toList();
+    final debtorsAsync = ref.watch(expeditorDebtorsProvider);
+    final debtors = searchExpeditorDebtorRows(
+      filterExpeditorDebtorRows(
+        debtorsAsync.valueOrNull ?? const [],
+        _filterKeys[_filter],
       ),
-      body: debtors.when(
-        data: (rows) {
-          if (rows.isEmpty) {
-            return RefreshIndicator(
-              color: AppColors.expeditorAccent,
-              onRefresh: () async => ref.invalidate(expeditorDebtorsProvider),
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                children: [
-                  SizedBox(
-                    height: MediaQuery.sizeOf(context).height * 0.5,
-                    child: AgentEmptyState.fill(message: 'Пока здесь пусто'),
-                  ),
-                ],
-              ),
-            );
-          }
-          final total = rows.fold<double>(
-              0, (s, r) => s + ((r['balance'] as num?)?.toDouble() ?? 0).abs(),);
-          return RefreshIndicator(
-            color: AppColors.expeditorAccent,
-            onRefresh: () async => ref.invalidate(expeditorDebtorsProvider),
-            child: ListView.separated(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-              itemCount: rows.length + 1,
-              separatorBuilder: (_, __) => const SizedBox(height: 10),
-              itemBuilder: (_, i) {
-                if (i == 0) {
-                  return Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text('Общий баланс:',
-                            style: AppTypography.bodyMedium
-                                .copyWith(color: AppColors.textSecondary),),
-                        Text('-${formatMoneyUz(total)} So\'m',
-                            style: const TextStyle(
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.error,),),
-                      ],
-                    ),
-                  );
-                }
-                final c = rows[i - 1];
-                final clientId = c['id'] as int?;
-                final bal = (c['balance'] as num?)?.toDouble() ?? 0;
-                final opening = (c['opening_debt'] as num?)?.toDouble() ?? 0;
-                final fromOps = bal.abs() - opening;
-                return _DebtorCard(
-                  name: c['name']?.toString() ?? '—',
-                  address: c['address']?.toString(),
-                  balance: bal,
-                  openingDebt: opening > 0.01 ? opening : null,
-                  enteredDebt: opening > 0.01 && fromOps > 0.01 ? fromOps : null,
-                  overdue: _overdue(c['overdue_at']?.toString()),
-                  onTap: clientId == null
-                      ? null
-                      : () => context.push(
-                            '/exp-debtor-client/$clientId',
-                            extra: Map<String, dynamic>.from(c),
-                          ),
-                  onBalanceTap: clientId == null
-                      ? null
-                      : () => showBalanceByAgentSheet(
-                            context,
-                            clientId: clientId,
-                            fallbackTotal: bal,
-                          ),
-                );
-              },
+      _search,
+    );
+
+    return Scaffold(
+      backgroundColor: TzColors.background,
+      drawer: const ExpeditorDrawer(),
+      appBar: _appBar(syncAt),
+      body: RefreshIndicator(
+        color: TzColors.primary,
+        onRefresh: _refresh,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(
+            TzSpace.page,
+            TzSpace.lg,
+            TzSpace.page,
+            TzSpace.xl,
+          ),
+          children: [
+            const ExpeditorReturnedPaymentsBanner(),
+            ExpeditorCashSummary(payments: payments),
+            const SizedBox(height: TzSpace.lg),
+            TzSegmentTabs(
+              labels: [
+                '${expeditorLabel('Оплаты', 'To\'lovlar')} (${payments.length})',
+                '${expeditorLabel('Должники', 'Qarzdorlar')} (${debtors.length})',
+              ],
+              selected: _tab,
+              onSelect: (i) => setState(() => _tab = i),
             ),
-          );
-        },
-        loading: () => const Center(
-            child: CircularProgressIndicator(color: AppColors.expeditorAccent),),
-        error: (e, _) => Center(child: Text('Ошибка: $e')),
+            const SizedBox(height: TzSpace.md),
+            if (_tab == 0)
+              ..._paymentsPanel(paymentsAsync, payments)
+            else
+              ..._debtorsPanel(debtorsAsync, debtors),
+          ],
+        ),
       ),
     );
   }
-}
 
-class _DebtorCard extends StatelessWidget {
-  final String name;
-  final String? address;
-  final double balance;
-  final double? openingDebt;
-  final double? enteredDebt;
-  final String? overdue;
-  final VoidCallback? onTap;
-  final VoidCallback? onBalanceTap;
+  List<Widget> _paymentsPanel(
+    AsyncValue<Map<String, dynamic>> async,
+    List<Map<String, dynamic>> rows,
+  ) {
+    if (async.isLoading && !async.hasValue) return [_loader()];
+    if (async.hasError && !async.hasValue) {
+      return [
+        _message(
+          expeditorLabel('Ошибка: ${async.error}', 'Xatolik: ${async.error}'),
+        ),
+      ];
+    }
+    if (rows.isEmpty) {
+      return [
+        TzEmptyBlock(
+          icon: Icons.account_balance_wallet_outlined,
+          title: expeditorLabel('Пока здесь пусто', 'Hozircha bo\'sh'),
+        ),
+      ];
+    }
+    return [
+      for (final p in rows) ...[
+        ExpeditorPaymentRowCard(payment: p),
+        const SizedBox(height: TzSpace.md),
+      ],
+    ];
+  }
 
-  const _DebtorCard({
-    required this.name,
-    required this.address,
-    required this.balance,
-    this.openingDebt,
-    this.enteredDebt,
-    required this.overdue,
-    required this.onTap,
-    required this.onBalanceTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 46,
-                    height: 46,
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceVariant,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(Icons.storefront_outlined,
-                        color: AppColors.textSecondary,),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(name,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.textHeadline,),),
-                        if (address != null && address!.isNotEmpty) ...[
-                          const SizedBox(height: 2),
-                          Text(address!,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTypography.caption
-                                  .copyWith(color: AppColors.textMuted),),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              InkWell(
-                onTap: onBalanceTap,
-                borderRadius: BorderRadius.circular(8),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(
-                    children: [
-                      Text('Баланс:',
-                          style: AppTypography.bodyMedium
-                              .copyWith(color: AppColors.textMuted),),
-                      const Spacer(),
-                      Text("${formatMoneyUz(balance)} So'm",
-                          style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              color: colorForClientBalance(balance),
-                          ),),
-                      const SizedBox(width: 4),
-                      const Icon(Icons.keyboard_arrow_down,
-                          size: 18, color: AppColors.textMuted,),
-                    ],
-                  ),
-                ),
-              ),
-              if (openingDebt != null) ...[
-                const SizedBox(height: 2),
-                Row(
-                  children: [
-                    Text('Начальный баланс:',
-                        style: AppTypography.bodyMedium
-                            .copyWith(color: AppColors.textMuted),),
-                    const Spacer(),
-                    Text(formatMoneyUz(openingDebt!),
-                        style: AppTypography.bodyMedium
-                            .copyWith(fontWeight: FontWeight.w800),),
-                  ],
-                ),
-              ],
-              if (enteredDebt != null) ...[
-                const SizedBox(height: 2),
-                Row(
-                  children: [
-                    Text('Из операций:',
-                        style: AppTypography.bodyMedium
-                            .copyWith(color: AppColors.textMuted),),
-                    const Spacer(),
-                    Text(formatMoneyUz(enteredDebt!),
-                        style: AppTypography.bodyMedium
-                            .copyWith(fontWeight: FontWeight.w800),),
-                  ],
-                ),
-              ],
-              if (overdue != null) ...[
-                const SizedBox(height: 2),
-                Row(
-                  children: [
-                    Text('Срок:',
-                        style: AppTypography.bodyMedium
-                            .copyWith(color: AppColors.textMuted),),
-                    const Spacer(),
-                    _OverdueText(overdue!),
-                  ],
-                ),
-              ],
-            ],
+  List<Widget> _debtorsPanel(
+    AsyncValue<List<Map<String, dynamic>>> async,
+    List<Map<String, dynamic>> rows,
+  ) {
+    return [
+      TextField(
+        controller: _searchCtrl,
+        style: TzText.bodyMd,
+        decoration: tzInputDecoration(
+          hint: expeditorLabel('Поиск…', 'Qidirish…'),
+        ).copyWith(
+          prefixIcon: const Icon(
+            Icons.search,
+            size: 18,
+            color: TzColors.onSurfaceVariant,
           ),
         ),
+        onChanged: (v) => setState(() => _search = v),
       ),
+      const SizedBox(height: TzSpace.sm),
+      Row(
+        children: [
+          for (var i = 0; i < _filterKeys.length; i++) ...[
+            if (i > 0) const SizedBox(width: TzSpace.sm),
+            ChoiceChip(
+              label: Text(
+                i == 0
+                    ? expeditorLabel('Все', 'Hammasi')
+                    : expeditorLabel('Просрочено', 'Muddati o\'tgan'),
+              ),
+              selected: _filter == i,
+              showCheckmark: false,
+              labelStyle: TzText.labelMd.copyWith(
+                color: _filter == i ? TzColors.onPrimary : TzColors.onSurface,
+              ),
+              shape: const StadiumBorder(),
+              onSelected: (_) => setState(() => _filter = i),
+            ),
+          ],
+        ],
+      ),
+      const SizedBox(height: TzSpace.md),
+      if (async.isLoading && !async.hasValue)
+        _loader()
+      else if (async.hasError && !async.hasValue)
+        _message(
+          expeditorLabel('Ошибка: ${async.error}', 'Xatolik: ${async.error}'),
+        )
+      else if (rows.isEmpty)
+        TzEmptyBlock(
+          icon: Icons.person_search_outlined,
+          title: expeditorLabel('Пока здесь пусто', 'Hozircha bo\'sh'),
+        )
+      else
+        for (final c in rows) ...[
+          _debtorCard(c),
+          const SizedBox(height: TzSpace.md),
+        ],
+    ];
+  }
+
+  Widget _debtorCard(Map<String, dynamic> c) {
+    final clientId = c['id'] as int?;
+    final bal = (c['balance'] as num?)?.toDouble() ?? 0;
+    final opening = (c['opening_debt'] as num?)?.toDouble() ?? 0;
+    final fromOps = bal.abs() - opening;
+    return ExpeditorDebtorCard(
+      name: c['name']?.toString() ?? '—',
+      address: c['address']?.toString(),
+      balance: bal,
+      openingDebt: opening > 0.01 ? opening : null,
+      enteredDebt: opening > 0.01 && fromOps > 0.01 ? fromOps : null,
+      dueAt: c['overdue_at']?.toString(),
+      onTap: clientId == null
+          ? null
+          : () => context.push(expeditorDebtorCardPath(clientId), extra: c),
     );
   }
-}
 
-/// Sana qora, «Просрочено N дн» — qizil ko'rsatiladi.
-class _OverdueText extends StatelessWidget {
-  final String raw;
-  const _OverdueText(this.raw);
+  Widget _loader() => const Padding(
+        padding: EdgeInsets.all(TzSpace.xl),
+        child:
+            Center(child: CircularProgressIndicator(color: TzColors.primary)),
+      );
 
-  @override
-  Widget build(BuildContext context) {
-    final idx = raw.indexOf('Просрочено');
-    if (idx < 0) {
-      return Text(raw,
-          style: const TextStyle(
-              fontWeight: FontWeight.w700, color: AppColors.textHeadline,),);
-    }
-    final datePart = raw.substring(0, idx).trim();
-    final overduePart = raw.substring(idx).trim();
-    return Text.rich(TextSpan(
-      text: '$datePart ',
-      style: const TextStyle(
-          fontWeight: FontWeight.w700, color: AppColors.textHeadline,),
-      children: [
-        TextSpan(
-          text: overduePart,
-          style: const TextStyle(
-              fontWeight: FontWeight.w600, color: AppColors.error,),
+  Widget _message(String text) => Padding(
+        padding: const EdgeInsets.all(TzSpace.xl),
+        child: Text(
+          text,
+          textAlign: TextAlign.center,
+          style: TzText.bodyMd.copyWith(color: TzColors.onSurfaceVariant),
         ),
-      ],
-    ),);
-  }
+      );
 }

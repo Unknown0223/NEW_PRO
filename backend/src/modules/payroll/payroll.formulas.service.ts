@@ -1,4 +1,5 @@
 import { prisma } from "../../config/database";
+import { payrollRecordUnique } from "./payroll-record-key";
 import { appendTenantAuditEvent, AuditEntityType } from "../../lib/tenant-audit";
 import {
   evaluateFormula,
@@ -264,7 +265,7 @@ export async function previewPayrollFormula(
   const ctx = await loadPayrollCalcContext(tenantId);
   const loaded = await loadPayrollInputs(tenantId, user, input.year, input.month, ctx.env, ctx.productGroups);
   const rec = await prisma.payrollRecord.findUnique({
-    where: { tenant_id_user_id_year_month: { tenant_id: tenantId, user_id: user.id, year: input.year, month: input.month } },
+    where: payrollRecordUnique(tenantId, user.id, input.year, input.month),
     include: { lines: true }
   });
   const itemValues = new Map<string, number>();

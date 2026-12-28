@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
 import { loadDeliveryDebtByClient, mergeLedgerWithUnpaidDelivered } from "../client-balances/client-balances.service";
 import { ORDER_STATUSES_EXCLUDED_FROM_CREDIT_EXPOSURE, ORDER_STATUSES_OUTSTANDING_RECEIVABLE } from "../orders/order-status";
+import { normalizeOrderBonusSumFromItems } from "../orders/domain/order.bonus-sum.pure";
 
 export const CLIENT_PAGE_SIZE = 5;
 
@@ -119,8 +120,7 @@ export async function loadClientOrder(tenantId: number, clientId: number, orderI
       expeditor_user: { select: { name: true, phone: true } },
       items: {
         select: { qty: true, total: true, is_bonus: true, product: { select: { name: true, unit: true } } },
-        orderBy: { id: "asc" },
-        take: 30
+        orderBy: { id: "asc" }
       },
       _count: { select: { items: true } }
     }
@@ -131,7 +131,13 @@ export async function loadClientOrder(tenantId: number, clientId: number, orderI
     _sum: { amount: true }
   });
   const paid = Number(alloc._sum.amount ?? 0);
-  return { ...o, paid, unpaid: Math.max(0, Number(o.total_sum) - paid) };
+  return {
+    ...o,
+    items: o.items.slice(0, 30),
+    bonus_sum: normalizeOrderBonusSumFromItems(o.bonus_sum.toString(), o.items),
+    paid,
+    unpaid: Math.max(0, Number(o.total_sum) - paid)
+  };
 }
 
 export async function loadClientPayments(tenantId: number, clientId: number, page: number) {

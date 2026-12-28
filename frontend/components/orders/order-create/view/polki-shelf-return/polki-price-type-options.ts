@@ -8,6 +8,7 @@ export type PolkiPriceTypeEntryRef = {
   active?: boolean;
   sort_order?: number | null;
   payment_method_id?: string;
+  comment?: string | null;
 };
 
 export function polkiPriceTypeKey(e: PolkiPriceTypeEntryRef): string {

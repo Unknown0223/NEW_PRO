@@ -27,6 +27,7 @@ import {
   paymentMethodSelectOptionsWithCurrent,
   type ProfilePaymentMethodEntry
 } from "@/lib/payment-method-options";
+import { staffPickerDisplayName } from "@/lib/person-display";
 import { STALE } from "@/lib/query-stale";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
@@ -465,7 +466,7 @@ export function EditPaymentDialog({
                 >
                   {filteredExpeditors.map((r) => (
                     <option key={r.id} value={String(r.id)}>
-                      {(r.login ? `${r.login} · ` : "") + r.fio}
+                      {staffPickerDisplayName({ fio: r.fio, login: r.login, id: r.id })}
                     </option>
                   ))}
                 </FilterSelect>

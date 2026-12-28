@@ -26,6 +26,8 @@ export type AiExportLink = {
 
 export type AiDenied = { tool: string; reason: string };
 
+export type AiNluSource = "rules" | "local" | "llm" | "mixed" | "agent";
+
 export type AiAnswer = {
   title: string;
   intent: string;
@@ -40,6 +42,8 @@ export type AiAnswer = {
     durationMs: number;
     period?: { from?: string; to?: string };
     truncated: boolean;
+    nlu_source?: AiNluSource;
+    rag_source?: "local" | "pgvector";
   };
 };
 
@@ -52,10 +56,11 @@ export type ChatMessage = {
   system?: boolean;
 };
 
-export type ConversationGroup = "Bugun" | "Kecha" | "Oldingi";
+export type ConversationGroup = "Сегодня" | "Вчера" | "Ранее";
 
 export type Conversation = {
   id: number;
+  conversationId: string;
   title: string;
   group: ConversationGroup;
   time: string;
@@ -67,10 +72,11 @@ export type QuickPrompt = {
   short: string;
   group: string;
   icon: string;
+  tools: string[];
 };
 
 export function formatChatTime(date = new Date()) {
-  return date.toLocaleTimeString("uz-UZ", { hour: "2-digit", minute: "2-digit" });
+  return date.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
 }
 
 export function shortTitle(question: string) {

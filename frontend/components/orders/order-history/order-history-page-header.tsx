@@ -26,7 +26,7 @@ export function OrderHistoryPageHeader({
           Назад
         </Link>
         <h1 className="text-xl font-bold text-foreground">История заказа</h1>
-        <span className="text-base font-bold text-teal-700 dark:text-teal-400">
+        <span className="text-base font-bold text-[var(--salec-color-action-primary)]">
           ИД заказа ({orderId})
         </span>
       </div>

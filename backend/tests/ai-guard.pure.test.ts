@@ -51,7 +51,6 @@ describe("gateWrite", () => {
   });
   it("AI_WRITE_ENABLED=0 → rad etiladi", () => {
     const saved = AI_CONFIG.writeEnabled;
-    // @ts-ignore — test-only override
     Object.defineProperty(AI_CONFIG, "writeEnabled", { get: () => false, configurable: true });
     const r = gateWrite(writeTool, actor("director"), { unrestricted: true, keys: new Set() });
     expect(r.allowed).toBe(false);

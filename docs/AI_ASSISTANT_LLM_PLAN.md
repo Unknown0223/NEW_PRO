@@ -17,7 +17,7 @@
 | Web UI `/assistant` | ✅ |
 | Docs: `AI_ASSISTANT_ARCHITECTURE.md`, `AI_ASSISTANT_CAPABILITIES.md` | ✅ |
 | Pure testlar `backend/tests/ai-*.pure.test.ts` | ✅ |
-| **LLM client (`ASSISTANT_API_KEY` / LM Studio)** | ❌ hali implement qilinmagan |
+| **LLM client (`ASSISTANT_API_KEY` / LM Studio / UI provayderlar)** | ✅ `ai.llm.ts` yozilgan; `ai.ask.ts` da `proposePlanFromLlm` → `planFromLlmProposal`. Kalit yo‘q bo‘lsa rules qoladi. |
 
 **Muhim:** API key qo‘yilsa ham, LLM **faqat JSON plan** taklif qiladi. DB/SQL/ixtiyoriy URL yo‘q. Registrga mos kelmasa — rules fallback.
 

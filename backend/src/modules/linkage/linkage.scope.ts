@@ -12,6 +12,7 @@ import { resolveByCashDesk } from "./linkage.resolve.cashdesk";
 import { resolveByClient } from "./linkage.resolve.client";
 import { resolveByExpeditor } from "./linkage.resolve.expeditor";
 import { resolveByWarehouse } from "./linkage.resolve.warehouse";
+import { routingScopesForIntersect } from "./linkage.routing-scope";
 
 export function parseSelectedMastersFromQuery(query: Record<string, unknown>): LinkageSelectedMasters {
   const parseOptionalPositiveInt = (raw: unknown): number | undefined => {
@@ -55,6 +56,7 @@ export async function resolveConstraintScope(
       selected_cash_desk_id,
       selected_expeditor_user_id,
       constrained: false,
+      open_routing_masters: false,
       client_ids: [],
       agent_ids: [],
       warehouse_ids: [],
@@ -73,12 +75,15 @@ export async function resolveConstraintScope(
     selected_expeditor_user_id != null ? resolveByExpeditor(tenantId, selected_expeditor_user_id) : null
   ]);
   const scopes = scoped.filter((s): s is NonNullable<(typeof scoped)[number]> => s != null);
-  const client_ids = intersectNumberSets(scopes.map((s) => s.client_ids));
-  const agent_ids = intersectNumberSets(scopes.map((s) => s.agent_ids));
+  /** Return ombor routing_unrestricted — bo‘sh client/agent to‘plami kesimni 0 qilmasin. */
+  const routingScopes = routingScopesForIntersect(scopes);
+  const open_routing_masters = scopes.length > 0 && routingScopes.length === 0;
+  const client_ids = intersectNumberSets(routingScopes.map((s) => s.client_ids));
+  const agent_ids = intersectNumberSets(routingScopes.map((s) => s.agent_ids));
   // Ombor/kassa: bo‘sh scope «cheklov yo‘q» deb o‘qiladi — agent WH ni 0 ga tushirmaydi.
   const warehouse_ids = intersectNumberSetsSkippingEmpty(scopes.map((s) => s.warehouse_ids));
   const cash_desk_ids = intersectNumberSetsSkippingEmpty(scopes.map((s) => s.cash_desk_ids));
-  const expeditor_ids = intersectNumberSets(scopes.map((s) => s.expeditor_ids));
+  const expeditor_ids = intersectNumberSets(routingScopes.map((s) => s.expeditor_ids));
   const productScoped = scopes.filter((s) => {
     const restricted =
       "product_restricted" in s && Boolean((s as { product_restricted?: boolean }).product_restricted);
@@ -94,6 +99,7 @@ export async function resolveConstraintScope(
     selected_cash_desk_id,
     selected_expeditor_user_id,
     constrained: true,
+    open_routing_masters,
     client_ids,
     agent_ids,
     warehouse_ids,

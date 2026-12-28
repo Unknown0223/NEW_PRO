@@ -10,10 +10,7 @@ import {
   createTabelDevice,
   deleteTabelDevice,
   issueTabelDeviceToken,
-  listDeviceFaceSyncPeople,
   listTabelDevices,
-  readDeviceFaceSyncImage,
-  syncFacesToTabelDevice,
   updateTabelDevice
 } from "./tabel-clearance-devices.service";
 
@@ -27,7 +24,7 @@ export async function registerTabelDeviceRoutes(app: FastifyInstance) {
   app.post("/api/:slug/tabel/devices", { preHandler: [jwtAccessVerify] }, async (request, reply) => {
     if (!ensureTenantContext(request, reply)) return;
     const body = (request.body ?? {}) as Parameters<typeof createTabelDevice>[1];
-    if (!body.name?.trim()) return sendApiError(reply, request, 400, "ValidationError", "Название терминала обязательно");
+    if (!body.name?.trim()) return sendApiError(reply, request, 400, "ValidationError", "Название киоска обязательно");
     const data = await createTabelDevice(request.tenant!.id, body);
     return reply.send({ data });
   });
@@ -79,33 +76,17 @@ export async function registerTabelDeviceRoutes(app: FastifyInstance) {
 
   app.get("/api/:slug/tabel/devices/:id/face-sync", { preHandler: [jwtAccessVerify] }, async (request, reply) => {
     if (!ensureTenantContext(request, reply)) return;
-    const { id } = request.params as { id: string };
-    try {
-      const data = await listDeviceFaceSyncPeople(request.tenant!.id, Number(id));
-      return reply.send({ data });
-    } catch (err) {
-      if (err instanceof Error && err.message === "NOT_FOUND") return sendApiError(reply, request, 404, "NotFound", "Терминал не найден");
-      throw err;
-    }
+    return sendApiError(reply, request, 410, "TerminalDisabled", "Терминал Face ID отключён");
   });
 
   app.get("/api/:slug/tabel/devices/:id/face-sync/:userId", { preHandler: [jwtAccessVerify] }, async (request, reply) => {
     if (!ensureTenantContext(request, reply)) return;
-    const { id, userId } = request.params as { id: string; userId: string };
-    try {
-      const data = await readDeviceFaceSyncImage(request.tenant!.id, Number(id), Number(userId));
-      return reply.send({ data });
-    } catch (err) {
-      if (err instanceof Error && err.message === "NOT_FOUND") return sendApiError(reply, request, 404, "NotFound", "Фото не найдено");
-      throw err;
-    }
+    return sendApiError(reply, request, 410, "TerminalDisabled", "Терминал Face ID отключён");
   });
 
   app.post("/api/:slug/tabel/devices/:id/sync-faces", { preHandler: [jwtAccessVerify] }, async (request, reply) => {
     if (!ensureTenantContext(request, reply)) return;
-    const { id } = request.params as { id: string };
-    const data = await syncFacesToTabelDevice(request.tenant!.id, Number(id));
-    return reply.send({ data });
+    return sendApiError(reply, request, 410, "TerminalDisabled", "Терминал Face ID отключён");
   });
 
   app.delete("/api/:slug/tabel/devices/:id", { preHandler: [jwtAccessVerify] }, async (request, reply) => {

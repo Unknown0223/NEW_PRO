@@ -3,12 +3,15 @@ import {
   activeStatusListToQuery,
   buildWorkSlotsQuery,
   parseUserTerritoryParts,
+  formatSlotBranches,
   slotTypeLabel,
   slotWorkplaceConfigTabs,
   staffApiPath,
   staffSessionsKind,
   workSlotsDefaultHiddenColumns
 } from "../components/work-slots/work-slots-utils";
+import { branchLabelLookup } from "../lib/branch-options";
+import { workSlotPickerSubtitle, workSlotPickerTitle } from "../lib/work-slots-types";
 
 describe("work-slots-utils", () => {
   it("activeStatusListToQuery maps filter chips to API boolean", () => {
@@ -106,5 +109,26 @@ describe("work-slots-utils", () => {
     expect(staffSessionsKind("operator")).toBe("operator");
     expect(staffSessionsKind("manager")).toBe("operator");
     expect(staffSessionsKind("director")).toBe("operator");
+  });
+});
+
+describe("formatSlotBranches", () => {
+  it("katalog nomi bor bo‘lsa filial kodini yozmaydi", () => {
+    const lookup = branchLabelLookup([{ name: "Andijon", code: "001" }]);
+    expect(formatSlotBranches({ branch_code: "001" }, lookup)).toBe("Andijon");
+    expect(formatSlotBranches({ branch_codes: ["001", "Andijon"] }, lookup)).toBe("Andijon");
+  });
+});
+
+describe("workSlotPickerTitle", () => {
+  it("nom bor bo‘lsa kodni yozuvga qo‘shmaydi", () => {
+    expect(
+      workSlotPickerTitle({ label: "Andijon 1", active_user_name: "Ali", slot_code: "A-001" })
+    ).toBe("Andijon 1");
+    expect(workSlotPickerSubtitle({ active_user_name: "Ali" })).toBe("Ali");
+  });
+
+  it("nom yo‘q bo‘lsa kod zaxira bo‘ladi", () => {
+    expect(workSlotPickerTitle({ label: "  ", active_user_name: null, slot_code: "A-001" })).toBe("A-001");
   });
 });

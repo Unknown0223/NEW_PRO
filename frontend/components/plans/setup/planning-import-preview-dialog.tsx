@@ -297,7 +297,7 @@ export function PlanningImportPreviewDialog({
                       <span
                         className={cn(
                           "whitespace-nowrap",
-                          row.status === "ok" && "text-emerald-700",
+                          row.status === "ok" && "text-[var(--salec-color-status-success)]",
                           row.status === "warning" && "text-amber-700",
                           row.status === "error" && "text-destructive"
                         )}
@@ -338,7 +338,7 @@ export function PlanningImportPreviewDialog({
           </Button>
           <Button
             type="button"
-            className="bg-teal-600 hover:bg-teal-700"
+            className="bg-[var(--salec-color-action-primary)] hover:bg-[var(--salec-color-action-primary-hover)]"
             disabled={saving || rows.length === 0}
             onClick={() => void handleApply()}
           >

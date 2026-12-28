@@ -26,13 +26,18 @@
 | 2 | Отчет по возвратам (возврат с полки) | `shelf-returns` | `/report/defect` | [x] Done 2026-11-24 |
 | 3 | Отчет по количеству заказов | `order-qty` | `/report/report/type` | [x] Done 2026-11-24 |
 | 4 | По Sku 3.0 | `sku-3` | `/report/volumeReport/version2` (Sku 2.0) | [x] Done 2026-11-24 |
-| 5 | Отгрузки по экспедиторам | `expeditor-shipments` | (probe) | [ ] Next |
-| 6 | Excel экспорт | `excel-export` | (probe) | [ ] |
-| 7 | По инвентарю | `inventory` | (probe) | [ ] |
-| 8 | Фотоотчёты | `photo` | (probe) | [ ] |
-| 9 | Отчёт по задачам | `tasks` | (probe) | [ ] |
-| 10 | По бонусам | `bonuses` | (probe) | [ ] |
-| 11+ | Qolgan wave FlatReport stublar | — | menyu tartibi | [ ] |
+| 5 | Отгрузки по экспедиторам | `expeditor-shipments` | `/report/expeditor` | [x] Done 2026-11-25 |
+| 6 | Excel экспорт | `excel-export` | `/report/export/version1` | [x] Done 2026-11-25 |
+| 7 | По инвентарю | `inventory` | `/clients/Inventorization` | [x] Done 2026-11-25 |
+| 8 | Фотоотчёты | `photo` | `/report/photoReport` | [x] Done 2026-11-25 |
+| 9 | Отчёт по задачам | `tasks` | `/report/tasksReport` | [x] Virtual Pivot 2026-11-25 |
+| 10 | По бонусам | `bonuses` | `/report/bonusReport` | [x] Done 2026-11-25 |
+| 11 | Универсальный отчет по бонусам | `universal-bonuses` | `/report/bonus` | [x] Virtual Pivot 2026-11-26 |
+| 12 | По визитам | `visits` | `/report/agent/visit` | [x] Done 2026-11-26 (+ drill-down modal) |
+| 13 | По дневному посещению | `daily-visits` | `/report/reportVisit` | [x] Done 2026-11-26 (FlatReport polish; flat ≠ SD matrix) |
+| 14 | По ценам | `prices` | `/report/price` | [x] Done 2026-11-26 (FlatReport polish; flat ≠ SD matrix) |
+| 15 | Классификация торговых точек | `outlet-class` | — | [x] Done 2026-11-27 (SD columns: id/territory/counts/доля категорий) |
+| 16+ | Qolgan FlatReport wave close-out | `expeditor-visits`…`visits-2` + `sku-3` | menyu | [x] Done 2026-11-26 (prefs/grid/search/Зона) |
 
 Har otchot uchun bir xil sikl:
 
@@ -106,9 +111,25 @@ Har otchot uchun bir xil sikl:
 
 ## Task 7: Keyingi otchotlar — TODO
 
-- [ ] #5 `expeditor-shipments` — probe + parity (inventory: qisman chrome)
-- [ ] #6 `excel-export` — probe + parity
-- [ ] Qolgan navbat (jadval) birma-bir, review oralig‘ida
+- [x] #5 `expeditor-shipments` — probe `/report/expeditor`; dedicated matrix (dual header + category tree + invoice footer); date radios + COALESCE; Доступ already
+- [x] #6 `excel-export` — Version1 columns + date radios/table prefs/client search; COALESCE dates; Доступ already
+- [x] #7 `inventory` — FlatReport polish (date radios, prefs, address, shipped COALESCE, seed) 2026-11-25
+- [x] #8 `photo` — mosaic + table workspace, thumb_url content proxy, seed 2026-11-25
+- [x] #9 `tasks` — Virtual Pivot rewrite + konstruktor chrome; classic Options fix 2026-11-25 (FlatReport polish superseded)
+- [x] #10 `bonuses` — FlatReport polish (date radios, prefs, shipped COALESCE, seed; search dublikat olib tashlandi) 2026-11-25
+- [x] #9 follow-up — tasks Отчёты/Сохр./Поделиться (`tasks_report` datasetId) 2026-11-26
+- [x] #11 `universal-bonuses` — Virtual Pivot line dataset (`oi.is_bonus`) + workspace 2026-11-26
+- [x] #12 `visits` — FlatReport polish (prefs/grid/Зона–Город, search dublikat olib tashlandi, seed) 2026-11-26
+- [x] #12b `visits` drill-down modal — `GET …/visits/detail` + metric click 2026-11-26
+- [x] #13 `daily-visits` — FlatReport polish (prefs/grid, Год/Месяц, oy RU) 2026-11-26
+- [x] #14 `prices` — FlatReport polish (prefs/grid, search dublikat olib tashlandi, seed) 2026-11-26
+- [x] #15 `outlet-class` — FlatReport polish + SalesDoc ustunlar (id/territory/client_count/доля категорий) 2026-11-27
+- [x] #16+ FlatReport wave close-out — 13 adapter (prefs/grid 9, search drop, Зона–Город) 2026-11-26
+- [x] #4 gaps — `visits-2` territoryCascade + `visit-totals` BAD_RANGE error Card 2026-11-27
+- [ ] CustomReport (#3): agent-orders / client-sales-2/4 / expeditor-returns — **deferred (A)**
+- [ ] Custom / non-FlatReport (staff-attendance, excel-export workspace, photo, VP) — alohida
+- [ ] Sariq stublar (tare/feedback/nr) — deferred
+- Holat/e’tirozlar: `docs/superpowers/plans/2026-11-25-otchot-tezyuk-status-va-etirozlar.md`
 
 ## Verification (har task oxiri)
 

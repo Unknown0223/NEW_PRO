@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/api/mobile_api.dart';
 import '../../../core/auth/session.dart';
+import '../../../core/config/app_product.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/tezyuk_colors.dart';
+import '../../expeditor/shared/tezyuk_expeditor_chrome.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/time/work_region_time.dart';
 import '../../../core/ui/agent_ui.dart';
@@ -32,10 +36,14 @@ class AgentTabelPage extends ConsumerWidget {
       orElse: () => _employeeLine(fallbackName, fallbackCode),
     );
 
+    final title = expeditorLabel(
+      'Табель · ${tabelMonthTitle(month)}',
+      'Davomat · ${tabelMonthTitle(month)}',
+    );
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: expeditorPageBackground(),
       appBar: AgentAppBar(
-        title: 'Табель · ${tabelMonthTitle(month)}',
+        title: title,
         showBack: true,
         belowTitle: _MonthSwitcher(
           month: month,
@@ -58,8 +66,10 @@ class AgentTabelPage extends ConsumerWidget {
         onRefresh: () async => ref.invalidate(tabelDataProvider),
         child: dataAsync.when(
           data: (data) => _content(context, data, month),
-          loading: () => const Center(
-            child: CircularProgressIndicator(color: AppColors.primary),
+          loading: () => Center(
+            child: CircularProgressIndicator(
+              color: isTezyukProduct ? TezyukColors.primary : AppColors.primary,
+            ),
           ),
           error: (e, _) => AgentErrorPanel(
             error: e,
@@ -73,10 +83,8 @@ class AgentTabelPage extends ConsumerWidget {
   String _employeeLine(String fio, String code) {
     final f = fio.trim();
     final c = code.trim();
-    if (f.isEmpty && c.isEmpty) return '';
-    if (c.isEmpty) return f;
-    if (f.isEmpty) return c;
-    return '$f · $c';
+    if (f.isNotEmpty) return f;
+    return c;
   }
 
   Widget _content(BuildContext context, AgentTimesheetResult data, String month) {
@@ -84,6 +92,14 @@ class AgentTabelPage extends ConsumerWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 32),
       children: [
+        if (useTezyukExpeditorUi)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: AgentSecondaryButton(
+              label: expeditorLabel('Отметка прихода / ухода', 'Kelish / ketish otmetkasi'),
+              onPressed: () => context.push('/attendance'),
+            ),
+          ),
         _SummaryCard(data: data, month: month),
         const SizedBox(height: 12),
         _CalendarCard(data: data),
@@ -183,7 +199,7 @@ class _SummaryCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '${tabelMonthTitle(month)} · Итого',
+            '${tabelMonthTitle(month)} · ${expeditorLabel('Итого', 'Jami')}',
             style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w800,
@@ -204,18 +220,24 @@ class _SummaryCard extends StatelessWidget {
           const SizedBox(height: 14),
           Row(
             children: [
-              _stat('${counts.worked}', 'Работал'),
-              _stat('${counts.absent}', 'Отсутствовал'),
-              _stat('${counts.holiday}', 'Выходной'),
-              _stat('${counts.halfDay}', 'Полдня'),
+              _stat('${counts.worked}', expeditorLabel('Работал', 'Ishlagan')),
+              _stat(
+                '${counts.absent}',
+                expeditorLabel('Отсутствовал', 'Kelmagan'),
+              ),
+              _stat('${counts.holiday}', expeditorLabel('Выходной', 'Dam olish')),
+              _stat('${counts.halfDay}', expeditorLabel('Полдня', 'Yarim kun')),
             ],
           ),
           const SizedBox(height: 12),
           Row(
             children: [
-              _stat('${counts.vacation}', 'Отпуск'),
-              _stat('${counts.sick}', 'Больничный'),
-              _stat('${counts.trip}', 'Командировка'),
+              _stat('${counts.vacation}', expeditorLabel('Отпуск', 'Ta\'til')),
+              _stat('${counts.sick}', expeditorLabel('Больничный', 'Kasallik')),
+              _stat(
+                '${counts.trip}',
+                expeditorLabel('Командировка', 'Xizmat safari'),
+              ),
               const Expanded(child: SizedBox.shrink()),
             ],
           ),
@@ -285,7 +307,7 @@ class _CalendarCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Календарь',
+            expeditorLabel('Календарь', 'Kalendar'),
             style: AppTypography.headlineSmall
                 .copyWith(fontWeight: FontWeight.w900, fontSize: 17),
           ),
@@ -446,9 +468,9 @@ class _LegendCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Легенда',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
+          Text(
+            expeditorLabel('Легенда', 'Izoh'),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
           ),
           const SizedBox(height: 10),
           Wrap(

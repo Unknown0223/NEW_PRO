@@ -1,8 +1,12 @@
 import * as XLSX from "xlsx";
 import { prisma } from "../../config/database";
-import { loadActiveWorkSlotsByUserIds } from "../work-slots/work-slots.query";
-import { bulkPatchConsignmentAgentRows, type ConsignmentAgentRowPatch } from "./consignment.service";
-import { userWhereTradeDirection } from "./consignment-trade-direction";
+import {
+  bulkPatchConsignmentAgentRows,
+  listConsignmentAgents,
+  type ConsignmentAgentRowPatch
+} from "./consignment.service";
+import { consignmentWorkplaceMatchesDirection } from "./consignment-slot-list.pure";
+import { tradeDirectionLegacyMatchVariants } from "./consignment-trade-direction";
 
 export const CONSIGNMENT_IMPORT_HEADERS = [
   "Смарт-код",
@@ -14,12 +18,25 @@ export const CONSIGNMENT_IMPORT_HEADERS = [
 ] as const;
 
 const HEADER_ALIASES: Record<string, string[]> = {
-  smart_code: ["смарт-код", "смарт код", "smart kod", "smart-kod", "smart code", "slot_code", "slot code"],
+  smart_code: [
+    "смарт-код",
+    "смарт код",
+    "smart kod",
+    "smart-kod",
+    "smart code",
+    "slot_code",
+    "slot code"
+  ],
   agent_code: ["код агента", "код", "код т.п.", "код пользователя"],
   name: ["название т.п.", "название", "фио", "агент", "т.п."],
   consignment: ["консигнация", "вкл/откл консигнация", "вкл/откл"],
   limit: ["установленный лимит", "лимит", "limit"],
-  ignore_debt: ["без долгов прош. мес.", "без долгов прошлых месяцев", "без долг. прош. мес.", "без долгов"]
+  ignore_debt: [
+    "без долгов прош. мес.",
+    "без долгов прошлых месяцев",
+    "без долг. прош. мес.",
+    "без долгов"
+  ]
 };
 
 function normHeader(s: string): string {
@@ -84,72 +101,59 @@ function parseLimit(raw: string): string | null {
   return t;
 }
 
-function toFio(u: {
-  first_name: string | null;
-  last_name: string | null;
-  middle_name: string | null;
-  name: string;
-}): string {
-  const parts = [u.last_name, u.first_name, u.middle_name].filter((x) => x && x.trim().length > 0);
-  return parts.length > 0 ? parts.join(" ") : u.name;
-}
-
 type AgentLookup = {
   bySmartCode: Map<string, number>;
   byAgentCode: Map<string, number>;
 };
 
 async function buildAgentLookup(tenantId: number, tradeDirectionId: number): Promise<AgentLookup> {
-  const agents = await prisma.user.findMany({
+  const direction = await prisma.tradeDirection.findFirst({
+    where: { id: tradeDirectionId, tenant_id: tenantId },
+    select: { name: true, code: true }
+  });
+  const legacyVariants = direction ? tradeDirectionLegacyMatchVariants(direction) : [];
+  const slots = await prisma.workSlot.findMany({
     where: {
       tenant_id: tenantId,
-      role: "agent",
+      slot_type: "agent",
       is_active: true,
-      AND: [await userWhereTradeDirection(tenantId, tradeDirectionId)]
+      deleted_at: null
     },
     select: {
       id: true,
-      code: true
-    }
-  });
-  const dirIds = new Set(agents.map((a) => a.id));
-  const slotsByUser = await loadActiveWorkSlotsByUserIds(agents.map((a) => a.id));
-
-  const bySmartCode = new Map<string, number>();
-  const byAgentCode = new Map<string, number>();
-
-  for (const a of agents) {
-    if (a.code?.trim()) byAgentCode.set(normKey(a.code), a.id);
-    const slot = slotsByUser.get(a.id);
-    if (slot?.slot_code.trim()) bySmartCode.set(normKey(slot.slot_code), a.id);
-  }
-
-  const slots = await prisma.workSlot.findMany({
-    where: { tenant_id: tenantId, slot_type: "agent" },
-    select: {
       slot_code: true,
+      direction_id: true,
       user_links: {
         where: { ended_at: null },
         take: 1,
-        select: { user_id: true }
+        select: {
+          user: { select: { code: true, trade_direction_id: true, trade_direction: true } }
+        }
       }
     }
   });
+  const bySmartCode = new Map<string, number>();
+  const byAgentCode = new Map<string, number>();
   for (const s of slots) {
-    const uid = s.user_links[0]?.user_id;
-    if (uid != null && dirIds.has(uid)) {
-      bySmartCode.set(normKey(s.slot_code), uid);
+    const occupant = s.user_links[0]?.user ?? null;
+    if (
+      !consignmentWorkplaceMatchesDirection(
+        s.direction_id,
+        occupant?.trade_direction_id ?? null,
+        tradeDirectionId,
+        occupant?.trade_direction ?? null,
+        legacyVariants
+      )
+    ) {
+      continue;
     }
+    if (s.slot_code.trim()) bySmartCode.set(normKey(s.slot_code), s.id);
+    if (occupant?.code?.trim()) byAgentCode.set(normKey(occupant.code), s.id);
   }
-
   return { bySmartCode, byAgentCode };
 }
 
-function resolveUserId(
-  smartRaw: string,
-  codeRaw: string,
-  lookup: AgentLookup
-): number | null {
+function resolveSlotId(smartRaw: string, codeRaw: string, lookup: AgentLookup): number | null {
   const smart = normKey(smartRaw);
   const code = normKey(codeRaw);
   if (smart && lookup.bySmartCode.has(smart)) return lookup.bySmartCode.get(smart)!;
@@ -162,35 +166,16 @@ export async function buildConsignmentImportTemplateBuffer(
   tenantId: number,
   tradeDirectionId: number
 ): Promise<Buffer> {
-  const agents = await prisma.user.findMany({
-    where: {
-      tenant_id: tenantId,
-      role: "agent",
-      is_active: true,
-      AND: [await userWhereTradeDirection(tenantId, tradeDirectionId)]
-    },
-    select: {
-      id: true,
-      code: true,
-      name: true,
-      first_name: true,
-      last_name: true,
-      middle_name: true,
-      consignment: true,
-      consignment_limit_amount: true,
-      consignment_ignore_previous_months_debt: true
-    },
-    orderBy: [{ code: "asc" }, { id: "asc" }]
+  const { data: workplaces } = await listConsignmentAgents(tenantId, {
+    trade_direction_id: tradeDirectionId
   });
 
-  const slotsByUser = await loadActiveWorkSlotsByUserIds(agents.map((a) => a.id));
-
-  const dataRows = agents.map((a) => {
-    const limit = a.consignment_limit_amount?.toString() ?? "";
+  const dataRows = workplaces.map((a) => {
+    const limit = a.consignment_limit_amount ?? "";
     return {
-      "Смарт-код": slotsByUser.get(a.id)?.slot_code ?? "",
+      "Смарт-код": a.work_slot_code ?? "",
       "Код агента": a.code ?? "",
-      "Название Т.П.": toFio(a),
+      "Название Т.П.": a.name,
       Консигнация: a.consignment ? "Да" : "Нет",
       "Установленный лимит": limit,
       "Без долгов прош. мес.": a.consignment_ignore_previous_months_debt ? "Да" : "Нет"
@@ -265,9 +250,11 @@ export async function importConsignmentLimitsFromBuffer(
       continue;
     }
 
-    const userId = resolveUserId(smartRaw, codeRaw, lookup);
-    if (userId == null) {
-      errors.push(`Строка ${rowNum}: агент не найден (смарт-код «${smartRaw || "—"}», код «${codeRaw || "—"}»)`);
+    const slotId = resolveSlotId(smartRaw, codeRaw, lookup);
+    if (slotId == null) {
+      errors.push(
+        `Строка ${rowNum}: агент не найден (смарт-код «${smartRaw || "—"}», код «${codeRaw || "—"}»)`
+      );
       continue;
     }
 
@@ -310,7 +297,7 @@ export async function importConsignmentLimitsFromBuffer(
     }
 
     patches.push({
-      user_id: userId,
+      slot_id: slotId,
       consignment,
       consignment_limit_amount: limit,
       consignment_ignore_previous_months_debt: ignoreDebt

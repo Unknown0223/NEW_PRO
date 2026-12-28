@@ -99,13 +99,13 @@ export function OrderPaymentTable({
               key={order.id}
               className={cn(
                 "transition-colors hover:bg-muted/30",
-                order.hasError ? "bg-red-50/50 dark:bg-red-950/20" : "bg-teal-50/30 dark:bg-teal-950/15"
+                order.hasError ? "bg-red-50/50 dark:bg-red-950/20" : "bg-[var(--salec-color-soft-success)]/30"
               )}
             >
               <td className={cn(TD, "max-w-[11rem]")}>
                 <Link
                   href={`/clients/${order.clientId}`}
-                  className="block truncate font-medium text-teal-700 hover:underline dark:text-teal-400"
+                  className="block truncate font-medium text-[var(--salec-color-status-success)] hover:underline dark:text-[var(--salec-color-action-primary)]"
                   title={order.clientName}
                 >
                   {order.clientName}
@@ -114,7 +114,7 @@ export function OrderPaymentTable({
               <td className={TD}>
                 <Link
                   href={`/orders/${order.id}`}
-                  className="text-foreground hover:text-teal-700 hover:underline dark:hover:text-teal-400"
+                  className="text-foreground hover:text-[var(--salec-color-status-success)] hover:underline dark:hover:text-[var(--salec-color-action-primary)]"
                 >
                   {order.id}
                 </Link>
@@ -151,7 +151,7 @@ export function OrderPaymentTable({
                           className={cn(
                             "h-8 w-full min-w-0 max-w-[6.25rem] rounded-md border px-2 py-1 text-right text-sm tabular-nums outline-none transition-colors",
                             editingId === order.id && colIdx === 0
-                              ? "border-teal-500 ring-1 ring-teal-500/40"
+                              ? "border-[var(--salec-color-action-primary)] ring-1 ring-[color-mix(in_srgb,var(--salec-color-soft-success)_40%,transparent)]"
                               : "border-input bg-background"
                           )}
                           aria-label={`${m.name}, заказ ${order.id}`}
@@ -170,7 +170,7 @@ export function OrderPaymentTable({
                           type="button"
                           variant="outline"
                           size="icon"
-                          className="size-7 shrink-0 border-teal-200 text-teal-700 hover:bg-teal-50 dark:border-teal-800 dark:text-teal-300 dark:hover:bg-teal-950/50"
+                          className="size-7 shrink-0 border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] text-[var(--salec-color-status-success)] hover:bg-[var(--salec-color-soft-success)] dark:border-[var(--salec-color-action-primary)] dark:text-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-soft-success)]/50"
                           disabled={disabled}
                           title="Подставить остаток по заказу в эту ячейку"
                           aria-label={`Подставить сумму заказа ${order.id}, ${m.name}`}

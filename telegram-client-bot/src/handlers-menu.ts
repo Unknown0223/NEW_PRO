@@ -12,6 +12,7 @@ import type { BotUser, SessionData } from "./types.js";
 import { EMPTY_SESSION, botCanAdd, botCanDownload } from "./types.js";
 import type { Ctx } from "./ctx.js";
 import { HTML, htmlKb, esc } from "./ui.js";
+import { scopeAgentLabel } from "./scope-agent-label.pure.js";
 
 type ApiCfg = { apiUrl: string; apiSecret: string; tenantSlug: string };
 
@@ -51,12 +52,18 @@ export async function handleViewerStats(
     return;
   }
   const rows = await db.listClientsByAgents(databaseUrl, user.tenant_id, scoped.agentIds);
-  const by = new Map<string, number>();
+  const by = new Map<number, { label: string; count: number }>();
   for (const r of rows) {
-    const key = `${r.agent_name ?? r.agent_user_id} (${r.agent_smart_code})`;
-    by.set(key, (by.get(key) ?? 0) + 1);
+    const prev = by.get(r.agent_user_id);
+    if (prev) prev.count += 1;
+    else {
+      by.set(r.agent_user_id, {
+        label: scopeAgentLabel(r.agent_name, r.agent_user_id, r.agent_smart_code),
+        count: 1
+      });
+    }
   }
-  const lines = [...by.entries()].map(([k, v]) => `🟢 <b>${esc(k)}</b>  ·  <code>${v}</code>`);
+  const lines = [...by.values()].map((row) => `🟢 <b>${esc(row.label)}</b>  ·  <code>${row.count}</code>`);
   await ctx.reply(
     `🟣 <b>Scope statistikasi</b> · <i>${esc(user.role)}</i>\n━━━━━━━━━━━━━━\n📦 Jami: <b>${rows.length}</b> · agent: <b>${scoped.agentIds.length}</b>\n\n${lines.join("\n") || "<i>Hali yo‘q.</i>"}`,
     htmlKb(mainMenuKb(user))
@@ -94,6 +101,7 @@ export async function handleViewerExcel(
   );
   await db.deleteClientsByIds(
     databaseUrl,
+    user.tenant_id,
     rows.map((r) => r.id)
   );
 }

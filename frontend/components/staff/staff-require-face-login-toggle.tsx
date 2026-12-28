@@ -29,7 +29,7 @@ export function StaffRequireFaceLoginToggle({
         <span
           className={cn(
             "relative h-5 w-9 rounded-full transition",
-            checked ? "bg-teal-500" : "bg-muted",
+            checked ? "bg-[var(--salec-color-action-primary)]" : "bg-muted",
             disabled && "opacity-60"
           )}
         >

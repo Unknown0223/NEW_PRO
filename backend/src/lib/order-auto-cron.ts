@@ -8,6 +8,7 @@ import { prisma } from "../config/database";
 import { createNotification } from "../modules/notifications/notifications.service";
 import { canTransitionOrderStatus } from "../modules/orders/order-status";
 import { emitOrderUpdated } from "./order-event-bus";
+import { lowStockProductLabel } from "./low-stock-label.pure";
 
 // ── Config (env with defaults) ──────────────────────────────────────
 const AUTO_PICKING_HOURS = parseInt(process.env.AUTO_PICKING_HOURS ?? "24", 10);
@@ -263,7 +264,7 @@ export async function runLowStockNotifications(): Promise<number> {
   // 5. Get product details for the message body.
   const productIds = [...new Set(belowThreshold.map((x) => x.product_id))];
   const products = await prisma.product.findMany({
-    where: { id: { in: productIds } },
+    where: { id: { in: productIds }, tenant_id: { in: tenantIds } },
     select: { id: true, name: true, sku: true },
   });
   const productMap = new Map<number, { name: string; sku: string }>();
@@ -285,7 +286,7 @@ export async function runLowStockNotifications(): Promise<number> {
         .slice(0, 10)
         .map((x) => {
           const prod = productMap.get(x.product_id);
-          return prod ? `${prod.name} (${prod.sku})` : `Товар #${x.product_id}`;
+          return lowStockProductLabel(prod?.name, prod?.sku, x.product_id);
         });
 
       await createNotification({

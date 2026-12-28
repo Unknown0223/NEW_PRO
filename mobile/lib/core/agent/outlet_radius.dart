@@ -13,7 +13,8 @@ Future<bool> ensureWithinOutletRadius({
   String blockedMessage = 'Mijozdan juda uzoqdasiz',
 }) async {
   final radiusM = config.misc.requireWithinOutletRadiusM;
-  if (radiusM == null || radiusM <= 0) return true;
+  // null/0 = off; ≥1e7 = backend legacy sentinel (eski APK null→300 bypass).
+  if (radiusM == null || radiusM <= 0 || radiusM >= 10000000) return true;
   if (clientLat == null || clientLng == null) return true;
 
   final perm = await Geolocator.checkPermission();

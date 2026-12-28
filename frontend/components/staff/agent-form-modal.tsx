@@ -16,6 +16,10 @@ import {
 } from "@/components/staff/agent-workspace-template-ui";
 import type { AgentRow } from "@/components/staff/agents-workspace";
 import { StaffFaceReferencePanel } from "@/components/staff/staff-face-reference-panel";
+import {
+  StaffCreateFaceField,
+  useStaffCreateFaceRequired
+} from "@/components/staff/staff-create-face-field";
 
 function randomPassword(len = 10) {
   const chars = "abcdefghjkmnpqrstuvwxyz23456789";
@@ -73,6 +77,8 @@ export function AgentFormModal({
   const [formErr, setFormErr] = useState<string | null>(null);
   const [kpi_color, setKpi] = useState("#d41c1c");
   const [showPasswordField, setShowPasswordField] = useState(false);
+  const [faceImage, setFaceImage] = useState<string | null>(null);
+  const faceRequired = useStaffCreateFaceRequired(tenantSlug);
 
   useEffect(() => {
     if (!open) return;
@@ -102,6 +108,7 @@ export function AgentFormModal({
       setFormErr(null);
       setKpi("#d41c1c");
       setShowPasswordField(true);
+      setFaceImage(null);
       return;
     }
     if (!r) return;
@@ -134,11 +141,16 @@ export function AgentFormModal({
       kpi_color: kpi_color || null
     };
     if (isNew) {
+      if (faceRequired && !faceImage) {
+        setFormErr("Без эталонного лица карточку нельзя сохранить.");
+        return;
+      }
       onSubmitCreate({
         ...body,
         login: login.trim().toLowerCase(),
         password,
-        can_authorize: true
+        can_authorize: true,
+        ...(faceImage ? { face_image_base64: faceImage } : {})
       });
       return;
     }
@@ -177,8 +189,8 @@ export function AgentFormModal({
             <p className="text-xs text-slate-500">
               {isNew
                 ? "Заполните данные нового торгового представителя"
-                : r?.work_slot_code
-                  ? `Рабочее место: ${r.work_slot_code}`
+                : r?.work_slot_id != null
+                  ? "Рабочее место назначено"
                   : "Личные данные"}
             </p>
           </div>
@@ -192,12 +204,16 @@ export function AgentFormModal({
         </div>
 
         <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
-          <StaffFaceReferencePanel
-            tenantSlug={tenantSlug}
-            userId={r?.id ?? 0}
-            enabled={!isNew && Boolean(r?.id)}
-            displayName={[last_name, first_name, middle_name].filter(Boolean).join(" ") || r?.fio}
-          />
+          {isNew ? (
+            <StaffCreateFaceField tenantSlug={tenantSlug} value={faceImage} onChange={setFaceImage} />
+          ) : (
+            <StaffFaceReferencePanel
+              tenantSlug={tenantSlug}
+              userId={r?.id ?? 0}
+              enabled={Boolean(r?.id)}
+              displayName={[last_name, first_name, middle_name].filter(Boolean).join(" ") || r?.fio}
+            />
+          )}
 
           <AgentFormSection title="Личные данные" icon={<Tag className="h-4 w-4" />}>
             <div className="grid grid-cols-2 gap-3">
@@ -344,12 +360,12 @@ export function AgentFormModal({
                 Консигнация и лимит — в{" "}
                 <Link
                   href="/settings/spravochnik/consignment"
-                  className="font-semibold text-teal-700 underline"
+                  className="font-semibold text-[var(--salec-color-status-success)] underline"
                 >
                   Пользователи → Консигнация
                 </Link>
                 ; типы цен и ограничения продуктов — в{" "}
-                <Link href="/work-slots" className="font-semibold text-teal-700 underline">
+                <Link href="/work-slots" className="font-semibold text-[var(--salec-color-status-success)] underline">
                   Рабочее место
                 </Link>
               </p>
@@ -377,7 +393,7 @@ export function AgentFormModal({
               (isNew && password.length < 6)
             }
             onClick={() => void handleSave()}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-teal-700 disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--salec-color-action-primary)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[var(--salec-color-action-primary-hover)] disabled:opacity-60"
           >
             {isNew ? "Добавить" : "Сохранить"}
           </button>

@@ -132,6 +132,7 @@ export function usePolkiReturnPolicy(args: UsePolkiReturnPolicyArgs) {
     polkiContextItems: data.polkiContextQ.data?.items as PolkiClientItem[] | undefined,
     polkiContextLoading: data.polkiContextQ.isLoading,
     polkiContextSuccess: data.polkiContextQ.isSuccess,
+    polkiSnapshotBonus: Boolean(data.polkiContextQ.data?.bonus_return_snapshot),
     polkiOrderDateById: data.polkiOrderDateById,
     polkiAutoCategoriesOrderRef: data.polkiAutoCategoriesOrderRef
   });
@@ -284,7 +285,10 @@ export function usePolkiReturnPolicy(args: UsePolkiReturnPolicyArgs) {
         polkiUsesAutoBonus,
         isPolkiFree,
         isPolkiByOrder,
-        polkiBonusCalcMode
+        polkiBonusCalcMode,
+        polkiSnapshotBonus: composition.polkiSnapshotBonus,
+        polkiPaidQty: composition.polkiPaidQty,
+        polkiBonusQty: composition.polkiBonusQty
       }),
     [
       polkiRowsAll,
@@ -299,7 +303,10 @@ export function usePolkiReturnPolicy(args: UsePolkiReturnPolicyArgs) {
       polkiUsesAutoBonus,
       polkiBonusCalcMode,
       isPolkiFree,
-      isPolkiByOrder
+      isPolkiByOrder,
+      composition.polkiSnapshotBonus,
+      composition.polkiPaidQty,
+      composition.polkiBonusQty
     ]
   );
 

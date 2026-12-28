@@ -217,4 +217,6 @@ frontend/components/timesheet/timesheet-shared.ts
 frontend/components/settings/finance-price-types-settings.tsx
 frontend/components/login/face-liveness-panel.tsx
 docs/audit/AUDIT-2026-11.md
+docs/superpowers/specs/2026-12-02-salec-design-system.md
+docs/superpowers/specs/2026-12-02-salec-unified-design-system-plan.md
 frontend/components/orders/order-create/draft/use-order-create-draft.ts

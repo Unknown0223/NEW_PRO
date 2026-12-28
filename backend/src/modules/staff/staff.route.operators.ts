@@ -3,6 +3,7 @@ import { sendApiError, zodValidationExtras } from "../../lib/api-error";
 import { registerOperatorFilterVisibleRoute } from "./staff.route.operators-filter-visible";
 import { ensureTenantContext } from "../../lib/tenant-context";
 import { actorUserIdOrNull } from "../../lib/request-actor";
+import { replyStaffCreateFaceError } from "./staff-create-face-error";
 import { DIRECTORY_READ_ROLES, jwtAccessVerify, requireRoles } from "../auth/auth.prehandlers";
 import type { BulkAgentsInput, ListStaffFilters } from "./staff.service";
 import {
@@ -72,7 +73,7 @@ import {
 export async function registerStaffOperatorRoutes(app: FastifyInstance) {
   app.get(
     "/api/:slug/operators",
-    { preHandler: [jwtAccessVerify, requireRoles(...adminRoles)] },
+    { preHandler: [jwtAccessVerify, requireRoles(...DIRECTORY_READ_ROLES)] },
     async (request, reply) => {
       if (!ensureTenantContext(request, reply)) return;
       const q = request.query as Record<string, string | undefined>;
@@ -276,6 +277,7 @@ export async function registerStaffOperatorRoutes(app: FastifyInstance) {
         if (msg === "BAD_PASSWORD") return sendApiError(reply, request, 400, "BadPassword");
         if (msg === "BAD_FIRST_NAME") return sendApiError(reply, request, 400, "BadFirstName");
         if (msg === "LOGIN_EXISTS") return sendApiError(reply, request, 409, "LoginExists");
+        if (replyStaffCreateFaceError(reply, request, msg)) return;
         if (msg === "CASH_DESK_OPERATOR_ONLY") return sendApiError(reply, request, 400, "CashDeskOperatorOnly");
         if (msg === "CashDeskNotFound") return sendApiError(reply, request, 400, "CashDeskNotFound");
         if (msg === "UserRoleMismatch") return sendApiError(reply, request, 400, "UserRoleMismatch");
@@ -308,6 +310,7 @@ export async function registerStaffOperatorRoutes(app: FastifyInstance) {
         if (msg === "BAD_PASSWORD") return sendApiError(reply, request, 400, "BadPassword");
         if (msg === "BAD_LOGIN") return sendApiError(reply, request, 400, "BadLogin");
         if (msg === "LOGIN_EXISTS") return sendApiError(reply, request, 409, "LoginExists");
+        if (replyStaffCreateFaceError(reply, request, msg)) return;
         if (msg === "BAD_MAX_SESSIONS") return sendApiError(reply, request, 400, "BadMaxSessions");
         throw e;
       }

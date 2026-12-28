@@ -221,9 +221,11 @@ class SupervisorLinkedAgent {
       );
 
   String get label {
+    final n = name.trim();
+    if (n.isNotEmpty) return n;
     final c = code?.trim();
-    if (c != null && c.isNotEmpty) return '$name · $c';
-    return name;
+    if (c != null && c.isNotEmpty) return c;
+    return login;
   }
 }
 

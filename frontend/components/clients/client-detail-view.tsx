@@ -23,6 +23,7 @@ import {
   formatNumberGrouped
 } from "@/lib/format-numbers";
 import { invalidateClientAuditQueries } from "@/lib/client-audit-history";
+import { staffPickerDisplayName } from "@/lib/person-display";
 import { STALE } from "@/lib/query-stale";
 import { useEffectiveRole } from "@/lib/auth-store";
 import { isAdminOrOperatorLikeRole } from "@/lib/distribution-roles";
@@ -60,6 +61,7 @@ type BalanceMovementsResponse = {
     delta: string;
     note: string | null;
     user_login: string | null;
+    user_name?: string | null;
     created_at: string;
   }>;
   total: number;
@@ -137,14 +139,11 @@ function formatAgentAssignmentLine(a: ClientRow["agent_assignments"][number]): s
   const code = a.agent_code?.trim() ?? "";
   const name = a.agent_name?.trim() ?? "";
   const chunks: string[] = [];
-  if (code) chunks.push(code);
-  if (a.agent_id != null) {
-    chunks.push(name ? `[${name}]` : `[VACANT]`);
-  } else if (name) {
-    chunks.push(`[${name}]`);
-  } else if (code) {
-    chunks.push(`[VACANT]`);
-  } else {
+  if (name) chunks.push(name);
+  else if (code) chunks.push(code);
+  if (a.agent_id != null && !name) {
+    chunks.push("[VACANT]");
+  } else if (!name && !code) {
     chunks.push("—");
   }
   const d = formatVisitDateShort(a.visit_date);
@@ -551,22 +550,33 @@ export function ClientDetailView({ tenantSlug, clientId }: Props) {
       {tab === "main" ? (
         <div className="space-y-4">
           <DetailSection
-            title="Команда"
+            title="Направления"
             rows={[
               ...(assignmentsVisible.length > 0
-                ? assignmentsVisible.flatMap((a) => {
+                ? [...assignmentsVisible]
+                    .sort((x, y) => {
+                      const kx = (x.agent_trade_direction ?? "").trim().toLocaleLowerCase("ru");
+                      const ky = (y.agent_trade_direction ?? "").trim().toLocaleLowerCase("ru");
+                      const xe = !kx;
+                      const ye = !ky;
+                      if (xe !== ye) return xe ? 1 : -1;
+                      const cmp = kx.localeCompare(ky, "ru");
+                      return cmp !== 0 ? cmp : x.slot - y.slot;
+                    })
+                    .flatMap((a, displayIdx) => {
                     const expName = a.expeditor_name?.trim();
                     const expPhone = a.expeditor_phone?.trim();
                     const hasEx = Boolean(expName || expPhone);
+                    const dir = (a.agent_trade_direction ?? "").trim();
                     const agentRow: DetailRow = {
-                      label: `Команда ${a.slot}`,
+                      label: dir ? `Направление: ${dir}` : `Направление ${displayIdx + 1}`,
                       value: (
                         <div>
                           <div className="text-xs text-muted-foreground">Агент</div>
                           <div className="font-mono text-xs sm:text-sm">{formatAgentAssignmentLine(a)}</div>
                           {hasEx ? (
                             <div className="mt-2">
-                              <div className="text-xs text-muted-foreground">Экспедитор</div>
+                              <div className="text-xs text-muted-foreground">Доставщик</div>
                               <div>
                                 {expName || "—"}
                                 {expPhone ? (
@@ -942,7 +952,7 @@ export function ClientDetailView({ tenantSlug, clientId }: Props) {
                           {formatNumberGrouped(m.delta, { maxFractionDigits: 2 })}
                         </td>
                         <td className="px-2 py-2">{m.note ?? "—"}</td>
-                        <td className="px-2 py-2 font-mono">{m.user_login ?? "—"}</td>
+                        <td className="px-2 py-2">{staffPickerDisplayName({ name: m.user_name, login: m.user_login })}</td>
                       </tr>
                     ))}
                   </tbody>

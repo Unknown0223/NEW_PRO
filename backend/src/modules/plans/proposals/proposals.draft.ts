@@ -3,6 +3,7 @@ import { prisma } from "../../../config/database";
 import { calculateProposalLive } from "./proposals.calculate";
 import { tiyinToSomString } from "./proposals.money";
 import type { PatchProposalBody, SaveProposalBody } from "./proposals.schema";
+import { assertProposalRowsInTenant } from "./proposals.rows-tenant";
 
 function decOrNull(tiyin: string | null | undefined): Prisma.Decimal | null {
   const som = tiyinToSomString(tiyin ?? null);
@@ -118,6 +119,7 @@ export async function upsertProposal(
     configs: body.configs
   });
   const rows = body.rows?.length ? body.rows : rowsFromCalculate(calc);
+  await assertProposalRowsInTenant(tenantId, rows);
 
   return prisma.$transaction(async (tx) => {
     const existing = await tx.salesPlanProposal.findUnique({
@@ -202,6 +204,7 @@ export async function patchProposal(
       snapshot_hash = calc.context.snapshot_hash;
       if (!rows?.length) rows = rowsFromCalculate(calc);
     }
+    if (rows) await assertProposalRowsInTenant(tenantId, rows);
 
     await tx.salesPlanProposal.update({
       where: { id },

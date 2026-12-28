@@ -82,7 +82,8 @@ export const AI_PROVIDER_PRESETS: readonly AiProviderPreset[] = [
     name: "OpenRouter (free models)",
     tier: "free",
     baseUrl: "https://openrouter.ai/api/v1",
-    model: "google/gemma-2-9b-it:free",
+    /** gemma-2-9b-it:free 2026 da OpenRouterdan olib tashlangan. */
+    model: "openrouter/free",
     hint: "Bepul modellar; key kerak"
   },
   {
@@ -90,7 +91,8 @@ export const AI_PROVIDER_PRESETS: readonly AiProviderPreset[] = [
     name: "Google Gemini (OpenAI compat)",
     tier: "free",
     baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
-    model: "gemini-2.0-flash",
+    /** gemini-2.0-flash 2026 da o‘chirilgan; Google gemini-3.8-flash ni tavsiya qiladi. */
+    model: "gemini-3.8-flash",
     hint: "Google AI Studio kaliti"
   },
   {
@@ -131,7 +133,7 @@ export const AI_PROVIDER_PRESETS: readonly AiProviderPreset[] = [
     tier: "paid",
     baseUrl: "https://example.com/v1",
     model: "model-name",
-    hint: "Istalgan OpenAI-compatible API"
+    hint: "Manzil va modelni o‘zingiz yozing; example.com ishlamaydi"
   }
 ];
 

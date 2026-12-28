@@ -96,7 +96,7 @@ export function ClientImportLaunchDialog({
               className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 text-sm font-medium text-gray-700 transition-colors hover:bg-muted disabled:opacity-60"
               onClick={() => void onDownloadTemplate()}
             >
-              <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
+              <FileSpreadsheet className="h-4 w-4 text-[var(--salec-color-action-primary)]" />
               Скачать шаблон
             </button>
             <button
@@ -129,8 +129,8 @@ export function ClientImportLaunchDialog({
             className={cn(
               "rounded-lg py-3 text-sm font-bold text-white transition-colors",
               file && !busy
-                ? "bg-emerald-500 hover:bg-emerald-600"
-                : "cursor-not-allowed bg-emerald-300"
+                ? "bg-[var(--salec-color-status-success)] hover:bg-[var(--salec-color-action-primary)]"
+                : "cursor-not-allowed bg-[color-mix(in_srgb,var(--salec-color-status-success)_55%,white)]"
             )}
             onClick={() => {
               if (!file) {

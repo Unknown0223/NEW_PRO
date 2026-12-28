@@ -61,7 +61,7 @@ export function ReturnPriceTypeColumn({ vm }: { vm: OrderCreateVm }) {
           type="button"
           className={cn(
             "inline-flex items-center gap-1 text-xs",
-            oldPricesEnabled ? "text-teal-700" : "text-slate-600 hover:text-slate-900",
+            oldPricesEnabled ? "text-[var(--salec-color-status-success)]" : "text-slate-600 hover:text-slate-900",
             disabled && "pointer-events-none opacity-50"
           )}
           disabled={disabled}

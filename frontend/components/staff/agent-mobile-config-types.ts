@@ -76,6 +76,7 @@ export type AgentMobileConfigDraft = {
     allowed_trade_direction_ids?: number[];
     delivery_payment_method_strict?: boolean;
     fingerprint_required_for_shipment_confirm?: boolean;
+    photo_required_for_shipment_confirm?: boolean;
     require_photo_report_before_visit?: boolean;
   };
   supervision?: {

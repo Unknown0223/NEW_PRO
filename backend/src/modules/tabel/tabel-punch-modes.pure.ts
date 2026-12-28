@@ -20,7 +20,8 @@ export const DEFAULT_PUNCH_METHOD_FLAGS: PunchMethodFlags = {
   video: true,
   /** Yoqilganda faqat admin/supervisor / kioskLeaderIds ko‘radi. */
   kiosk: true,
-  terminal: true
+  /** Devor Face ID terminali o‘chirilgan — belgi usuli sifatida ishlatilmaydi. */
+  terminal: false
 };
 
 export const DEFAULT_PUNCH_MODES_SETTINGS: PunchModesSettings = {
@@ -52,7 +53,7 @@ function normalizePunchMethodFlags(raw: unknown, fallback: PunchMethodFlags): Pu
     photo: typeof o.photo === "boolean" ? o.photo : fallback.photo,
     video: typeof o.video === "boolean" ? o.video : fallback.video,
     kiosk: typeof o.kiosk === "boolean" ? o.kiosk : fallback.kiosk,
-    terminal: typeof o.terminal === "boolean" ? o.terminal : fallback.terminal
+    terminal: false
   };
 }
 
@@ -68,7 +69,7 @@ export function normalizePunchModesSettings(raw: unknown): PunchModesSettings {
     if (typeof o.photo === "boolean") partial.photo = o.photo;
     if (typeof o.video === "boolean") partial.video = o.video;
     if (typeof o.kiosk === "boolean") partial.kiosk = o.kiosk;
-    if (typeof o.terminal === "boolean") partial.terminal = o.terminal;
+    /* terminal Face ID o‘chirilgan — rol override ham yoqolmaydi */
     if (Object.keys(partial).length > 0) byRole[role] = partial;
   }
   return { methods, byRole };
@@ -103,7 +104,7 @@ export function resolvePunchModesForRole(
   const photo = override && typeof override.photo === "boolean" ? override.photo : base.photo;
   let video = override && typeof override.video === "boolean" ? override.video : base.video;
   let kiosk = override && typeof override.kiosk === "boolean" ? override.kiosk : base.kiosk;
-  const terminal = override && typeof override.terminal === "boolean" ? override.terminal : base.terminal;
+  const terminal = false;
 
   if (opts?.punchVideoEnabled === false) video = false;
   if (opts?.videoUserOverrideEnabled === false) video = false;

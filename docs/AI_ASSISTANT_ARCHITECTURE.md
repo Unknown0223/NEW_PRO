@@ -3,6 +3,8 @@
 > **Hujjat holati:** ✅ LOGIKA TAYYOR + KOD YOZILDI (`backend/src/modules/ai/`)
 > **Oxirgi yangilanish:** 2026-11-12
 > **Bog‘liq hujjatlar:** `docs/SALEC_LOCAL_AI_RUNBOOK.md` (reja), `backend/docs/rbac-route-pattern.md`
+>
+> **Phase 0 (2026-12-18):** Intent × tool × HTTP × permission haqiqati joriy koddan `docs/AI_ASSISTANT_PHASE0_TRUTH.md` da. Katalogda `branch.stats`, `tabel.list`, `inventory.turnover` bor, registrda tool yo‘q. `dashboard.finance` tool va plan da bor, `READ_INTENTS` da yo‘q. `GET /reports/branch-stats` mavjud emas. Ushbu arxitektura matni to‘liq qayta yozilmagan; 4.1 dagi 35 intent ro‘yxati va sxemadagi `ai.orchestrator.ts` / rate limit joriy kod bilan to‘liq mos kelmasligi mumkin.
 
 ---
 
@@ -352,6 +354,7 @@ Unit testlar: `backend/tests/ai-*.pure.test.ts` (intent, dates, plan, guard, tok
 - [x] Audit
 - [x] HTTP qatlam + capabilities/examples
 - [x] Unit testlar
-- [ ] Mobil ilova (`mobile/`) uchun chat ekrani (keyingi bosqich)
-- [ ] Ovoz (ASR/TTS) — `salec_local_ai_reja.plan.md` FAZA 4
-- [ ] pgvector RAG (FAQ) — FAZA 8
+- [x] Mobil ilova (`mobile/`) uchun chat ekrani — `docs/AI_ASSISTANT_PHASE8.md`
+- [x] Ovoz (ASR/TTS) — `docs/AI_ASSISTANT_PHASE7.md`
+- [x] Xavfsizlik / runbook — `docs/AI_ASSISTANT_PHASE9.md`, `docs/SALEC_LOCAL_AI_RUNBOOK.md`
+- [x] pgvector RAG (FAQ) — ixtiyoriy, Phase 10 — `docs/AI_ASSISTANT_PHASE10.md`

@@ -1,6 +1,7 @@
 import type { SearchableMultiSelectItem } from "@/components/ui/searchable-multi-select-panel";
 import type { TableSortDir } from "@/components/ui/table-sort-button";
 import { localizeAccessSegment } from "@/lib/access-display";
+import { staffPickerDisplayName } from "@/lib/person-display";
 
 export function formatAccessFilterTriggerSummary<T extends string | number>(
   allLabel: string,
@@ -67,6 +68,9 @@ export type AccessUserRow = {
   code: string | null;
   /** GET /access/users?include_access_manage=true — «Предоставление доступа» / modal. */
   has_access_manage?: boolean;
+  failed_login_count?: number;
+  locked_until?: string | null;
+  login_locked?: boolean;
   scope?: {
     branches: string[];
     warehouses: number[];
@@ -521,12 +525,9 @@ export function accessWorkspaceUserPickerModalTitle(
   }
 }
 
-/** Как в модалке супервайзера: имя + код + филиал одной строкой для title, две строки в UI. */
+/** Access modal: ko‘rinishda faqat ism. Kod va login qidiruvda qoladi. */
 export function accessModalUserPrimaryLine(u: AccessUserRow): string {
-  const name = (u.full_name || u.login || "").trim();
-  const code = u.code?.trim();
-  if (code) return `[${code}] ${name || u.login}`.trim();
-  return name || u.login;
+  return staffPickerDisplayName({ name: u.full_name, login: u.login, id: u.id });
 }
 
 export function accessModalUserBranchLine(u: AccessUserRow): string | null {

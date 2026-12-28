@@ -25,6 +25,8 @@ type Props = {
   searchPlaceholder?: string;
   /** Balanslar va boshqa ixcham panellar uchun */
   compact?: boolean;
+  /** Bo‘sh optionlar matni */
+  emptyMessage?: string;
 };
 
 function OptionIndicator({ checked, multi }: { checked: boolean; multi: boolean }) {
@@ -33,7 +35,7 @@ function OptionIndicator({ checked, multi }: { checked: boolean; multi: boolean 
       <span
         className={cn(
           "flex h-4 w-4 shrink-0 items-center justify-center rounded border",
-          checked ? "border-emerald-500 bg-emerald-500" : "border-border bg-card"
+          checked ? "border-[var(--salec-color-status-success)] bg-[var(--salec-color-status-success)]" : "border-border bg-card"
         )}
       >
         {checked ? <Check className="h-3 w-3 text-white" strokeWidth={3} /> : null}
@@ -44,10 +46,10 @@ function OptionIndicator({ checked, multi }: { checked: boolean; multi: boolean 
     <span
       className={cn(
         "flex h-4 w-4 shrink-0 items-center justify-center rounded-full border bg-card",
-        checked ? "border-emerald-500" : "border-border"
+        checked ? "border-[var(--salec-color-status-success)]" : "border-border"
       )}
     >
-      {checked ? <span className="h-2 w-2 rounded-full bg-emerald-500" /> : null}
+      {checked ? <span className="h-2 w-2 rounded-full bg-[var(--salec-color-status-success)]" /> : null}
     </span>
   );
 }
@@ -175,12 +177,12 @@ export function ClientsTemplateSelectField({
           "relative flex w-full items-center justify-between gap-1 border bg-card text-left transition-colors focus:outline-none",
           compact ? "h-[32px] rounded-md px-2" : "h-[38px] rounded-lg px-3",
           disabled && "cursor-not-allowed opacity-60",
-          open ? "border-emerald-400 ring-1 ring-emerald-200" : "border-border hover:border-border"
+          open ? "border-[var(--salec-color-status-success)] ring-1 ring-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)]" : "border-border hover:border-border"
         )}
       >
         <span
           className={cn(
-            "pointer-events-none absolute bg-inherit leading-none transition-all duration-200 font-medium text-gray-600",
+            "pointer-events-none absolute bg-inherit leading-none transition-colors duration-200 font-medium text-gray-600",
             hasValue
               ? compact
                 ? "left-1.5 top-0 -translate-y-1/2 px-0.5 text-[10px]"
@@ -240,7 +242,7 @@ export function ClientsTemplateSelectField({
                 onChange={(e) => setSearch(e.target.value)}
                 onMouseDown={(e) => e.stopPropagation()}
                 placeholder={searchPh}
-                className="h-8 w-full rounded-md border border-border bg-card pl-8 pr-2 text-[13px] text-gray-900 outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-200"
+                className="h-8 w-full rounded-md border border-border bg-card pl-8 pr-2 text-[13px] text-gray-900 outline-none focus:border-[var(--salec-color-status-success)] focus:ring-1 focus:ring-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)]"
                 aria-label={searchPh}
               />
             </div>
@@ -252,7 +254,7 @@ export function ClientsTemplateSelectField({
               className="flex w-full items-center gap-2 border-b border-border px-3 py-2 text-[13px] font-medium text-gray-800 transition-colors hover:bg-muted"
             >
               <OptionIndicator checked={allSelected} multi />
-              <span className={cn("font-medium", someSelected && "text-emerald-700")}>
+              <span className={cn("font-medium", someSelected && "text-[var(--salec-color-status-success)]")}>
                 {search.trim() ? "Выбрать все (по поиску)" : "Выбрать все"}
               </span>
             </button>
@@ -272,14 +274,14 @@ export function ClientsTemplateSelectField({
                     onClick={() => toggle(opt.value)}
                     className={cn(
                       "flex w-full items-center gap-2 px-3 py-2 text-[13px] text-gray-800 transition-colors hover:bg-muted",
-                      checked && "bg-emerald-50/50"
+                      checked && "bg-[var(--salec-color-soft-success)]/50"
                     )}
                   >
                     <OptionIndicator checked={checked} multi={multi} />
                     <span
                       className={cn(
                         "min-w-0 flex-1 whitespace-normal break-words text-left text-[13px] leading-snug",
-                        checked && "font-semibold text-emerald-800"
+                        checked && "font-semibold text-[var(--salec-color-soft-on-success)]"
                       )}
                       title={opt.label}
                     >

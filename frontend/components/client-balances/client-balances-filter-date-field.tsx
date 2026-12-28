@@ -36,7 +36,7 @@ export function FilterDateField({
         className={cn(
           "relative flex w-full cursor-pointer items-center justify-between gap-1 border bg-card text-left transition-colors focus:outline-none dark:bg-background",
           compact ? "h-[38px] min-w-[10.5rem] rounded-md px-2.5" : "h-[38px] min-w-[10.5rem] max-w-[14rem] rounded-lg px-3",
-          open ? "border-emerald-400 ring-1 ring-emerald-200" : "border-border hover:border-border dark:border-input"
+          open ? "border-[var(--salec-color-status-success)] ring-1 ring-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)]" : "border-border hover:border-border dark:border-input"
         )}
         aria-expanded={open}
         aria-haspopup="dialog"
@@ -45,7 +45,7 @@ export function FilterDateField({
       >
         <span
           className={cn(
-            "pointer-events-none absolute max-w-[calc(100%-2.25rem)] truncate bg-card leading-none transition-all duration-200 dark:bg-background",
+            "pointer-events-none absolute max-w-[calc(100%-2.25rem)] truncate bg-card leading-none transition-colors duration-200 dark:bg-background",
             hasValue
               ? compact
                 ? "left-1.5 top-0 -translate-y-1/2 px-0.5 text-[10px] font-medium text-gray-600"

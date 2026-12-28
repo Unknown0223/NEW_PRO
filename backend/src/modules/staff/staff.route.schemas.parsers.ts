@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { maxSessionsValueSchema } from "../../lib/max-sessions";
+import { staffPasswordSchema } from "../auth/password-policy.schema";
 import type { ListStaffFilters } from "./staff.service";
 
 function applyActivityFilter(filters: ListStaffFilters, q: Record<string, string | undefined>) {
@@ -31,6 +32,7 @@ export function parseExpeditorListFilters(q: Record<string, string | undefined>)
 export function parseSupervisorListFilters(q: Record<string, string | undefined>): ListStaffFilters {
   const filters: ListStaffFilters = {};
   applyActivityFilter(filters, q);
+  if (q.branch?.trim()) filters.branch = q.branch.trim();
   if (q.position?.trim()) filters.position = q.position.trim();
   return filters;
 }
@@ -38,6 +40,7 @@ export function parseSupervisorListFilters(q: Record<string, string | undefined>
 export function parseCollectorListFilters(q: Record<string, string | undefined>): ListStaffFilters {
   const filters: ListStaffFilters = {};
   applyActivityFilter(filters, q);
+  if (q.branch?.trim()) filters.branch = q.branch.trim();
   if (q.position?.trim()) filters.position = q.position.trim();
   if (q.territory?.trim()) filters.territory = q.territory.trim();
   if (q.territory_oblast?.trim()) filters.territory_oblast = q.territory_oblast.trim();
@@ -48,6 +51,7 @@ export function parseCollectorListFilters(q: Record<string, string | undefined>)
 export function parseAuditorListFilters(q: Record<string, string | undefined>): ListStaffFilters {
   const filters: ListStaffFilters = {};
   applyActivityFilter(filters, q);
+  if (q.branch?.trim()) filters.branch = q.branch.trim();
   if (q.position?.trim()) filters.position = q.position.trim();
   if (q.territory?.trim()) filters.territory = q.territory.trim();
   if (q.territory_oblast?.trim()) filters.territory_oblast = q.territory_oblast.trim();
@@ -60,6 +64,7 @@ export function parseOperatorListFilters(q: Record<string, string | undefined>):
   applyActivityFilter(filters, q);
   if (q.branch?.trim()) filters.branch = q.branch.trim();
   if (q.position?.trim()) filters.position = q.position.trim();
+  if (q.role?.trim()) filters.role = q.role.trim();
   return filters;
 }
 
@@ -80,7 +85,8 @@ export const operatorLikeRoleEnum = z.enum([
   "manager",
   "regional_manager",
   "accountant",
-  "warehouse_manager"
+  "warehouse_manager",
+  "hr"
 ]);
 
 export const createOperatorBodySchema = z
@@ -89,7 +95,7 @@ export const createOperatorBodySchema = z
     last_name: z.string().nullable().optional(),
     middle_name: z.string().nullable().optional(),
     login: z.string().min(1),
-    password: z.string().min(8),
+    password: staffPasswordSchema,
     phone: z.string().nullable().optional(),
     email: z.string().nullable().optional(),
     code: z.string().max(24).nullable().optional(),
@@ -104,7 +110,8 @@ export const createOperatorBodySchema = z
     cash_desk_id: z.number().int().positive().optional(),
     cash_desk_link_role: z.enum(["cashier", "manager", "operator"]).optional(),
     /** `operator` dan tashqari distribusiya rollari — kassa bog‘lanmasi bo‘lmasligi kerak. */
-    web_access_role: operatorLikeRoleEnum.optional()
+    web_access_role: operatorLikeRoleEnum.optional(),
+    face_image_base64: z.string().min(32).max(2_500_000).nullable().optional()
   })
   .refine(
     (o) =>
@@ -137,7 +144,7 @@ export const patchOperatorBody = z
     app_access: z.boolean().optional(),
     max_sessions: maxSessionsValueSchema.optional(),
     require_face_login: z.boolean().optional(),
-    password: z.string().min(8).optional()
+    password: staffPasswordSchema.optional()
   })
   .refine((o) => Object.keys(o).length > 0, { message: "empty" });
 
@@ -146,7 +153,7 @@ export const createSkladchikBodySchema = z.object({
   last_name: z.string().nullable().optional(),
   middle_name: z.string().nullable().optional(),
   login: z.string().min(1),
-  password: z.string().min(8),
+  password: staffPasswordSchema,
   phone: z.string().nullable().optional(),
   email: z.string().nullable().optional(),
   code: z.string().max(24).nullable().optional(),
@@ -159,7 +166,8 @@ export const createSkladchikBodySchema = z.object({
   max_sessions: maxSessionsValueSchema.optional(),
   require_face_login: z.boolean().optional(),
   warehouse_ids: z.array(z.number().int().positive()).optional(),
-  warehouse_staff_entitlements: z.record(z.string(), z.boolean()).optional()
+  warehouse_staff_entitlements: z.record(z.string(), z.boolean()).optional(),
+  face_image_base64: z.string().min(32).max(2_500_000).nullable().optional()
 });
 
 export const patchSkladchikBody = z
@@ -180,7 +188,7 @@ export const patchSkladchikBody = z
     app_access: z.boolean().optional(),
     max_sessions: maxSessionsValueSchema.optional(),
     require_face_login: z.boolean().optional(),
-    password: z.string().min(8).optional(),
+    password: staffPasswordSchema.optional(),
     warehouse_ids: z.array(z.number().int().positive()).optional(),
     warehouse_staff_entitlements: z.record(z.string(), z.boolean()).optional()
   })

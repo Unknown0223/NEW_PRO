@@ -18,10 +18,16 @@ describe("work-slots.codes", () => {
     expect(isValidSlotCode("A-MAIN-001")).toBe(true);
   });
 
+  it("isValidSlotCode accepts underscore used in imported SalesDoc codes", () => {
+    expect(isValidSlotCode("SD-NAM-AG-D6_9")).toBe(true);
+    expect(isValidSlotCode("SD-Nam-ag-d6_9".toUpperCase())).toBe(true);
+  });
+
   it("isValidSlotCode rejects empty or invalid chars", () => {
     expect(isValidSlotCode("")).toBe(false);
     expect(isValidSlotCode("T 12")).toBe(false);
     expect(isValidSlotCode("т-12")).toBe(false);
+    expect(isValidSlotCode("A/MAIN")).toBe(false);
   });
 
   it("parseSmartSlotCodePrefix reads first letter of ROLE-BRANCH-NNN", () => {

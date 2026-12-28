@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { adminRoles, catalogRoles } from "./stock.route.shared";
+import { catalogRoles } from "./stock.route.shared";
 
 import { unlink } from "fs/promises";
 import { writeStockImportTempFile } from "../../jobs/import-temp-file";
@@ -7,7 +7,8 @@ import { actorUserIdOrNull } from "../../lib/request-actor";
 import { sendApiError } from "../../lib/api-error";
 import { ensureTenantContext } from "../../lib/tenant-context";
 import { enqueueStockImportJob } from "../jobs/jobs.service";
-import { jwtAccessVerify, requireRoles } from "../auth/auth.prehandlers";
+import { jwtAccessVerify } from "../auth/auth.prehandlers";
+import { requireRolesOrSkladchikEntitlement } from "../staff/skladchik-access.prehandler";
 import {
   buildPostupleniya2StockTemplateBuffer,
   buildStockImportTemplateBuffer,
@@ -15,11 +16,20 @@ import {
 } from "./stock.service";
 import { parseStockImportMultipart } from "./stock.route.schemas";
 
+const STOCK_IMPORT_PERMISSIONS = [
+  "warehouse.postuplenie.import",
+  "warehouse.postuplenie.create"
+] as const;
 
 export async function registerStockImportRoutes(app: FastifyInstance) {
+  const importPre = [
+    jwtAccessVerify,
+    requireRolesOrSkladchikEntitlement(catalogRoles, "receipt_add", STOCK_IMPORT_PERMISSIONS)
+  ] as const;
+
   app.get(
     "/api/:slug/stock/import-template",
-    { preHandler: [jwtAccessVerify, requireRoles(...adminRoles)] },
+    { preHandler: [...importPre] },
     async (request, reply) => {
       if (!ensureTenantContext(request, reply)) return;
       const kind = String((request.query as { kind?: string }).kind ?? "").toLowerCase();
@@ -43,7 +53,7 @@ export async function registerStockImportRoutes(app: FastifyInstance) {
 
   app.post(
     "/api/:slug/stock/import",
-    { preHandler: [jwtAccessVerify, requireRoles(...adminRoles)] },
+    { preHandler: [...importPre] },
     async (request, reply) => {
       if (!ensureTenantContext(request, reply)) return;
       const parsed = await parseStockImportMultipart(request);
@@ -65,7 +75,7 @@ export async function registerStockImportRoutes(app: FastifyInstance) {
 
   app.post(
     "/api/:slug/stock/import/async",
-    { preHandler: [jwtAccessVerify, requireRoles(...adminRoles)] },
+    { preHandler: [...importPre] },
     async (request, reply) => {
       if (!ensureTenantContext(request, reply)) return;
       const tenant = request.tenant!;

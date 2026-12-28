@@ -4,9 +4,11 @@ import {
   cooldownSecondsForFailCount,
   markProviderFailure,
   markProviderSuccess,
+  isPlaceholderProviderUrl,
   mergeProvidersPatch,
   parseAiAssistantSettings,
   pickRuntimeProviders,
+  remapProviderModel,
   toPublicSettings
 } from "../src/modules/ai/ai.providers.pure";
 import type { AiProviderStored } from "../src/modules/ai/ai.providers.types";
@@ -85,5 +87,62 @@ describe("ai.providers.pure failover", () => {
     const pub = toPublicSettings(stored, false);
     expect(pub.providers[0]!.hasApiKey).toBe(true);
     expect(JSON.stringify(pub)).not.toContain("sk-test-key");
+  });
+});
+
+describe("ai.providers.pure remap", () => {
+  it("maps retired Groq, Gemini, and OpenRouter model ids", () => {
+    expect(remapProviderModel("https://api.groq.com/openai/v1", "llama-3.3-70b-versatile")).toBe(
+      "openai/gpt-oss-120b"
+    );
+    expect(
+      remapProviderModel(
+        "https://generativelanguage.googleapis.com/v1beta/openai",
+        "models/gemini-2.0-flash"
+      )
+    ).toBe("gemini-3.8-flash");
+    expect(remapProviderModel("https://openrouter.ai/api/v1", "google/gemma-2-9b-it:free")).toBe(
+      "openrouter/free"
+    );
+  });
+
+  it("parse remaps saved retired models", () => {
+    const stored = parseAiAssistantSettings({
+      ai_assistant: {
+        enabled: true,
+        providers: [
+          provider({
+            id: "g",
+            name: "Gemini",
+            baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+            model: "gemini-2.0-flash"
+          }),
+          provider({
+            id: "o",
+            name: "OpenRouter",
+            baseUrl: "https://openrouter.ai/api/v1",
+            model: "google/gemma-2-9b-it:free"
+          })
+        ]
+      }
+    });
+    expect(stored.providers.map((p) => p.model)).toEqual(["gemini-3.8-flash", "openrouter/free"]);
+  });
+
+  it("skips example.com placeholder from runtime failover", () => {
+    expect(isPlaceholderProviderUrl("https://example.com/v1")).toBe(true);
+    const runtime = pickRuntimeProviders({
+      enabled: true,
+      providers: [
+        provider({
+          id: "c",
+          name: "Custom",
+          baseUrl: "https://example.com/v1",
+          model: "model-name"
+        }),
+        provider({ id: "a", name: "A", baseUrl: "https://api.groq.com/openai/v1", model: "openai/gpt-oss-120b" })
+      ]
+    });
+    expect(runtime.map((p) => p.id)).toEqual(["a"]);
   });
 });

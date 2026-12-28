@@ -1,9 +1,10 @@
-import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { sendApiError, zodValidationExtras } from "../../lib/api-error";
 import { ensureTenantContext } from "../../lib/tenant-context";
 import { ADMIN_AND_OPERATOR_LIKE_ROLES } from "../../lib/tenant-user-roles";
 import { getAccessUser, jwtAccessVerify, requireRoles } from "../auth/auth.prehandlers";
+import { timesheetActorLabel } from "../timesheet/timesheet.route.norm";
 import { readTabelAudit } from "./tabel-audit";
 import { getWorkdayAccessStatus } from "./workday-access";
 import { registerTabelHubRoutes } from "./tabel.route.hub";
@@ -21,7 +22,13 @@ import {
   type WdRole
 } from "./workdays.service";
 
-const readRoles = [...ADMIN_AND_OPERATOR_LIKE_ROLES, "supervisor"] as const;
+const readRoles = [
+  ...ADMIN_AND_OPERATOR_LIKE_ROLES,
+  "supervisor",
+  "commercial_director",
+  "dispatcher",
+  "logist"
+] as const;
 const writeRoles = ADMIN_AND_OPERATOR_LIKE_ROLES;
 
 const scheduleSchema = z.array(z.boolean()).length(7);
@@ -49,14 +56,6 @@ const enforceAccessBody = z.union([
   z.object({ roles: z.array(roleEnum).max(WD_ROLES.length) }),
   z.object({ enabled: z.boolean() })
 ]);
-
-function actorLabel(request: FastifyRequest): string {
-  const u = request.user as { role?: string; login?: string } | undefined;
-  const role = u?.role?.trim();
-  const login = u?.login?.trim();
-  if (role && login) return `${role} (${login})`;
-  return role || login || "система";
-}
 
 export async function registerTabelRoutes(app: FastifyInstance) {
   await registerTabelHubRoutes(app);
@@ -88,7 +87,7 @@ export async function registerTabelRoutes(app: FastifyInstance) {
       if (!parsed.success)
         return sendApiError(reply, request, 400, "ValidationError", undefined, zodValidationExtras(parsed.error));
       const roles = "roles" in parsed.data ? parsed.data.roles : parsed.data.enabled ? [...WD_ROLES] : [];
-      const data = await saveEnforceRoles(request.tenant!.id, actorLabel(request), roles);
+      const data = await saveEnforceRoles(request.tenant!.id, await timesheetActorLabel(request), roles);
       return reply.send({ data });
     }
   );
@@ -101,7 +100,7 @@ export async function registerTabelRoutes(app: FastifyInstance) {
       const parsed = schedulesBody.safeParse(request.body);
       if (!parsed.success)
         return sendApiError(reply, request, 400, "ValidationError", undefined, zodValidationExtras(parsed.error));
-      const data = await saveSchedules(request.tenant!.id, actorLabel(request), parsed.data.schedules);
+      const data = await saveSchedules(request.tenant!.id, await timesheetActorLabel(request), parsed.data.schedules);
       return reply.send({ data });
     }
   );
@@ -114,7 +113,7 @@ export async function registerTabelRoutes(app: FastifyInstance) {
       const parsed = exceptionBody.safeParse(request.body);
       if (!parsed.success)
         return sendApiError(reply, request, 400, "ValidationError", undefined, zodValidationExtras(parsed.error));
-      const data = await addException(request.tenant!.id, actorLabel(request), {
+      const data = await addException(request.tenant!.id, await timesheetActorLabel(request), {
         role: parsed.data.role as WdRole | "ALL",
         date: parsed.data.date,
         type: parsed.data.type,
@@ -143,7 +142,7 @@ export async function registerTabelRoutes(app: FastifyInstance) {
       const parsed = overrideBody.safeParse(request.body);
       if (!parsed.success)
         return sendApiError(reply, request, 400, "ValidationError", undefined, zodValidationExtras(parsed.error));
-      const data = await upsertOverride(request.tenant!.id, actorLabel(request), parsed.data);
+      const data = await upsertOverride(request.tenant!.id, await timesheetActorLabel(request), parsed.data);
       return reply.send({ data });
     }
   );

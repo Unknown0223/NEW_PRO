@@ -29,6 +29,7 @@ import {
   getPnlReport
 } from "./expenses.service";
 import { sendExpensePayrollError } from "./expenses.payroll-guard";
+import { expenseVoidReason } from "./expenses.summary.pure";
 
 function parseExpenseDate(raw: unknown): Date | null {
   if (raw == null) return null;
@@ -81,8 +82,16 @@ export async function registerExpenseRoutes(app: FastifyInstance) {
 
   app.get("/api/:slug/expenses/:id", { preHandler }, async (request, reply) => {
     if (!ensureTenantContext(request, reply)) return;
-    const data = await getExpense(request.tenant!.id, parseInt((request.params as any).id));
-    return reply.send(data);
+    const id = Number.parseInt((request.params as { id: string }).id, 10);
+    if (!Number.isInteger(id) || id < 1) return sendApiError(reply, request, 400, "InvalidId");
+    try {
+      const data = await getExpense(request.tenant!.id, id);
+      return reply.send(data);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "";
+      if (msg === "NOT_FOUND") return sendApiError(reply, request, 404, "NotFound");
+      throw e;
+    }
   });
 
   app.post("/api/:slug/expenses", { preHandler }, async (request, reply) => {
@@ -113,6 +122,9 @@ export async function registerExpenseRoutes(app: FastifyInstance) {
       if (sendExpensePayrollError(reply, request, e)) return;
       const msg = e instanceof Error ? e.message : "";
       if (msg === "AGENT_OUT_OF_SCOPE") return sendApiError(reply, request, 403, "AgentOutOfScope");
+      if (msg === "BAD_CASH_DESK") return sendApiError(reply, request, 400, "BadCashDesk");
+      if (msg === "BAD_AMOUNT") return sendApiError(reply, request, 400, "BadAmount");
+      if (msg === "BAD_EXPENSE_TYPE") return sendApiError(reply, request, 400, "BadExpenseType");
       throw e;
     }
   });
@@ -143,6 +155,7 @@ export async function registerExpenseRoutes(app: FastifyInstance) {
       if (sendExpensePayrollError(reply, request, e)) return;
       const msg = e instanceof Error ? e.message : "";
       if (msg === "AGENT_OUT_OF_SCOPE") return sendApiError(reply, request, 403, "AgentOutOfScope");
+      if (msg === "BAD_CASH_DESK") return sendApiError(reply, request, 400, "BadCashDesk");
       throw e;
     }
   });
@@ -154,7 +167,10 @@ export async function registerExpenseRoutes(app: FastifyInstance) {
       return sendApiError(reply, request, 400, "InvalidId");
     }
     const q = z
-      .object({ delete_reason_ref: z.string().max(128).optional() })
+      .object({
+        delete_reason_ref: z.string().max(128).optional(),
+        cancel_reason_ref: z.string().max(128).optional()
+      })
       .parse((request.query as Record<string, unknown>) ?? {});
     try {
       await assertDocWritableById(request, "expenses", id);
@@ -162,7 +178,7 @@ export async function registerExpenseRoutes(app: FastifyInstance) {
         request.tenant!.id,
         id,
         actorUserIdOrNull(request),
-        q.delete_reason_ref?.trim() || null
+        expenseVoidReason(q)
       );
       return reply.status(204).send();
     } catch (e) {

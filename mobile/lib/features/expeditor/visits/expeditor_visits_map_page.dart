@@ -4,22 +4,25 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/gps/gps_tracker.dart';
 import '../../../core/map/agent_yandex_map.dart';
+import '../../../core/map/route_map_progress.dart';
 import '../../../core/map/route_map_stop.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_typography.dart';
 import '../../../core/ui/agent_ui.dart';
 import '../../../core/ui/agent_ui_extended.dart';
 import '../../../core/utils/client_navigation.dart';
+import '../shared/tezyuk_expeditor_chrome.dart';
+import '../shared/tezyuk_stitch.dart';
+import 'expeditor_visits_map_widgets.dart';
+import 'tezyuk_visits_chrome.dart';
 
 /// Ekspeditor — vizit/marshrut nuqtalarini ilova ichida Yandex xaritada ko'rsatish.
 class ExpeditorVisitsMapPage extends ConsumerStatefulWidget {
   final List<Map<String, dynamic>> rows;
-  final String title;
+  final String? title;
 
   const ExpeditorVisitsMapPage({
     super.key,
     required this.rows,
-    this.title = 'Маршрут на карте',
+    this.title,
   });
 
   @override
@@ -32,33 +35,48 @@ class _ExpeditorVisitsMapPageState
   final _mapKey = GlobalKey<AgentYandexMapState>();
 
   RouteMapStop? _start;
+  RouteMapStop? _selected;
   bool _locating = true;
-
-  late final List<RouteMapStop> _stops = _buildStops();
+  late final List<RouteMapStop> _rawStops;
+  late List<RouteMapStop> _stops;
   late final Map<int, Map<String, dynamic>> _rowByClient = {
     for (final r in widget.rows)
       if ((r['client_id'] as num?) != null) (r['client_id'] as num).toInt(): r,
   };
 
-  List<RouteMapStop> _buildStops() {
+  List<RouteMapStop> _buildRawStops() {
     final stops = <RouteMapStop>[];
     for (var i = 0; i < widget.rows.length; i++) {
       final r = widget.rows[i];
       final stop = RouteMapStop(
         clientId: (r['client_id'] as num?)?.toInt(),
-        name: r['client_name']?.toString() ?? 'Клиент',
+        name: r['client_name']?.toString() ?? expeditorLabel('Клиент', 'Mijoz'),
         latitude: (r['latitude'] as num?)?.toDouble() ?? 0,
         longitude: (r['longitude'] as num?)?.toDouble() ?? 0,
         orderIndex: (r['seq'] as num?)?.toInt() ?? i + 1,
+        visited: routeMapStatusVisited(r['status']?.toString()),
       );
       if (stop.hasCoords) stops.add(stop);
     }
     return stops;
   }
 
+  void _reorderStops() {
+    _stops = buildOrderedRouteMapStops(_rawStops, routeStart: _start);
+  }
+
+  RouteMapStop? get _nextStop {
+    for (final s in _stops) {
+      if (!s.visited) return s;
+    }
+    return null;
+  }
+
   @override
   void initState() {
     super.initState();
+    _rawStops = _buildRawStops();
+    _reorderStops();
     WidgetsBinding.instance.addPostFrameCallback((_) => _resolveStart());
   }
 
@@ -70,10 +88,11 @@ class _ExpeditorVisitsMapPageState
       if (pos != null) {
         setState(() {
           _start = RouteMapStop(
-            name: 'Вы здесь',
+            name: expeditorLabel('Вы здесь', 'Siz shu yerdasiz'),
             latitude: pos.latitude,
             longitude: pos.longitude,
           );
+          _reorderStops();
         });
       }
     } catch (_) {
@@ -82,44 +101,59 @@ class _ExpeditorVisitsMapPageState
     }
   }
 
-  int get _visitedCount {
-    const done = {'delivered', 'returned', 'completed', 'done'};
-    return widget.rows
-        .where((r) => done.contains(r['status']?.toString()))
-        .length;
+  int get _visitedCount => widget.rows
+      .where((r) => routeMapStatusVisited(r['status']?.toString()))
+      .length;
+
+  bool _same(RouteMapStop a, RouteMapStop? b) =>
+      b != null &&
+      a.clientId == b.clientId &&
+      a.latitude == b.latitude &&
+      a.longitude == b.longitude;
+
+  RouteMapStop? get _currentSelected {
+    final sel = _selected;
+    if (sel == null) return null;
+    for (final s in _stops) {
+      if (_same(s, sel)) return s;
+    }
+    return null;
   }
 
-  void _onStopTap(RouteMapStop stop) {
+  void _onStopTap(RouteMapStop stop) => setState(() => _selected = stop);
+
+  Future<void> _route(RouteMapStop stop) async {
+    final ok = await openDirectionsToClient(
+      latitude: stop.latitude,
+      longitude: stop.longitude,
+    );
+    if (!ok && mounted) {
+      showAgentToast(
+        context,
+        expeditorLabel('Не удалось открыть навигацию', 'Navigatsiyani ochib bo\'lmadi'),
+      );
+    }
+  }
+
+  Widget _stopCard(RouteMapStop stop) {
     final id = stop.clientId;
     final row = id != null ? _rowByClient[id] : null;
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
-      ),
-      builder: (ctx) => _StopDetailSheet(
-        stop: stop,
-        row: row,
-        onDetails: id == null
-            ? null
-            : () {
-                Navigator.pop(ctx);
-                context.push('/exp-client/$id', extra: row);
-              },
-        onRoute: () async {
-          Navigator.pop(ctx);
-          final ok = await openDirectionsToClient(
-            latitude: stop.latitude,
-            longitude: stop.longitude,
-          );
-          if (!ok && mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Не удалось открыть навигацию')),
-            );
-          }
-        },
-      ),
+    final start = _start;
+    return ExpeditorMapStopCard(
+      stop: stop,
+      row: row,
+      isNext: _same(stop, _nextStop),
+      distanceKm: start == null
+          ? null
+          : routeMapDistanceKm(
+              start.latitude,
+              start.longitude,
+              stop.latitude,
+              stop.longitude,
+            ),
+      onDetails:
+          id == null ? null : () => context.push('/exp-client/$id', extra: row),
+      onRoute: () => _route(stop),
     );
   }
 
@@ -127,273 +161,125 @@ class _ExpeditorVisitsMapPageState
   Widget build(BuildContext context) {
     final start = _start;
     final hasRoute = _stops.length > 1;
+    final selected = _currentSelected ??
+        _nextStop ??
+        (_stops.isEmpty ? null : _stops.first);
+    final total = widget.rows.length;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: Text(widget.title, overflow: TextOverflow.ellipsis),
+      backgroundColor: TzColors.background,
+      appBar: TzPageHeader(
+        leading: TzIconBox(
+          icon: Icons.arrow_back,
+          tooltip: expeditorLabel('Назад', 'Orqaga'),
+          onTap: () => context.pop(),
+        ),
+        title: widget.title ??
+            expeditorLabel('Маршрут на карте', 'Xaritada yo\'nalish'),
+        subtitle: tzHeaderSubtitle(
+          expeditorLabel(
+            'Посещено $_visitedCount/$total • на карте ${_stops.length}',
+            'Tashrif $_visitedCount/$total • xaritada ${_stops.length}',
+          ),
+        ),
+        trailing: Material(
+          color: TzColors.primary,
+          borderRadius: BorderRadius.circular(TzRadius.md),
+          child: InkWell(
+            onTap: () => context.pop(),
+            borderRadius: BorderRadius.circular(TzRadius.md),
+            child: SizedBox(
+              height: 44,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.list, size: 20, color: TzColors.onPrimary),
+                    const SizedBox(width: 6),
+                    Text(
+                      expeditorLabel('Список', 'Ro\'yxat'),
+                      style: TzText.labelMd.copyWith(color: TzColors.onPrimary),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
       body: _stops.isEmpty
-          ? AgentEmptyState.fill(message: 'Нет точек с координатами')
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: Stack(
-                    children: [
-                      AgentYandexMap(
-                        key: _mapKey,
-                        stops: _stops,
-                        routeLine: hasRoute ? _stops : null,
-                        routeStart: start,
-                        drawRoutePolyline: hasRoute,
-                        onStopTap: _onStopTap,
-                      ),
-                      Positioned(
-                        right: 12,
-                        top: 12,
-                        child: _MapFab(
-                          icon: Icons.my_location,
-                          onTap: () => _mapKey.currentState?.goToUserLocation(),
-                        ),
-                      ),
-                      if (_locating)
-                        const Positioned(
-                          left: 12,
-                          top: 12,
-                          child: _LocatingChip(),
-                        ),
-                    ],
-                  ),
+          ? AgentEmptyState.fill(
+              message: expeditorLabel(
+                'Нет точек с координатами',
+                'Koordinatali nuqta yo\'q',
+              ),
+            )
+          : Padding(
+              padding: const EdgeInsets.all(TzSpace.page),
+              child: Container(
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: TzColors.surfaceLow,
+                  borderRadius: BorderRadius.circular(TzRadius.lg),
+                  border: Border.all(color: TzColors.outlineVariant),
                 ),
-                _RouteStatsBar(
-                  visited: _visitedCount,
-                  total: widget.rows.length,
-                  shown: _stops.length,
-                ),
-              ],
-            ),
-    );
-  }
-}
-
-class _RouteStatsBar extends StatelessWidget {
-  final int visited;
-  final int total;
-  final int shown;
-
-  const _RouteStatsBar({
-    required this.visited,
-    required this.total,
-    required this.shown,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      color: AppColors.surface,
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 14),
-      child: Row(
-        children: [
-          Expanded(
-            child: _statBox('Посещено', '$visited/$total'),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: _statBox('Показано на карте', '$shown/$total'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _statBox(String label, String value) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: AppColors.background,
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label,
-                style: AppTypography.caption
-                    .copyWith(color: AppColors.textMuted),),
-            const SizedBox(height: 4),
-            Text(value,
-                style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.expeditorAccent,),),
-          ],
-        ),
-      );
-}
-
-class _LocatingChip extends StatelessWidget {
-  const _LocatingChip();
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(20),
-      elevation: 2,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(
-              width: 14,
-              height: 14,
-              child: CircularProgressIndicator(
-                  strokeWidth: 2, color: AppColors.expeditorAccent,),
-            ),
-            const SizedBox(width: 8),
-            Text('Геолокация…',
-                style: AppTypography.caption
-                    .copyWith(color: AppColors.textSecondary),),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _StopDetailSheet extends StatelessWidget {
-  final RouteMapStop stop;
-  final Map<String, dynamic>? row;
-  final VoidCallback? onDetails;
-  final Future<void> Function() onRoute;
-
-  const _StopDetailSheet({
-    required this.stop,
-    required this.row,
-    required this.onDetails,
-    required this.onRoute,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final reason = row?['visit_reason']?.toString();
-    final taskLabel = row?['task_label']?.toString();
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SizedBox(height: 2),
-            const AgentSheetHandle(),
-            const SizedBox(height: 10),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceVariant,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(Icons.storefront_outlined,
-                      color: AppColors.textSecondary, size: 22,),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(stop.name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                              fontSize: 15, fontWeight: FontWeight.w800,),),
-                      const SizedBox(height: 2),
-                      Text('Причина визита:${reason != null && reason.isNotEmpty ? ' $reason' : ''}',
-                          style: AppTypography.caption
-                              .copyWith(color: AppColors.textMuted),),
-                      if (taskLabel != null && taskLabel.isNotEmpty) ...[
-                        const SizedBox(height: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 4,),
-                          decoration: BoxDecoration(
-                            color: AppColors.expeditorAccent
-                                .withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(6),
+                child: Stack(
+                  children: [
+                    AgentYandexMap(
+                      key: _mapKey,
+                      stops: _stops,
+                      routeLine: hasRoute ? _stops : null,
+                      routeStart: start,
+                      drawRoutePolyline: hasRoute,
+                      onStopTap: _onStopTap,
+                    ),
+                    Positioned(
+                      left: TzSpace.md,
+                      top: TzSpace.md,
+                      child: ExpeditorMapSourceChip(locating: _locating),
+                    ),
+                    Positioned(
+                      right: TzSpace.md,
+                      top: TzSpace.md,
+                      child: Column(
+                        children: [
+                          ExpeditorMapFab(
+                            icon: Icons.add,
+                            tooltip: expeditorLabel('Приблизить', 'Yaqinlashtirish'),
+                            onTap: () => _mapKey.currentState?.zoomIn(),
                           ),
-                          child: Text(taskLabel,
-                              style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.expeditorAccent,),),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.expeditorAccent,
-                      side: const BorderSide(color: AppColors.expeditorAccent),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
+                          const SizedBox(height: 6),
+                          ExpeditorMapFab(
+                            icon: Icons.remove,
+                            tooltip: expeditorLabel('Отдалить', 'Uzoqlashtirish'),
+                            onTap: () => _mapKey.currentState?.zoomOut(),
+                          ),
+                          const SizedBox(height: 6),
+                          ExpeditorMapFab(
+                            icon: Icons.my_location,
+                            color: TzColors.primary,
+                            tooltip: expeditorLabel(
+                              'Моё местоположение',
+                              'Mening joylashuvim',
+                            ),
+                            onTap: () =>
+                                _mapKey.currentState?.goToUserLocation(),
+                          ),
+                        ],
+                      ),
                     ),
-                    onPressed: () => onRoute(),
-                    icon: const Icon(Icons.directions, size: 18),
-                    label: const Text('Маршрут'),
-                  ),
+                    if (selected != null)
+                      Positioned(
+                        left: TzSpace.md,
+                        right: TzSpace.md,
+                        bottom: TzSpace.md,
+                        child: _stopCard(selected),
+                      ),
+                  ],
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.expeditorAccent,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                    onPressed: onDetails,
-                    child: const Text('Подробно',
-                        style: TextStyle(fontWeight: FontWeight.w700),),
-                  ),
-                ),
-              ],
+              ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _MapFab extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback? onTap;
-
-  const _MapFab({required this.icon, this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(10),
-      elevation: 2,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        child: SizedBox(
-          width: 44,
-          height: 44,
-          child: Icon(icon, color: AppColors.expeditorAccent),
-        ),
-      ),
     );
   }
 }

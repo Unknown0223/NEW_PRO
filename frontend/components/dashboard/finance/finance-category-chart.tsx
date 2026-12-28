@@ -81,7 +81,7 @@ export function FinanceCategoryChart({ data }: { data: FinanceDashboardSnapshot 
               </div>
               <div className="h-1.5 overflow-hidden rounded-full bg-muted">
                 <div
-                  className="finance-motion-bar h-full rounded-full bg-teal-500"
+                  className="finance-motion-bar h-full rounded-full bg-[var(--salec-color-action-primary)]"
                   style={{ width: `${Math.min(100, item.sales_share_pct)}%` }}
                 />
               </div>

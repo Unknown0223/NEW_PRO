@@ -15,7 +15,17 @@ function tenantSlugFromApiPath(path: string): string | undefined {
   const parts = path.split("/").filter(Boolean);
   if (parts.length < 2 || parts[0] !== "api") return undefined;
   const seg = parts[1];
-  if (!seg || seg === "auth" || seg === "mobile" || seg === "telegram-bot") return undefined;
+  if (
+    !seg ||
+    seg === "auth" ||
+    seg === "mobile" ||
+    seg === "telegram-bot" ||
+    seg === "tg-app" ||
+    seg === "public" ||
+    seg === "attendance"
+  ) {
+    return undefined;
+  }
   try {
     return decodeURIComponent(seg);
   } catch {
@@ -31,7 +41,10 @@ export const tenantPlugin = fp(async (app) => {
       path === "/ready" ||
       path.startsWith("/auth/") ||
       path.startsWith("/api/auth/") ||
-      path.startsWith("/api/telegram-bot/")
+      path.startsWith("/api/telegram-bot/") ||
+      path.startsWith("/api/tg-app/") ||
+      path.startsWith("/api/attendance/") ||
+      path.startsWith("/api/public/")
     ) {
       return;
     }

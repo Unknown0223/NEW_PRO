@@ -73,7 +73,7 @@ export function TemplateSelectField({
     <select
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="w-full rounded-lg border border-border bg-card px-2.5 py-2 text-sm text-slate-700 focus:border-teal-500 focus:outline-none"
+      className="w-full rounded-lg border border-border bg-card px-2.5 py-2 text-sm text-slate-700 focus:border-[var(--salec-color-action-primary)] focus:outline-none"
     >
       {options.map((o, i) => (
         <option key={`${i}:${o}`} value={o}>

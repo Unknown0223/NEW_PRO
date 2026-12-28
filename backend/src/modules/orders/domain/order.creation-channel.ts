@@ -41,9 +41,14 @@ function trimLabel(value: string | null | undefined): string | null {
   return t ? t : null;
 }
 
+/** Ko‘rinish: ism; ism bo‘lmasa login. */
+function formatPersonLabel(name?: string | null, login?: string | null): string | null {
+  return trimLabel(name) || trimLabel(login);
+}
+
 /**
- * «Кто создал»: manba ismi → mobil agent → yaratish paytidagi jurnal → agent.
- * Keyinroq meta/status tahriri yaratuvchi hisoblanmaydi.
+ * «Кто создал»: manba ismi → mobil agent → yaratish paytidagi jurnal.
+ * Webda agent fallback yo‘q — operator yaratgan bo‘lsa agent chiqmasin.
  */
 export function resolveOrderCreatedByDisplay(opts: {
   sourceCreatedBy?: string | null;
@@ -59,7 +64,7 @@ export function resolveOrderCreatedByDisplay(opts: {
   const fromSource = trimLabel(opts.sourceCreatedBy);
   if (fromSource) return fromSource;
 
-  const agentLabel = trimLabel(opts.agentName) || trimLabel(opts.agentLogin);
+  const agentLabel = formatPersonLabel(opts.agentName, opts.agentLogin);
   const channel = normalizeStoredCreationChannel(opts.creationChannel, "web");
   if (channel === "mobile" && agentLabel) return agentLabel;
 
@@ -74,9 +79,10 @@ export function resolveOrderCreatedByDisplay(opts: {
     logAt >= createdAt - windowMs &&
     logAt <= createdAt + windowMs;
   if (logIsContemporaneous) {
-    const fromLog = trimLabel(opts.firstLogName) || trimLabel(opts.firstLogLogin);
+    const fromLog = formatPersonLabel(opts.firstLogName, opts.firstLogLogin);
     if (fromLog) return fromLog;
   }
 
-  return agentLabel;
+  // Web / noma'lum: agent «Агент» qatorida — yaratuvchi o‘rniga qo‘yilmaydi
+  return null;
 }

@@ -10,7 +10,7 @@ final clientsListProvider = FutureProvider<List<Map<String, dynamic>>>((ref) asy
     final cfg = ref.read(sessionProvider).mobileConfig?.client;
     final includePending = (cfg?.canCreate ?? false) || (cfg?.requireNewClientApproval ?? false);
     // SQLite allaqachon name COLLATE NOCASE ASC — qayta sort kerak emas.
-    return AppDatabase().getAllClients(activeOnly: !includePending);
+    return await AppDatabase().getAllClients(activeOnly: !includePending);
   } catch (e, st) {
     ErrorReporter.instance?.reportCaught(
       e,

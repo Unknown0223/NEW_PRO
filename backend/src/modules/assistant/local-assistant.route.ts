@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { prisma } from "../../config/database";
+import { ensureTenantContext } from "../../lib/tenant-context";
 import { parseDateRange } from "../reports/reports.shared";
 import { dashboardStatsPreHandler } from "../dashboard/dashboard.routes.shared";
 import { assistantGuide, isOverviewQuestion, overviewPaths, sanitizeCalls, tashkentDay } from "./local-assistant.catalog";
@@ -173,6 +174,7 @@ function parseCalls(text: string): string[] {
 
 export function registerLocalAssistantRoutes(app: FastifyInstance): void {
   app.post("/api/:slug/local-assistant/ask", { preHandler: dashboardStatsPreHandler }, async (request, reply) => {
+    if (!ensureTenantContext(request, reply)) return;
     const body = request.body as { question?: string; history?: Array<{ role?: string; text?: string }> };
     const question = body.question?.trim() ?? "";
     if (!question) return reply.code(400).send({ message: "Savol yozing" });

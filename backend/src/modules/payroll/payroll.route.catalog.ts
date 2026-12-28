@@ -70,7 +70,7 @@ const empImportBody = z.object({
 });
 
 export async function registerPayrollCatalogRoutes(app: FastifyInstance) {
-  app.get("/api/:slug/payroll/settings", perm(...VIEW, "staff.avans.view", "cash.vydacha_zarplaty.view"), async (req, reply) => {
+  app.get("/api/:slug/payroll/settings", perm(...VIEW, "staff.avans.view", "cash.vydacha_zarplaty.view", "finance.avans.view"), async (req, reply) => {
     const c = payrollCtx(req, reply);
     if (!c) return;
     return reply.send({ data: await getPayrollSettings(c.tenantId) });

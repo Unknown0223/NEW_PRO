@@ -14,6 +14,7 @@ import {
 } from "../utils";
 import { applyPolkiOrderPieceRebalance } from "../view/polki-shelf-return/polki-order-composition";
 import { parsePolkiQty } from "../polki-bonus-balance.logic";
+import { capSnapshotReturnSplit } from "../polki-snapshot-bonus.pure";
 
 export {
   buildPolkiPairRows,
@@ -126,6 +127,9 @@ export type PolkiSubmitSliceInput = {
   isPolkiFree: boolean;
   isPolkiByOrder: boolean;
   polkiBonusCalcMode: "manual" | "auto";
+  polkiSnapshotBonus?: boolean;
+  polkiPaidQty?: Record<string, string>;
+  polkiBonusQty?: Record<string, string>;
 };
 
 export type PolkiSubmitSlice = {
@@ -136,6 +140,12 @@ export type PolkiSubmitSlice = {
   returnQtyByProduct: Map<number, number>;
   /** Period-batch row lacked order_id (composer throws polki_missing_order). */
   missingOrderId: boolean;
+  snapshotLines: Array<{
+    product_id: number;
+    paid_qty: number;
+    bonus_qty: number;
+    return_as_product_id?: number;
+  }>;
 };
 
 /**
@@ -155,7 +165,10 @@ export function buildPolkiSubmitSlice(input: PolkiSubmitSliceInput): PolkiSubmit
     polkiUsesAutoBonus,
     isPolkiFree,
     isPolkiByOrder,
-    polkiBonusCalcMode
+    polkiBonusCalcMode,
+    polkiSnapshotBonus,
+    polkiPaidQty,
+    polkiBonusQty
   } = input;
 
   const distinctOrderCount = new Set(rows.map((row) => row.order_id)).size;
@@ -164,7 +177,39 @@ export function buildPolkiSubmitSlice(input: PolkiSubmitSliceInput): PolkiSubmit
   const batchLines: PolkiSubmitLine[] = [];
   const periodMerge = new Map<number, { paid: number; bonus: number; cash: number }>();
   const returnQtyByProduct = new Map<number, number>();
+  const snapshotLines: PolkiSubmitSlice["snapshotLines"] = [];
   let missingOrderId = false;
+
+  if (polkiSnapshotBonus) {
+    for (const r of rows) {
+      const pk = r.pair_key;
+      const split = capSnapshotReturnSplit({
+        paidQty: parsePolkiQty(polkiPaidQty?.[pk] ?? ""),
+        bonusQty: parsePolkiQty(polkiBonusQty?.[pk] ?? ""),
+        remainingPaid: r.max_paid,
+        remainingBonus: r.max_bonus,
+        remainingTotal: r.max_paid + r.max_bonus
+      });
+      const pq = split.paid;
+      const bq = split.bonus;
+      if (pq + bq <= 0) continue;
+      const tgt = polkiPeresortByPairKey[pk];
+      const line: PolkiSubmitSlice["snapshotLines"][number] = {
+        product_id: r.product_id,
+        paid_qty: pq,
+        bonus_qty: bq
+      };
+      if (bq > 0 && tgt != null && tgt > 0 && tgt !== r.product_id) {
+        line.return_as_product_id = tgt;
+      }
+      snapshotLines.push(line);
+      const cur = periodMerge.get(r.product_id) ?? { paid: 0, bonus: 0, cash: 0 };
+      cur.paid += pq;
+      cur.bonus += bq;
+      periodMerge.set(r.product_id, cur);
+    }
+    return { usePeriodBatch: false, batchLines, periodMerge, returnQtyByProduct, missingOrderId, snapshotLines };
+  }
 
   if (polkiUsesAutoBonus) {
     for (const r of rows) {
@@ -306,7 +351,7 @@ export function buildPolkiSubmitSlice(input: PolkiSubmitSliceInput): PolkiSubmit
     }
   }
 
-  return { usePeriodBatch, batchLines, periodMerge, returnQtyByProduct, missingOrderId };
+  return { usePeriodBatch, batchLines, periodMerge, returnQtyByProduct, missingOrderId, snapshotLines };
 }
 
 /** Submit oldidan auto-bonus qatorlari max dan oshmasin. */

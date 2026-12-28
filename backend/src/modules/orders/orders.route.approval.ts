@@ -16,6 +16,7 @@ import {
   getOrderApprovalView,
   rejectOrderApproval
 } from "./order-approval.service";
+import { sendOrderInsufficientStock } from "./order-insufficient-stock.http";
 import { getOrderDetail, updateOrderStatus } from "./orders.service";
 
 const catalogRoles = ORDER_APPROVAL_ROUTE_ROLES;
@@ -83,6 +84,7 @@ export async function registerOrderApprovalRoutes(app: FastifyInstance) {
         if (msg === "NOT_FOUND") return sendApiError(reply, request, 404, "NotFound");
         if (msg === "APPROVAL_NOT_PENDING") return sendApiError(reply, request, 400, "ApprovalNotPending");
         if (msg === "FORBIDDEN_APPROVER") return sendApiError(reply, request, 403, "ForbiddenApprover");
+        if (msg === "INSUFFICIENT_STOCK") return sendOrderInsufficientStock(reply, request, e);
         throw e;
       }
     }

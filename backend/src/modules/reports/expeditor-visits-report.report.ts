@@ -145,7 +145,7 @@ export async function getExpeditorVisitsReport(
       SELECT
         p.expeditor_user_id AS expeditor_id,
         COALESCE(SUM(p.amount), 0)::numeric(15,2) AS payment_sum
-      FROM payments p
+      FROM client_payments p
       JOIN expeditors e ON e.expeditor_id = p.expeditor_user_id
       WHERE p.tenant_id = ${tenantId}
         AND p.expeditor_user_id IS NOT NULL

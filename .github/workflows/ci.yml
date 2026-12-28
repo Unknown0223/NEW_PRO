@@ -24,6 +24,32 @@ jobs:
           head: ${{ github.sha }}
           extra_args: --only-verified
 
+  design-tokens:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Design tokens check (generated outputs committed)
+        run: npm run tokens:check
+
+      - name: Design tokens WCAG assertions
+        run: npm run tokens:wcag
+
+      - name: Design tokens unit tests
+        run: npm run tokens:test
+
+      - name: Salec hardcode gate (teal/emerald + transition-all)
+        run: npm run audit:salec-hardcode
+
+      - name: Salec hardcode policy unit tests
+        run: npm run audit:salec-hardcode:test
+
   backend:
     runs-on: ubuntu-latest
     services:

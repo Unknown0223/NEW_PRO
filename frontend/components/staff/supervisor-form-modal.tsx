@@ -13,6 +13,10 @@ import {
 } from "@/components/staff/agent-workspace-template-ui";
 import { WorkplaceMovedNotice } from "@/components/staff/workplace-moved-notice";
 import { StaffFaceReferencePanel } from "@/components/staff/staff-face-reference-panel";
+import {
+  StaffCreateFaceField,
+  useStaffCreateFaceRequired
+} from "@/components/staff/staff-create-face-field";
 
 export type SupervisorFormRow = {
   id: number;
@@ -80,6 +84,8 @@ export function SupervisorFormModal({
 
   const r = isNew ? null : (detailQ.data ?? row);
 
+  const [faceImage, setFaceImage] = useState<string | null>(null);
+  const faceRequired = useStaffCreateFaceRequired(tenantSlug);
   const [first_name, setFirst] = useState("");
   const [last_name, setLast] = useState("");
   const [middle_name, setMid] = useState("");
@@ -119,6 +125,7 @@ export function SupervisorFormModal({
       setShowPassword(true);
       setKpi("#0d9488");
       setIsActive(true);
+      setFaceImage(null);
       return;
     }
     if (!r) return;
@@ -154,6 +161,10 @@ export function SupervisorFormModal({
       return;
     }
     setFieldErrors({});
+    if (isNew && faceRequired && !faceImage) {
+      setFieldErrors({ first_name: "Без эталонного лица карточку нельзя сохранить." });
+      return;
+    }
     const body: Record<string, unknown> = {
       first_name: first_name.trim(),
       last_name: last_name.trim() || null,
@@ -168,7 +179,8 @@ export function SupervisorFormModal({
       onSubmitCreate({
         ...body,
         login: login.trim().toLowerCase(),
-        password
+        password,
+        ...(faceImage ? { face_image_base64: faceImage } : {})
       });
       return;
     }
@@ -217,14 +229,18 @@ export function SupervisorFormModal({
             openConfig={Boolean(r?.work_slot_id)}
           />
 
-          <StaffFaceReferencePanel
-            tenantSlug={tenantSlug}
-            userId={r?.id ?? 0}
-            enabled={!isNew && Boolean(r?.id)}
-            displayName={
-              [last_name, first_name, middle_name].filter(Boolean).join(" ") || r?.fio
-            }
-          />
+          {isNew ? (
+            <StaffCreateFaceField tenantSlug={tenantSlug} value={faceImage} onChange={setFaceImage} />
+          ) : (
+            <StaffFaceReferencePanel
+              tenantSlug={tenantSlug}
+              userId={r?.id ?? 0}
+              enabled={Boolean(r?.id)}
+              displayName={
+                [last_name, first_name, middle_name].filter(Boolean).join(" ") || r?.fio
+              }
+            />
+          )}
 
           <AgentFormField label="Имя *">
             <input
@@ -325,7 +341,7 @@ export function SupervisorFormModal({
               type="checkbox"
               checked={is_active}
               onChange={(e) => setIsActive(e.target.checked)}
-              className="accent-teal-600"
+              className="accent-[var(--salec-color-action-primary)]"
             />
             Активен
           </label>
@@ -344,7 +360,7 @@ export function SupervisorFormModal({
             type="button"
             onClick={() => void handleSave()}
             disabled={loading}
-            className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-60"
+            className="rounded-lg bg-[var(--salec-color-action-primary)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--salec-color-action-primary-hover)] disabled:opacity-60"
           >
             {loading ? "Сохранение…" : "Сохранить"}
           </button>

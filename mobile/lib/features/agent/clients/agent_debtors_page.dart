@@ -14,7 +14,7 @@ import '../shell/agent_app_bar.dart';
 import '../orders/order_create_models.dart' show formatMoneyUz;
 
 final debtorsProvider = FutureProvider<List<DebtorClient>>((ref) async {
-  final slug = ref.watch(sessionProvider).tenantSlug ?? '';
+  final slug = watchSessionTenantSlug(ref);
   if (slug.isEmpty) return [];
   return ref.read(mobileApiProvider).getDebtors(slug);
 });

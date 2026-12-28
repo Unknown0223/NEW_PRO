@@ -235,7 +235,7 @@ export function CatalogSimpleTab({
                             type="button"
                             variant="outline"
                             size="icon-sm"
-                            className="text-emerald-800 hover:bg-emerald-500/15"
+                            className="text-[var(--salec-color-soft-on-success)] hover:bg-[var(--salec-color-status-success)]/15"
                             title="Восстановить"
                             aria-label="Восстановить"
                             disabled={restoreMut.isPending}

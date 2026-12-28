@@ -249,16 +249,30 @@ export function assertBatchLineModes(lines: CreatePeriodReturnBatchLine[]): void
   if (legacy > 0 && explicit > 0) throw new Error("MIXED_LINE_MODES");
 }
 
-export function priceByProductFromItems(allItems: { product_id: number; price: string; is_bonus?: boolean }[]): Map<number, number> {
-  const m = new Map<number, number>();
+export function priceByProductFromItems(
+  allItems: { product_id: number; price: string; qty?: string; is_bonus?: boolean }[]
+): Map<number, number> {
+  const paidQty = new Map<number, number>();
+  const paidValue = new Map<number, number>();
+  const bonusPrice = new Map<number, number>();
   for (const it of allItems) {
     const p = Number(it.price);
     if (!Number.isFinite(p) || p < 0) continue;
     if (it.is_bonus) {
-      if (!m.has(it.product_id)) m.set(it.product_id, p);
+      if (!bonusPrice.has(it.product_id)) bonusPrice.set(it.product_id, p);
       continue;
     }
-    m.set(it.product_id, p);
+    const qRaw = it.qty == null || it.qty === "" ? 1 : Number(String(it.qty).replace(",", "."));
+    const q = Number.isFinite(qRaw) && qRaw > 0 ? qRaw : 1;
+    paidQty.set(it.product_id, (paidQty.get(it.product_id) ?? 0) + q);
+    paidValue.set(it.product_id, (paidValue.get(it.product_id) ?? 0) + q * p);
+  }
+  const m = new Map<number, number>();
+  for (const [pid, qty] of paidQty) {
+    if (qty > 0) m.set(pid, (paidValue.get(pid) ?? 0) / qty);
+  }
+  for (const [pid, price] of bonusPrice) {
+    if (!m.has(pid)) m.set(pid, price);
   }
   return m;
 }

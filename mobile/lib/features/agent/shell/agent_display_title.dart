@@ -2,17 +2,16 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 
-/// Menyu sarlavhasi: smart kod + F.I.O — «js001 — agent test».
+/// Menyu sarlavhasi: nom bor bo‘lsa faqat nom; kod faqat nom yo‘qida.
 String formatAgentMenuTitle({
   required String name,
   String? agentCode,
 }) {
-  final displayName = name.trim().isEmpty ? 'Агент' : name.trim();
+  final displayName = name.trim();
+  if (displayName.isNotEmpty) return displayName;
   final code = agentCode?.trim();
-  if (code != null && code.isNotEmpty) {
-    return '$code — $displayName';
-  }
-  return displayName;
+  if (code != null && code.isNotEmpty) return code;
+  return 'Агент';
 }
 
 /// Agent ismi/kodidan avatar bosh harflari.

@@ -23,6 +23,12 @@ import { parseUniversalDiscountsReportQuery } from "../modules/reports/universal
 import type { UniversalDiscountsReportFilters } from "../modules/reports/universal-discounts-report.service";
 import { parseSalesCompareReportQuery } from "../modules/reports/sales-compare-report.service";
 import type { SalesCompareReportFilters } from "../modules/reports/sales-compare-report.service";
+import { parseTareReportQuery } from "../modules/reports/tare-report.service";
+import type { TareReportFilters } from "../modules/reports/tare-report.service";
+import { parseFeedbackReportQuery } from "../modules/reports/feedback-report.service";
+import type { FeedbackReportFilters } from "../modules/reports/feedback-report.service";
+import { parseNrReportQuery } from "../modules/reports/nr-report.service";
+import type { NrReportFilters } from "../modules/reports/nr-report.service";
 
 const queryRecord = z.record(z.string(), z.union([z.string(), z.undefined()]).optional());
 
@@ -96,4 +102,22 @@ export const universalDiscountsReportQuerySchema = queryRecord.transform((q) =>
 export type { SalesCompareReportFilters };
 export const salesCompareReportQuerySchema = queryRecord.transform((q) =>
   parseSalesCompareReportQuery(q as Record<string, string | undefined>)
+);
+
+/** GET `/api/:slug/reports/tare` */
+export type { TareReportFilters };
+export const tareReportQuerySchema = queryRecord.transform((q) =>
+  parseTareReportQuery(q as Record<string, string | undefined>)
+);
+
+/** GET `/api/:slug/reports/feedback` */
+export type { FeedbackReportFilters };
+export const feedbackReportQuerySchema = queryRecord.transform((q) =>
+  parseFeedbackReportQuery(q as Record<string, string | undefined>)
+);
+
+/** GET `/api/:slug/reports/nr` */
+export type { NrReportFilters };
+export const nrReportQuerySchema = queryRecord.transform((q) =>
+  parseNrReportQuery(q as Record<string, string | undefined>)
 );

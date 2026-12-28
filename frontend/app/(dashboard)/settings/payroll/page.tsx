@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation";
+import { PayrollModuleSettingsWorkspace } from "@/components/payroll/payroll-module-settings-workspace";
 
 export default function PayrollHubPage() {
-  redirect("/users/salary");
+  return <PayrollModuleSettingsWorkspace />;
 }

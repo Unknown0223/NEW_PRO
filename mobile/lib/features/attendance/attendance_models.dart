@@ -1,4 +1,6 @@
-import 'dart:math';
+﻿import 'dart:math';
+
+import '../expeditor/shared/tezyuk_expeditor_chrome.dart';
 
 export '../../core/security/location_guard.dart' show LocationIntegrityGuard, LocationGuardException;
 
@@ -16,16 +18,16 @@ class LivenessHelper {
     'down_right',
   ];
 
-  static const Map<String, String> labelsRu = {
-    'left': 'Поверните голову ВЛЕВО ⬅️',
-    'right': 'Поверните голову ВПРАВО ➡️',
-    'up': 'Поднимите голову ВВЕРХ ⬆️',
-    'down': 'Опустите голову ВНИЗ ⬇️',
-    'up_left': 'Поверните ВВЕРХ-ВЛЕВО ↖️',
-    'up_right': 'Поверните ВВЕРХ-ВПРАВО ↗️',
-    'down_left': 'Поверните ВНИЗ-ВЛЕВО ↙️',
-    'down_right': 'Поверните ВНИЗ-ВПРАВО ↘️',
-  };
+  static Map<String, String> get labelsRu => {
+        'left': expeditorLabel('Поверните голову ВЛЕВО ⬅️', 'Boshingizni CHAPGA buring ⬅️'),
+        'right': expeditorLabel('Поверните голову ВПРАВО ➡️', 'Boshingizni O\'NGGA buring ➡️'),
+        'up': expeditorLabel('Поднимите голову ВВЕРХ ⬆️', 'Boshingizni YUQORIGA ko\'taring ⬆️'),
+        'down': expeditorLabel('Опустите голову ВНИЗ ⬇️', 'Boshingizni PASTGA tushiring ⬇️'),
+        'up_left': expeditorLabel('Поверните ВВЕРХ-ВЛЕВО ↖️', 'YUQORI-CHAPGA buring ↖️'),
+        'up_right': expeditorLabel('Поверните ВВЕРХ-ВПРАВО ↗️', 'YUQORI-O\'NGGA buring ↗️'),
+        'down_left': expeditorLabel('Поверните ВНИЗ-ВЛЕВО ↙️', 'PAST-CHAPGA buring ↙️'),
+        'down_right': expeditorLabel('Поверните ВНИЗ-ВПРАВО ↘️', 'PAST-O\'NGGA buring ↘️'),
+      };
 
   static List<String> buildSequence(int count, {Random? random}) {
     final rng = random ?? Random();
@@ -61,6 +63,8 @@ class MobileAttendanceState {
   final List<Map<String, dynamic>> locations;
   final Map<String, dynamic>? todayRecord;
   final List<Map<String, dynamic>> todayPunches;
+  /// Server: keyingi otmetka yo‘nalishi (`IN` | `OUT`). Null bo‘lsa punchlardan hisoblanadi.
+  final String? nextDirection;
 
   const MobileAttendanceState({
     required this.serverTime,
@@ -85,20 +89,19 @@ class MobileAttendanceState {
     required this.locations,
     required this.todayRecord,
     required this.todayPunches,
+    this.nextDirection,
   });
 
   bool get mobileAny => photoEnabled || videoEnabled || kioskAllowed;
   bool get terminalOnly => !mobileAny && terminalAllowed;
   bool get punchDisabled => !mobileAny && !terminalAllowed;
 
-  /// Mobil tablar — faqat yoqilgan usullar.
-  /// [gateMode]: birinchi kirish — bitta asosiy punch + Заявки yo‘q.
-  List<AttendanceMethodTab> visibleTabs({bool gateMode = false}) {
+  /// Mobil punch usuli — faqat yoqilgan bitta usul (Заявки/tab chrome yo‘q).
+  List<AttendanceMethodTab> visibleTabs() {
     return attendanceVisibleTabs(
       photoEnabled: photoEnabled,
       videoEnabled: videoEnabled,
       kioskAllowed: kioskAllowed,
-      gateMode: gateMode,
     );
   }
 
@@ -182,26 +185,24 @@ class MobileAttendanceState {
           ? Map<String, dynamic>.from(json['today_record'] as Map)
           : null,
       todayPunches: punches,
+      nextDirection: () {
+        final raw = json['next_direction']?.toString().toUpperCase();
+        if (raw == 'IN' || raw == 'OUT') return raw;
+        return null;
+      }(),
     );
   }
 }
 
 /// Sof: bir vaqtda faqat bitta asosiy punch usuli (photo > video > kiosk).
+/// Hub/gate — mark-only: Заявки va «Фото +» tab juftligi yo‘q.
 List<AttendanceMethodTab> attendanceVisibleTabs({
   required bool photoEnabled,
   required bool videoEnabled,
   required bool kioskAllowed,
-  bool gateMode = false,
 }) {
-  AttendanceMethodTab? punch;
-  if (photoEnabled) {
-    punch = AttendanceMethodTab.photo;
-  } else if (videoEnabled) {
-    punch = AttendanceMethodTab.video;
-  } else if (kioskAllowed) {
-    punch = AttendanceMethodTab.kiosk;
-  }
-  if (gateMode) return punch == null ? const [] : [punch];
-  if (punch == null) return const [AttendanceMethodTab.requests];
-  return [punch, AttendanceMethodTab.requests];
+  if (photoEnabled) return const [AttendanceMethodTab.photo];
+  if (videoEnabled) return const [AttendanceMethodTab.video];
+  if (kioskAllowed) return const [AttendanceMethodTab.kiosk];
+  return const [];
 }

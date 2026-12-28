@@ -56,10 +56,12 @@ describe("planFromQuestion — new read plans", () => {
     expect(built.plan.calls[0]?.tool).toBe("reports.visits");
   });
 
-  it("tabel.marks → year/month", () => {
+  it("tabel.marks → from/to", () => {
     const built = planFromQuestion("tabel marks shu oy");
     expect(built.intent).toBe("tabel.marks");
     expect(built.plan.calls[0]?.tool).toBe("tabel.marks");
+    expect(built.plan.calls[0]?.params.from).toBeDefined();
+    expect(built.plan.calls[0]?.params.to).toBeDefined();
   });
 
   it("stock.transfer → period", () => {

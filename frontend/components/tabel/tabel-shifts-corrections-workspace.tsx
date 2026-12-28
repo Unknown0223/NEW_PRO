@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Clock, History, Plus, Save, Trash2 } from "lucide-react";
+import { PageHeader } from "@/components/dashboard/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
@@ -111,12 +112,14 @@ export function TabelShiftsWorkspace() {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border bg-card p-4 shadow-sm">
-        <h1 className="text-lg font-bold">Смены и расписание (Часы работы)</h1>
-        <p className="text-xs text-muted-foreground">
-          Настройка времени начала и окончания смен (например 08:00–17:00, 09:00–18:00), обеда и допустимых минут опоздания (grace period).
-        </p>
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-6">
+      <div className="space-y-3 rounded-xl border bg-card p-4 shadow-sm">
+        <PageHeader
+          headingId="tabel-shifts-title"
+          className="border-0 pb-0"
+          title="Смены и расписание (Часы работы)"
+          description="Настройка времени начала и окончания смен (например 08:00–17:00, 09:00–18:00), обеда и допустимых минут опоздания (grace period)."
+        />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-6">
           <div className="sm:col-span-2">
             <label className="mb-1 block text-xs font-medium">Название смены</label>
             <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Дневная 09:00–18:00" />
@@ -197,7 +200,7 @@ export function TabelShiftsWorkspace() {
             {(shiftsQ.data ?? []).map((s) => (
               <tr key={s.id}>
                 <td className="px-3 py-2.5 font-semibold">
-                  {s.name} {s.is_default ? <span className="ml-1 rounded bg-teal-100 px-1.5 py-0.5 text-[10px] text-teal-800">По умолчанию</span> : null}
+                  {s.name} {s.is_default ? <span className="ml-1 rounded bg-[var(--salec-color-soft-success)] px-1.5 py-0.5 text-[10px] text-[var(--salec-color-soft-on-success)]">По умолчанию</span> : null}
                 </td>
                 <td className="px-3 py-2.5 font-mono">
                   <Clock className="mr-1 inline size-3.5 text-muted-foreground" />
@@ -338,13 +341,21 @@ export function TabelCorrectionsWorkspace() {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border bg-card p-4 shadow-sm">
-        <h1 className="text-lg font-bold">Корректировка табеля и история изменений</h1>
-        <p className="text-xs text-muted-foreground">
-          Один сотрудник или несколько, один день или диапазон. Комментарий обязателен и попадает в историю.
-        </p>
-        {savedMsg ? <div className="mt-2 rounded bg-emerald-50 px-3 py-1.5 text-xs text-emerald-800">{savedMsg}</div> : null}
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="space-y-3 rounded-xl border bg-card p-4 shadow-sm">
+        <PageHeader
+          headingId="tabel-corrections-title"
+          className="border-0 pb-0"
+          title="Корректировка табеля и история изменений"
+          description="Один сотрудник или несколько, один день или диапазон. Комментарий обязателен и попадает в историю."
+          meta={
+            savedMsg ? (
+              <div className="rounded bg-[color-mix(in_srgb,var(--salec-color-status-success)_12%,white)] px-3 py-1.5 text-xs text-[var(--salec-color-status-success)]">
+                {savedMsg}
+              </div>
+            ) : null
+          }
+        />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="lg:col-span-2">
             <label className="mb-1 block text-xs font-medium">Сотрудник</label>
             <select
@@ -458,7 +469,7 @@ export function TabelCorrectionsWorkspace() {
                     </td>
                     <td className="px-3 py-2">
                       <span className="text-muted-foreground">{r.oldValue || "—"}</span> →{" "}
-                      <span className="font-semibold text-teal-700">{r.newValue || "—"}</span>
+                      <span className="font-semibold text-[var(--salec-color-status-success)]">{r.newValue || "—"}</span>
                     </td>
                     <td className="px-3 py-2 text-muted-foreground">{r.comment || "—"}</td>
                   </tr>

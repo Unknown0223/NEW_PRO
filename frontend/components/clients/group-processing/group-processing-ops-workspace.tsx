@@ -2,6 +2,7 @@
 
 import { GROUP_PROCESSING_IDS_STORAGE_KEY, goToClientsKeepingSelection } from "@/components/clients/group-processing/group-processing-actions";
 import { GpMasterApplyButton } from "@/components/clients/group-processing/group-processing-apply-btn";
+import { PageHeader } from "@/components/dashboard/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
@@ -375,10 +376,12 @@ export function GroupProcessingOpsWorkspace() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 p-3 md:p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-lg font-semibold tracking-tight text-slate-800">Склад · Касса</h1>
-          <p className="text-sm text-muted-foreground">
+      <PageHeader
+        headingId="client-group-processing-ops-title"
+        className="border-0 pb-0"
+        title="Склад · Касса"
+        description={
+          <>
             Клиентов: <b>{rows.length}</b>
             {selectedIds.size ? (
               <>
@@ -392,9 +395,14 @@ export function GroupProcessingOpsWorkspace() {
                 · изменено: <b>{dirtyCount}</b>
               </>
             ) : null}
-          </p>
-          {statusMsg ? <p className="mt-1 text-sm text-emerald-700">{statusMsg}</p> : null}
-        </div>
+          </>
+        }
+        meta={
+          statusMsg ? (
+            <p className="text-sm text-[var(--salec-color-status-success)]">{statusMsg}</p>
+          ) : null
+        }
+        actions={
         <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
@@ -414,7 +422,8 @@ export function GroupProcessingOpsWorkspace() {
             {saveMut.isPending ? "Сохранение…" : "Сохранить"}
           </Button>
         </div>
-      </div>
+        }
+      />
 
       <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-3">
         <div className="min-w-[12rem] flex-1">
@@ -478,10 +487,10 @@ export function GroupProcessingOpsWorkspace() {
               </tr>
             </thead>
             <tbody>
-              <tr className="border-b border-slate-300 bg-emerald-50/60">
+              <tr className="border-b border-slate-300 bg-[var(--salec-color-soft-success)]/60">
                 <td className="px-2 py-2" colSpan={4}>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[11px] font-semibold text-emerald-800">
+                    <span className="text-[11px] font-semibold text-[var(--salec-color-soft-on-success)]">
                       Общая строка (для выбранных)
                     </span>
                     <GpMasterApplyButton all onClick={() => applyMasterToSelected()} />

@@ -32,6 +32,9 @@ export type NakladnoyOrderPayload = {
   clientAddress: string;
   /** Mijoz «ориентир» (landmark) — bo‘sh bo‘lsa nakladnoyda chiqmaydi */
   clientLandmark: string | null;
+  /** Mijoz GPS — 2.1.7 QR (Yandex marshrut); yo‘q bo‘lsa QR chiqmaydi */
+  clientLat: number | null;
+  clientLng: number | null;
   /** Zakaz izohi — bo‘sh bo‘lsa chiqmaydi */
   orderComment: string | null;
   /** Chegirma summasi — 0 / null bo‘lsa chiqmaydi */

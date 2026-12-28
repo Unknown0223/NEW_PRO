@@ -1,9 +1,34 @@
 import type { PlanningEmployee } from "./planning-api";
 
+/** Reja qiymati: minglik bo‘shliq, NBSP va vergulni hisobga oladi. */
+export function parsePlanningNumber(value: number | string | null | undefined): number {
+  if (typeof value === "number") return Number.isFinite(value) ? value : 0;
+  let normalized = String(value ?? "").replace(/[\s\u00a0\u202f]/g, "");
+  if (/^\d{1,3}(,\d{3})+$/.test(normalized)) normalized = normalized.replace(/,/g, "");
+  else normalized = normalized.replace(/,/g, ".");
+  if (normalized.trim() === "") return 0;
+  const parsed = Number.parseFloat(normalized);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
 export function formatNumber(value: number | string): string {
-  const num = typeof value === "string" ? Number.parseFloat(value) : value;
+  const num = parsePlanningNumber(value);
   if (!Number.isFinite(num)) return "0";
   return new Intl.NumberFormat("ru-RU").format(num);
+}
+
+/** Smart-kod ustuni — faqat kod, nomga qo‘shilmaydi. */
+export function planningCodeLabel(code: string | null | undefined): string {
+  const trimmed = (code ?? "").trim();
+  return trimmed.length > 0 ? trimmed : "—";
+}
+
+/** Filial / SVR / agent qatorlari — alohida fon. */
+export function planningRowClass(role: string): string {
+  if (role === "branch") return "bg-sky-50";
+  if (role === "supervisor") return "bg-amber-50";
+  if (role === "agent") return "bg-emerald-50/70";
+  return "bg-white";
 }
 
 export function getRoleLabel(role: string): string {
@@ -228,15 +253,15 @@ export function computeMetricColumnWidths(input: {
               : typeof target[field] === "number"
                 ? String(target[field])
                 : String(target[field] ?? "0");
-          const num = Number.parseFloat(String(raw).replace(/\s/g, "").replace(/,/g, "."));
+          const num = parsePlanningNumber(raw);
           if (Number.isFinite(num) && num !== 0) {
-            const display = formatNumber(raw);
+            const display = formatNumber(num);
             w = Math.max(w, estimateTextWidthPx(display) + 30);
           }
         }
       }
 
-      widths[colKey] = Math.min(Math.max(w, 72), 176);
+      widths[colKey] = Math.max(w, 72);
     }
   }
 

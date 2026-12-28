@@ -81,7 +81,9 @@ export async function loadOrdersFinanceEnrichment(
         AND to_status IN ('delivering', 'delivered')
       GROUP BY order_id, to_status
     `,
-    loadClientBalanceView(tenantId, clientIds, "ledger_merged"),
+    // SalesDoc «Возврат с полки» to‘lovi returnga taqsimlanadi — delivery-unpaid
+    // merge qarzni oshirib yuboradi. Kartadagi «Общий» = card_net.
+    loadClientBalanceView(tenantId, clientIds, "card_net"),
     loadMerchandiseRulesById(tenantId, ruleIds)
   ]);
 

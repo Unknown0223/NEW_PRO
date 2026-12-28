@@ -71,15 +71,15 @@ export function PaymentRowActionBar({
       role="toolbar"
       aria-label="Действия с оплатой"
       className={cn(
-        "fixed inset-x-0 bottom-4 z-[200] flex justify-center px-3 transition-all duration-200",
+        "fixed inset-x-0 bottom-4 z-[200] flex justify-center px-3 transition-colors duration-200",
         !open && "pointer-events-none translate-y-24 opacity-0"
       )}
     >
-      <div className="flex max-w-full flex-wrap items-center justify-center gap-2 rounded-full border border-emerald-600/40 bg-card px-2 py-2 shadow-[0_8px_40px_rgba(6,59,54,0.28)]">
+      <div className="flex max-w-full flex-wrap items-center justify-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--salec-color-action-primary)_40%,transparent)] bg-card px-2 py-2 shadow-[0_8px_40px_rgba(6,59,54,0.28)]">
         <span className="max-w-[280px] truncate rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold text-slate-700">
           {selectedCount > 1 ? (
             <>
-              Выбрано: <span className="text-emerald-700">{selectedCount}</span>
+              Выбрано: <span className="text-[var(--salec-color-status-success)]">{selectedCount}</span>
             </>
           ) : (
             title
@@ -97,7 +97,7 @@ export function PaymentRowActionBar({
                 ? "Подтверждение доступно только для оплат «Ожидание подтверждения»"
                 : "Подтвердить выбранные оплаты")
             }
-            className="inline-flex items-center gap-1.5 rounded-full bg-emerald-700 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-45"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--salec-color-action-primary-hover)] px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[var(--salec-color-action-primary-hover)] disabled:cursor-not-allowed disabled:opacity-45"
           >
             <Check className="size-4" />
             Подтвердить

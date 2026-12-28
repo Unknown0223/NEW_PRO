@@ -206,7 +206,7 @@ export function WorkSlotsTerritoryOverflowCell({
       </span>
       <button
         type="button"
-        className="shrink-0 text-[11px] font-medium text-teal-700 underline-offset-2 hover:underline"
+        className="shrink-0 text-[11px] font-medium text-[var(--salec-color-status-success)] underline-offset-2 hover:underline"
         aria-expanded={open}
         aria-controls={panelId}
         onClick={(e) => {

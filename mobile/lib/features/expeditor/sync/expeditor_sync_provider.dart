@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/errors/user_facing_error.dart';
 import '../../../core/sync/sync_data_refresh.dart';
 import '../../auth/auth_provider.dart';
+import '../shared/tezyuk_expeditor_chrome.dart';
 
 enum ExpeditorSyncStatus { idle, running, success, error }
 
@@ -84,8 +85,15 @@ class ExpeditorSyncNotifier extends StateNotifier<ExpeditorSyncState> {
       errorInfo: result.errorInfo ??
           UserFacingError.tryParseLegacy(result.error) ??
           UserFacingError(
-            title: 'Ошибка синхронизации',
-            message: result.error ?? 'Не удалось обновить данные.',
+            title: expeditorLabel(
+              'Ошибка синхронизации',
+              'Sinxronlashda xatolik',
+            ),
+            message: result.error ??
+                expeditorLabel(
+                  'Не удалось обновить данные.',
+                  'Ma\'lumotlarni yangilab bo\'lmadi.',
+                ),
           ),
     );
   }

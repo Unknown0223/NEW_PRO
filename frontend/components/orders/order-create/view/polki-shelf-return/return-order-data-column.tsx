@@ -40,7 +40,8 @@ export function ReturnOrderDataColumn({ vm }: { vm: OrderCreateVm }) {
     polkiSkidkaType,
     setPolkiSkidkaType,
     polkiOrderFieldsFromOrder,
-    polkiOrdersForPick
+    polkiOrdersForPick,
+    polkiSnapshotBonus
   } = vm;
 
   const mode = isPolkiByOrder ? POLKI_RETURN_MODE_META.by_order : POLKI_RETURN_MODE_META.free;
@@ -50,10 +51,12 @@ export function ReturnOrderDataColumn({ vm }: { vm: OrderCreateVm }) {
       ? polkiOrdersForPick.find((o) => o.id === polkiOrderIds[0])?.number
       : null;
   const showPolkiBonusMode =
+    !polkiSnapshotBonus &&
     mode.showPolkiBonusMode &&
     canShowPolkiGrid &&
     (!mode.requireOrderSelection || polkiOrderIds.length > 0);
   const showAutoBonus =
+    !polkiSnapshotBonus &&
     mode.showAutoBonusBlock &&
     canShowPolkiGrid &&
     (!mode.requireOrderSelection || polkiOrderIds.length > 0);
@@ -76,7 +79,7 @@ export function ReturnOrderDataColumn({ vm }: { vm: OrderCreateVm }) {
             : "Сначала выберите заказ справа — агент, склад, тип цены и скидка подставятся из заказа. Категории и количества — вручную."}
         </p>
         {fieldsLocked && selectedOrderNumber ? (
-          <p className="mt-2 rounded-md border border-teal-800/20 bg-teal-50/60 px-2.5 py-1.5 text-[10px] text-teal-900 dark:bg-teal-950/30 dark:text-teal-100">
+          <p className="mt-2 rounded-md border border-[color-mix(in_srgb,var(--salec-color-action-primary)_20%,transparent)] bg-[var(--salec-color-soft-success)]/60 px-2.5 py-1.5 text-[10px] text-[var(--salec-color-soft-on-success)] dark:bg-[var(--salec-color-soft-success)]/30 dark:text-[var(--salec-color-action-primary)]">
             Из заказа №{selectedOrderNumber}: параметры ниже зафиксированы. Можно менять только категории и
             строки возврата.
           </p>

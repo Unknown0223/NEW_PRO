@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { validateFormula, type Formula } from "@salec/plans-proposal";
+import { formulaErrorRu } from "@taklifiy/lib/ru";
 
 export type FormulaFieldsState = {
   basis: Formula["basis"];
@@ -39,7 +40,7 @@ export function useFormulaFields(initial: Formula): FormulaFieldsState {
       mode,
       value: raw.trim() === "" ? NaN : Number(raw.trim().replace(",", "."))
     };
-    const problem = validateFormula(formula);
+    const problem = formulaErrorRu(validateFormula(formula));
     setError(problem);
     return problem ? null : formula;
   }, [basis, mode, raw]);

@@ -1,5 +1,14 @@
-import { MOBILE_ONLY_KOMANDA_ROLES } from "../../lib/tenant-user-roles";
+import {
+  ADMIN_AND_OPERATOR_LIKE_ROLES,
+  MOBILE_ONLY_KOMANDA_ROLES
+} from "../../lib/tenant-user-roles";
 import { AUTO_CHAIN_ROLES_ABOVE_SUPERVISOR } from "./plans.setup.roles";
+
+/** PUT /plans/approvers — plansFull dagi commercial_director ham zanjirni saqlaydi. */
+export const APPROVER_CONFIG_MANAGE_ROLES = [
+  ...ADMIN_AND_OPERATOR_LIKE_ROLES,
+  "commercial_director"
+] as const;
 
 /** «Главные утверждающие» — direktorlar, admin va savdo menejerlari. */
 export const APPROVER_LEADER_ROLES = [

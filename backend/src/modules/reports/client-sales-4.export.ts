@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { sheetFromAoa } from "../../lib/excel-aoa";
 import { prisma } from "../../config/database";
 import * as XLSX from "xlsx";
 import type { ReportActor } from "./client-sales-4.types";
@@ -26,7 +27,7 @@ export async function exportClientSales4Xlsx(
   ]);
 
   const wb = XLSX.utils.book_new();
-  const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+  const ws = sheetFromAoa([headers, ...rows]);
   ws["!cols"] = headers.map(() => ({ wch: 20 }));
   XLSX.utils.book_append_sheet(wb, ws, "Клиенты");
 

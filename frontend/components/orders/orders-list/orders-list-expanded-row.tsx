@@ -6,6 +6,7 @@ import { OrdersProductsByCategoryView } from "@/components/orders/orders-list/or
 import { buttonVariants } from "@/components/ui/button-variants";
 import { api } from "@/lib/api";
 import { applyOrderDetailToListCaches } from "@/lib/orders-list-cache";
+import { ORDER_SOSTAV_EDIT_ANY, hasAnyPermission } from "@/lib/order-edit-access";
 import { STALE } from "@/lib/query-stale";
 import { usePermissions } from "@/lib/use-permissions";
 import { cn } from "@/lib/utils";
@@ -40,7 +41,7 @@ function OrdersListExpandedBody({
   const items = q.data?.items ?? [];
   const status = q.data?.status ?? orderStatus ?? "";
   /** Tahrirlash faqat «Новый» — Sozdat zakaz formasiga o‘tadi. */
-  const canEditHint = status === "new" && has("orders.zakaz.update");
+  const canEditHint = status === "new" && hasAnyPermission(has, ORDER_SOSTAV_EDIT_ANY);
 
   return (
     <div
@@ -118,7 +119,7 @@ export function OrdersListExpandedRow({
     <tr className="border-b border-border bg-transparent" onClick={(e) => e.stopPropagation()}>
       <td colSpan={colSpan} className="bg-transparent p-0 align-top">
         <div
-          className={`${ORDERS_LIST_EXPANDED_PANEL_CLASS} animate-orders-expand border-y border-teal-100/90 bg-[#f0fdfc] px-4 py-4 sm:px-5 dark:border-teal-900/50 dark:bg-teal-950/25`}
+          className={`${ORDERS_LIST_EXPANDED_PANEL_CLASS} animate-orders-expand border-y border-[color-mix(in_srgb,var(--salec-color-soft-success)_90%,transparent)] bg-[#f0fdfc] px-4 py-4 sm:px-5 dark:border-[color-mix(in_srgb,var(--salec-color-action-primary)_50%,transparent)] dark:bg-[var(--salec-color-soft-success)]/25`}
           style={expandedPanelStyle(panelWidth)}
         >
           <OrdersListExpandedBody
@@ -140,7 +141,7 @@ export function OrdersListExpandedPanel(props: {
 }) {
   return (
     <div
-      className="animate-orders-expand border-t border-border bg-[#f0fdfc] px-4 py-4 sm:px-6 dark:bg-teal-950/25"
+      className="animate-orders-expand border-t border-border bg-[#f0fdfc] px-4 py-4 sm:px-6 dark:bg-[var(--salec-color-soft-success)]/25"
       onClick={(e) => e.stopPropagation()}
     >
       <OrdersListExpandedBody {...props} />

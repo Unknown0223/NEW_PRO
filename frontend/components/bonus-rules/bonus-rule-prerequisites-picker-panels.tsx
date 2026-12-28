@@ -95,7 +95,7 @@ export function BonusRulePrerequisitesPickerPanels({
                   <span className="min-w-0 flex-1">
                     <span className="font-medium leading-snug">{r.name}</span>
                     <span className="mt-0.5 block text-[10px] text-muted-foreground">
-                      #{r.id} · {typeShortLabel(r.type)} · приор. {r.priority}
+                      {typeShortLabel(r.type)} · приор. {r.priority}
                     </span>
                   </span>
                 </label>

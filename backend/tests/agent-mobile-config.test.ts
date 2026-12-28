@@ -139,7 +139,8 @@ describe("agent-mobile-config", () => {
         allowed_payment_method_ids: ["pm_1", "pm_2"],
         allowed_trade_direction_ids: [3, 5],
         delivery_payment_method_strict: true,
-        fingerprint_required_for_shipment_confirm: false
+        fingerprint_required_for_shipment_confirm: false,
+        photo_required_for_shipment_confirm: true
       },
       gps: { min_battery_pct: 15, tracking_interval_sec: 200 }
     });
@@ -148,6 +149,7 @@ describe("agent-mobile-config", () => {
     expect(mc?.client?.can_change_client_location).toBe(true);
     expect(mc?.expeditor?.currency_symbol).toBe("сум");
     expect(mc?.expeditor?.allowed_trade_direction_ids).toEqual([3, 5]);
+    expect(mc?.expeditor?.photo_required_for_shipment_confirm).toBe(true);
     expect(mc?.gps?.min_battery_pct).toBe(15);
     validateAgentMobileConfig(1, mc);
   });

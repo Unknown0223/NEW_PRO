@@ -11,10 +11,32 @@ import type {
   Conversation
 } from "@/components/assistant/types";
 import { formatChatTime, shortTitle } from "@/components/assistant/types";
+import {
+  assistantAskError,
+  assistantConfirmError,
+  confirmAnswerErrorText,
+  confirmAnswerFailed,
+  hintFromUnknown
+} from "@/components/assistant/assistant-errors";
 import { api } from "@/lib/api";
 
+function makeConversationId(): string {
+  const raw =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  return raw.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
+}
+
 function freshConversation(id: number): Conversation {
-  return { id, title: "Yangi suhbat", group: "Bugun", time: "Hozir", messages: [] };
+  return {
+    id,
+    conversationId: makeConversationId(),
+    title: "Новый диалог",
+    group: "Сегодня",
+    time: "Сейчас",
+    messages: []
+  };
 }
 
 export function useAssistantChat(slug: string | null) {
@@ -24,7 +46,7 @@ export function useAssistantChat(slug: string | null) {
   const [convSearch, setConvSearch] = useState("");
   const [convOpen, setConvOpen] = useState(false);
   const [input, setInput] = useState("");
-  const [group, setGroup] = useState("Barchasi");
+  const [group, setGroup] = useState("Все");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
@@ -95,8 +117,8 @@ export function useAssistantChat(slug: string | null) {
             ? {
                 ...c,
                 title: c.messages.length === 0 ? shortTitle(text) : c.title,
-                group: "Bugun" as const,
-                time: "Hozir",
+                group: "Сегодня" as const,
+                time: "Сейчас",
                 messages: [...c.messages, userMsg]
               }
             : c
@@ -107,7 +129,10 @@ export function useAssistantChat(slug: string | null) {
       });
 
       try {
-        const res = await api.post<AiAnswer>(`/api/${slug}/ai/ask`, { question: text });
+        const res = await api.post<AiAnswer>(`/api/${slug}/ai/ask`, {
+          question: text,
+          conversationId: activeConversation?.conversationId
+        });
         const data = res.data;
         const fallback = [data.title, ...data.summary, ...data.lines].filter(Boolean).join("\n");
         setConversations((prev) =>
@@ -132,15 +157,15 @@ export function useAssistantChat(slug: string | null) {
         );
       } catch (err) {
         if (isAxiosError(err) && err.response?.status === 403) {
-          router.replace(`/forbidden?from=${encodeURIComponent("AI Yordamchi")}`);
+          router.replace(`/forbidden?from=${encodeURIComponent("AI Помощник")}`);
           return;
         }
-        setError("Javob olinmadi. Server va AI sozlamalarini tekshiring.");
+        setError(assistantAskError(hintFromUnknown(err)));
       } finally {
         setBusy(false);
       }
     },
-    [slug, busy, hasPendingConfirm, activeConversation?.id, router]
+    [slug, busy, hasPendingConfirm, activeConversation?.id, activeConversation?.conversationId, router]
   );
 
   async function confirmAction(messageId: number, action: AiAction) {
@@ -150,7 +175,11 @@ export function useAssistantChat(slug: string | null) {
     try {
       const res = await api.post<AiAnswer>(`/api/${slug}/ai/confirm`, { token: action.token });
       const data = res.data;
-      const body = [data.title, ...data.summary, ...data.lines].filter(Boolean).join("\n");
+      if (confirmAnswerFailed(data)) {
+        setError(confirmAnswerErrorText(data));
+        return;
+      }
+      const body = [data.title, ...(data.summary ?? []), ...(data.lines ?? [])].filter(Boolean).join("\n");
       setResolved((prev) => ({ ...prev, [messageId]: "done" }));
       setConversations((prev) =>
         prev.map((c) =>
@@ -163,7 +192,7 @@ export function useAssistantChat(slug: string | null) {
                     id: idRef.current++,
                     role: "assistant" as const,
                     system: true,
-                    text: body || `«${action.title}» amali tasdiqlandi va bajarildi.`,
+                    text: body || `Действие «${action.title}» подтверждено и выполнено.`,
                     answer: data,
                     time: formatChatTime()
                   }
@@ -172,9 +201,9 @@ export function useAssistantChat(slug: string | null) {
             : c
         )
       );
-      setToast("Amal bajarildi · audit jurnaliga yozildi");
-    } catch {
-      setError("Tasdiqlash bajarilmadi. Qaytadan urinib ko‘ring.");
+      setToast("Действие выполнено · записано в журнал аудита");
+    } catch (err) {
+      setError(assistantConfirmError(hintFromUnknown(err)));
     } finally {
       setBusy(false);
     }
@@ -187,14 +216,14 @@ export function useAssistantChat(slug: string | null) {
     setConvOpen(false);
     setAtBottom(true);
     if (activeConversation && activeConversation.messages.length === 0) {
-      setToast("Yangi suhbat allaqachon ochiq");
+      setToast("Новый диалог уже открыт");
       inputRef.current?.focus();
       return;
     }
     const fresh = freshConversation(nextConvId.current++);
     setConversations((prev) => [fresh, ...prev]);
     setActiveId(fresh.id);
-    setToast("Yangi suhbat boshlandi");
+    setToast("Новый диалог начат");
     setTimeout(() => inputRef.current?.focus(), 60);
   }
 
@@ -207,12 +236,12 @@ export function useAssistantChat(slug: string | null) {
         const fresh = freshConversation(nextConvId.current++);
         setConversations([fresh]);
         setActiveId(fresh.id);
-        setToast("Suhbat o‘chirildi");
+        setToast("Диалог удалён");
         return;
       }
     }
     setConversations(rest);
-    setToast("Suhbat tarixdan o‘chirildi");
+    setToast("Диалог удалён из истории");
   }
 
   function clearConversations() {
@@ -222,7 +251,7 @@ export function useAssistantChat(slug: string | null) {
     setConvSearch("");
     setResolved({});
     setLikes({});
-    setToast("Suhbatlar tarixi tozalandi");
+    setToast("История диалогов очищена");
   }
 
   function handleCopy(message: ChatMessage) {
@@ -233,13 +262,13 @@ export function useAssistantChat(slug: string | null) {
     void navigator.clipboard?.writeText(text).catch(() => undefined);
     setCopiedId(message.id);
     setTimeout(() => setCopiedId(null), 1800);
-    setToast("Javob nusxalandi");
+    setToast("Ответ скопирован");
   }
 
   function handleTableCopy(table: AiTableResult) {
     const text = [table.columns, ...table.rows].map((row) => row.join("\t")).join("\n");
     void navigator.clipboard?.writeText(text).catch(() => undefined);
-    setToast(`«${table.title}» jadvali nusxalandi`);
+    setToast(`Таблица «${table.title}» скопирована`);
   }
 
   function handleChatScroll() {

@@ -63,14 +63,14 @@ function BalanceOpenPanel({
   return (
     <div
       className={cn(
-        "rounded-lg border border-teal-600/30 bg-teal-50/60 dark:border-teal-700/40 dark:bg-teal-950/30",
+        "rounded-lg border border-[color-mix(in_srgb,var(--salec-color-action-primary)_30%,transparent)] bg-[var(--salec-color-soft-success)]/60 dark:border-[color-mix(in_srgb,var(--salec-color-action-primary)_40%,transparent)] dark:bg-[var(--salec-color-soft-success)]/30",
         dense ? "p-2" : "p-3",
         className
       )}
       role="region"
       aria-label="Остаток по заказу"
     >
-      <p className="text-[10px] font-semibold uppercase tracking-wide text-teal-800 dark:text-teal-200">
+      <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--salec-color-soft-on-success)] dark:text-[var(--salec-color-action-primary)]">
         Остаток · к возврату
       </p>
       <div className={cn("mt-2 grid gap-2", dense ? "grid-cols-2" : "sm:grid-cols-2")}>
@@ -96,7 +96,7 @@ function BalanceOpenPanel({
             : ""}
         </p>
       ) : null}
-      <p className="mt-1 text-[10px] text-teal-900/80 dark:text-teal-100/80">
+      <p className="mt-1 text-[10px] text-[var(--salec-color-soft-on-success)]/80 dark:text-[var(--salec-color-action-primary)]/80">
         Нельзя вернуть больше остатка.
       </p>
     </div>

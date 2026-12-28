@@ -156,7 +156,7 @@ describe("ExportExcel", () => {
     const aoa = pivotDataToAoA(SAMPLE_DATA);
     expect(aoa).toHaveLength(2 + 2 + 1);
     expect(aoa[aoa.length - 1][0]).toBe("Итого");
-    expect(aoa[aoa.length - 1][1]).toBe("3 000 000 so'm");
+    expect(aoa[aoa.length - 1][1]).toBe(3_000_000);
   });
 
   it("xom sonlar rejimi", () => {

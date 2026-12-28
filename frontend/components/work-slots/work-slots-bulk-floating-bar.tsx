@@ -51,7 +51,7 @@ const CONFIG_META: Record<
   },
   mobile: {
     title: "Мобильные настройки — для выбранных",
-    className: "text-teal-600 hover:bg-teal-50",
+    className: "text-[var(--salec-color-action-primary)] hover:bg-[var(--salec-color-soft-success)]",
     Icon: Smartphone
   },
   expeditor: {
@@ -91,10 +91,10 @@ export function WorkSlotsBulkFloatingBar({
 
   return (
     <div className="fixed bottom-5 left-1/2 z-40 -translate-x-1/2">
-      <div className="flex items-center gap-2 rounded-full border border-teal-200/70 bg-white/95 py-2 pl-5 pr-3 shadow-[0_8px_30px_rgba(13,148,136,0.25)] backdrop-blur">
+      <div className="flex items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--salec-color-action-primary)_70%,transparent)] bg-white/95 py-2 pl-5 pr-3 shadow-[0_8px_30px_rgba(13,148,136,0.25)] backdrop-blur">
         <span className="mr-1 flex items-center gap-2 whitespace-nowrap text-sm font-semibold text-slate-700">
           Выбрано
-          <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-teal-600 px-1.5 text-xs font-bold text-white">
+          <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[var(--salec-color-action-primary)] px-1.5 text-xs font-bold text-white">
             {count}
           </span>
         </span>
@@ -152,7 +152,7 @@ export function WorkSlotsBulkFloatingBar({
           title={isActiveTab ? "Деактивировать выбранные места" : "Активировать выбранные места"}
           className={cn(
             iconBtn,
-            isActiveTab ? "text-red-500 hover:bg-red-50" : "text-emerald-600 hover:bg-emerald-50"
+            isActiveTab ? "text-red-500 hover:bg-red-50" : "text-[var(--salec-color-action-primary)] hover:bg-[var(--salec-color-soft-success)]"
           )}
         >
           {isActiveTab ? <Ban className="h-4 w-4" /> : <Check className="h-4 w-4" />}

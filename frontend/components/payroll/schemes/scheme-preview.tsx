@@ -7,7 +7,7 @@ import { useTenant } from "@/lib/api-client";
 import { currentYm, money, payrollApi, payrollErrorText, payrollWarnText, roleLabel } from "@/lib/payroll/payroll-api";
 import { toBody, ymFromInput, ymToInputStr, type Explain, type SchemeDraft, type SchemeMatch, type SchemePreview } from "@/lib/payroll/payroll-scheme-types";
 import { cn } from "@/lib/utils";
-import { Labeled, MINI } from "./scheme-fields";
+import { Labeled, MINI, useSchemeOptions } from "./scheme-fields";
 
 function fitsDraft(m: SchemeMatch, d: SchemeDraft): boolean {
   if (!d.roles.includes(m.role)) return false;
@@ -45,7 +45,7 @@ export function ExplainView({ explain }: { explain: Explain | null | undefined }
                 </td>
                 <td className="text-right tabular-nums">{p.plan != null ? money(p.plan) : "—"}</td>
                 <td className="text-right tabular-nums">{p.fact != null ? money(p.fact) : "—"}</td>
-                <td className={cn("text-right tabular-nums", (p.pct ?? 0) >= 100 ? "text-emerald-600" : "")}>{p.pct != null ? `${money(p.pct, 1)}%` : "—"}</td>
+                <td className={cn("text-right tabular-nums", (p.pct ?? 0) >= 100 ? "text-[var(--salec-color-action-primary)]" : "")}>{p.pct != null ? `${money(p.pct, 1)}%` : "—"}</td>
                 <td className="text-right tabular-nums">{p.pay_pct != null ? `${money(p.pay_pct, 1)}%` : "—"}</td>
                 <td className="text-right font-medium tabular-nums text-foreground">{money(p.amount)}</td>
               </tr>
@@ -61,6 +61,7 @@ export function ExplainView({ explain }: { explain: Explain | null | undefined }
 export function SchemePreviewPanel({ draft, matches }: { draft: SchemeDraft; matches: SchemeMatch[] }) {
   const tenant = useTenant();
   const api = payrollApi(tenant);
+  const { branchLabels } = useSchemeOptions();
   const cur = currentYm();
   const [ym, setYm] = useState(cur.year * 100 + cur.month);
   const candidates = useMemo(() => matches.filter((m) => fitsDraft(m, draft)), [matches, draft]);
@@ -98,7 +99,7 @@ export function SchemePreviewPanel({ draft, matches }: { draft: SchemeDraft; mat
             {candidates.map((c) => (
               <option key={c.user_id} value={c.user_id}>
                 {c.name} · {roleLabel(c.role)}
-                {c.branch ? ` · ${c.branch}` : ""}
+                {c.branch ? ` · ${branchLabels?.[c.branch] ?? c.branch}` : ""}
               </option>
             ))}
           </select>
@@ -121,7 +122,7 @@ export function SchemePreviewPanel({ draft, matches }: { draft: SchemeDraft; mat
             <div className="text-[11px] font-medium text-muted-foreground">Начислено за месяц</div>
             <div className="text-[20px] font-bold tabular-nums text-[var(--pr-brand-700)]">{money(r.gross)}</div>
             {diff != null ? (
-              <div className={cn("text-[12px]", diff > 0 ? "text-emerald-700" : diff < 0 ? "text-rose-600" : "text-muted-foreground")}>
+              <div className={cn("text-[12px]", diff > 0 ? "text-[var(--salec-color-status-success)]" : diff < 0 ? "text-rose-600" : "text-muted-foreground")}>
                 Сейчас в ведомости {money(r.current_gross)} · разница {diff > 0 ? "+" : ""}
                 {money(diff)}
               </div>

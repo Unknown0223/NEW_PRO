@@ -16,7 +16,7 @@ describe.skipIf(!dbReady)("orders + mobile finance use loadClientBalanceView", (
     await prisma.$disconnect();
   });
 
-  it("getMobileOrderClientFinance account_balance ≡ ledger_merged view", async () => {
+  it("getMobileOrderClientFinance account_balance ≡ card_net view", async () => {
     const tenant = await prisma.tenant.findUnique({ where: { slug: "test1" } });
     expect(tenant).toBeTruthy();
     const tenantId = tenant!.id;
@@ -48,13 +48,13 @@ describe.skipIf(!dbReady)("orders + mobile finance use loadClientBalanceView", (
     const finance = await getMobileOrderClientFinance(tenantId, agent!.id, client.id);
     expect(finance).toBeTruthy();
 
-    const view = await loadClientBalanceView(tenantId, [client.id], "ledger_merged");
+    const view = await loadClientBalanceView(tenantId, [client.id], "card_net");
     expect(finance!.account_balance).toBe(
       (view.get(client.id) ?? new Prisma.Decimal(0)).toString()
     );
   });
 
-  it("loadOrdersFinanceEnrichment balance ≡ ledger_merged view", async () => {
+  it("loadOrdersFinanceEnrichment balance ≡ card_net view", async () => {
     const tenant = await prisma.tenant.findUnique({ where: { slug: "test1" } });
     expect(tenant).toBeTruthy();
     const tenantId = tenant!.id;
@@ -107,7 +107,7 @@ describe.skipIf(!dbReady)("orders + mobile finance use loadClientBalanceView", (
       }
     ]);
 
-    const view = await loadClientBalanceView(tenantId, [client.id], "ledger_merged");
+    const view = await loadClientBalanceView(tenantId, [client.id], "card_net");
     expect(enrich.get(order.id)?.balance).toBe(
       (view.get(client.id) ?? new Prisma.Decimal(0)).toString()
     );

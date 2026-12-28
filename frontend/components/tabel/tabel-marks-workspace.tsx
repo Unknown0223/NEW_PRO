@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/dashboard/page-header";
 import { TabelMarksCardDialog } from "@/components/tabel/tabel-marks-card-dialog";
 import { TabelMarksFilters } from "@/components/tabel/tabel-marks-filters";
 import { TabelMarksReviewButtons } from "@/components/tabel/tabel-marks-review-buttons";
@@ -229,35 +230,44 @@ export function TabelMarksWorkspace({ onlyProblems = false }: { onlyProblems?: b
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4 shadow-sm">
-        <div>
-          <h1 className="text-lg font-bold text-foreground">
-            {onlyProblems
+      <div className="rounded-xl border bg-card p-4 shadow-sm">
+        <PageHeader
+          className="border-0 pb-0"
+          headingId="tabel-marks-title"
+          title={
+            onlyProblems
               ? "Проблемные отметки и нарушения (Анти-фрод)"
-              : "Журнал отметок (Приход / Примерный уход / Уход)"}
-          </h1>
-          <p className="text-xs text-muted-foreground">
-            {onlyProblems
+              : "Журнал отметок (Приход / Примерный уход / Уход)"
+          }
+          description={
+            onlyProblems
               ? "Вне гео-зоны, лицо не совпало, Fake GPS и дни без нажатого выхода. Одобрение или отклонение пересчитывает дневной табель."
-              : "За выбранный день: приход, примерный уход и официальный уход. Фото, видео с кодом и точка GPS открываются в карточке."}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {canExport ? (
-            <Button variant="outline" size="sm" onClick={() => void exportExcel()} disabled={exporting}>
-              <Download className="mr-1.5 size-4" />
-              {exporting ? "Выгрузка…" : "Excel"}
-            </Button>
-          ) : null}
-          <Button variant="outline" size="sm" onClick={() => void marksQ.refetch()} disabled={marksQ.isFetching}>
-            <RefreshCw className="mr-1.5 size-4" />
-            Обновить
-          </Button>
-        </div>
+              : "За выбранный день: приход, примерный уход и официальный уход. Фото, видео с кодом и точка GPS открываются в карточке."
+          }
+          actions={
+            <>
+              {canExport ? (
+                <Button variant="outline" size="sm" onClick={() => void exportExcel()} disabled={exporting}>
+                  <Download className="mr-1.5 size-4" />
+                  {exporting ? "Выгрузка…" : "Excel"}
+                </Button>
+              ) : null}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void marksQ.refetch()}
+                disabled={marksQ.isFetching}
+              >
+                <RefreshCw className="mr-1.5 size-4" />
+                Обновить
+              </Button>
+            </>
+          }
+        />
       </div>
 
       {notice ? (
-        <div className="rounded-lg border border-emerald-500/40 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-900">
+        <div className="rounded-lg border border-[color-mix(in_srgb,var(--salec-color-status-success)_40%,transparent)] bg-[var(--salec-color-soft-success)] px-3 py-2 text-xs font-medium text-[var(--salec-color-soft-on-success)]">
           {notice}
         </div>
       ) : null}

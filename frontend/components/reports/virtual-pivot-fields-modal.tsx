@@ -640,7 +640,7 @@ function ValuesAxisInsertSlot({
       aria-hidden
     >
       <div
-        className="mx-0.5 rounded-full transition-all"
+        className="mx-0.5 rounded-full transition-colors"
         style={{
           height: isOver ? 4 : 2,
           background: isOver ? "#1967d2" : "rgba(25, 103, 210, 0.35)"

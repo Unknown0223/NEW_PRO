@@ -14,7 +14,8 @@ export const POSITION_CATALOG_ROLE_OPTIONS = [
   { value: "auditor", label_ru: "Аудитор", label_uz: "Auditor" },
   { value: "skladchik", label_ru: "Складчик", label_uz: "Omborchi" },
   { value: "director", label_ru: "Директор", label_uz: "Direktor" },
-  { value: "accountant", label_ru: "Бухгалтер", label_uz: "Buxgalter" }
+  { value: "accountant", label_ru: "Бухгалтер", label_uz: "Buxgalter" },
+  { value: "hr", label_ru: "HR (кадры)", label_uz: "HR (kadrlar)" }
 ] as const;
 
 export type PositionCatalogRole = (typeof POSITION_CATALOG_ROLE_OPTIONS)[number]["value"];

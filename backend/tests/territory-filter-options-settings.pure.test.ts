@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { mergeTerritoryFilterOptions } from "../src/modules/reports/territory-nodes";
 
-describe("mergeTerritoryFilterOptions — settings tree full cities", () => {
-  it("Xorazm daraxtidagi barcha shaharlar — mijoz distinct bilan siqilmasin", () => {
+describe("mergeTerritoryFilterOptions — has-data only", () => {
+  it("filtrda faqat mijozlarda bor shahar/oblast — bo‘sh daraxt shaharlari chiqmasin", () => {
     const refs = {
       territory_nodes: [
         {
@@ -32,21 +32,44 @@ describe("mergeTerritoryFilterOptions — settings tree full cities", () => {
         },
         {
           name: "FV",
-          children: [{ name: "ANDIJON VILOYATI", children: [{ name: "ASAKA" }] }]
+          children: [
+            { name: "ANDIJON VILOYATI", children: [{ name: "ASAKA" }] },
+            { name: "TOSHKENT VILOYATI", children: [{ name: "Chirchiq" }] }
+          ]
         }
       ]
     };
-    // Mijozlarda faqat 3 shahar bor
+    // Mijozlarda faqat 3 shahar — Toshkent va qolgan Xorazm shaharlari yo‘q
     const rows = [
       { t1: "SOUTH-WEST", t2: "XORAZM VILOYATI", t3: "BERUNIY" },
       { t1: "SOUTH-WEST", t2: "XORAZM VILOYATI", t3: "GURLAN" },
       { t1: "FV", t2: "ANDIJON VILOYATI", t3: "ASAKA" }
     ];
     const opts = mergeTerritoryFilterOptions(refs, rows);
-    expect(opts.territory_3).toHaveLength(16); // 15 xorazm + ASAKA (full unpruned tree in this unit test)
-    expect(opts.territory_3).toContain("XIVA");
-    expect(opts.territory_3).toContain("YANGIBOZOR");
-    expect(opts.territory_3).toContain("PITNAK");
-    expect(opts.cities_by_zone_region["SOUTH-WEST|||XORAZM VILOYATI"]).toHaveLength(15);
+    expect(opts.territory_3.sort((a, b) => a.localeCompare(b, "ru"))).toEqual(
+      ["ASAKA", "BERUNIY", "GURLAN"].sort((a, b) => a.localeCompare(b, "ru"))
+    );
+    expect(opts.territory_3).not.toContain("XIVA");
+    expect(opts.territory_3).not.toContain("Chirchiq");
+    expect(opts.territory_2).not.toContain("TOSHKENT VILOYATI");
+    expect(opts.cities_by_zone_region["SOUTH-WEST|||XORAZM VILOYATI"]).toEqual(
+      expect.arrayContaining(["BERUNIY", "GURLAN"])
+    );
+    expect(opts.cities_by_zone_region["SOUTH-WEST|||XORAZM VILOYATI"]).toHaveLength(2);
+  });
+
+  it("mijoz qatori bo‘lmasa — bo‘sh ro‘yxat (settings daraxtini to‘ldirmasin)", () => {
+    const refs = {
+      territory_nodes: [
+        {
+          name: "FV",
+          children: [{ name: "TOSHKENT VILOYATI", children: [{ name: "Chirchiq" }] }]
+        }
+      ]
+    };
+    const opts = mergeTerritoryFilterOptions(refs, []);
+    expect(opts.territory_1).toEqual([]);
+    expect(opts.territory_2).toEqual([]);
+    expect(opts.territory_3).toEqual([]);
   });
 });

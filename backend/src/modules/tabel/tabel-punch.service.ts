@@ -3,6 +3,7 @@
  */
 import { prisma } from "../../config/database";
 import { getFaceReferenceMeta } from "../mobile/mobile-face.reference";
+import { nextPunchDirection } from "./tabel-engine.pure";
 import { resolvePunchModesForRole } from "./tabel-settings.pure";
 import { resolveUserShift } from "./tabel-shift-resolve.service";
 import {
@@ -82,6 +83,7 @@ export async function getMobileAttendanceState(tenantId: number, userId: number)
     },
     locations,
     today_record: dayRecord,
-    today_punches: punches
+    today_punches: punches,
+    next_direction: nextPunchDirection(punches.filter((p) => p.is_valid).length)
   };
 }

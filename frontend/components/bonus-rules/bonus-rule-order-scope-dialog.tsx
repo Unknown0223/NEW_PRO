@@ -57,7 +57,6 @@ const AgentScopeRow = memo(function AgentScopeRow({
       />
       <label htmlFor={`ag-${id}`} className="min-w-0 flex-1 cursor-pointer text-sm">
         <span className="font-medium">{fio}</span>
-        <span className="ml-2 font-mono text-[11px] text-muted-foreground">#{id}</span>
       </label>
     </li>
   );
@@ -583,9 +582,6 @@ export function BonusRuleOrderScopeDialog({
                               />
                               <label htmlFor={`cl-${row.id}`} className="flex-1 cursor-pointer text-sm">
                                 {row.name}
-                                <span className="ml-2 font-mono text-[11px] text-muted-foreground">
-                                  #{row.id}
-                                </span>
                               </label>
                             </li>
                           );
@@ -653,9 +649,6 @@ export function BonusRuleOrderScopeDialog({
                         />
                         <label htmlFor={`td-${r.id}`} className="flex-1 cursor-pointer text-sm">
                           {r.name}
-                          {r.code?.trim() ? (
-                            <span className="ml-2 text-xs text-muted-foreground">[{r.code}]</span>
-                          ) : null}
                         </label>
                       </li>
                     ))}

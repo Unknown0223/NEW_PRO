@@ -16,6 +16,19 @@ export type NakladnoyPreviewCell = {
   fs?: number;
 };
 
+/** Excel floating image (masalan 2.1.7 Yandex QR) — virtual preview uchun. */
+export type NakladnoyPreviewImage = {
+  /** 0-based kolonka */
+  col: number;
+  /** 0-based qator */
+  row: number;
+  colSpan: number;
+  rowSpan: number;
+  /** Ustun ichidagi chap offset (0..1 ulush); QR kub markazi uchun. */
+  colOffsetFrac?: number;
+  dataUrl: string;
+};
+
 export type NakladnoyPreviewPage = {
   sheetName: string;
   kind: "structured-520" | "grid";
@@ -29,6 +42,8 @@ export type NakladnoyPreviewPage = {
     colWidthsPx?: number[];
     /** Qator balandliklari (pt). */
     rowHeightsPt?: number[];
+    /** Floating rasmlar (QR va h.k.). */
+    images?: NakladnoyPreviewImage[];
   };
 };
 

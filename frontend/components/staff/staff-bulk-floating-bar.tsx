@@ -43,10 +43,10 @@ export function StaffBulkFloatingBar({
 
   return (
     <div className="fixed bottom-5 left-1/2 z-40 -translate-x-1/2">
-      <div className="flex items-center gap-2 rounded-full border border-teal-200/70 bg-white/95 py-2 pl-5 pr-3 shadow-[0_8px_30px_rgba(13,148,136,0.25)] backdrop-blur">
+      <div className="flex items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--salec-color-action-primary)_70%,transparent)] bg-white/95 py-2 pl-5 pr-3 shadow-[0_8px_30px_rgba(13,148,136,0.25)] backdrop-blur">
         <span className="mr-1 flex items-center gap-2 whitespace-nowrap text-sm font-semibold text-slate-700">
           Выбрано
-          <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-teal-600 px-1.5 text-xs font-bold text-white">
+          <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[var(--salec-color-action-primary)] px-1.5 text-xs font-bold text-white">
             {count}
           </span>
         </span>
@@ -69,12 +69,12 @@ export function StaffBulkFloatingBar({
               <span
                 className={cn(
                   "relative inline-block h-5 w-9 rounded-full transition-colors",
-                  allAccessOn ? "bg-teal-500" : "bg-slate-300"
+                  allAccessOn ? "bg-[var(--salec-color-action-primary)]" : "bg-slate-300"
                 )}
               >
                 <span
                   className={cn(
-                    "absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all",
+                    "absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-colors",
                     allAccessOn ? "left-[18px]" : "left-0.5"
                   )}
                 />
@@ -134,7 +134,7 @@ export function StaffBulkFloatingBar({
             >
               <span
                 className={cn(
-                  "absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all",
+                  "absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-colors",
                   filterVisibleOn ? "left-[18px]" : "left-0.5"
                 )}
               />
@@ -150,7 +150,7 @@ export function StaffBulkFloatingBar({
           title={isActiveTab ? "Деактивировать всех выбранных" : "Активировать всех выбранных"}
           className={cn(
             "flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 disabled:opacity-50",
-            isActiveTab ? "text-red-500 hover:bg-red-50" : "text-emerald-600 hover:bg-emerald-50"
+            isActiveTab ? "text-red-500 hover:bg-red-50" : "text-[var(--salec-color-action-primary)] hover:bg-[var(--salec-color-soft-success)]"
           )}
         >
           {isActiveTab ? "🚫" : "✔"}

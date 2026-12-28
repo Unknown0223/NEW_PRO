@@ -195,6 +195,35 @@ model ClientAuditLog {
   @@map("client_audit_logs")
 }
 
+/// Mijoz bog'lanishlari (agent / ekspeditor / kunlar / slot) — было → стало, tiklash uchun.
+model ClientAssignmentHistory {
+  id                Int      @id @default(autoincrement())
+  tenant_id         Int
+  client_id         Int
+  batch_id          String   @db.VarChar(64)
+  /// team | territory | category | tip_format | channel | sklad_kassa | dolg | kategoriya_tovara | kredit_limit | tip_tseny | active | tags
+  section           String   @default("team") @db.VarChar(32)
+  /// card | group_processing | import | restore | other
+  source            String   @db.VarChar(32)
+  actor_user_id     Int?
+  /// null — oldingi holat noma'lum (eski auditdan to'ldirilgan)
+  before            Json?
+  after             Json
+  removed_agent_ids Int[]    @default([])
+  added_agent_ids   Int[]    @default([])
+  /// Eski auditdan taxminiy tiklangan — tiklash mumkin emas
+  approximate       Boolean  @default(false)
+  restore_of_id     Int?
+  created_at        DateTime @default(now())
+
+  @@index([tenant_id, created_at])
+  @@index([tenant_id, client_id, id])
+  @@index([tenant_id, client_id, section, id])
+  @@index([tenant_id, section, created_at])
+  @@index([tenant_id, batch_id])
+  @@map("client_assignment_history")
+}
+
 /// Yagona audit jurnal — barcha muhim entitylar (staff, product, warehouse, …).
 
 model TenantAuditEvent {

@@ -8,13 +8,19 @@ import { FilterSearchableSelect } from "@/components/ui/filter-searchable-select
 import { api } from "@/lib/api";
 import { usePermissions } from "@/lib/use-permissions";
 import { useAuthStore, useAuthStoreHydrated } from "@/lib/auth-store";
+import { cityFilterSelectOptions } from "@/lib/city-filter-picker";
+import { useCityFilterOptions } from "@/lib/use-city-filter-options";
+import { cityStoredCodeToDisplayLabel } from "@/lib/city-territory-hint";
 import { formatNumberGrouped } from "@/lib/format-numbers";
 import {
   activePaymentMethodEntries,
   paymentMethodDbValue,
+  resolvePaymentMethodDisplayLabel,
   type ProfilePaymentMethodEntry
 } from "@/lib/payment-method-options";
 import { STALE } from "@/lib/query-stale";
+import { tradeDirectionVisibleName } from "@/lib/catalog-filter-options";
+import { useActiveTradeDirectionsCatalog } from "@/hooks/use-active-trade-directions-catalog";
 import { monthToDateRange } from "@/components/dashboard/shared/date-ranges";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, ChevronDown, ChevronRight, Download, Filter, RotateCcw } from "lucide-react";
@@ -69,7 +75,7 @@ type ReportFilters = {
 const fmt = (n: number | string) => formatNumberGrouped(n, { minFractionDigits: 0, maxFractionDigits: 0 });
 const SUMMARY_CARD_TONES = [
   "border-rose-300 bg-rose-50/40",
-  "border-emerald-300 bg-emerald-50/40",
+  "border-[color-mix(in_srgb,var(--salec-color-status-success)_40%,white)] bg-[var(--salec-color-soft-success)]/40",
   "border-amber-300 bg-amber-50/40",
   "border-border bg-muted/40",
   "border-indigo-300 bg-indigo-50/40",
@@ -93,8 +99,10 @@ function downloadBlob(blob: Blob, fileName: string) {
 export function IncomeReportWorkspace() {
   const canExport = usePermissions().has("cash.otchety.export");
   const tenantSlug = useAuthStore((s) => s.tenantSlug);
+  const cityFilterOptions = useCityFilterOptions();
   const hydrated = useAuthStoreHydrated();
   const enabled = Boolean(tenantSlug && hydrated);
+  const tradeDirectionsCatalog = useActiveTradeDirectionsCatalog(tenantSlug, "income-report");
   const defaultFilters: ReportFilters = useMemo(() => {
     const range = monthToDateRange();
     return {
@@ -239,9 +247,9 @@ export function IncomeReportWorkspace() {
     }
     return (optionsQ.data?.paymentTypes ?? []).map((value) => ({
       value,
-      label: paymentTypeLabels[value] ?? value
+      label: paymentTypeLabels[value] ?? resolvePaymentMethodDisplayLabel(value, profileQ.data?.payment_method_entries)
     }));
-  }, [tenantPaymentCatalog, optionsQ.data?.paymentTypes, paymentTypeLabels]);
+  }, [tenantPaymentCatalog, optionsQ.data?.paymentTypes, paymentTypeLabels, profileQ.data?.payment_method_entries]);
 
   const summaryPaymentMethods = useMemo(() => {
     if (!data) return [];
@@ -263,10 +271,12 @@ export function IncomeReportWorkspace() {
       .filter((r) => r.amount > 0)
       .map((r) => ({
         key: r.payment_type,
-        label: paymentTypeLabels[r.payment_type] ?? r.payment_type,
+        label:
+          paymentTypeLabels[r.payment_type] ??
+          resolvePaymentMethodDisplayLabel(r.payment_type, profileQ.data?.payment_method_entries),
         amount: r.amount
       }));
-  }, [data, tenantPaymentCatalog, paymentTypeLabels]);
+  }, [data, tenantPaymentCatalog, paymentTypeLabels, profileQ.data?.payment_method_entries]);
 
   const paymentColumns = useMemo(() => {
     if (!data) return [];
@@ -286,9 +296,9 @@ export function IncomeReportWorkspace() {
         label:
           paymentTypeLabels[r.payment_type] ??
           tenantPaymentCatalog.find((c) => c.key === r.payment_type)?.label ??
-          r.payment_type
+          resolvePaymentMethodDisplayLabel(r.payment_type, profileQ.data?.payment_method_entries)
       }));
-  }, [data, tenantPaymentCatalog, paymentTypeLabels]);
+  }, [data, tenantPaymentCatalog, paymentTypeLabels, profileQ.data?.payment_method_entries]);
 
   const filteredData = useMemo(() => {
     if (!data) {
@@ -423,7 +433,10 @@ export function IncomeReportWorkspace() {
                 emptyLabel="Направление торговли"
                 value={draft.tradeDirection}
                 onValueChange={(value) => setDraft((prev) => ({ ...prev, tradeDirection: value }))}
-                options={(optionsQ.data?.tradeDirections ?? []).map((x) => ({ value: x, label: x }))}
+                options={(optionsQ.data?.tradeDirections ?? []).map((x) => {
+                  const label = tradeDirectionVisibleName(x, tradeDirectionsCatalog.rows) || x;
+                  return { value: x, label, searchText: [label, x].filter(Boolean).join(" ") };
+                })}
                 searchable
                 className="h-9 rounded-md px-2 text-sm"
               />
@@ -453,7 +466,7 @@ export function IncomeReportWorkspace() {
                 emptyLabel="Город"
                 value={draft.t3}
                 onValueChange={(value) => setDraft((prev) => ({ ...prev, t3: value }))}
-                options={territory3Options.map((x) => ({ value: x, label: x }))}
+                options={cityFilterSelectOptions(territory3Options, cityFilterOptions)}
                 searchable
                 className="h-9 rounded-md px-2 text-sm"
               />
@@ -527,7 +540,7 @@ export function IncomeReportWorkspace() {
               "border-border bg-muted/40",
               "border-cyan-300 bg-cyan-50/30",
               "border-violet-300 bg-violet-50/30",
-              "border-emerald-300 bg-emerald-50/30"
+              "border-[color-mix(in_srgb,var(--salec-color-status-success)_40%,white)] bg-[var(--salec-color-soft-success)]/30"
             ][idx] ?? "border-muted";
             return (
               <Card key={section.key} className="overflow-hidden border">
@@ -631,14 +644,14 @@ export function IncomeReportWorkspace() {
                           <thead className="app-table-thead text-xs">
                             <tr>
                               <th className="px-3 py-2 text-left">Территория</th>
-                              {paymentColumns.map((c) => <th key={c} className="px-3 py-2 text-right">{paymentTypeLabels[c] ?? c}(UZS)</th>)}
+                              {paymentColumns.map((c) => <th key={c} className="px-3 py-2 text-right">{paymentTypeLabels[c] ?? resolvePaymentMethodDisplayLabel(c, profileQ.data?.payment_method_entries)}(UZS)</th>)}
                               <th className="px-3 py-2 text-right">Итого</th>
                             </tr>
                           </thead>
                           <tbody>
                             {p.rows.map((r) => (
                               <tr key={r.territory} className="border-b">
-                                <td className="px-3 py-2">{r.territory}</td>
+                                <td className="px-3 py-2">{cityStoredCodeToDisplayLabel(r.territory)}</td>
                                 {paymentColumns.map((c) => <td key={c} className="px-3 py-2 text-right">{fmt(r.byType[c] ?? 0)}</td>)}
                                 <td className="px-3 py-2 text-right">{fmt(r.total)}</td>
                               </tr>
@@ -666,7 +679,7 @@ export function IncomeReportWorkspace() {
                             <tr>
                               <th className="px-3 py-2 text-left">Ид клиента</th>
                               <th className="px-3 py-2 text-left">Названия</th>
-                              {paymentColumns.map((c) => <th key={c} className="px-3 py-2 text-right">{paymentTypeLabels[c] ?? c}(UZS)</th>)}
+                              {paymentColumns.map((c) => <th key={c} className="px-3 py-2 text-right">{paymentTypeLabels[c] ?? resolvePaymentMethodDisplayLabel(c, profileQ.data?.payment_method_entries)}(UZS)</th>)}
                               <th className="px-3 py-2 text-left">Агент</th>
                               <th className="px-3 py-2 text-left">Территория</th>
                             </tr>
@@ -678,7 +691,7 @@ export function IncomeReportWorkspace() {
                                 <td className="px-3 py-2">{r.client_name}</td>
                                 {paymentColumns.map((c) => <td key={c} className="px-3 py-2 text-right">{fmt(r.byType[c] ?? 0)}</td>)}
                                 <td className="px-3 py-2">{r.agent_name}</td>
-                                <td className="px-3 py-2">{r.territory}</td>
+                                <td className="px-3 py-2">{cityStoredCodeToDisplayLabel(r.territory)}</td>
                               </tr>
                             ))}
                             {p.total === 0 && <tr><td colSpan={paymentColumns.length + 5} className="px-3 py-10 text-center text-muted-foreground">Пусто</td></tr>}
@@ -704,7 +717,7 @@ export function IncomeReportWorkspace() {
                             <tr>
                               <th className="px-3 py-2 text-left">Код агента</th>
                               <th className="px-3 py-2 text-left">Названия</th>
-                              {paymentColumns.map((c) => <th key={c} className="px-3 py-2 text-right">{paymentTypeLabels[c] ?? c}(UZS)</th>)}
+                              {paymentColumns.map((c) => <th key={c} className="px-3 py-2 text-right">{paymentTypeLabels[c] ?? resolvePaymentMethodDisplayLabel(c, profileQ.data?.payment_method_entries)}(UZS)</th>)}
                               <th className="px-3 py-2 text-right">Итого</th>
                             </tr>
                           </thead>

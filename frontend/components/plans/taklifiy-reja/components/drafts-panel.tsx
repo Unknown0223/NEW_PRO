@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { employeeKey, periodLabel } from "@salec/plans-proposal";
+import { employeeKey } from "@salec/plans-proposal";
 import {
   CalendarDays,
   Download,
@@ -12,9 +12,9 @@ import {
   Users
 } from "lucide-react";
 import type { ProposalController } from "@taklifiy/hooks/use-proposal";
-import { directionLabel } from "@taklifiy/lib/catalog";
+import { directionLabel, kpiLabel } from "@taklifiy/lib/catalog";
 import { auditTime, cellAudit } from "@taklifiy/lib/audit";
-import { downloadText } from "@taklifiy/lib/format";
+import { downloadText, periodLabelRu } from "@taklifiy/lib/format";
 import { parseSharedDraft } from "@taklifiy/lib/storage";
 import type { CellRefState, DraftRow } from "@taklifiy/lib/draft-rows";
 import { AuditTable, CellHistoryModal } from "./audit-history";
@@ -42,30 +42,31 @@ export function DraftsPanel({ c }: { c: ProposalController }) {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 className="section-title flex items-center gap-2">
-              <Users size={17} className="text-brand-600" /> Hamma uchun bitta umumiy draft
+              <Users size={17} className="text-brand-600" /> Один общий черновик для всех
             </h2>
             <p className="mt-1 max-w-2xl text-[11px] leading-5 text-[#8c9b91]">
-              Har davr va yo‘nalish uchun faqat bitta jadval. Shaxsiy nusxalar yo‘q: har bir tahrir,
-              o‘chirish va tiklash darhol saqlanadi hamda kim/qachon/nima jurnaliga yoziladi.
+              На каждый период и направление — только одна таблица. Личных копий нет: каждое
+              изменение, удаление и восстановление сразу сохраняется и пишется в журнал кто / когда /
+              что.
             </p>
           </div>
           <Badge tone="green" className="shrink-0">
-            <Users size={11} /> UMUMIY · {c.auditActor}
+            <Users size={11} /> ОБЩИЙ · {c.auditActor}
           </Badge>
         </div>
         <div className="mt-4 grid gap-3 md:grid-cols-[1.4fr_1fr_1fr]">
-          <Field label="DRAFT NOMI">
+          <Field label="НАЗВАНИЕ ЧЕРНОВИКА">
             <div className="flex gap-1.5">
               <input
                 className="field h-9 text-[11px]"
-                aria-label="Draft nomi"
+                aria-label="Название черновика"
                 maxLength={100}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && c.renameDraft(name)}
               />
               <Button
-                aria-label="Nomni saqlash"
+                aria-label="Сохранить название"
                 className="h-9 px-2.5"
                 disabled={!name.trim() || name.trim() === draft.name}
                 onClick={() => c.renameDraft(name)}
@@ -76,22 +77,22 @@ export function DraftsPanel({ c }: { c: ProposalController }) {
           </Field>
           <div className="rounded-lg bg-[#f7faf8] p-3">
             <p className="text-[9px] font-semibold tracking-wide text-[#8b9a90]">
-              DAVR / YO‘NALISH
+              ПЕРИОД / НАПРАВЛЕНИЕ
             </p>
             <p className="mt-1 flex items-center gap-1.5 text-[11px] font-semibold text-[#4c6256]">
-              <CalendarDays size={12} /> {periodLabel(c.context.target)}
+              <CalendarDays size={12} /> {periodLabelRu(c.context.target)}
             </p>
             <p className="mt-0.5 text-[10px] text-[#98a69c]">
-              {direction} · manba {periodLabel(c.context.source)}
+              {direction} · источник {periodLabelRu(c.context.source)}
             </p>
           </div>
           <div className="rounded-lg bg-[#f7faf8] p-3">
-            <p className="text-[9px] font-semibold tracking-wide text-[#8b9a90]">OXIRGI SAQLASH</p>
+            <p className="text-[9px] font-semibold tracking-wide text-[#8b9a90]">ПОСЛЕДНЕЕ СОХРАНЕНИЕ</p>
             <p className="mt-1 text-[11px] font-semibold text-[#4c6256]">
               {auditTime(draft.savedAt)}
             </p>
             <p className="mt-0.5 text-[10px] text-[#98a69c]">
-              {draft.updatedBy} · {rowCount} qator · {c.audit.length} yozuv
+              {draft.updatedBy} · {rowCount} строк · {c.audit.length} записей
             </p>
           </div>
         </div>
@@ -101,16 +102,16 @@ export function DraftsPanel({ c }: { c: ProposalController }) {
             disabled={!c.draftId || c.saving}
             onClick={() => void c.applyDraft()}
           >
-            <Save size={13} /> Draft targetlarga yozish
+            <Save size={13} /> Записать черновик в цели
           </Button>
           <Button onClick={() => c.setTab("calculator")}>
-            <Pencil size={13} /> Hisob-kitob sahifasida tahrirlash
+            <Pencil size={13} /> Редактировать на странице расчёта
           </Button>
           <Button onClick={() => fileRef.current?.click()}>
-            <FolderOpen size={13} /> JSON import
+            <FolderOpen size={13} /> Импорт JSON
           </Button>
           <Button
-            title="JSON yuklab olish"
+            title="Скачать JSON"
             onClick={() =>
               downloadText(
                 `salec-umumiy-draft-${draft.key.replace(/:/g, "-")}.json`,
@@ -119,25 +120,25 @@ export function DraftsPanel({ c }: { c: ProposalController }) {
               )
             }
           >
-            <Download size={13} /> JSON eksport
+            <Download size={13} /> Экспорт JSON
           </Button>
           <Button variant="ghost" className="hover:text-red-600" onClick={() => setResetting(true)}>
-            <Trash2 size={13} /> Draftni tozalash
+            <Trash2 size={13} /> Очистить черновик
           </Button>
           <input
             ref={fileRef}
             type="file"
             accept="application/json,.json"
             className="hidden"
-            aria-label="Draft JSON fayli"
+            aria-label="JSON-файл черновика"
             onChange={async (e) => {
               const file = e.target.files?.[0];
               if (!file) return;
               try {
-                if (file.size > 5_000_000) throw new Error("Fayl 5 MB dan katta bo‘lmasin");
+                if (file.size > 5_000_000) throw new Error("Файл не должен превышать 5 МБ");
                 c.importDraft(parseSharedDraft(await file.text()));
               } catch (err) {
-                c.notify(err instanceof Error ? err.message : "Import xatosi", "error");
+                c.notify(err instanceof Error ? err.message : "Ошибка импорта", "error");
               }
               e.target.value = "";
             }}
@@ -146,9 +147,9 @@ export function DraftsPanel({ c }: { c: ProposalController }) {
         <div className="mt-4 flex items-start gap-2 rounded-lg border border-sky-100 bg-sky-50/60 p-3 text-[11px] leading-5 text-sky-800">
           <HardDrive size={15} className="mt-0.5 shrink-0" />
           <p>
-            Draft <strong>serverda</strong> saqlanadi (davr + yo‘nalish uchun bitta). Apply faqat
-            maqsad reja/target <strong>draft</strong> bo‘lsa ishlaydi — approved/pending overwrite
-            qilinmaydi.
+            Черновик хранится <strong>на сервере</strong> (один на период + направление). Запись в
+            цели работает только если целевой план — <strong>черновик</strong>; утверждённые и
+            ожидающие планы не перезаписываются.
           </p>
         </div>
       </section>
@@ -159,10 +160,10 @@ export function DraftsPanel({ c }: { c: ProposalController }) {
         <section className="card p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-[11px] font-semibold text-[#5d7264]">
-              O‘chirilgan qatorlar: {draft.removed.length} ta
+              Удалённые строки: {draft.removed.length}
             </p>
             <Button onClick={c.restoreAllRows}>
-              <RotateCcw size={13} /> Barchasini tiklash
+              <RotateCcw size={13} /> Восстановить все
             </Button>
           </div>
           <div className="mt-3 flex flex-wrap gap-1.5">
@@ -174,11 +175,11 @@ export function DraftsPanel({ c }: { c: ProposalController }) {
               return (
                 <button
                   key={`${r.kpiGroupId}:${r.key}`}
-                  aria-label={`${employeeName} KPI ${r.kpiGroupId} qatorini tiklash`}
+                  aria-label={`Восстановить строку ${employeeName} ${kpiLabel(c, r.kpiGroupId)}`}
                   className="flex items-center gap-1 rounded-md border border-[#e1e8e3] bg-[#f8faf9] px-2 py-1 text-[10px] text-[#6d8375] hover:border-brand-300 hover:text-brand-700"
                   onClick={() => c.restoreDraftRow(r.kpiGroupId, r.key, employeeName)}
                 >
-                  <RotateCcw size={10} /> {employeeName} · KPI {r.kpiGroupId}
+                  <RotateCcw size={10} /> {employeeName} · {kpiLabel(c, r.kpiGroupId)}
                 </button>
               );
             })}
@@ -191,17 +192,17 @@ export function DraftsPanel({ c }: { c: ProposalController }) {
       <Modal
         open={Boolean(deleting)}
         onClose={() => setDeleting(null)}
-        title="Qatorni o‘chirish?"
+        title="Удалить строку?"
         subtitle={
-          deleting ? `${deleting.employeeName} · ${deleting.kpiName} — umumiy draftdan olinadi` : ""
+          deleting ? `${deleting.employeeName} · ${deleting.kpiName} — будет убрана из общего черновика` : ""
         }
       >
         <p className="text-xs leading-5 text-[#839388]">
-          Qator jadvaldan olib tashlanadi, lekin hisob qoidalari va audit tarixi saqlanadi. Istalgan
-          vaqt «O‘chirilgan qatorlar» bo‘limidan tiklash mumkin.
+          Строка убирается из таблицы, но правила расчёта и история аудита сохраняются. Её можно
+          восстановить в любой момент из раздела «Удалённые строки».
         </p>
         <div className="mt-5 flex justify-end gap-2">
-          <Button onClick={() => setDeleting(null)}>Bekor qilish</Button>
+          <Button onClick={() => setDeleting(null)}>Отмена</Button>
           <Button
             variant="danger"
             onClick={() => {
@@ -210,7 +211,7 @@ export function DraftsPanel({ c }: { c: ProposalController }) {
               setDeleting(null);
             }}
           >
-            O‘chirish
+            Удалить
           </Button>
         </div>
       </Modal>
@@ -218,14 +219,14 @@ export function DraftsPanel({ c }: { c: ProposalController }) {
       <Modal
         open={resetting}
         onClose={() => setResetting(false)}
-        title="Umumiy draftni tozalash?"
-        subtitle={`${draft.name} · barcha qatorlar va tarix qayta yaratiladi`}
+        title="Очистить общий черновик?"
+        subtitle={`${draft.name} · все строки и история будут созданы заново`}
       >
         <p className="text-xs leading-5 text-[#839388]">
-          Bu amalni ortga qaytarib bo‘lmaydi. Kerakli bo‘lsa, avval JSON nusxasini yuklab oling.
+          Это действие нельзя отменить. При необходимости сначала скачайте JSON-копию.
         </p>
         <div className="mt-5 flex justify-end gap-2">
-          <Button onClick={() => setResetting(false)}>Bekor qilish</Button>
+          <Button onClick={() => setResetting(false)}>Отмена</Button>
           <Button
             variant="danger"
             onClick={() => {
@@ -233,7 +234,7 @@ export function DraftsPanel({ c }: { c: ProposalController }) {
               setResetting(false);
             }}
           >
-            Tozalash
+            Очистить
           </Button>
         </div>
       </Modal>

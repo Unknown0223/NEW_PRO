@@ -148,9 +148,8 @@ class _AgentKpiRoutePageState extends ConsumerState<AgentKpiRoutePage> {
         ? d.agentCode!.trim()
         : fallbackCode.trim();
     if (name.isEmpty && code.isEmpty) return 'Месячный отчёт KPI';
-    if (code.isEmpty) return name;
-    if (name.isEmpty) return code;
-    return '$name · $code';
+    if (name.isNotEmpty) return name;
+    return code;
   }
 }
 

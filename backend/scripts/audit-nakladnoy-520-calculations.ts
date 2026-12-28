@@ -96,6 +96,8 @@ function makeOrder(
     clientBalanceNum: null,
     clientAddress: "—",
     clientLandmark: null,
+    clientLat: null,
+    clientLng: null,
     orderComment: null,
     discountSum: 0,
     currencyLabel: "So'm (UZS)",

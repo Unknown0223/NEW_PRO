@@ -6,7 +6,10 @@ Bu katalog mavjud hujjatlarga havolalar. Eski reja fayllari (`API-reference.md`,
 
 | Hujjat | Mazmun |
 |--------|--------|
-| [RAILWAY-DEPLOY.md](./RAILWAY-DEPLOY.md) | Railway deploy yo‘riqnomasi |
+| [BACKUP_AND_DR.md](./BACKUP_AND_DR.md) | Backup, Hetzner dump/restore, DR drill |
+| [PRODUCTION_DEPLOY_CHECKLIST.md](./PRODUCTION_DEPLOY_CHECKLIST.md) | Production deploy va rollback |
+| [HETZNER_SERVER_REJA.md](./HETZNER_SERVER_REJA.md) | Hetzner server (tarixiy cutover rejasi) |
+| [RAILWAY-DEPLOY.md](./RAILWAY-DEPLOY.md) | Railway deploy yo‘riqnomasi (eski hosting) |
 | [grafana/IMPORT.md](./grafana/IMPORT.md) | Grafana dashboard import |
 | [DASHBOARD_PERF_COMPLETION_REPORT.md](./DASHBOARD_PERF_COMPLETION_REPORT.md) | Dashboard performance hisobot |
 | [../infrastructure/README.md](../infrastructure/README.md) | Docker Compose (Postgres, Redis) |

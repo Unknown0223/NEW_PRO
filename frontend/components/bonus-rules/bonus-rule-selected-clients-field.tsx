@@ -93,9 +93,8 @@ export function BonusRuleSelectedClientsField({
               key={id}
               className="inline-flex max-w-full items-center gap-1 rounded-md border bg-background px-2 py-0.5 text-xs"
             >
-              <span className="truncate" title={`#${id} ${nameById[id] ?? ""}`}>
-                #{id}
-                {nameById[id]?.trim() ? ` · ${nameById[id]}` : ""}
+              <span className="truncate" title={nameById[id] ?? ""}>
+                {nameById[id]?.trim() || "Клиент"}
               </span>
               <button
                 type="button"
@@ -155,7 +154,6 @@ export function BonusRuleSelectedClientsField({
                       onClick={() => toggleRow(row, !selectedSet.has(row.id))}
                     >
                       <span className="font-medium">{row.name}</span>
-                      <span className="ml-2 font-mono text-[11px] text-muted-foreground">#{row.id}</span>
                       {row.phone?.trim() ? (
                         <span className="mt-0.5 block text-[11px] text-muted-foreground">{row.phone}</span>
                       ) : null}

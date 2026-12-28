@@ -64,6 +64,7 @@ import {
   isExcludedFromAccessWebUsersList,
   TENANT_ADMIN_ROLE
 } from "../../lib/tenant-user-roles";
+import { loginLockFieldsForApi } from "../auth/login-lockout.pure";
 
 export async function registerAccessUsersListRoutes(app: FastifyInstance) {
   app.get("/api/:slug/access/users", { preHandler: [...adminOrAccessManager] }, async (request, reply) => {
@@ -171,6 +172,7 @@ export async function registerAccessUsersListRoutes(app: FastifyInstance) {
       );
     }
 
+    const nowMs = Date.now();
     const data = rows.map((u) => ({
       id: u.id,
       login: u.login,
@@ -180,6 +182,11 @@ export async function registerAccessUsersListRoutes(app: FastifyInstance) {
       operations_count: includeCounts ? (countsByUserId.get(u.id) ?? 0) : 0,
       branch: u.branch,
       code: u.code,
+      ...loginLockFieldsForApi({
+        failedLoginCount: u.failed_login_count ?? 0,
+        lockedUntil: u.locked_until ?? null,
+        nowMs
+      }),
       scope: {
         branches: u.branch_links.map((x) => x.branch_code),
         warehouses: u.warehouse_links.map((x) => x.warehouse_id),

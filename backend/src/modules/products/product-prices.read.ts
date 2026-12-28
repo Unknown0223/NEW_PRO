@@ -84,7 +84,7 @@ export async function listCategoryPricesMatrix(
     throw new Error("VALIDATION");
   }
   const products = await prisma.product.findMany({
-    where: { tenant_id: tenantId, category_id: categoryId },
+    where: { tenant_id: tenantId, category_id: categoryId, is_active: true },
     orderBy: [{ sort_order: "asc" }, { name: "asc" }],
     select: {
       id: true,
@@ -136,7 +136,7 @@ export async function listPricesMatrixForCategories(
   const nameById = new Map(categories.map((c) => [c.id, c.name]));
 
   const products = await prisma.product.findMany({
-    where: { tenant_id: tenantId, category_id: { in: uniqueIds } },
+    where: { tenant_id: tenantId, category_id: { in: uniqueIds }, is_active: true },
     orderBy: [{ category_id: "asc" }, { sort_order: "asc" }, { name: "asc" }],
     select: {
       id: true,

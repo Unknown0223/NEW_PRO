@@ -6,6 +6,7 @@ import '../../../core/api/api_exceptions.dart';
 import '../../../core/api/expeditor_api.dart';
 import '../../../core/auth/biometric_transaction_confirm.dart';
 import '../../../core/auth/session.dart';
+import '../../../core/navigation/pop_or_go_home.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/ui/agent_ui.dart';
@@ -13,8 +14,10 @@ import '../../../core/ui/agent_ui_extended.dart';
 import '../../agent/orders/order_create_models.dart' show formatMoneySpaced;
 import '../config/expeditor_config_enforcement.dart';
 import '../expeditor_providers.dart';
+import '../shared/tezyuk_expeditor_chrome.dart';
 import '../shell/expeditor_drawer.dart';
 import 'expeditor_bonus_calc_sheet.dart';
+import 'expeditor_return_by_order_l10n.dart';
 
 /// Qaytarish usuli:
 /// - [byProducts] — savdo va bonus dona alohida belgilanadi (qo'lda);
@@ -29,7 +32,12 @@ enum _ReturnMethod { byProducts, byOrder, fullOrder }
 /// mahsulotlar, ortiqcha kiritib bo'lmaydi; savdo va bonus alohida hisoblanadi.
 class ExpeditorReturnByOrderPage extends ConsumerStatefulWidget {
   final int? initialOrderId;
-  const ExpeditorReturnByOrderPage({super.key, this.initialOrderId});
+  final int? initialClientId;
+  const ExpeditorReturnByOrderPage({
+    super.key,
+    this.initialOrderId,
+    this.initialClientId,
+  });
 
   @override
   ConsumerState<ExpeditorReturnByOrderPage> createState() =>
@@ -71,6 +79,7 @@ class _ExpeditorReturnByOrderPageState
   void initState() {
     super.initState();
     _orderId = widget.initialOrderId;
+    _fClient = widget.initialClientId;
   }
 
   @override
@@ -84,15 +93,18 @@ class _ExpeditorReturnByOrderPageState
     showAgentToast(context, msg, accentColor: color);
   }
 
+  Color get _accent => expeditorChromeAccent();
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: expeditorPageBackground(),
       drawer: const ExpeditorDrawer(),
       appBar: AppBar(
+        leading: appBarBackLeading(context),
         title: Text(_orderId == null
-            ? 'Возврат с полки по заказу'
-            : 'Возврат · заказ',),
+            ? ExpeditorReturnByOrderL10n.pageTitlePickOrder()
+            : ExpeditorReturnByOrderL10n.pageTitleComposition()),
       ),
       body: _orderId == null ? _orderPicker() : _composition(_orderId!),
     );
@@ -100,10 +112,10 @@ class _ExpeditorReturnByOrderPageState
 
   // ─── 1) Zakaz tanlash (balans/davr filtri) ───────────────────────────────
   Widget _orderPicker() {
-    final async = ref.watch(expeditorReturnByOrderOrdersProvider);
+    final async = ref.watch(expeditorReturnByOrderOrdersProvider(widget.initialClientId));
     return async.when(
-      loading: () => const Center(
-          child: CircularProgressIndicator(color: AppColors.expeditorAccent),),
+      loading: () => Center(
+          child: CircularProgressIndicator(color: _accent),),
       error: (e, _) => _errorView(e),
       data: (data) {
         final orders = ((data['orders'] as List?) ?? const [])
@@ -112,16 +124,15 @@ class _ExpeditorReturnByOrderPageState
         final mode = data['filter_mode']?.toString();
         if (orders.isEmpty) {
           return RefreshIndicator(
-            onRefresh: () async =>
-                ref.invalidate(expeditorReturnByOrderOrdersProvider),
+            onRefresh: () async => ref.invalidate(
+                expeditorReturnByOrderOrdersProvider(widget.initialClientId),),
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               children: [
                 SizedBox(
                   height: MediaQuery.sizeOf(context).height * 0.6,
                   child: AgentEmptyState.fill(
-                      message:
-                          'Нет заказов, доступных для возврата по текущим настройкам',),
+                      message: ExpeditorReturnByOrderL10n.emptyOrders(),),
                 ),
               ],
             ),
@@ -134,7 +145,8 @@ class _ExpeditorReturnByOrderPageState
             Expanded(
               child: RefreshIndicator(
                 onRefresh: () async =>
-                    ref.invalidate(expeditorReturnByOrderOrdersProvider),
+                    ref.invalidate(
+                        expeditorReturnByOrderOrdersProvider(widget.initialClientId),),
                 child: shown.isEmpty
                     ? ListView(
                         physics: const AlwaysScrollableScrollPhysics(),
@@ -143,7 +155,7 @@ class _ExpeditorReturnByOrderPageState
                             height: MediaQuery.sizeOf(context).height * 0.5,
                             child: AgentEmptyState.fill(
                                 message:
-                                    'По выбранным фильтрам заказов нет',),
+                                    ExpeditorReturnByOrderL10n.emptyFiltered(),),
                           ),
                         ],
                       )
@@ -152,21 +164,20 @@ class _ExpeditorReturnByOrderPageState
                         itemCount: shown.length,
                         itemBuilder: (_, i) {
                           final o = shown[i];
-                          return Card(
+                          return Container(
                             margin: const EdgeInsets.only(bottom: 8),
+                            decoration: expeditorListCardDecoration(),
                             child: ListTile(
                               leading: CircleAvatar(
-                                backgroundColor: AppColors.expeditorAccent
-                                    .withValues(alpha: 0.1),
-                                child: const Icon(Icons.receipt_long,
-                                    color: AppColors.expeditorAccent,),
+                                backgroundColor: _accent.withValues(alpha: 0.1),
+                                child: Icon(Icons.receipt_long, color: _accent),
                               ),
                               title: Text('№ ${o['number'] ?? o['id']}',
                                   style: const TextStyle(
                                       fontWeight: FontWeight.w700,),),
                               subtitle: Text(
                                 '${o['client_name'] ?? ''}\n'
-                                "${formatMoneySpaced((o['total_sum'] as num?)?.toDouble() ?? 0)} So'm",
+                                "${formatMoneySpaced((o['total_sum'] as num?)?.toDouble() ?? 0)}",
                                 maxLines: 2,
                               ),
                               isThreeLine: true,
@@ -197,7 +208,7 @@ class _ExpeditorReturnByOrderPageState
   }
 
   bool get _hasActiveFilter =>
-      _fClient != null ||
+      (widget.initialClientId == null && _fClient != null) ||
       _fCategory != null ||
       _fProduct != null ||
       _fFrom != null ||
@@ -241,20 +252,19 @@ class _ExpeditorReturnByOrderPageState
         children: [
           Row(
             children: [
-              const Icon(Icons.tune,
-                  size: 16, color: AppColors.expeditorAccent,),
+              Icon(Icons.tune, size: 16, color: _accent),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(_modeLabel(mode),
-                    style: AppTypography.caption
-                        .copyWith(color: AppColors.expeditorAccent),),
+                    style: AppTypography.caption.copyWith(color: _accent),),
               ),
               TextButton.icon(
                 onPressed: () => _openFilterSheet(orders),
                 icon: const Icon(Icons.filter_list, size: 18),
-                label: Text(_hasActiveFilter ? 'Фильтр •' : 'Фильтр'),
+                label: Text(
+                    ExpeditorReturnByOrderL10n.filterButton(_hasActiveFilter),),
                 style: TextButton.styleFrom(
-                  foregroundColor: AppColors.expeditorAccent,
+                  foregroundColor: _accent,
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   minimumSize: const Size(0, 32),
                 ),
@@ -266,7 +276,7 @@ class _ExpeditorReturnByOrderPageState
               spacing: 6,
               runSpacing: 6,
               children: [
-                if (_fClient != null)
+                if (_fClient != null && widget.initialClientId == null)
                   _chip(_clientName(orders, _fClient!),
                       () => setState(() => _fClient = null),),
                 if (_fFrom != null || _fTo != null)
@@ -292,9 +302,9 @@ class _ExpeditorReturnByOrderPageState
     return Chip(
       label: Text(label, style: const TextStyle(fontSize: 12)),
       backgroundColor: AppColors.surface,
-      side: const BorderSide(color: AppColors.expeditorAccent),
-      labelStyle: const TextStyle(color: AppColors.expeditorAccent),
-      deleteIconColor: AppColors.expeditorAccent,
+      side: BorderSide(color: _accent),
+      labelStyle: TextStyle(color: _accent),
+      deleteIconColor: _accent,
       onDeleted: onClear,
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
       visualDensity: VisualDensity.compact,
@@ -304,13 +314,25 @@ class _ExpeditorReturnByOrderPageState
   String _modeLabel(String? mode) {
     switch (mode) {
       case 'period_only':
-        return 'Условие: по сроку (период)';
+        return expeditorLabel(
+          'Условие: по сроку (период)',
+          'Shart: muddat bo\'yicha (davr)',
+        );
       case 'balance_zero_only':
-        return 'Условие: по балансу (с обнуления)';
+        return expeditorLabel(
+          'Условие: по балансу (с обнуления)',
+          'Shart: balans bo\'yicha (nollanishdan)',
+        );
       case 'period_and_balance_zero':
-        return 'Условие: по сроку и балансу';
+        return expeditorLabel(
+          'Условие: по сроку и балансу',
+          'Shart: muddat va balans bo\'yicha',
+        );
       default:
-        return 'Условие: без ограничений';
+        return expeditorLabel(
+          'Условие: без ограничений',
+          'Shart: cheklovsiz',
+        );
     }
   }
 
@@ -342,7 +364,9 @@ class _ExpeditorReturnByOrderPageState
         final pm = Map<String, dynamic>.from(p as Map);
         final id = pm['category_id'] as int?;
         if (id != null) {
-          m[id] = (pm['category_name'] ?? 'Без категории').toString();
+          m[id] = (pm['category_name'] ??
+                  ExpeditorReturnByOrderL10n.uncategorized())
+              .toString();
         }
       }
     }
@@ -417,7 +441,7 @@ class _ExpeditorReturnByOrderPageState
                 .where((p) => category == null || p['category_id'] == category)
                 .toList();
             String fmtDate(DateTime? d) => d == null
-                ? 'Выбрать'
+                ? expeditorLabel('Выбрать', 'Tanlash')
                 : '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
 
             return Padding(
@@ -434,7 +458,7 @@ class _ExpeditorReturnByOrderPageState
                   children: [
                     Row(
                       children: [
-                        const Text('Фильтр заказов',
+                        Text(expeditorLabel('Фильтр заказов', 'Zakaz filtri'),
                             style: TextStyle(
                                 fontWeight: FontWeight.w800, fontSize: 16,),),
                         const Spacer(),
@@ -445,29 +469,35 @@ class _ExpeditorReturnByOrderPageState
                       ],
                     ),
                     const SizedBox(height: 4),
-                    DropdownButtonFormField<int>(
-                      isExpanded: true,
-                      initialValue: client,
-                      decoration: const InputDecoration(
-                          labelText: 'Клиент', border: OutlineInputBorder(),),
-                      items: [
-                        const DropdownMenuItem<int>(
-                            value: null, child: Text('Все клиенты'),),
-                        ...clientOpts.map((c) => DropdownMenuItem<int>(
-                              value: c['id'] as int,
-                              child: Text(c['name'] as String,
-                                  overflow: TextOverflow.ellipsis,),
-                            ),),
-                      ],
-                      onChanged: (v) => setSheet(() => client = v),
-                    ),
+                    if (widget.initialClientId == null)
+                      DropdownButtonFormField<int>(
+                        isExpanded: true,
+                        initialValue: client,
+                        decoration: InputDecoration(
+                            labelText: expeditorLabel('Клиент', 'Mijoz'),
+                            border: const OutlineInputBorder(),),
+                        items: [
+                          DropdownMenuItem<int>(
+                              value: null,
+                              child: Text(expeditorLabel(
+                                'Все клиенты',
+                                'Barcha mijozlar',
+                              ),),),
+                          ...clientOpts.map((c) => DropdownMenuItem<int>(
+                                value: c['id'] as int,
+                                child: Text(c['name'] as String,
+                                    overflow: TextOverflow.ellipsis,),
+                              ),),
+                        ],
+                        onChanged: (v) => setSheet(() => client = v),
+                      ),
                     const SizedBox(height: 12),
                     Row(
                       children: [
                         Expanded(
                           child: OutlinedButton.icon(
                             icon: const Icon(Icons.calendar_today, size: 16),
-                            label: Text('С: ${fmtDate(from)}',
+                            label: Text('${expeditorLabel('С', 'Dan')}: ${fmtDate(from)}',
                                 overflow: TextOverflow.ellipsis,),
                             onPressed: () async {
                               final d = await _pickDate(ctx, from);
@@ -479,7 +509,7 @@ class _ExpeditorReturnByOrderPageState
                         Expanded(
                           child: OutlinedButton.icon(
                             icon: const Icon(Icons.calendar_today, size: 16),
-                            label: Text('По: ${fmtDate(to)}',
+                            label: Text('${expeditorLabel('По', 'Gacha')}: ${fmtDate(to)}',
                                 overflow: TextOverflow.ellipsis,),
                             onPressed: () async {
                               final d = await _pickDate(ctx, to);
@@ -493,12 +523,16 @@ class _ExpeditorReturnByOrderPageState
                     DropdownButtonFormField<int>(
                       isExpanded: true,
                       initialValue: category,
-                      decoration: const InputDecoration(
-                          labelText: 'Категория',
-                          border: OutlineInputBorder(),),
+                      decoration: InputDecoration(
+                          labelText: expeditorLabel('Категория', 'Kategoriya'),
+                          border: const OutlineInputBorder(),),
                       items: [
-                        const DropdownMenuItem<int>(
-                            value: null, child: Text('Все категории'),),
+                        DropdownMenuItem<int>(
+                            value: null,
+                            child: Text(expeditorLabel(
+                              'Все категории',
+                              'Barcha kategoriyalar',
+                            ),),),
                         ...catOpts.map((c) => DropdownMenuItem<int>(
                               value: c['id'] as int,
                               child: Text(c['name'] as String,
@@ -516,16 +550,20 @@ class _ExpeditorReturnByOrderPageState
                       initialValue: prodOpts.any((p) => p['id'] == product)
                           ? product
                           : null,
-                      decoration: const InputDecoration(
-                          labelText: 'Товар', border: OutlineInputBorder(),),
+                      decoration: InputDecoration(
+                          labelText: expeditorLabel('Товар', 'Mahsulot'),
+                          border: const OutlineInputBorder(),),
                       items: [
-                        const DropdownMenuItem<int>(
-                            value: null, child: Text('Все товары'),),
+                        DropdownMenuItem<int>(
+                            value: null,
+                            child: Text(expeditorLabel(
+                              'Все товары',
+                              'Barcha mahsulotlar',
+                            ),),),
                         ...prodOpts.map((p) => DropdownMenuItem<int>(
                               value: p['id'] as int,
                               child: Text(
-                                  '${p['name']}'
-                                  '${(p['sku'] as String).isNotEmpty ? ' · ${p['sku']}' : ''}',
+                                  '${p['name']}',
                                   overflow: TextOverflow.ellipsis,),
                             ),),
                       ],
@@ -543,7 +581,7 @@ class _ExpeditorReturnByOrderPageState
                               from = null;
                               to = null;
                             }),
-                            child: const Text('Сбросить'),
+                            child: Text(expeditorLabel('Сбросить', 'Tozalash')),
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -563,7 +601,7 @@ class _ExpeditorReturnByOrderPageState
                               });
                               Navigator.pop(ctx);
                             },
-                            child: const Text('Применить'),
+                            child: Text(expeditorLabel('Применить', 'Qo\'llash')),
                           ),
                         ),
                       ],
@@ -592,8 +630,8 @@ class _ExpeditorReturnByOrderPageState
   Widget _composition(int orderId) {
     final async = ref.watch(expeditorReturnCompositionProvider(orderId));
     return async.when(
-      loading: () => const Center(
-          child: CircularProgressIndicator(color: AppColors.expeditorAccent),),
+      loading: () => Center(
+          child: CircularProgressIndicator(color: _accent),),
       error: (e, _) => _errorView(e, allowBack: widget.initialOrderId == null),
       data: (data) {
         final items = ((data['items'] as List?) ?? const [])
@@ -601,7 +639,7 @@ class _ExpeditorReturnByOrderPageState
             .toList();
         if (items.isEmpty) {
           return AgentEmptyState.fill(
-              message: 'Нет товаров, доступных к возврату',);
+              message: ExpeditorReturnByOrderL10n.noItems(),);
         }
         return _form(orderId, data, items);
       },
@@ -626,7 +664,8 @@ class _ExpeditorReturnByOrderPageState
           'product_id': pid,
           'name': it['name'] ?? '',
           'sku': it['sku'] ?? '',
-          'price': price,
+          'price': 0.0,
+          'paid_value': 0.0,
           'max_paid': 0.0,
           'max_bonus': 0.0,
           'category_id': it['category_id'],
@@ -634,11 +673,13 @@ class _ExpeditorReturnByOrderPageState
         };
       }
       final m = map[pid]!;
-      if (price > 0) m['price'] = price;
       if (isBonus) {
         m['max_bonus'] = (m['max_bonus'] as double) + maxQty;
       } else {
         m['max_paid'] = (m['max_paid'] as double) + maxQty;
+        m['paid_value'] = (m['paid_value'] as double) + price * maxQty;
+        final paidQty = m['max_paid'] as double;
+        m['price'] = paidQty > 0 ? (m['paid_value'] as double) / paidQty : 0.0;
       }
     }
     return order.map((pid) => map[pid]!).toList();
@@ -708,7 +749,8 @@ class _ExpeditorReturnByOrderPageState
                         color: AppColors.expeditorAccent,),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text('Заказ № $orderNo',
+                      child: Text(
+                          ExpeditorReturnByOrderL10n.orderChip(orderNo),
                           style: const TextStyle(
                               fontWeight: FontWeight.w800, fontSize: 15,),),
                     ),
@@ -722,13 +764,19 @@ class _ExpeditorReturnByOrderPageState
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                 child: Text(
                     fullOrder
-                        ? 'Полный возврат заказа — всё автоматически'
+                        ? ExpeditorReturnByOrderL10n.hintFullReturn()
                         : byOrder
-                            ? 'По категориям — количество к возврату'
-                            : 'Товары к возврату',
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.expeditorAccent,),),
+                            ? ExpeditorReturnByOrderL10n.hintByOrder()
+                            : ExpeditorReturnByOrderL10n.hintByProducts(),
+                    style: TextStyle(
+                        fontWeight: FontWeight.w800, color: _accent),),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                child: Text(
+                  ExpeditorReturnByOrderL10n.photoNotRequiredNote(),
+                  style: TextStyle(fontSize: 11, color: Colors.black54),
+                ),
               ),
               if (!fullOrder && !byOrder && hasAnyBonus) ...[
                 _bonusCashToggle(),
@@ -767,14 +815,20 @@ class _ExpeditorReturnByOrderPageState
         controlAffinity: ListTileControlAffinity.leading,
         contentPadding: const EdgeInsets.symmetric(horizontal: 8),
         activeColor: AppColors.expeditorAccent,
-        title: const Text(
-          'Возврат бонуса суммой',
+        title: Text(
+          expeditorLabel('Возврат бонуса суммой', 'Bonusni summa bilan qaytarish'),
           style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
         ),
         subtitle: Text(
           _bonusCashEnabled
-              ? 'Сначала укажите дона товаром — сумма оплаты считается автоматически (× таннарх)'
-              : 'Включите, чтобы часть бонуса вернуть оплатой (на баланс)',
+              ? expeditorLabel(
+                  'Сначала укажите количество (шт) — сумма оплаты считается автоматически (× цена)',
+                  'Avval mahsulot donasini kiriting — to\'lov summasi avtomatik hisoblanadi',
+                )
+              : expeditorLabel(
+                  'Включите, чтобы часть бонуса вернуть оплатой (на баланс)',
+                  'Bonusning bir qismini to\'lov bilan qaytarish uchun yoqing',
+                ),
           style: AppTypography.caption.copyWith(color: AppColors.textMuted),
         ),
       ),
@@ -794,7 +848,7 @@ class _ExpeditorReturnByOrderPageState
             duration: const Duration(milliseconds: 150),
             padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
             decoration: BoxDecoration(
-              color: selected ? AppColors.expeditorAccent : Colors.transparent,
+              color: selected ? _accent : Colors.transparent,
               borderRadius: BorderRadius.circular(9),
             ),
             child: Column(
@@ -825,9 +879,11 @@ class _ExpeditorReturnByOrderPageState
       ),
       child: Row(
         children: [
-          seg('По\nпродуктам', Icons.checklist_rtl, _ReturnMethod.byProducts),
-          seg('По\nзаказу', Icons.category_outlined, _ReturnMethod.byOrder),
-          seg('Полный\nзаказ', Icons.all_inbox_outlined,
+          seg(ExpeditorReturnByOrderL10n.tabByProducts(), Icons.checklist_rtl,
+              _ReturnMethod.byProducts,),
+          seg(ExpeditorReturnByOrderL10n.tabByOrder(), Icons.category_outlined,
+              _ReturnMethod.byOrder,),
+          seg(ExpeditorReturnByOrderL10n.tabFullOrder(), Icons.all_inbox_outlined,
               _ReturnMethod.fullOrder,),
         ],
       ),
@@ -856,7 +912,9 @@ class _ExpeditorReturnByOrderPageState
     final groups = <String, List<Map<String, dynamic>>>{};
     for (final p in products) {
       final name = (p['category_name'] as String?)?.trim();
-      final key = (name == null || name.isEmpty) ? 'Без категории' : name;
+      final key = (name == null || name.isEmpty)
+          ? ExpeditorReturnByOrderL10n.uncategorized()
+          : name;
       if (!groups.containsKey(key)) {
         order.add(key);
         groups[key] = [];
@@ -905,11 +963,12 @@ class _ExpeditorReturnByOrderPageState
                       color: AppColors.expeditorAccent.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    child: Text('${_fmtQty(catQty)} шт',
-                        style: const TextStyle(
+                    child: Text(
+                        ExpeditorReturnByOrderL10n.qtyPcs(_fmtQty(catQty)),
+                        style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.expeditorAccent,),),
+                            color: _accent),),
                   ),
               ],
             ),
@@ -942,8 +1001,8 @@ class _ExpeditorReturnByOrderPageState
             children: [
               Expanded(
                 child: Text(
-                  'макс: ${_fmtQty(maxTotal)}'
-                  "${price > 0 ? '   ·   ${formatMoneySpaced(price)} So\'m' : ''}",
+                  '${ExpeditorReturnByOrderL10n.paidBonusMax(_fmtQty(maxPaid), _fmtQty(maxBonus))}'
+                  "${price > 0 ? '   ·   ${formatMoneySpaced(price)} ${expeditorLabel('сум', 'so\'m')}' : ''}",
                   style: AppTypography.caption.copyWith(
                       color: qty > 0
                           ? AppColors.expeditorAccent
@@ -958,10 +1017,10 @@ class _ExpeditorReturnByOrderPageState
                     color: AppColors.expeditorAccent.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Text('${_fmtQty(qty)} шт',
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.expeditorAccent,),),
+                  child: Text(
+                      ExpeditorReturnByOrderL10n.qtyPcs(_fmtQty(qty)),
+                      style: TextStyle(
+                          fontWeight: FontWeight.w800, color: _accent),),
                 )
               else
                 AgentEditableQuantityStepper(
@@ -1019,7 +1078,12 @@ class _ExpeditorReturnByOrderPageState
             child: OutlinedButton.icon(
               onPressed: _submitting ? null : () => _openSwapSheet(p),
               icon: const Icon(Icons.swap_horiz, size: 18),
-              label: const Text('Возврат другого товара'),
+              label: Text(
+                expeditorLabel(
+                  'Возврат другого товара',
+                  'Boshqa mahsulotni qaytarish',
+                ),
+              ),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.expeditorAccent,
                 side: BorderSide(
@@ -1038,7 +1102,7 @@ class _ExpeditorReturnByOrderPageState
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
-                      'Товар → ${selected['name']}',
+                      '${expeditorLabel('Товар', 'Mahsulot')} → ${selected['name']}',
                       style: AppTypography.caption
                           .copyWith(color: AppColors.success),
                       overflow: TextOverflow.ellipsis,
@@ -1092,9 +1156,13 @@ class _ExpeditorReturnByOrderPageState
                 children: [
                   Row(
                     children: [
-                      const Expanded(
-                        child: Text('Возврат другого товара',
-                            style: TextStyle(
+                      Expanded(
+                        child: Text(
+                            expeditorLabel(
+                              'Возврат другого товара',
+                              'Boshqa mahsulotni qaytarish',
+                            ),
+                            style: const TextStyle(
                                 fontWeight: FontWeight.w800, fontSize: 16,),),
                       ),
                       IconButton(
@@ -1147,9 +1215,10 @@ class _ExpeditorReturnByOrderPageState
                                   Text('${o['name'] ?? ''}',
                                       style: const TextStyle(
                                           fontWeight: FontWeight.w700,),),
-                                  if (sku.isNotEmpty) ...[
+                                  if ((o['name']?.toString() ?? '').trim().isEmpty &&
+                                      sku.isNotEmpty) ...[
                                     const SizedBox(height: 2),
-                                    Text('Артикул: $sku',
+                                    Text('${expeditorLabel('Артикул', 'Artikul')}: $sku',
                                         style: AppTypography.caption.copyWith(
                                             color: AppColors.textMuted,),),
                                   ],
@@ -1174,8 +1243,8 @@ class _ExpeditorReturnByOrderPageState
                                   const BorderSide(color: AppColors.borderLight),
                             ),
                             onPressed: () => Navigator.pop(ctx, _swap[pid]),
-                            child: const Text('Отменить',
-                                style: TextStyle(fontWeight: FontWeight.w700),),
+                            child: Text(expeditorLabel('Отмена', 'Bekor qilish'),
+                                style: const TextStyle(fontWeight: FontWeight.w700),),
                           ),
                         ),
                       ),
@@ -1190,8 +1259,8 @@ class _ExpeditorReturnByOrderPageState
                               foregroundColor: Colors.white,
                             ),
                             onPressed: () => Navigator.pop(ctx, sel),
-                            child: const Text('Заменить',
-                                style: TextStyle(
+                            child: Text(expeditorLabel('Заменить', 'Almashtirish'),
+                                style: const TextStyle(
                                     fontSize: 15, fontWeight: FontWeight.w700,),),
                           ),
                         ),
@@ -1248,19 +1317,27 @@ class _ExpeditorReturnByOrderPageState
               style: const TextStyle(fontWeight: FontWeight.w700),),
           const SizedBox(height: 2),
           Text(
-            '${p['sku'] ?? ''}'
-            "${price > 0 ? ' · таннарх ${formatMoneySpaced(price)} So\'m' : ''}",
+            [
+              if ((p['name']?.toString() ?? '').trim().isEmpty &&
+                  (p['sku']?.toString() ?? '').trim().isNotEmpty)
+                '${p['sku']}',
+              if (price > 0)
+                expeditorLabel(
+                  'цена ${formatMoneySpaced(price)} сум',
+                  'tannarx ${formatMoneySpaced(price)} so\'m',
+                ),
+            ].join(' · '),
             style: AppTypography.caption.copyWith(color: AppColors.textMuted),
           ),
           if (maxPaid > 0)
             _qtyRow(
-              label: 'Продажа',
+              label: expeditorLabel('Продажа', 'Savdo'),
               name: '${p['name'] ?? ''}',
               color: AppColors.expeditorAccent,
               maxQty: maxPaid,
               value: paid,
               hint: paid > 0
-                  ? "= ${formatMoneySpaced(paid * price)} So'm"
+                  ? "= ${formatMoneySpaced(paid * price)}"
                   : null,
               onChanged: (v) => setState(() {
                 if (v <= 0) {
@@ -1272,7 +1349,7 @@ class _ExpeditorReturnByOrderPageState
             ),
           if (maxBonus > 0) ...[
             _qtyRow(
-              label: 'Бонус товаром',
+              label: expeditorLabel('Бонус товаром', 'Bonus mahsulot'),
               name: '${p['name'] ?? ''}',
               color: AppColors.success,
               maxQty: goodsMax,
@@ -1299,14 +1376,17 @@ class _ExpeditorReturnByOrderPageState
             ),
             if (_bonusCashEnabled)
               _qtyRow(
-                label: 'Бонус оплатой',
+                label: expeditorLabel('Бонус оплатой', 'Bonus to\'lov'),
                 name: '${p['name'] ?? ''}',
                 color: AppColors.warning,
                 maxQty: cashMax,
                 value: cashQty.clamp(0.0, cashMax),
                 hint: cashQty > 0
-                    ? "= ${formatMoneySpaced(cashSum)} So'm"
-                    : 'сумма = дона × таннарх',
+                    ? "= ${formatMoneySpaced(cashSum)}"
+                    : expeditorLabel(
+                        'сумма = шт × цена',
+                        'summa = dona × tannarx',
+                      ),
                 onChanged: (v) => setState(() {
                   final next = v.clamp(0.0, cashMax);
                   if (next <= 0) {
@@ -1324,7 +1404,7 @@ class _ExpeditorReturnByOrderPageState
                       ? null
                       : () => _openBonusCalc(p),
                   icon: const Icon(Icons.calculate_outlined, size: 18),
-                  label: const Text('Расчет бонусов'),
+                  label: Text(expeditorLabel('Расчёт бонусов', 'Bonus hisob-kitobi')),
                   style: TextButton.styleFrom(
                     foregroundColor: AppColors.expeditorAccent,
                   ),
@@ -1400,7 +1480,7 @@ class _ExpeditorReturnByOrderPageState
                           fontWeight: FontWeight.w700,
                           color: color,),),
                 Text(
-                  'макс: ${_fmtQty(maxQty)}${hint != null ? '   $hint' : ''}',
+                  '${expeditorLabel('макс', 'maks')}: ${_fmtQty(maxQty)}${hint != null ? '   $hint' : ''}',
                   style: AppTypography.caption.copyWith(
                       color: value > 0 ? color : AppColors.textMuted,),
                 ),
@@ -1430,9 +1510,19 @@ class _ExpeditorReturnByOrderPageState
             _bonus.values.any((v) => v > 0) ||
             (_bonusCashEnabled && _bonusCashQty.values.any((v) => v > 0)));
 
-    double totalReturnQty = 0;
-    for (final v in _returnQty.values) {
-      totalReturnQty += v;
+    double paidReturnQty = 0;
+    double bonusReturnQty = 0;
+    double autoSaleSum = 0;
+    for (final p in products) {
+      final pid = p['product_id'] as int;
+      final qty = _returnQty[pid] ?? 0;
+      if (!(qty > 0)) continue;
+      final maxPaid = p['max_paid'] as double;
+      final paid = qty < maxPaid ? qty : maxPaid;
+      final bonus = qty > maxPaid ? qty - maxPaid : 0.0;
+      paidReturnQty += paid;
+      bonusReturnQty += bonus;
+      autoSaleSum += paid * (p['price'] as double);
     }
     final positions = _returnQty.values.where((v) => v > 0).length;
 
@@ -1450,33 +1540,55 @@ class _ExpeditorReturnByOrderPageState
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (byOrder)
+            if (byOrder) ...[
               Row(
                 children: [
                   Expanded(
-                    child: _totalChip('Позиций', '$positions',
+                    child: _totalChip(
+                        expeditorLabel('Позиций', 'Pozitsiya'), '$positions',
                         color: AppColors.expeditorAccent,),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: _totalChip(
-                        'Кол-во (шт)', _fmtQty(totalReturnQty),
+                        expeditorLabel('Продажа (шт)', 'Savdo (dona)'),
+                        _fmtQty(paidReturnQty),
                         color: AppColors.success,),
                   ),
                 ],
-              )
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: _totalChip(
+                        expeditorLabel('Бонус (шт)', 'Bonus (dona)'),
+                        _fmtQty(bonusReturnQty),
+                        color: AppColors.success,),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _totalChip(
+                        expeditorLabel('Сумма', 'Summa'),
+                        formatMoneySpaced(autoSaleSum),
+                        color: AppColors.expeditorAccent,),
+                  ),
+                ],
+              ),
+            ]
             else ...[
               Row(
                 children: [
                   Expanded(
                     child: _totalChip(
-                        'Сумма (продажа)', "${formatMoneySpaced(saleSum)} So'm",
+                        expeditorLabel('Сумма (продажа)', 'Summa (savdo)'),
+                        formatMoneySpaced(saleSum),
                         color: AppColors.expeditorAccent,),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: _totalChip(
-                        'Бонус товаром',
+                        expeditorLabel('Бонус товаром', 'Bonus mahsulot'),
                         bonusQty.toStringAsFixed(
                             bonusQty.truncateToDouble() == bonusQty ? 0 : 2,),
                         color: AppColors.success,),
@@ -1486,8 +1598,8 @@ class _ExpeditorReturnByOrderPageState
               if (_bonusCashEnabled && bonusCashSum > 0) ...[
                 const SizedBox(height: 8),
                 _totalChip(
-                  'Бонус оплатой',
-                  "${formatMoneySpaced(bonusCashSum)} So'm",
+                  expeditorLabel('Бонус оплатой', 'Bonus to\'lov'),
+                  "${formatMoneySpaced(bonusCashSum)}",
                   color: AppColors.warning,
                 ),
               ],
@@ -1522,8 +1634,8 @@ class _ExpeditorReturnByOrderPageState
                         child: CircularProgressIndicator(
                             strokeWidth: 2, color: Colors.white,),
                       )
-                    : const Text('Оформить возврат',
-                        style: TextStyle(
+                    : Text(ExpeditorReturnByOrderL10n.submitReturn(),
+                        style: const TextStyle(
                             fontSize: 16, fontWeight: FontWeight.w700,),),
               ),
             ),
@@ -1617,7 +1729,7 @@ class _ExpeditorReturnByOrderPageState
       double saleSum, double bonusQty, double bonusCashSum,) async {
     final lines = _aggregatedLines();
     if (lines.isEmpty) {
-      _toast('Укажите количество');
+      _toast(expeditorLabel('Укажите количество', 'Miqdorni kiriting'));
       return;
     }
 
@@ -1656,10 +1768,20 @@ class _ExpeditorReturnByOrderPageState
             );
       }
     } on ApiException catch (e) {
-      if (mounted) _toast('Ошибка: ${e.message}', color: AppColors.error);
+      if (mounted) {
+        _toast(
+          expeditorLabel('Ошибка: ${e.message}', 'Xatolik: ${e.message}'),
+          color: AppColors.error,
+        );
+      }
       return;
     } catch (e) {
-      if (mounted) _toast('Ошибка: $e', color: AppColors.error);
+      if (mounted) {
+        _toast(
+          expeditorLabel('Ошибка: $e', 'Xatolik: $e'),
+          color: AppColors.error,
+        );
+      }
       return;
     } finally {
       if (mounted) setState(() => _submitting = false);
@@ -1716,8 +1838,12 @@ class _ExpeditorReturnByOrderPageState
                 children: [
                   Row(
                     children: [
-                      const Text('Оформление возврата',
-                          style: TextStyle(
+                      Text(
+                          expeditorLabel(
+                            'Оформление возврата',
+                            'Qaytarishni rasmiylashtirish',
+                          ),
+                          style: const TextStyle(
                               fontWeight: FontWeight.w800, fontSize: 16,),),
                       const Spacer(),
                       IconButton(
@@ -1730,14 +1856,16 @@ class _ExpeditorReturnByOrderPageState
                   Row(
                     children: [
                       Expanded(
-                        child: _totalChip('К возврату (продажа)',
-                            "${formatMoneySpaced(refund)} So'm",
+                        child: _totalChip(
+                            expeditorLabel('К возврату (продажа)', 'Qaytarish (savdo)'),
+                            "${formatMoneySpaced(refund)}",
                             color: AppColors.expeditorAccent,),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: _totalChip(
-                            'Бонус товаром', _fmtQty(bonusReturned),
+                            expeditorLabel('Бонус товаром', 'Bonus mahsulot'),
+                            _fmtQty(bonusReturned),
                             color: AppColors.success,),
                       ),
                     ],
@@ -1745,8 +1873,8 @@ class _ExpeditorReturnByOrderPageState
                   if (bonusCashSum > 0.0001) ...[
                     const SizedBox(height: 8),
                     _totalChip(
-                      'Бонус оплатой',
-                      "${formatMoneySpaced(bonusCashSum)} So'm",
+                      expeditorLabel('Бонус оплатой', 'Bonus to\'lov'),
+                      "${formatMoneySpaced(bonusCashSum)}",
                       color: AppColors.warning,
                     ),
                   ],
@@ -1754,19 +1882,32 @@ class _ExpeditorReturnByOrderPageState
                   DropdownButtonFormField<String>(
                     initialValue: reason.isEmpty ? null : reason,
                     isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Причина возврата',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: expeditorLabel(
+                        'Причина возврата',
+                        'Qaytarish sababi',
+                      ),
+                      border: const OutlineInputBorder(),
                     ),
-                    items: const [
+                    items: [
                       DropdownMenuItem(
                           value: 'defective',
-                          child: Text('Бракованный товар'),),
+                          child: Text(expeditorLabel(
+                            'Бракованный товар',
+                            'Nuqsonli mahsulot',
+                          ),),),
                       DropdownMenuItem(
-                          value: 'wrong', child: Text('Неверный товар'),),
+                          value: 'wrong',
+                          child: Text(expeditorLabel(
+                            'Неверный товар',
+                            'Noto\'g\'ri mahsulot',
+                          ),),),
                       DropdownMenuItem(
-                          value: 'excess', child: Text('Излишек'),),
-                      DropdownMenuItem(value: 'other', child: Text('Другое')),
+                          value: 'excess',
+                          child: Text(expeditorLabel('Излишек', 'Ortiqcha'),),),
+                      DropdownMenuItem(
+                          value: 'other',
+                          child: Text(expeditorLabel('Другое', 'Boshqa')),),
                     ],
                     onChanged: (v) => setSheet(() => reason = v ?? ''),
                   ),
@@ -1774,20 +1915,31 @@ class _ExpeditorReturnByOrderPageState
                   TextField(
                     controller: _noteCtrl,
                     maxLines: 2,
-                    decoration: const InputDecoration(
-                      labelText: 'Комментарий (необязательно)',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: expeditorLabel(
+                        'Комментарий (необязательно)',
+                        'Izoh (ixtiyoriy)',
+                      ),
+                      border: const OutlineInputBorder(),
                     ),
                   ),
                   if (hasBonusDebt) ...[
                     const SizedBox(height: 14),
                     _debtWarningCard(
-                      title: 'Не хватает бонусной части',
-                      body:
-                          'По правилам возврата с полки бонусной части не хватает на '
-                          "${formatMoneySpaced(bonusDebt)} So'm. "
-                          'Эта сумма будет отнесена на баланс (долг) клиента '
-                          'после приёмки на складе.',
+                      title: expeditorLabel(
+                        'Не хватает бонусной части',
+                        'Bonus qismi yetarli emas',
+                      ),
+                      body: expeditorLabel(
+                        'По правилам возврата с полки бонусной части не хватает на '
+                            '${formatMoneySpaced(bonusDebt)}. '
+                            'Эта сумма будет отнесена на баланс (долг) клиента '
+                            'после приёмки на складе.',
+                        'Polkadan qaytarish qoidalariga ko\'ra bonus qismi '
+                            '${formatMoneySpaced(bonusDebt)} ga yetmaydi. '
+                            'Bu summa omborda qabul qilingandan keyin mijoz '
+                            'balansiga (qarz) yoziladi.',
+                      ),
                       extra: warnings
                           .where((w) => !w.contains('Долг скидка') && !w.contains('Скидка по заказу'))
                           .toList(),
@@ -1796,24 +1948,41 @@ class _ExpeditorReturnByOrderPageState
                   if (hasDiscountDebt) ...[
                     const SizedBox(height: 14),
                     _debtWarningCard(
-                      title: 'Долг скидка',
+                      title: expeditorLabel('Долг скидка', 'Chegirma qarzi'),
                       body: discountDebtNote?.trim().isNotEmpty == true
                           ? '${discountDebtNote!.trim()}\n\n'
-                              "${formatMoneySpaced(discountDebt)} So'm будет отнесено "
-                              'на баланс клиента после приёмки на складе '
-                              '(скидка по оставшемуся товару отозвана).'
-                          : 'Условие скидки по заказу больше не выполняется. '
-                              "${formatMoneySpaced(discountDebt)} So'm — долг скидка "
-                              'на баланс клиента после приёмки на складе.',
+                              '${expeditorLabel(
+                                '${formatMoneySpaced(discountDebt)} будет отнесено '
+                                    'на баланс клиента после приёмки на складе '
+                                    '(скидка по оставшемуся товару отозвана).',
+                                '${formatMoneySpaced(discountDebt)} omborda qabul '
+                                    'qilingandan keyin mijoz balansiga yoziladi '
+                                    '(qolgan mahsulot bo\'yicha chegirma bekor qilindi).',
+                              )}'
+                          : expeditorLabel(
+                              'Условие скидки по заказу больше не выполняется. '
+                                  '${formatMoneySpaced(discountDebt)} — долг скидка '
+                                  'на баланс клиента после приёмки на складе.',
+                              'Zakaz bo\'yicha chegirma sharti endi bajarilmaydi. '
+                                  '${formatMoneySpaced(discountDebt)} — chegirma qarzi '
+                                  'omborda qabul qilingandan keyin mijoz balansiga yoziladi.',
+                            ),
                     ),
                   ] else if (hasDiscountRecalc) ...[
                     const SizedBox(height: 14),
                     _debtWarningCard(
-                      title: 'Скидка будет пересчитана',
-                      body:
-                          'Сумма скидки по исходному заказу уменьшится пропорционально '
-                          'возврату. Дополнительный долг по скидке не начисляется '
-                          '(возврат уже по цене со скидкой).',
+                      title: expeditorLabel(
+                        'Скидка будет пересчитана',
+                        'Chegirma qayta hisoblanadi',
+                      ),
+                      body: expeditorLabel(
+                        'Сумма скидки по исходному заказу уменьшится пропорционально '
+                            'возврату. Дополнительный долг по скидке не начисляется '
+                            '(возврат уже по цене со скидкой).',
+                        'Dastlabki zakaz bo\'yicha chegirma summasi qaytarishga '
+                            'mutanosib kamayadi. Chegirma bo\'yicha qo\'shimcha qarz '
+                            'yozilmaydi (qaytarish chegirmali narxda).',
+                      ),
                       tone: AppColors.info,
                     ),
                   ],
@@ -1830,9 +1999,9 @@ class _ExpeditorReturnByOrderPageState
                                   color: AppColors.borderLight,),
                             ),
                             onPressed: () => Navigator.pop(ctx, false),
-                            child: const Text('Отмена',
+                            child: Text(expeditorLabel('Отмена', 'Bekor qilish'),
                                 style:
-                                    TextStyle(fontWeight: FontWeight.w700),),
+                                    const TextStyle(fontWeight: FontWeight.w700),),
                           ),
                         ),
                       ),
@@ -1851,8 +2020,14 @@ class _ExpeditorReturnByOrderPageState
                             onPressed: () => Navigator.pop(ctx, true),
                             child: Text(
                                 hasDebt
-                                    ? 'Подтвердить (с долгом)'
-                                    : 'Подтвердить возврат',
+                                    ? expeditorLabel(
+                                        'Подтвердить (с долгом)',
+                                        'Tasdiqlash (qarz bilan)',
+                                      )
+                                    : expeditorLabel(
+                                        'Подтвердить возврат',
+                                        'Qaytarishni tasdiqlash',
+                                      ),
                                 style: const TextStyle(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w700,),),
@@ -1932,7 +2107,7 @@ class _ExpeditorReturnByOrderPageState
   Future<void> _doSubmit(int orderId) async {
     final lines = _aggregatedLines(withSwap: true);
     if (lines.isEmpty) {
-      _toast('Укажите количество');
+      _toast(expeditorLabel('Укажите количество', 'Miqdorni kiriting'));
       return;
     }
 
@@ -1946,7 +2121,7 @@ class _ExpeditorReturnByOrderPageState
       ref,
       context: context,
       required: policy.fingerprintRequired,
-      reason: 'Подтвердите возврат',
+      reason: ExpeditorReturnByOrderL10n.confirmReturn(),
     );
     if (!confirmed) return;
 
@@ -1960,7 +2135,7 @@ class _ExpeditorReturnByOrderPageState
             note: _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
           );
       ref.invalidate(expeditorReturnCompositionProvider(orderId));
-      ref.invalidate(expeditorReturnByOrderOrdersProvider);
+      ref.invalidate(expeditorReturnByOrderOrdersProvider(widget.initialClientId));
       ref.invalidate(expeditorDashboardProvider);
       ref.invalidate(deliveriesProvider(null));
       if (!mounted) return;
@@ -1968,12 +2143,20 @@ class _ExpeditorReturnByOrderPageState
       final discDebt = double.tryParse('${res['discount_debt_amount'] ?? 0}') ?? 0;
       final parts = <String>[
         if (refund != null)
-          'Возврат оформлен · сумма: ${formatMoneySpaced(double.tryParse(refund) ?? 0)}'
+          expeditorLabel(
+            'Возврат оформлен · сумма: ${formatMoneySpaced(double.tryParse(refund) ?? 0)}',
+            'Qaytarish rasmiylashtirildi · summa: ${formatMoneySpaced(double.tryParse(refund) ?? 0)}',
+          )
         else
-          'Возврат оформлен',
+          expeditorLabel('Возврат оформлен', 'Qaytarish rasmiylashtirildi'),
       ];
       if (discDebt > 0.0001) {
-        parts.add('Долг скидка: ${formatMoneySpaced(discDebt)} · после приёмки');
+        parts.add(
+          expeditorLabel(
+            'Долг скидка: ${formatMoneySpaced(discDebt)} · после приёмки',
+            'Chegirma qarzi: ${formatMoneySpaced(discDebt)} · qabul qilingandan keyin',
+          ),
+        );
       }
       _toast(
         parts.join('\n'),
@@ -1981,9 +2164,19 @@ class _ExpeditorReturnByOrderPageState
       );
       if (context.canPop()) context.pop();
     } on ApiException catch (e) {
-      if (mounted) _toast('Ошибка: ${e.message}', color: AppColors.error);
+      if (mounted) {
+        _toast(
+          expeditorLabel('Ошибка: ${e.message}', 'Xatolik: ${e.message}'),
+          color: AppColors.error,
+        );
+      }
     } catch (e) {
-      if (mounted) _toast('Ошибка: $e', color: AppColors.error);
+      if (mounted) {
+        _toast(
+          expeditorLabel('Ошибка: $e', 'Xatolik: $e'),
+          color: AppColors.error,
+        );
+      }
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -2019,7 +2212,7 @@ class _ExpeditorReturnByOrderPageState
                   _swap.clear();
                   _method = _ReturnMethod.byProducts;
                 }),
-                child: const Text('К списку заказов'),
+                child: Text(ExpeditorReturnByOrderL10n.backToOrders()),
               ),
             ],
           ],
@@ -2033,17 +2226,29 @@ class _ExpeditorReturnByOrderPageState
       case 'RETURN_FILTER_EMPTY':
       case 'RETURN_ORDER_OUT_OF_FILTER':
       case 'ORDER_OUT_OF_FILTER':
-        return 'Этот заказ вне периода/баланса, разрешённого настройками возврата';
+        return expeditorLabel(
+          'Этот заказ вне периода/баланса, разрешённого настройками возврата',
+          'Bu zakaz qaytarish sozlamalarida ruxsat etilgan davr/balansdan tashqarida',
+        );
       case 'ORDER_FULLY_RETURNED':
-        return 'Заказ уже полностью возвращён';
+        return expeditorLabel(
+          'Заказ уже полностью возвращён',
+          'Zakaz allaqachon to\'liq qaytarilgan',
+        );
       case 'ORDER_NOT_DELIVERED':
       case 'BAD_STATUS':
-        return 'Возврат возможен только для доставленного заказа';
+        return expeditorLabel(
+          'Возврат возможен только для доставленного заказа',
+          'Qaytarish faqat yetkazilgan zakaz uchun mumkin',
+        );
       case 'ReturnDisabled':
       case 'RETURN_DISABLED':
-        return 'Возврат с полки отключён в настройках администратора';
+        return expeditorLabel(
+          'Возврат с полки отключён в настройках администратора',
+          'Polkadan qaytarish administrator sozlamalarida o\'chirilgan',
+        );
       default:
-        return 'Ошибка: $code';
+        return expeditorLabel('Ошибка: $code', 'Xatolik: $code');
     }
   }
 }

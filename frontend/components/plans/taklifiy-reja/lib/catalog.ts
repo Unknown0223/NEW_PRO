@@ -13,5 +13,5 @@ export function kpiLabel(c: ProposalController, id: number): string {
 
 export function directionLabel(c: ProposalController, id: number): string {
   const name = c.liveMeta?.directions.find((d) => d.id === id)?.name;
-  return name ?? `Yo‘nalish ${id}`;
+  return name ?? `Направление ${id}`;
 }

@@ -21,6 +21,10 @@ export {
   type ExpeditorPaymentMethodDto
 } from "./mobile.expeditor.payments.service";
 export {
+  createMobileExpeditorClientPayment,
+  getMobileExpeditorClientPaymentContext
+} from "./mobile.expeditor.client-payments.service";
+export {
   createMobileExpeditorReturnByOrder,
   getMobileExpeditorReturnByOrderComposition,
   listMobileExpeditorReturnByOrderOrders,

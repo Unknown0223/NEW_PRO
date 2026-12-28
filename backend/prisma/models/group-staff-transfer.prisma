@@ -1,0 +1,78 @@
+/// Xodimni boshqa rolga o'tkazish so'rovi (HR yozadi, ierarxiya tasdiqlaydi).
+model StaffTransferRequest {
+  id                 Int       @id @default(autoincrement())
+  tenant_id          Int
+  user_id            Int?
+  /// transfer | hire | fire
+  kind               String    @default("transfer")
+  hire_name          String?
+  hire_login         String?
+  hire_password_hash String?
+  web_login          String?
+  web_password_hash  String?
+  from_role          String
+  to_role            String
+  /// Yangi ish o'rni (ish o'rni turi bo'lgan rollar uchun)
+  to_slot_id         Int?
+  /// Kassirga o'tishda tanlangan kassa
+  to_cash_desk_id    Int?
+  /// O'tkazishdan keyingi bevosita rahbar (bo'sh — o'zgarmaydi)
+  to_manager_user_id Int?
+  effective_date     DateTime  @db.Date
+  /// `all` — ketma-ket hamma; `any` — bittasi yetadi
+  approval_mode      String
+  reason             String
+  /// draft | pending | approved | returned | cancelled | applied
+  status             String    @default("pending")
+  probation_days     Int       @default(0)
+  /// Yuborishda snapshot: [{ step, user_id }]
+  chain              Json      @default("[]")
+  created_by         Int
+  created_at         DateTime  @default(now())
+  updated_at         DateTime  @updatedAt
+  decided_at         DateTime?
+  applied_at         DateTime?
+  probation_reminded_at DateTime?
+  probation_ended_notified_at DateTime?
+
+  approvals StaffTransferApproval[]
+
+  @@index([tenant_id, status])
+  @@index([tenant_id, user_id])
+  @@map("staff_transfer_requests")
+}
+
+/// So'rovdagi bitta tasdiq/qaytarish qarori. Yuqoridagi qaytarish `voided_at` qo'yadi.
+model StaffTransferApproval {
+  id               Int       @id @default(autoincrement())
+  tenant_id        Int
+  request_id       Int
+  step             Int
+  approver_user_id Int
+  /// approve | return
+  decision         String
+  comment          String
+  decided_at       DateTime  @default(now())
+  voided_at        DateTime?
+
+  request StaffTransferRequest @relation(fields: [request_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id, request_id])
+  @@index([tenant_id, approver_user_id])
+  @@map("staff_transfer_approvals")
+}
+
+/// Xodim rol tarixi — o'tkazish kuchga kirganda yoziladi.
+model StaffRoleHistory {
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int
+  user_id        Int
+  from_role      String
+  to_role        String
+  effective_date DateTime @db.Date
+  request_id     Int?
+  created_at     DateTime @default(now())
+
+  @@index([tenant_id, user_id, effective_date])
+  @@map("staff_role_history")
+}

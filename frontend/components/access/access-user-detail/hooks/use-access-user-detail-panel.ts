@@ -314,6 +314,27 @@ export function useAccessUserDetailPanel({
     }
   });
 
+  const unlockLoginMut = useMutation({
+    mutationFn: async () => {
+      await api.post(`/api/${tenantSlug}/access/users/${userId}/unlock-login`);
+    },
+    onSuccess: () => {
+      qc.setQueryData<DetailResponse>(["access-user-detail", tenantSlug, userId], (old) => {
+        if (!old) return old;
+        return {
+          ...old,
+          user: {
+            ...old.user,
+            failed_login_count: 0,
+            locked_until: null,
+            login_locked: false
+          }
+        };
+      });
+      void qc.invalidateQueries({ queryKey: ["access-user-detail", tenantSlug, userId] });
+    }
+  });
+
   const grantDelegationSet = useMemo(() => {
     const keys = detailQ.data?.grant_delegation_operation_keys;
     return keys ? new Set(keys) : null;
@@ -982,33 +1003,89 @@ export function useAccessUserDetailPanel({
       }
       return;
     } else if (modal === "territory") {
-      await patchMut.mutateAsync({
-        territory_ids: [...modalSel].map(Number).filter((n) => Number.isInteger(n) && n > 0)
-      });
+      try {
+        await patchMut.mutateAsync({
+          territory_ids: [...modalSel].map(Number).filter((n) => Number.isInteger(n) && n > 0)
+        });
+      } catch (err) {
+        setBulkFeedback({
+          tone: "err",
+          text: userMessageAfterAccessPatchFailure(err, "Не удалось сохранить территории")
+        });
+        return;
+      }
     } else if (modal === "cash") {
-      await patchMut.mutateAsync({
-        cash_desk_ids: [...modalSel].map(Number).filter((n) => Number.isInteger(n) && n > 0)
-      });
+      try {
+        await patchMut.mutateAsync({
+          cash_desk_ids: [...modalSel].map(Number).filter((n) => Number.isInteger(n) && n > 0)
+        });
+      } catch (err) {
+        setBulkFeedback({
+          tone: "err",
+          text: userMessageAfterAccessPatchFailure(err, "Не удалось сохранить кассы")
+        });
+        return;
+      }
     } else if (modal === "warehouse") {
-      await patchMut.mutateAsync({
-        warehouse_ids: [...modalSel].map(Number).filter((n) => Number.isInteger(n) && n > 0)
-      });
+      try {
+        await patchMut.mutateAsync({
+          warehouse_ids: [...modalSel].map(Number).filter((n) => Number.isInteger(n) && n > 0)
+        });
+      } catch (err) {
+        setBulkFeedback({
+          tone: "err",
+          text: userMessageAfterAccessPatchFailure(err, "Не удалось сохранить склады")
+        });
+        return;
+      }
     } else if (modal === "branch") {
-      await patchMut.mutateAsync({
-        branch_codes: [...modalSel].map((x) => String(x).trim()).filter(Boolean)
-      });
+      try {
+        await patchMut.mutateAsync({
+          branch_codes: [...modalSel].map((x) => String(x).trim()).filter(Boolean)
+        });
+      } catch (err) {
+        setBulkFeedback({
+          tone: "err",
+          text: userMessageAfterAccessPatchFailure(err, "Не удалось сохранить филиалы")
+        });
+        return;
+      }
     } else if (modal === "payment") {
-      await patchMut.mutateAsync({
-        payment_methods: [...modalSel].map((x) => String(x).trim()).filter(Boolean)
-      });
+      try {
+        await patchMut.mutateAsync({
+          payment_methods: [...modalSel].map((x) => String(x).trim()).filter(Boolean)
+        });
+      } catch (err) {
+        setBulkFeedback({
+          tone: "err",
+          text: userMessageAfterAccessPatchFailure(err, "Не удалось сохранить способы оплаты")
+        });
+        return;
+      }
     } else if (modal === "direction") {
-      await patchMut.mutateAsync({
-        trade_direction_ids: [...modalSel].map(Number).filter((n) => Number.isInteger(n) && n > 0)
-      });
+      try {
+        await patchMut.mutateAsync({
+          trade_direction_ids: [...modalSel].map(Number).filter((n) => Number.isInteger(n) && n > 0)
+        });
+      } catch (err) {
+        setBulkFeedback({
+          tone: "err",
+          text: userMessageAfterAccessPatchFailure(err, "Не удалось сохранить направления")
+        });
+        return;
+      }
     } else if (modal === "staff") {
-      await patchMut.mutateAsync({
-        supervisee_user_ids: [...modalSel].map(Number).filter((n) => Number.isInteger(n) && n > 0)
-      });
+      try {
+        await patchMut.mutateAsync({
+          supervisee_user_ids: [...modalSel].map(Number).filter((n) => Number.isInteger(n) && n > 0)
+        });
+      } catch (err) {
+        setBulkFeedback({
+          tone: "err",
+          text: userMessageAfterAccessPatchFailure(err, "Не удалось сохранить сотрудников")
+        });
+        return;
+      }
     }
     setModal(null);
   };
@@ -1088,6 +1165,7 @@ export function useAccessUserDetailPanel({
     user,
     openModal,
     patchMut,
+    unlockLoginMut,
     detailQ,
     catalogQ,
     territoriesQ,

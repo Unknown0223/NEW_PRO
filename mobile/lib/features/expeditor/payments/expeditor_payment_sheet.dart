@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_exceptions.dart';
@@ -8,39 +9,55 @@ import '../../../core/auth/biometric_transaction_confirm.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/errors/error_reporter.dart';
 import '../../../core/face/face_verification_flow.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_typography.dart';
-import '../../../core/ui/agent_ui.dart';
 import '../../../core/ui/agent_ui_extended.dart';
 import '../../agent/orders/order_create_models.dart' show formatMoneySpaced;
 import '../config/expeditor_config_enforcement.dart';
 import '../expeditor_providers.dart';
+import '../shared/tezyuk_expeditor_chrome.dart';
+import '../shared/tezyuk_stitch.dart';
+import 'expeditor_payment_edit_header.dart';
+import 'tezyuk_pay_chrome.dart';
 
-/// Pastdan tepaga suriladigan to'lov oynasi (Добавить оплату uslubida).
-/// Qiymatlar 3 xonali guruhlanadi, qoldiq/kutilayotgan/xato ko'rsatiladi.
+/// «To'lovni o'zgartirish» modali: summa, to'lov turi, izoh.
+/// [returned] — kassir qaytargan to'lov (mijoz, zakaz, taymer, izoh).
 Future<bool?> showExpeditorPaymentSheet(
   BuildContext context, {
   required int orderId,
-  String title = 'Добавить оплату',
+  String? title,
+  Map<String, dynamic>? returned,
 }) {
-  return showModalBottomSheet<bool>(
+  return showDialog<bool>(
     context: context,
-    isScrollControlled: true,
-    backgroundColor: AppColors.surface,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+    barrierColor: TzColors.onSurface.withValues(alpha: 0.4),
+    builder: (_) => Dialog(
+      backgroundColor: TzColors.surfaceLowest,
+      surfaceTintColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(TzRadius.lg),
+        side: const BorderSide(color: TzColors.outlineVariant),
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 384),
+        child: ExpeditorPaymentSheet(
+          orderId: orderId,
+          title: title,
+          returned: returned,
+        ),
+      ),
     ),
-    builder: (_) => ExpeditorPaymentSheet(orderId: orderId, title: title),
   );
 }
 
 class ExpeditorPaymentSheet extends ConsumerStatefulWidget {
   final int orderId;
-  final String title;
+  final String? title;
+  final Map<String, dynamic>? returned;
   const ExpeditorPaymentSheet({
     super.key,
     required this.orderId,
-    this.title = 'Добавить оплату',
+    this.title,
+    this.returned,
   });
 
   @override
@@ -49,45 +66,82 @@ class ExpeditorPaymentSheet extends ConsumerStatefulWidget {
 }
 
 class _ExpeditorPaymentSheetState extends ConsumerState<ExpeditorPaymentSheet> {
-  final _controllers = <String, TextEditingController>{};
+  final _amount = TextEditingController();
   final _comment = TextEditingController();
+  final _amounts = <String, String>{};
+  String? _type;
+  bool _prefilled = false;
   bool _consignment = false;
   bool _submitting = false;
   String? _error;
+  Timer? _ticker;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.returned != null) {
+      _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) setState(() {});
+      });
+    }
+  }
 
   @override
   void dispose() {
-    for (final c in _controllers.values) {
-      c.dispose();
-    }
+    _ticker?.cancel();
+    _amount.dispose();
     _comment.dispose();
     super.dispose();
   }
 
-  TextEditingController _ctrl(String key) =>
-      _controllers.putIfAbsent(key, () => TextEditingController());
+  void _prefill(List<Map<String, dynamic>> methods) {
+    if (_prefilled || methods.isEmpty) return;
+    _prefilled = true;
+    final keys = methods.map((m) => m['payment_type']?.toString() ?? '');
+    final rType = widget.returned?['payment_type']?.toString();
+    _type = rType != null && keys.contains(rType) ? rType : keys.first;
+    final rAmount = (widget.returned?['amount'] as num?)?.toDouble();
+    if (rAmount != null && rAmount > 0) {
+      _amount.text = formatMoneySpaced(rAmount);
+    }
+  }
 
-  Future<void> _submit(
-    List<Map<String, dynamic>> methods, {
-    double maxPayable = 0,
-  }) async {
+  void _selectType(String v) {
+    final cur = _type;
+    if (cur != null) _amounts[cur] = _amount.text;
+    setState(() {
+      _type = v;
+      _amount.text = _amounts[v] ?? '';
+    });
+  }
+
+  Future<void> _submit({double maxPayable = 0}) async {
     final slug = ref.read(sessionProvider).tenantSlug ?? '';
     if (slug.isEmpty) return;
+    final cur = _type;
+    if (cur != null) _amounts[cur] = _amount.text;
     final entries = <MapEntry<String, double>>[];
-    for (final m in methods) {
-      final key = m['payment_type']?.toString() ?? '';
-      if (key.isEmpty) continue;
-      final amount = parseGroupedNumber(_ctrl(key).text);
-      if (amount > 0) entries.add(MapEntry(key, amount));
+    for (final e in _amounts.entries) {
+      final amount = parseGroupedNumber(e.value);
+      if (e.key.isNotEmpty && amount > 0) entries.add(MapEntry(e.key, amount));
     }
     if (entries.isEmpty) {
-      setState(() => _error = 'Введите сумму оплаты');
+      setState(
+        () => _error = expeditorLabel(
+          'Введите сумму оплаты',
+          'To\'lov summasini kiriting',
+        ),
+      );
       return;
     }
-    final totalEntered = entries.fold<double>(0, (s, e) => s + e.value);
-    if (maxPayable > 0 && totalEntered > maxPayable + 0.01) {
-      setState(() => _error =
-          'Сумма превышает доступную: ${formatMoneySpaced(maxPayable)}',);
+    final amount = entries.fold<double>(0, (s, e) => s + e.value);
+    if (maxPayable > 0 && amount > maxPayable + 0.01) {
+      setState(
+        () => _error = expeditorLabel(
+          'Сумма превышает доступную: ${formatMoneySpaced(maxPayable)}',
+          'Summa ruxsat etilgandan oshdi: ${formatMoneySpaced(maxPayable)}',
+        ),
+      );
       return;
     }
     setState(() {
@@ -101,18 +155,22 @@ class _ExpeditorPaymentSheetState extends ConsumerState<ExpeditorPaymentSheet> {
       ref,
       context: context,
       required: policy.fingerprintRequired,
-      reason: 'Подтвердите оплату',
+      reason: expeditorLabel('Подтвердите оплату', 'To\'lovni tasdiqlang'),
     );
     if (!confirmed) {
       if (mounted) setState(() => _submitting = false);
       return;
     }
+    if (!mounted) return;
     if (!await FaceVerificationFlow.ensure(
       context,
       ref,
       verifyContext: 'payment_accept',
       orderId: widget.orderId,
-      title: 'Подтверждение лица при оплате',
+      title: expeditorLabel(
+        'Подтверждение лица при оплате',
+        'To\'lovda yuzni tasdiqlash',
+      ),
     )) {
       if (mounted) setState(() => _submitting = false);
       return;
@@ -173,241 +231,162 @@ class _ExpeditorPaymentSheetState extends ConsumerState<ExpeditorPaymentSheet> {
   Widget build(BuildContext context) {
     final ctx = ref.watch(expeditorPaymentContextProvider(widget.orderId));
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          child: ctx.when(
-            loading: () => const Padding(
-              padding: EdgeInsets.symmetric(vertical: 40),
-              child: Center(
-                  child: CircularProgressIndicator(
-                      color: AppColors.expeditorAccent,),),
-            ),
-            error: (e, _) => Padding(
-              padding: const EdgeInsets.symmetric(vertical: 30),
-              child: Text('Ошибка: $e',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.error),),
-            ),
-            data: (data) => _form(data),
+      padding: const EdgeInsets.all(TzSpace.lg),
+      child: ctx.when(
+        loading: () => const Padding(
+          padding: EdgeInsets.symmetric(vertical: 40),
+          child: Center(
+            child: CircularProgressIndicator(color: TzColors.primary),
           ),
         ),
+        error: (e, _) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _header(),
+            const SizedBox(height: TzSpace.md),
+            TzNoticeBox(expeditorLabel('Ошибка: $e', 'Xatolik: $e'), error: true),
+          ],
+        ),
+        data: _form,
       ),
     );
+  }
+
+  Widget _header() => ExpeditorPaymentEditHeader(
+        title: widget.title ??
+            expeditorLabel('Добавить оплату', 'To\'lov qo\'shish'),
+        returned: widget.returned,
+        onClose: _submitting ? null : () => Navigator.pop(context),
+      );
+
+  (String, String) _methodEntry(Map<String, dynamic> m) {
+    final key = m['payment_type'].toString();
+    final label = expeditorPayMethodLabel(key, fallback: m['name']?.toString());
+    final other = key == _type ? 0.0 : parseGroupedNumber(_amounts[key] ?? '');
+    return (key, other > 0 ? '$label • ${formatMoneySpaced(other)}' : label);
   }
 
   Widget _form(Map<String, dynamic> data) {
     final methods = ((data['payment_methods'] as List?) ?? const [])
         .map((e) => Map<String, dynamic>.from(e as Map))
+        .where((m) => (m['payment_type']?.toString() ?? '').isNotEmpty)
         .toList();
-    final currency = data['currency_symbol']?.toString() ?? 'UZS';
+    _prefill(methods);
     final remaining = (data['remaining'] as num?)?.toDouble() ?? 0;
     final clientDebt = (data['client_debt'] as num?)?.toDouble() ?? 0;
     final pendingTotal = (data['pending_total'] as num?)?.toDouble() ?? 0;
     final maxPayable = (data['max_payable'] as num?)?.toDouble() ??
         (remaining > clientDebt ? remaining : clientDebt);
     final nothingPayable = maxPayable <= 0.01;
+    final reason = widget.returned?['reason']?.toString().trim();
+    final muted = TzText.bodySm.copyWith(color: TzColors.onSurfaceVariant);
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const AgentSheetHandle(),
-        const SizedBox(height: 6),
-        Stack(
-          alignment: Alignment.center,
-          children: [
-            Text(widget.title,
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),),
-            Align(
-              alignment: Alignment.centerRight,
-              child: IconButton(
-                icon: const Icon(Icons.close, color: AppColors.textMuted),
-                onPressed: () => Navigator.pop(context),
+    return SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _header(),
+          const SizedBox(height: TzSpace.md),
+          if (reason != null && reason.isNotEmpty) ...[
+            TzNoticeBox(
+              '${expeditorLabel('Комментарий кассира', 'Kassir izohi')}: $reason',
+            ),
+            const SizedBox(height: TzSpace.md),
+          ],
+          ExpeditorPaymentContextInfo(
+            remaining: remaining,
+            clientDebt: clientDebt,
+            pendingTotal: pendingTotal,
+            nothingPayable: nothingPayable,
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: TzSpace.sm),
+            TzNoticeBox(_error!, error: true),
+          ],
+          const SizedBox(height: TzSpace.md),
+          TzFieldLabel(
+            '${expeditorLabel('Сумма оплаты', 'To\'lov summasi')} (${tzSomUnit()})',
+          ),
+          TextField(
+            controller: _amount,
+            keyboardType: TextInputType.number,
+            textAlign: TextAlign.right,
+            style: TzText.monoMd,
+            inputFormatters: const [ThousandsTextInputFormatter()],
+            decoration: tzInputDecoration(),
+          ),
+          const SizedBox(height: TzSpace.md),
+          TzFieldLabel(expeditorLabel('Способ оплаты', 'To\'lov usuli')),
+          if (methods.isEmpty)
+            Text(
+              expeditorLabel(
+                'Нет доступных методов оплаты',
+                'To\'lov usullari mavjud emas',
+              ),
+              style: muted,
+            )
+          else
+            TzMethodGrid(
+              methods: [
+                for (final m in methods) _methodEntry(m),
+              ],
+              selected: _type,
+              onSelect: _submitting ? null : _selectType,
+            ),
+          const SizedBox(height: TzSpace.sm),
+          TzCheckRow(
+            label: expeditorLabel('Консигнация', 'Konsignatsiya'),
+            value: _consignment,
+            onChanged:
+                _submitting ? null : (v) => setState(() => _consignment = v),
+          ),
+          const SizedBox(height: TzSpace.sm),
+          TzFieldLabel(
+            expeditorLabel(
+              'Комментарий курьера (необязательно)',
+              'Kuryer izohi (ixtiyoriy)',
+            ),
+          ),
+          TextField(
+            controller: _comment,
+            style: TzText.bodySm,
+            decoration: tzInputDecoration(
+              hint: expeditorLabel(
+                'Например: клиент оплатил картой',
+                'Masalan: mijoz karta orqali to\'ladi',
               ),
             ),
-          ],
-        ),
-        const SizedBox(height: 4),
-        Text(
-          remaining > 0
-              ? 'Остаток по заказу: ${formatMoneySpaced(remaining)} $currency'
-              : 'Долг клиента: ${formatMoneySpaced(clientDebt)} $currency',
-          style: AppTypography.caption.copyWith(color: AppColors.textMuted),
-        ),
-        if (remaining > 0 && clientDebt > remaining)
-          Text('Долг клиента: ${formatMoneySpaced(clientDebt)} $currency',
-              style:
-                  AppTypography.caption.copyWith(color: AppColors.textMuted),),
-        if (pendingTotal > 0) ...[
-          const SizedBox(height: 4),
-          Text(
-            'Ожидает подтверждения: ${formatMoneySpaced(pendingTotal)} $currency',
-            style: AppTypography.caption.copyWith(color: AppColors.warning),
           ),
-        ],
-        if (nothingPayable) ...[
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: AppColors.warning.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(10),
+          const SizedBox(height: TzSpace.md),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(44),
+              textStyle: TzText.labelMd,
             ),
-            child: Row(
-              children: [
-                const Icon(Icons.info_outline,
-                    size: 18, color: AppColors.warning,),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    pendingTotal > 0
-                        ? 'Оплата уже внесена и ожидает подтверждения кассой.'
-                        : 'По этому заказу нет суммы к оплате.',
-                    style: AppTypography.caption
-                        .copyWith(color: AppColors.textSecondary),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-        if (_error != null) ...[
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: AppColors.error.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.error_outline,
-                    size: 18, color: AppColors.error,),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(_error!,
-                      style: AppTypography.caption
-                          .copyWith(color: AppColors.error),),
-                ),
-              ],
-            ),
-          ),
-        ],
-        const SizedBox(height: 12),
-        Flexible(
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (methods.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    child: Text('Нет доступных методов оплаты',
-                        textAlign: TextAlign.center,
-                        style: AppTypography.caption
-                            .copyWith(color: AppColors.textMuted),),
-                  )
-                else
-                  ...methods.map((m) {
-                    final key = m['payment_type']?.toString() ?? '';
-                    final name = m['name']?.toString() ?? key;
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: TextField(
-                        controller: _ctrl(key),
-                        keyboardType: TextInputType.number,
-                        inputFormatters: const [
-                          ThousandsTextInputFormatter(),
-                        ],
-                        decoration: InputDecoration(
-                          labelText: '$name ($currency)',
-                          border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(10),
-                            borderSide: const BorderSide(
-                                color: AppColors.expeditorAccent, width: 1.5,),
-                          ),
-                        ),
-                      ),
-                    );
-                  }),
-                Container(
-                  decoration: BoxDecoration(
-                    color: AppColors.background,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: CheckboxListTile(
-                    value: _consignment,
-                    onChanged: (v) => setState(() => _consignment = v ?? false),
-                    activeColor: AppColors.expeditorAccent,
-                    controlAffinity: ListTileControlAffinity.leading,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-                    title: const Text('Консигнация',
-                        style: TextStyle(fontWeight: FontWeight.w600),),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _comment,
-                  maxLines: 2,
-                  decoration: InputDecoration(
-                    labelText: 'Комментарий',
-                    alignLabelWithHint: true,
-                    border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(
-                          color: AppColors.expeditorAccent, width: 1.5,),
+            onPressed: (_submitting || nothingPayable)
+                ? null
+                : () => _submit(maxPayable: maxPayable),
+            icon: _submitting
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
                     ),
-                  ),
-                ),
-              ],
+                  )
+                : const Icon(Icons.check_circle_outline, size: 18),
+            label: Text(
+              expeditorLabel(
+                'Сохранить и отправить кассиру',
+                'Saqlash va kassirga yuborish',
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: 14),
-        Row(
-          children: [
-            Expanded(
-              child: FilledButton.tonal(
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.surfaceVariant,
-                  foregroundColor: AppColors.textSecondary,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                ),
-                onPressed: _submitting ? null : () => Navigator.pop(context),
-                child: const Text('Выйти',
-                    style: TextStyle(fontWeight: FontWeight.w700),),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.expeditorAccent,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                ),
-                onPressed: (_submitting || nothingPayable)
-                    ? null
-                    : () => _submit(methods, maxPayable: maxPayable),
-                child: _submitting
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white,),
-                      )
-                    : const Text('Добавить',
-                        style: TextStyle(fontWeight: FontWeight.w700),),
-              ),
-            ),
-          ],
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

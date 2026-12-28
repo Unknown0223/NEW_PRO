@@ -17,7 +17,14 @@ export type RecordsFilter = {
   userIds?: number[];
 };
 
-export type PayrollColumn = { id: number; name: string; type: "allowance" | "deduction"; system_key: string | null; color: string | null };
+export type PayrollColumn = {
+  id: number;
+  name: string;
+  type: "allowance" | "deduction";
+  system_key: string | null;
+  color: string | null;
+  calc_type: "formula" | "manual" | "system";
+};
 
 export type PayrollRowDto = {
   id: number;
@@ -58,10 +65,14 @@ const n = (v: unknown) => Number(v ?? 0);
 export async function listPayrollColumns(tenantId: number): Promise<PayrollColumn[]> {
   const rows = await prisma.payrollItem.findMany({
     where: { tenant_id: tenantId, OR: [{ is_active: true }, { NOT: { system_key: null } }] },
-    select: { id: true, name: true, type: true, system_key: true, color: true },
+    select: { id: true, name: true, type: true, system_key: true, color: true, calc_type: true },
     orderBy: [{ type: "asc" }, { sort_order: "asc" }, { name: "asc" }]
   });
-  return rows.map((r) => ({ ...r, type: r.type === "deduction" ? "deduction" : "allowance" }));
+  return rows.map((r) => ({
+    ...r,
+    type: r.type === "deduction" ? "deduction" : "allowance",
+    calc_type: r.calc_type === "formula" || r.calc_type === "system" ? r.calc_type : "manual"
+  }));
 }
 
 export async function listPayrollRecords(tenantId: number, f: RecordsFilter) {
@@ -168,8 +179,11 @@ export async function listPayrollRecords(tenantId: number, f: RecordsFilter) {
 export async function getPayrollRecordDetail(tenantId: number, id: number) {
   const r = await prisma.payrollRecord.findFirst({ where: { id, tenant_id: tenantId }, include: { lines: true } });
   if (!r) throw new PayrollError("NOT_FOUND");
-  const [items, payouts, advances, user] = await Promise.all([
-    prisma.payrollItem.findMany({ where: { tenant_id: tenantId }, select: { id: true, name: true, type: true, system_key: true } }),
+  const [items, payouts, advances, user, bonusLinks] = await Promise.all([
+    prisma.payrollItem.findMany({
+      where: { tenant_id: tenantId },
+      select: { id: true, name: true, type: true, system_key: true, calc_type: true }
+    }),
     prisma.payrollPayout.findMany({
       where: { tenant_id: tenantId, user_id: r.user_id, year: r.year, month: r.month },
       orderBy: { paid_at: "asc" }
@@ -181,7 +195,26 @@ export async function getPayrollRecordDetail(tenantId: number, id: number) {
     prisma.user.findFirst({
       where: { id: r.user_id, tenant_id: tenantId },
       select: { id: true, name: true, first_name: true, last_name: true, middle_name: true, code: true, role: true }
+    }),
+    prisma.payrollBonusAssignment.findMany({
+      where: { tenant_id: tenantId, user_id: r.user_id, year: r.year, month: r.month },
+      select: { target_item_id: true, kpi_group_id: true }
     })
+  ]);
+  const groupIds = [...new Set(bonusLinks.map((b) => b.kpi_group_id).filter((g) => g > 0))];
+  const [kpiGroups, direction] = await Promise.all([
+    groupIds.length
+      ? prisma.kpiGroup.findMany({
+          where: { tenant_id: tenantId, id: { in: groupIds } },
+          select: { id: true, name: true }
+        })
+      : Promise.resolve([] as Array<{ id: number; name: string }>),
+    r.trade_direction_id != null
+      ? prisma.tradeDirection.findFirst({
+          where: { tenant_id: tenantId, id: r.trade_direction_id },
+          select: { id: true, name: true }
+        })
+      : Promise.resolve(null)
   ]);
   const itemById = new Map(items.map((i) => [i.id, i]));
   return {
@@ -190,6 +223,8 @@ export async function getPayrollRecordDetail(tenantId: number, id: number) {
     year: r.year,
     month: r.month,
     status: r.status,
+    trade_direction_id: r.trade_direction_id,
+    trade_direction: direction?.name ?? null,
     base_salary: n(r.base_salary),
     gross: n(r.gross),
     balance: n(r.balance),
@@ -207,10 +242,13 @@ export async function getPayrollRecordDetail(tenantId: number, id: number) {
       note: l.note,
       explain: l.explain
     })),
+    bonus_links: bonusLinks.map((b) => ({ target_item_id: b.target_item_id, kpi_group_id: b.kpi_group_id })),
+    kpi_groups: kpiGroups.map((g) => ({ id: g.id, name: g.name })),
     scheme_id: r.scheme_id,
     calc_snapshot: r.calc_snapshot,
     frozen_snapshot: r.frozen_snapshot,
     calc_error: r.calc_error,
+    rejected_reason: r.rejected_reason,
     calculated_at: r.calculated_at?.toISOString() ?? null,
     confirmed_at: r.confirmed_at?.toISOString() ?? null,
     payouts: payouts.map((p) => ({

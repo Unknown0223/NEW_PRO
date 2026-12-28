@@ -24,6 +24,8 @@ describe("Заявки — Доступ katalogi", () => {
       "orders.zakaz.update",
       "orders.zakaz.export",
       "orders.zakaz.history",
+      "orders.sostav.update",
+      "orders.bonus_skidka.update",
       "orders.obnovlenie_bonusa.update",
       "orders.sozdanie.create",
       "orders.vozvrat_polki.create",

@@ -49,8 +49,13 @@ export function distanceMeters(lat1: number, lng1: number, lat2: number, lng2: n
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
 }
 
-export function resolveOrderVisitRadiusM(configRadiusM: number | null | undefined): number {
-  return configRadiusM != null && configRadiusM > 0 ? configRadiusM : DEFAULT_ORDER_VISIT_RADIUS_M;
+/**
+ * Web «радиус 250 м» checkbox off → null/0: cheklov o‘chiq.
+ * On bo‘lsa konfiguratsiyadagi metr (odatda 250).
+ * Eski DEFAULT 300 faqat aniq berilganda ishlatiladi — null da majburiy emas.
+ */
+export function resolveOrderVisitRadiusM(configRadiusM: number | null | undefined): number | null {
+  return configRadiusM != null && configRadiusM > 0 ? configRadiusM : null;
 }
 
 export function evaluateOrderVisit(input: {
@@ -85,9 +90,11 @@ export function evaluateOrderVisit(input: {
   let orderDistance: number | null = null;
   if (hasCoords) {
     distance = Math.round(distanceMeters(v.latitude, v.longitude, input.clientLat!, input.clientLng!));
-    const tolerance = Math.min(Math.max(v.accuracy_m ?? 0, 0), MAX_ACCURACY_TOLERANCE_M);
-    if (distance > radius + tolerance) {
-      return { ok: false, code: "VISIT_OUT_OF_RADIUS", meta: { distance_m: distance, radius_m: radius } };
+    if (radius != null) {
+      const tolerance = Math.min(Math.max(v.accuracy_m ?? 0, 0), MAX_ACCURACY_TOLERANCE_M);
+      if (distance > radius + tolerance) {
+        return { ok: false, code: "VISIT_OUT_OF_RADIUS", meta: { distance_m: distance, radius_m: radius } };
+      }
     }
     if (v.order_latitude != null && v.order_longitude != null) {
       orderDistance = Math.round(
@@ -106,7 +113,7 @@ export function evaluateOrderVisit(input: {
       accuracy_m: v.accuracy_m ?? null,
       distance_m: distance,
       reported_distance_m: v.distance_m ?? null,
-      radius_m: radius,
+      radius_m: radius ?? undefined,
       client_has_coords: hasCoords,
       order_latitude: v.order_latitude ?? null,
       order_longitude: v.order_longitude ?? null,

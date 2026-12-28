@@ -39,7 +39,7 @@ export function statusLabel(status: string): string {
 export function statusClass(status: string): string {
   switch (status) {
     case "done":
-      return "bg-emerald-50 text-emerald-700 border-emerald-200";
+      return "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-status-success)] border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)]";
     case "over":
       return "bg-sky-50 text-sky-700 border-sky-200";
     case "warn":

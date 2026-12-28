@@ -18,6 +18,8 @@ import { monthToDateRange } from "@/components/dashboard/shared/date-ranges";
 import { TableColumnSettingsDialog, type ColumnDefItem } from "@/components/data-table/table-column-settings-dialog";
 import { orderTypeLabel } from "@/lib/order-types";
 import { filterSelectClassName } from "@/components/ui/filter-select";
+import { cityFilterPickerItems } from "@/lib/city-filter-picker";
+import { useCityFilterOptions } from "@/lib/use-city-filter-options";
 
 type FilterOptions = {
   date_types: Array<{ id: string; label: string }>;
@@ -159,6 +161,7 @@ function collectPaymentKeys(rows: ReportRow[], totals: ReportData["totals"], cat
 export default function ReportProductSalesPage() {
   const canExport = usePermissions().has("reports.prodazhi_tovarov.export");
   const tenantSlug = useAuthStore((s) => s.tenantSlug);
+  const cityFilterOptions = useCityFilterOptions();
   const hydrated = useAuthStoreHydrated();
   const { from: from0, to: to0 } = monthToDateRange();
 
@@ -293,7 +296,7 @@ export default function ReportProductSalesPage() {
     const zone = draft.territory_1_list[0] ?? "";
     const region = draft.territory_2_list[0] ?? "";
     if (!region) {
-      return (opts?.territory_3 ?? []).map((x) => ({ id: x, title: x }));
+      return cityFilterPickerItems(opts?.territory_3 ?? [], cityFilterOptions);
     }
     const key = `${zone}|||${region}`;
     let cities = opts?.cities_by_zone_region?.[key] ?? [];
@@ -311,13 +314,14 @@ export default function ReportProductSalesPage() {
       cities = [...(opts?.territory_3 ?? [])];
     }
     cities = Array.from(new Set(cities)).sort((a, b) => a.localeCompare(b, "ru"));
-    return cities.map((x) => ({ id: x, title: x }));
+    return cityFilterPickerItems(cities, cityFilterOptions);
   }, [
     draft.territory_1_list,
     draft.territory_2_list,
     opts?.cities_by_zone_region,
     opts?.territory_tree,
-    opts?.territory_3
+    opts?.territory_3,
+    cityFilterOptions
   ]);
 
   const statusItems = (opts?.statuses ?? []).map((x) => ({ id: x.id, title: x.label }));

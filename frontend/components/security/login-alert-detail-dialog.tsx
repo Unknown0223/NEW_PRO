@@ -19,6 +19,7 @@ import {
   type LoginAlertStatus,
   type LoginAlertUser
 } from "@/lib/security/login-alerts-api";
+import { staffPickerDisplayName } from "@/lib/person-display";
 import { LogOut } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -103,9 +104,11 @@ export function LoginAlertDetailDialog({ alertId, onClose, canUpdate }: Props) {
                   return (
                     <div key={u.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 p-2">
                       <div>
-                        <span className="font-medium">{u.name}</span>{" "}
+                        <span className="font-medium">
+                          {staffPickerDisplayName({ name: u.name, login: u.login, id: u.id })}
+                        </span>{" "}
                         <span className="text-muted-foreground">
-                          · {u.login} · {roleLabel(u.role)}
+                          · {roleLabel(u.role)}
                           {!u.is_active ? " · неактивен" : ""}
                         </span>
                         <div className="text-xs text-muted-foreground">
@@ -146,7 +149,11 @@ export function LoginAlertDetailDialog({ alertId, onClose, canUpdate }: Props) {
                       {a.events.map((e) => (
                         <tr key={e.id}>
                           <td className="whitespace-nowrap px-2 py-1.5 tabular-nums">{fmtAlertDate(e.at)}</td>
-                          <td className="px-2 py-1.5">{e.user ? `${e.user.name} (${e.user.login})` : "—"}</td>
+                          <td className="px-2 py-1.5">
+                            {e.user
+                              ? staffPickerDisplayName({ name: e.user.name, login: e.user.login, id: e.user.id })
+                              : "—"}
+                          </td>
                           <td className="px-2 py-1.5">{e.platform === "mobile" ? "Приложение" : "Веб"}</td>
                           <td className="px-2 py-1.5" title={e.user_agent ?? e.device_id ?? undefined}>
                             {e.device_name || (e.device_id ? e.device_id.slice(0, 12) : "—")}
@@ -178,7 +185,7 @@ export function LoginAlertDetailDialog({ alertId, onClose, canUpdate }: Props) {
               ) : a.review_note ? (
                 <p className="whitespace-pre-wrap">{a.review_note}</p>
               ) : null}
-              {info ? <p className="text-emerald-600">{info}</p> : null}
+              {info ? <p className="text-[var(--salec-color-action-primary)]">{info}</p> : null}
               {err ? <p className="text-destructive">{err}</p> : null}
             </div>
           ) : null}

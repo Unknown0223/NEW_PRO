@@ -1,6 +1,7 @@
 "use client";
 
 import { GROUP_PROCESSING_IDS_STORAGE_KEY, goToClientsKeepingSelection } from "@/components/clients/group-processing/group-processing-actions";
+import { PageHeader } from "@/components/dashboard/page-header";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { useAuthStore } from "@/lib/auth-store";
@@ -246,12 +247,12 @@ export function GroupProcessingDebtWorkspace() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 p-3 md:p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-lg font-semibold tracking-tight text-slate-800">
-            Заказ при наличии долга
-          </h1>
-          <p className="text-sm text-muted-foreground">
+      <PageHeader
+        headingId="client-group-processing-debt-title"
+        className="border-0 pb-0"
+        title="Заказ при наличии долга"
+        description={
+          <>
             Клиентов: <b>{rows.length}</b>
             {dirtyCount > 0 ? (
               <>
@@ -259,29 +260,34 @@ export function GroupProcessingDebtWorkspace() {
                 · изменено: <b>{dirtyCount}</b>
               </>
             ) : null}
-          </p>
-          {statusMsg ? <p className="mt-1 text-sm text-emerald-700">{statusMsg}</p> : null}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => goToClientsKeepingSelection(router.push, tenantSlug, seedIds)}
-          >
-            Вернуться обратно
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            className="bg-teal-600 hover:bg-teal-700"
-            disabled={saveMut.isPending || !rows.length || dirtyCount === 0}
-            onClick={() => saveMut.mutate()}
-          >
-            {saveMut.isPending ? "Сохранение…" : "Сохранить"}
-          </Button>
-        </div>
-      </div>
+          </>
+        }
+        meta={
+          statusMsg ? (
+            <p className="text-sm text-[var(--salec-color-status-success)]">{statusMsg}</p>
+          ) : null
+        }
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => goToClientsKeepingSelection(router.push, tenantSlug, seedIds)}
+            >
+              Вернуться обратно
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={saveMut.isPending || !rows.length || dirtyCount === 0}
+              onClick={() => saveMut.mutate()}
+            >
+              {saveMut.isPending ? "Сохранение…" : "Сохранить"}
+            </Button>
+          </div>
+        }
+      />
 
       <div className="min-h-0 flex-1 overflow-auto rounded-xl border border-slate-200 bg-white shadow-sm">
         {clientsQ.isLoading ? (
@@ -304,7 +310,7 @@ export function GroupProcessingDebtWorkspace() {
                     <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-normal text-slate-500">
                       <input
                         type="checkbox"
-                        className="size-3.5 accent-teal-600"
+                        className="size-3.5 accent-[var(--salec-color-action-primary)]"
                         checked={allChecked(col.field)}
                         onChange={(e) => setAllField(col.field, e.target.checked)}
                       />
@@ -332,7 +338,7 @@ export function GroupProcessingDebtWorkspace() {
                       <td key={col.field} className="px-3 py-2.5 text-center">
                         <input
                           type="checkbox"
-                          className="size-4 accent-teal-600"
+                          className="size-4 accent-[var(--salec-color-action-primary)]"
                           checked={draft[col.field]}
                           onChange={(e) => setField(c.id, col.field, e.target.checked)}
                           aria-label={`${col.label}: ${c.name}`}
@@ -351,7 +357,7 @@ export function GroupProcessingDebtWorkspace() {
         <div className="flex justify-end">
           <Button
             type="button"
-            className="bg-teal-600 px-8 hover:bg-teal-700"
+            className="bg-[var(--salec-color-action-primary)] px-8 hover:bg-[var(--salec-color-action-primary-hover)]"
             disabled={saveMut.isPending || dirtyCount === 0}
             onClick={() => saveMut.mutate()}
           >

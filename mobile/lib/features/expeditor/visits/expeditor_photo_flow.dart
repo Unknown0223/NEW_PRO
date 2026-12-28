@@ -11,9 +11,9 @@ import '../../../core/camera/photo_service.dart'
         PhotoResult,
         encodeClientPhotoBase64,
         photoServiceProvider;
-import '../../../core/l10n/app_strings_ru.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/agent_ui.dart';
+import '../shared/tezyuk_expeditor_chrome.dart';
 
 /// Ekspeditor (dastavchik) uchun ALOHIDA foto sabablari (kodda fixed).
 /// Agent spravochnigidan mustaqil — yetkazib berishga oid.
@@ -26,6 +26,18 @@ const expeditorPhotoCategories = <String>[
   'Фасад / вход точки',
   'Другое',
 ];
+
+String expeditorPhotoCategoryLabel(String ru) => switch (ru) {
+      'Фото доставленного товара' =>
+        expeditorLabel(ru, 'Yetkazilgan mahsulot fotosi'),
+      'Фото витрины / полки' => expeditorLabel(ru, 'Vitrina / polka fotosi'),
+      'Накладная / документ' => expeditorLabel(ru, 'Yukxat / hujjat'),
+      'Возврат товара' => expeditorLabel(ru, 'Mahsulotni qaytarish'),
+      'Проблема при доставке' => expeditorLabel(ru, 'Yetkazishdagi muammo'),
+      'Фасад / вход точки' => expeditorLabel(ru, 'Do\'kon fasadi / kirish'),
+      'Другое' => expeditorLabel(ru, 'Boshqa'),
+      _ => ru,
+    };
 
 /// Ekspeditor uchun sabab tanlash oynasi (dastavchik ranglarida).
 Future<String?> pickExpeditorPhotoCategory(BuildContext context) async {
@@ -54,10 +66,13 @@ Future<String?> pickExpeditorPhotoCategory(BuildContext context) async {
                   padding: const EdgeInsets.fromLTRB(20, 4, 12, 8),
                   child: Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
-                          S.selectPhotoReason,
-                          style: TextStyle(
+                          expeditorLabel(
+                            'Выберите причину фото',
+                            'Foto sababini tanlang',
+                          ),
+                          style: const TextStyle(
                               fontSize: 18, fontWeight: FontWeight.w800,),
                         ),
                       ),
@@ -77,7 +92,7 @@ Future<String?> pickExpeditorPhotoCategory(BuildContext context) async {
                       return ListTile(
                         leading: const Icon(Icons.photo_camera_outlined,
                             color: AppColors.expeditorAccent,),
-                        title: Text(label,
+                        title: Text(expeditorPhotoCategoryLabel(label),
                             style:
                                 const TextStyle(fontWeight: FontWeight.w600),),
                         onTap: () => Navigator.pop(ctx, label),
@@ -107,7 +122,12 @@ Future<ClientPhotoReport?> captureAndUploadExpeditorPhoto({
 
   final cam = await Permission.camera.request();
   if (!cam.isGranted) {
-    if (context.mounted) showAgentToast(context, 'Нужно разрешение на камеру');
+    if (context.mounted) {
+      showAgentToast(
+        context,
+        expeditorLabel('Нужно разрешение на камеру', 'Kamera ruxsati kerak'),
+      );
+    }
     return null;
   }
 
@@ -131,7 +151,13 @@ Future<ClientPhotoReport?> captureAndUploadExpeditorPhoto({
   );
   if (b64 == null) {
     if (context.mounted) {
-      showAgentToast(context, 'Не удалось сжать фото — сделайте снимок ещё раз');
+      showAgentToast(
+        context,
+        expeditorLabel(
+          'Не удалось сжать фото — сделайте снимок ещё раз',
+          'Fotoni siqib bo\'lmadi — qaytadan suratga oling',
+        ),
+      );
     }
     return null;
   }
@@ -144,7 +170,12 @@ Future<ClientPhotoReport?> captureAndUploadExpeditorPhoto({
           caption: caption,
         );
   } catch (e) {
-    if (context.mounted) showAgentToast(context, 'Фото не загружено: $e');
+    if (context.mounted) {
+      showAgentToast(
+        context,
+        expeditorLabel('Фото не загружено: $e', 'Foto yuklanmadi: $e'),
+      );
+    }
     return null;
   }
 }
@@ -164,7 +195,12 @@ Future<ClientPhotoReport?> replaceExpeditorPhoto({
 
   final cam = await Permission.camera.request();
   if (!cam.isGranted) {
-    if (context.mounted) showAgentToast(context, 'Нужно разрешение на камеру');
+    if (context.mounted) {
+      showAgentToast(
+        context,
+        expeditorLabel('Нужно разрешение на камеру', 'Kamera ruxsati kerak'),
+      );
+    }
     return null;
   }
 
@@ -188,7 +224,13 @@ Future<ClientPhotoReport?> replaceExpeditorPhoto({
   );
   if (b64 == null) {
     if (context.mounted) {
-      showAgentToast(context, 'Не удалось сжать фото — сделайте снимок ещё раз');
+      showAgentToast(
+        context,
+        expeditorLabel(
+          'Не удалось сжать фото — сделайте снимок ещё раз',
+          'Fotoni siqib bo\'lmadi — qaytadan suratga oling',
+        ),
+      );
     }
     return null;
   }
@@ -204,7 +246,12 @@ Future<ClientPhotoReport?> replaceExpeditorPhoto({
           caption: caption,
         );
   } catch (e) {
-    if (context.mounted) showAgentToast(context, 'Фото не обновлено: $e');
+    if (context.mounted) {
+      showAgentToast(
+        context,
+        expeditorLabel('Фото не обновлено: $e', 'Foto yangilanmadi: $e'),
+      );
+    }
     return null;
   }
 }

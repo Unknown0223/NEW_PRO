@@ -48,6 +48,9 @@ export const REPORT_PERMISSION_SECTIONS: PermissionSectionDef[] = [
   { module: "reports", section: "detalnyy_skidki", labelRu: "Детальный отчет по скидкам", actions: VIEW_EXPORT },
   { module: "reports", section: "vizity", labelRu: "По визитам 2.0", actions: VIEW_EXPORT },
   { module: "reports", section: "itogi_vizitov", labelRu: "Итоги визитов", actions: VIEW_EXPORT },
+  { module: "reports", section: "po_taram", labelRu: "По тарам", actions: VIEW_EXPORT },
+  { module: "reports", section: "obratnoy_svyazi", labelRu: "Отчёт обратной связи", actions: VIEW_EXPORT },
+  { module: "reports", section: "nr", labelRu: "НР отчёты", actions: VIEW_EXPORT },
   { module: "reports", section: "dnevnye_kpi_plany", labelRu: "Дневные KPI планы", actions: VIEW_EXPORT },
   {
     module: "reports",

@@ -9,7 +9,8 @@ import {
   resolveChallengeLifecycle,
   resolveFaceBridgePublicOrigin,
   shouldChallengeFaceLogin,
-  shouldRequireFaceLogin
+  shouldRequireFaceLogin,
+  shouldRunFaceLoginChallenge
 } from "../src/modules/auth/face-login.pure";
 import { validateLivenessSteps } from "../src/modules/tabel/tabel-antifraud.pure";
 
@@ -81,6 +82,12 @@ describe("face-login.pure", () => {
     ).toBe(false);
   });
 
+  it("runs Face login challenge for mobile APK the same as web", () => {
+    expect(shouldRunFaceLoginChallenge({ needsFaceLogin: true, apkVersion: "3.1.0" })).toBe(true);
+    expect(shouldRunFaceLoginChallenge({ needsFaceLogin: true, apkVersion: null })).toBe(true);
+    expect(shouldRunFaceLoginChallenge({ needsFaceLogin: false, apkVersion: "3.1.0" })).toBe(false);
+  });
+
   it("resolves challenge lifecycle", () => {
     const now = 1_000_000;
     expect(
@@ -117,5 +124,13 @@ describe("face-login.pure", () => {
     expect(ok4.ok).toBe(true);
     const bad = validateLivenessSteps(["left", "left"], 4);
     expect(bad.ok).toBe(false);
+  });
+
+  it("accepts hyphen diagonal names from Face login challenge", () => {
+    const ok8 = validateLivenessSteps(
+      ["left", "right", "up", "down", "up-left", "up-right", "down-left", "down-right"],
+      8
+    );
+    expect(ok8.ok).toBe(true);
   });
 });

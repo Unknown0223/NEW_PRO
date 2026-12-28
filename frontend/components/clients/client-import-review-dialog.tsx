@@ -310,13 +310,13 @@ export function ClientImportReviewDialog({
                     key={r.excelRow}
                     className={cn(
                       r.status !== "ok" && "bg-red-50/80 dark:bg-red-950/30",
-                      r.status === "ok" && "bg-emerald-50/40 dark:bg-emerald-950/20"
+                      r.status === "ok" && "bg-[var(--salec-color-soft-success)]/40 dark:bg-[var(--salec-color-soft-success)]/20"
                     )}
                   >
                     <td className="border-b border-border/60 px-2 py-1.5 tabular-nums">{r.excelRow}</td>
                     <td className="border-b border-border/60 px-2 py-1.5">
                       {r.status === "ok" ? (
-                        <span className="text-emerald-700">OK</span>
+                        <span className="text-[var(--salec-color-status-success)]">OK</span>
                       ) : r.status === "duplicate" ? (
                         <span className="font-medium text-red-700">Дубликат</span>
                       ) : (

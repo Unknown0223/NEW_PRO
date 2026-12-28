@@ -1,0 +1,426 @@
+{"q":"Shu oy savdo qancha?","intent":"sales.summary"}
+{"q":"Bugungi savdo","intent":"sales.summary"}
+{"q":"Kechagi tushum qancha bo'ldi","intent":"sales.summary"}
+{"q":"Sotuv hajmini ayt","intent":"sales.summary"}
+{"q":"Oborot qancha chiqdi shu oy","intent":"sales.summary"}
+{"q":"Выручка за месяц","intent":"sales.summary"}
+{"q":"Продажи сегодня сколько","intent":"sales.summary"}
+{"q":"Do'kon bugun qancha savdo qildi","intent":"sales.summary"}
+{"q":"Jami sotilgan summa kerak","intent":"sales.summary"}
+{"q":"Agentlar savdosi","intent":"sales.by_agent"}
+{"q":"Agent bo'yicha savdo hisoboti","intent":"sales.by_agent"}
+{"q":"Qaysi sotuvchi qancha sotdi","intent":"sales.by_agent"}
+{"q":"Agentlar reytingi savdo bo'yicha","intent":"sales.by_agent"}
+{"q":"Продажи по агентам","intent":"sales.by_agent"}
+{"q":"Kim ko'proq savdo qildi agentlardan","intent":"sales.by_agent"}
+{"q":"Sotuvchilar natijasi","intent":"sales.by_agent"}
+{"q":"Mahsulot savdosi","intent":"sales.by_product"}
+{"q":"Top mahsulotlar","intent":"sales.by_product"}
+{"q":"Tovar savdosi qaysi SKU yaxshi","intent":"sales.by_product"}
+{"q":"Eng ko'p sotilgan tovarlar","intent":"sales.by_product"}
+{"q":"Продажи товаров топ","intent":"sales.by_product"}
+{"q":"Qaysi mahsulot ko'p ketdi","intent":"sales.by_product"}
+{"q":"Mijozlar savdosi","intent":"sales.by_client"}
+{"q":"Mijoz bo'yicha savdo","intent":"sales.by_client"}
+{"q":"Qaysi klient ko'p oldi","intent":"sales.by_client"}
+{"q":"Xaridorlar savdo summasi","intent":"sales.by_client"}
+{"q":"Продажи по клиентам","intent":"sales.by_client"}
+{"q":"Mijozlar reytingi xarid bo'yicha","intent":"sales.by_client"}
+{"q":"Savdo dinamikasi","intent":"sales.trend"}
+{"q":"Kunlik savdo grafigi","intent":"sales.trend"}
+{"q":"Savdo trendi shu oy","intent":"sales.trend"}
+{"q":"Kunlar kesimida tushum","intent":"sales.trend"}
+{"q":"Динамика продаж по дням","intent":"sales.trend"}
+{"q":"Savdo grafigini chiz","intent":"sales.trend"}
+{"q":"Qarzdorlar","intent":"finance.receivables"}
+{"q":"Qarzdorlar ro'yxati","intent":"finance.receivables"}
+{"q":"Mijozlar qarzi","intent":"finance.receivables"}
+{"q":"Nasiya qoldig'i kimda","intent":"finance.receivables"}
+{"q":"Debitor qarzdorlik","intent":"finance.receivables"}
+{"q":"Должники список","intent":"finance.receivables"}
+{"q":"Задолженность клиентов","intent":"finance.receivables"}
+{"q":"Kimning qarzi bor","intent":"finance.receivables"}
+{"q":"Moliya holati","intent":"dashboard.finance"}
+{"q":"Moliyaviy holat","intent":"dashboard.finance"}
+{"q":"Moliya qanday","intent":"dashboard.finance"}
+{"q":"Финансы сейчас","intent":"dashboard.finance"}
+{"q":"Финансовое состояние компании","intent":"dashboard.finance"}
+{"q":"Pul holati va moliya","intent":"dashboard.finance"}
+{"q":"Ombor qoldig'i","intent":"stock.balances"}
+{"q":"Omborda nima bor","intent":"stock.balances"}
+{"q":"Qoldiqlar ombor","intent":"stock.balances"}
+{"q":"Sklad ostatka","intent":"stock.balances"}
+{"q":"Остатки на складе","intent":"stock.balances"}
+{"q":"Zapas qancha qolgan","intent":"stock.balances"}
+{"q":"Ombor qoldiqlarini ko'rsat","intent":"stock.balances"}
+{"q":"Ombor aylanishi","intent":"inventory.turnover"}
+{"q":"Sotuv aylanishi ombor","intent":"inventory.turnover"}
+{"q":"Tovar aylanmasi","intent":"inventory.turnover"}
+{"q":"Sekin aylanayotgan tovarlar","intent":"inventory.turnover"}
+{"q":"Склад оборот товаров","intent":"inventory.turnover"}
+{"q":"Ombor turnover hisoboti","intent":"inventory.turnover"}
+{"q":"Tabel shu oy","intent":"tabel.list"}
+{"q":"Tabel","intent":"tabel.list"}
+{"q":"Ish kunlari tabel","intent":"tabel.list"}
+{"q":"Davomat tabeli","intent":"tabel.list"}
+{"q":"Табель за месяц","intent":"tabel.list"}
+{"q":"Xodimlar ish kunlari","intent":"tabel.list"}
+{"q":"Davomat hisoboti shu oy","intent":"tabel.list"}
+{"q":"Tabel marks","intent":"tabel.marks"}
+{"q":"Davomat belgilari","intent":"tabel.marks"}
+{"q":"Keldi ketdi belgilari","intent":"tabel.marks"}
+{"q":"Отметки посещаемости","intent":"tabel.marks"}
+{"q":"Terminal belgilari jurnali","intent":"tabel.marks"}
+{"q":"Kim qachon belgi qo'ygan","intent":"tabel.marks"}
+{"q":"Filial bo'yicha statistika","intent":"branch.stats"}
+{"q":"Filial statistika","intent":"branch.stats"}
+{"q":"Filiallar bo'yicha ko'rsatkich","intent":"branch.stats"}
+{"q":"Статистика филиалов","intent":"branch.stats"}
+{"q":"Har filial savdosi","intent":"branch.stats"}
+{"q":"Filiallar natijasi","intent":"branch.stats"}
+{"q":"Kassa qoldig'i","intent":"finance.cash_desks"}
+{"q":"Kassalar","intent":"finance.cash_desks"}
+{"q":"Naqd qoldiq kassa","intent":"finance.cash_desks"}
+{"q":"Кассы остаток","intent":"finance.cash_desks"}
+{"q":"Kassadagi pul","intent":"finance.cash_desks"}
+{"q":"Pul oqimi","intent":"finance.cashflow"}
+{"q":"Kassa oqimi hisoboti","intent":"finance.cashflow"}
+{"q":"Cash flow","intent":"finance.cashflow"}
+{"q":"Денежный поток","intent":"finance.cashflow"}
+{"q":"Kirim chiqim pul oqimi","intent":"finance.cashflow"}
+{"q":"Foyda zarar","intent":"finance.pnl"}
+{"q":"PnL hisoboti","intent":"finance.pnl"}
+{"q":"Rentabellik","intent":"finance.pnl"}
+{"q":"Прибыль и убыток","intent":"finance.pnl"}
+{"q":"Foyda qancha chiqdi","intent":"finance.pnl"}
+{"q":"Xarajatlar ro'yxati","intent":"finance.expenses"}
+{"q":"Rasxodlar","intent":"finance.expenses"}
+{"q":"Chiqimlar","intent":"finance.expenses"}
+{"q":"Расходы список","intent":"finance.expenses"}
+{"q":"Qilingan xarajatlar","intent":"finance.expenses"}
+{"q":"Xarajat jami","intent":"finance.expenses_summary"}
+{"q":"Rasxod jami","intent":"finance.expenses_summary"}
+{"q":"Xarajatlar summasi","intent":"finance.expenses_summary"}
+{"q":"Сумма расходов","intent":"finance.expenses_summary"}
+{"q":"Jami rasxod","intent":"finance.expenses_summary"}
+{"q":"Buyurtmalar ro'yxati","intent":"orders.list"}
+{"q":"Buyurtmalar","intent":"orders.list"}
+{"q":"Zakazlar","intent":"orders.list"}
+{"q":"Заказы список","intent":"orders.list"}
+{"q":"Ochiq buyurtmalar","intent":"orders.list"}
+{"q":"Buyurtma tafsilotlari 20","intent":"orders.detail"}
+{"q":"Buyurtma raqami 7 haqida","intent":"orders.detail"}
+{"q":"Buyurtma haqida ma'lumot","intent":"orders.detail"}
+{"q":"Заказ деталь 9","intent":"orders.detail"}
+{"q":"Shu buyurtmani och","intent":"orders.detail"}
+{"q":"To'lovlar ro'yxati","intent":"payments.list"}
+{"q":"To'lovlar","intent":"payments.list"}
+{"q":"Mijoz to'lovlari","intent":"payments.list"}
+{"q":"Платежи клиентов","intent":"payments.list"}
+{"q":"Oplata kelganlar","intent":"payments.list"}
+{"q":"Mijozlar ro'yxati","intent":"clients.list"}
+{"q":"Mijozlar","intent":"clients.list"}
+{"q":"Klientlar","intent":"clients.list"}
+{"q":"Клиенты список","intent":"clients.list"}
+{"q":"Kontragentlar","intent":"clients.list"}
+{"q":"Mahsulotlar ro'yxati","intent":"products.list"}
+{"q":"Tovarlar","intent":"products.list"}
+{"q":"Nomenklatura","intent":"products.list"}
+{"q":"Товары список","intent":"products.list"}
+{"q":"SKU lar katalogi","intent":"products.list"}
+{"q":"Xodimlar ro'yxati","intent":"staff.list"}
+{"q":"Xodimlar","intent":"staff.list"}
+{"q":"Agentlar ro'yxati","intent":"staff.list"}
+{"q":"Сотрудники список","intent":"staff.list"}
+{"q":"Ishchilar","intent":"staff.list"}
+{"q":"Vazifalar ro'yxati","intent":"tasks.list"}
+{"q":"Vazifalar","intent":"tasks.list"}
+{"q":"Topshiriqlar","intent":"tasks.list"}
+{"q":"Задачи список","intent":"tasks.list"}
+{"q":"Ochiq topshiriqlar","intent":"tasks.list"}
+{"q":"Ish haqi","intent":"payroll.list"}
+{"q":"Maoshlar","intent":"payroll.list"}
+{"q":"Oyliklar","intent":"payroll.list"}
+{"q":"Зарплата сотрудников","intent":"payroll.list"}
+{"q":"Avanslar","intent":"payroll.list"}
+{"q":"Vozvratlar","intent":"returns.list"}
+{"q":"Qaytimlar ro'yxati","intent":"returns.list"}
+{"q":"Qaytarishlar","intent":"returns.list"}
+{"q":"Возвраты список","intent":"returns.list"}
+{"q":"Qaytarish tafsiloti 4","intent":"returns.detail"}
+{"q":"Vozvrat tafsilot 6","intent":"returns.detail"}
+{"q":"Qaytarish haqida","intent":"returns.detail"}
+{"q":"Konsignatsiya","intent":"consignment.list"}
+{"q":"Konsignatsiya qarz omborda","intent":"consignment.list"}
+{"q":"Консигнация агентов","intent":"consignment.list"}
+{"q":"Agentdagi konsignatsiya tovar","intent":"consignment.list"}
+{"q":"Vizitlar hisoboti","intent":"reports.visits"}
+{"q":"Bozori ziyoratlar","intent":"reports.visits"}
+{"q":"Визиты агентов","intent":"reports.visits"}
+{"q":"Ziyoratlar","intent":"reports.visits"}
+{"q":"KPI reja bajarilishi","intent":"kpi.plan"}
+{"q":"Plan rasto","intent":"kpi.plan"}
+{"q":"KPI","intent":"kpi.plan"}
+{"q":"Reja bajarilishi","intent":"kpi.plan"}
+{"q":"Narx matritsa","intent":"price.matrix"}
+{"q":"Narxlar ro'yxati","intent":"price.matrix"}
+{"q":"Price matrix","intent":"price.matrix"}
+{"q":"Barcha narxlar","intent":"price.matrix"}
+{"q":"Narx sana bo'yicha","intent":"price.as-of"}
+{"q":"Narx bo'yicha sana","intent":"price.as-of"}
+{"q":"O'sha kundagi narx","intent":"price.as-of"}
+{"q":"Цена на дату","intent":"price.as-of"}
+{"q":"Ombor transfer","intent":"stock.transfer"}
+{"q":"Ombor o'tkazma","intent":"stock.transfer"}
+{"q":"O'tkazmalar ombor","intent":"stock.transfer"}
+{"q":"Ichki transferlar","intent":"stock.transfer"}
+{"q":"Dashboard bugungi holat","intent":"dashboard.stats"}
+{"q":"Asosiy ko'rsatkichlar","intent":"dashboard.stats"}
+{"q":"KPI dashboard","intent":"dashboard.stats"}
+{"q":"Bugungi ko'rsatkichlar","intent":"dashboard.stats"}
+{"q":"Umumiy holat","intent":"overview"}
+{"q":"Umumiy ma'lumot","intent":"overview"}
+{"q":"Hammasi qisqacha","intent":"overview"}
+{"q":"Сводка по компании","intent":"overview"}
+{"q":"Обзор бизнеса","intent":"overview"}
+{"q":"Yordam","intent":"help.capabilities"}
+{"q":"Nima qila olasan","intent":"help.capabilities"}
+{"q":"Salom","intent":"help.capabilities"}
+{"q":"Assalomu alaykum","intent":"help.capabilities"}
+{"q":"Помощь","intent":"help.capabilities"}
+{"q":"Что ты умеешь","intent":"help.capabilities"}
+{"q":"Qanday savol berish mumkin","intent":"help.capabilities"}
+{"q":"Hello","intent":"help.capabilities"}
+{"q":"Narxini o'zgartir","intent":"write.set_price"}
+{"q":"Yangi narx belgila","intent":"write.set_price"}
+{"q":"SKU narxini yangila","intent":"write.set_price"}
+{"q":"Изменить цену товара","intent":"write.set_price"}
+{"q":"Narxni 10000 qil","intent":"write.set_price"}
+{"q":"Xodim qo'sh","intent":"write.create_employee"}
+{"q":"Yangi agent qo'shish","intent":"write.create_employee"}
+{"q":"Yangi xodim","intent":"write.create_employee"}
+{"q":"Operator qo'sh","intent":"write.create_employee"}
+{"q":"Добавить сотрудника","intent":"write.create_employee"}
+{"q":"Ekspeditor qo'sh","intent":"write.create_employee"}
+{"q":"Xodimni o'zgartir","intent":"write.update_employee"}
+{"q":"Agentni blokla","intent":"write.update_employee"}
+{"q":"Xodimni faolsizlantir","intent":"write.update_employee"}
+{"q":"Xodimni faollashtir","intent":"write.update_employee"}
+{"q":"Заблокировать агента","intent":"write.update_employee"}
+{"q":"Mijoz qo'sh","intent":"write.create_client"}
+{"q":"Yangi mijoz","intent":"write.create_client"}
+{"q":"Klient qo'shish","intent":"write.create_client"}
+{"q":"Добавить клиента","intent":"write.create_client"}
+{"q":"Mijozni o'zgartir","intent":"write.update_client"}
+{"q":"Mijozni tahrirla","intent":"write.update_client"}
+{"q":"Изменить клиента","intent":"write.update_client"}
+{"q":"Mahsulot qo'sh","intent":"write.create_product"}
+{"q":"Yangi mahsulot","intent":"write.create_product"}
+{"q":"Tovar qo'shish","intent":"write.create_product"}
+{"q":"Добавить товар","intent":"write.create_product"}
+{"q":"Sozlamani o'zgartir","intent":"write.update_settings"}
+{"q":"Kompaniya sozlamasini yangila","intent":"write.update_settings"}
+{"q":"Sozlamalarni o'zgartir","intent":"write.update_settings"}
+{"q":"Изменить настройки компании","intent":"write.update_settings"}
+{"q":"Vazifa ber","intent":"write.create_task"}
+{"q":"Vazifa qo'sh","intent":"write.create_task"}
+{"q":"Topshiriq ber","intent":"write.create_task"}
+{"q":"Создать задачу","intent":"write.create_task"}
+{"q":"Mahsulotni o'zgartir","intent":"write.update_product"}
+{"q":"Tovarni yangila","intent":"write.update_product"}
+{"q":"Mahsulotni tahrirla","intent":"write.update_product"}
+{"q":"Изменить товар","intent":"write.update_product"}
+{"q":"Buyurtma holatini o'zgartir","intent":"write.order_status"}
+{"q":"Buyurtmani tasdiqla","intent":"write.order_status"}
+{"q":"Buyurtma bekor","intent":"write.order_status"}
+{"q":"Изменить статус заказа","intent":"write.order_status"}
+{"q":"Zakaz statusini yangila","intent":"write.order_status"}
+{"q":"Bugun tushgan pul qancha","intent":"sales.summary"}
+{"q":"Hali to'lamagan mijozlar","intent":"finance.receivables"}
+{"q":"Ishga chiqqanlar tabeli","intent":"tabel.list"}
+{"q":"Filiallar qanday ishladi","intent":"branch.stats"}
+{"q":"Moliyaviy ahvol","intent":"dashboard.finance"}
+{"q":"Tovar aylanishi omborda","intent":"inventory.turnover"}
+{"q":"Davomatni och","intent":"tabel.list"}
+{"q":"Haydovchi qo'sh","intent":"write.create_employee"}
+{"q":"Kim pul bermagan","intent":"finance.receivables"}
+{"q":"Kassa qancha","intent":"finance.cash_desks"}
+{"q":"Foyda bormi","intent":"finance.pnl"}
+{"q":"Ochiq zakazlar","intent":"orders.list"}
+{"q":"Kim ishlayapti bizda","intent":"staff.list"}
+{"q":"Oylik hisobi","intent":"payroll.list"}
+{"q":"Qaytgan tovarlar","intent":"returns.list"}
+{"q":"Reja qancha bajarildi","intent":"kpi.plan"}
+{"q":"Narxlar qancha","intent":"price.matrix"}
+{"q":"Kompaniya nomini yangila","intent":"write.update_settings"}
+{"q":"Yangi tovar yarat","intent":"write.create_product"}
+{"q":"Mijoz yarat Baraka market","intent":"write.create_client"}
+{"q":"Buyurtmani yop tasdiq","intent":"write.order_status"}
+{"q":"Mahsulot kartasini yangila","intent":"write.update_product"}
+{"q":"Agentga topshiriq","intent":"write.create_task"}
+{"q":"Xodim telefonini o'zgartir","intent":"write.update_employee"}
+{"q":"Mijoz manzilini yangila","intent":"write.update_client"}
+{"q":"Coca cola narxi 12000 bo'lsin","intent":"write.set_price"}
+{"q":"Bugun kim belgi urgan","intent":"tabel.marks"}
+{"q":"Agent marshruti vizit","intent":"reports.visits"}
+{"q":"Konsignatsiya qoldig'i agentda","intent":"consignment.list"}
+{"q":"Ombordan chiqarilgan transfer","intent":"stock.transfer"}
+{"q":"O'tgan hafta narxi qanday edi","intent":"price.as-of"}
+{"q":"Qaytarish 5 ichida nima","intent":"returns.detail"}
+{"q":"Buyurtma 11 tarkibi","intent":"orders.detail"}
+{"q":"Kim to'lov qildi bugun","intent":"payments.list"}
+{"q":"Do'konlar ro'yxati mijoz","intent":"clients.list"}
+{"q":"Katalogdagi tovarlar","intent":"products.list"}
+{"q":"Joriy vazifalar","intent":"tasks.list"}
+{"q":"Chiqimlar jami qancha","intent":"finance.expenses_summary"}
+{"q":"Qilingan rasxodlar","intent":"finance.expenses"}
+{"q":"Pul kirim chiqim","intent":"finance.cashflow"}
+{"q":"Kunlik savdo o'zgarishi","intent":"sales.trend"}
+{"q":"Klientlar qancha oldi","intent":"sales.by_client"}
+{"q":"Tovarlar savdo reytingi","intent":"sales.by_product"}
+{"q":"Sotuvchilar qancha sotdi","intent":"sales.by_agent"}
+{"q":"Hozirgi biznes raqamlari","intent":"dashboard.stats"}
+{"q":"Qisqa umumiy xulosa","intent":"overview"}
+{"q":"Salom yordamchi","intent":"help.capabilities"}
+{"q":"Ombor qoldigini ayt","intent":"stock.balances"}
+{"q":"Filiallar statistikasi kerak","intent":"branch.stats"}
+{"q":"Moliya ahvoli qanday","intent":"dashboard.finance"}
+{"q":"Qarzlar ro'yxati kerak","intent":"finance.receivables"}
+{"q":"Shu oy davomat","intent":"tabel.list"}
+{"q":"Aylanma ombor hisoboti","intent":"inventory.turnover"}
+{"q":"Bugungi tushum","intent":"sales.summary"}
+{"q":"Yangi operator qo'shib ber","intent":"write.create_employee"}
+{"q":"Narxni o'zgartirib qo'y","intent":"write.set_price"}
+{"q":"не знаю что спросить","intent":"help.capabilities"}
+{"q":"menga retsept yozib ber","intent":"help.capabilities"}
+{"q":"yangiliklar nima gap","intent":"help.capabilities"}
+{"q":"Agentlar orasida kim yetakchi sotuvda","intent":"sales.by_agent"}
+{"q":"Eng yaxshi savdo qilgan agent kim","intent":"sales.by_agent"}
+{"q":"Кто из торговых лучше продал","intent":"sales.by_agent"}
+{"q":"Sotuvchilar ichida birinchi o'rin kimda","intent":"sales.by_agent"}
+{"q":"Tovarlar savdoda qaysi biri oldinda","intent":"sales.by_product"}
+{"q":"Qaysi mahsulot eng yaxshi sotilyapti","intent":"sales.by_product"}
+{"q":"Какие позиции продаются лучше","intent":"sales.by_product"}
+{"q":"Sotuvda yetakchi tovarlar","intent":"sales.by_product"}
+{"q":"Klientlar ichida kim ko'p xarid qildi","intent":"sales.by_client"}
+{"q":"Eng katta xaridor qaysi mijoz","intent":"sales.by_client"}
+{"q":"Кто из покупателей взял больше","intent":"sales.by_client"}
+{"q":"Savdo kunma-kun qanday ketdi","intent":"sales.trend"}
+{"q":"Tushum oshyaptimi yoki kamayaptimi","intent":"sales.trend"}
+{"q":"Kunlik o'zgarish savdoda","intent":"sales.trend"}
+{"q":"Продажи растут или падают","intent":"sales.trend"}
+{"q":"Omborda qaysi mahsulot kam qoldi","intent":"stock.balances"}
+{"q":"Tugayotgan tovarlar omborda","intent":"stock.balances"}
+{"q":"Sklad da nima kamaygan","intent":"stock.balances"}
+{"q":"Sekin ketayotgan mahsulot omborda turibdi","intent":"inventory.turnover"}
+{"q":"Omborda yotib qolgan tovarlar aylanmasi","intent":"inventory.turnover"}
+{"q":"Как крутятся товары на складе","intent":"inventory.turnover"}
+{"q":"Aylanma sekin bo'lgan SKU lar","intent":"inventory.turnover"}
+{"q":"Shu oy ishga chiqqanlar kimlar","intent":"tabel.list"}
+{"q":"Kimlar ishga kelgan bu oy","intent":"tabel.list"}
+{"q":"Кто выходил на работу в этом месяце","intent":"tabel.list"}
+{"q":"Davomat jadvali xodimlar","intent":"tabel.list"}
+{"q":"Yuz skaneridan o'tganlar","intent":"tabel.marks"}
+{"q":"Keldi-ketdi jurnalini och","intent":"tabel.marks"}
+{"q":"Terminaldan o'tgan belgilar","intent":"tabel.marks"}
+{"q":"Журнал отметок лица","intent":"tabel.marks"}
+{"q":"Filiallar qanday ishladi oyida","intent":"branch.stats"}
+{"q":"Как сработали филиалы","intent":"branch.stats"}
+{"q":"Do'konlar kesimida natija","intent":"branch.stats"}
+{"q":"Namangan filiali bugungi ishi","intent":"branch.stats"}
+{"q":"Pul kirimi va chiqimi qayerga","intent":"finance.cashflow"}
+{"q":"Pul qayerdan keldi qayerga ketdi","intent":"finance.cashflow"}
+{"q":"Откуда пришли и куда ушли деньги","intent":"finance.cashflow"}
+{"q":"Plusdamizmi yoki minusda","intent":"finance.pnl"}
+{"q":"В плюсе мы или в минусе по итогу","intent":"finance.pnl"}
+{"q":"Yakun foydami zarar mi","intent":"finance.pnl"}
+{"q":"Pulni nimalarga ishlatdik","intent":"finance.expenses"}
+{"q":"Nimalarga sarf bo'ldi","intent":"finance.expenses"}
+{"q":"На что потратили деньги","intent":"finance.expenses"}
+{"q":"Sarf yig'indisi qancha chiqdi","intent":"finance.expenses_summary"}
+{"q":"Jami sarflangan summa","intent":"finance.expenses_summary"}
+{"q":"Итого потрачено сколько","intent":"finance.expenses_summary"}
+{"q":"Buyurtma ichida nima borligi","intent":"orders.detail"}
+{"q":"Zakaz ichini ochib ber","intent":"orders.detail"}
+{"q":"Номер заказа покажи состав","intent":"orders.detail"}
+{"q":"Shu zakaz tarkibi","intent":"orders.detail"}
+{"q":"Kim qancha to'lov qilgan","intent":"payments.list"}
+{"q":"Tushgan to'lovlar kimdan","intent":"payments.list"}
+{"q":"Какие оплаты пришли","intent":"payments.list"}
+{"q":"Pul tashlagan mijozlar","intent":"payments.list"}
+{"q":"Biz bilan ishlaydigan do'konlar","intent":"clients.list"}
+{"q":"Savdo nuqtalari mijozlar","intent":"clients.list"}
+{"q":"Bizda kimlar ishlaydi","intent":"staff.list"}
+{"q":"Кто работает в компании","intent":"staff.list"}
+{"q":"Kimga nima vazifa yuklangan","intent":"tasks.list"}
+{"q":"Topshirilgan ishlar kimda","intent":"tasks.list"}
+{"q":"Vozvrat ichini och","intent":"returns.detail"}
+{"q":"Qaytarish tarkibini ko'rsat","intent":"returns.detail"}
+{"q":"Agentda qarzga turgan tovar","intent":"consignment.list"}
+{"q":"Konsignatsiyada kimda tovar bor","intent":"consignment.list"}
+{"q":"Bozor vizitlari aylanmasi","intent":"reports.visits"}
+{"q":"Agentlar qaysi nuqtaga borgan","intent":"reports.visits"}
+{"q":"Marshrutdagi ziyoratlar","intent":"reports.visits"}
+{"q":"Reja bilan faktni solishtir","intent":"kpi.plan"}
+{"q":"Plan fakt farqi","intent":"kpi.plan"}
+{"q":"Hamma mahsulot narxlari","intent":"price.matrix"}
+{"q":"Tovarlarning narx jadvali","intent":"price.matrix"}
+{"q":"Ombordan omborga ko'chirish","intent":"stock.transfer"}
+{"q":"Ichki ko'chirishlar ombor","intent":"stock.transfer"}
+{"q":"Перемещения между складами","intent":"stock.transfer"}
+{"q":"Biznes qanday ketyapti qisqa","intent":"dashboard.stats"}
+{"q":"Hozirgi ishlar qisqacha raqam","intent":"dashboard.stats"}
+{"q":"Добавь нового торгового агента","intent":"write.create_employee"}
+{"q":"Нового агента добавь","intent":"write.create_employee"}
+{"q":"Xodimni ishdan chetlat","intent":"write.update_employee"}
+{"q":"Hodimni chetlatib qo'y","intent":"write.update_employee"}
+{"q":"Mijoz telefon raqamini yangila","intent":"write.update_client"}
+{"q":"Klient telefonini o'zgartir","intent":"write.update_client"}
+{"q":"Mahsulot nomini to'g'rilab qo'y","intent":"write.update_product"}
+{"q":"Tovar nomini tuzat","intent":"write.update_product"}
+{"q":"Zakazni bekor qilib qo'y","intent":"write.order_status"}
+{"q":"Buyurtmani bekor qil","intent":"write.order_status"}
+{"q":"Agent eng ko'p sotgani kim","intent":"sales.by_agent"}
+{"q":"Kunlar bo'yicha tushum o'zgarishi","intent":"sales.trend"}
+{"q":"15 buyurtma ichida nima bor","intent":"orders.detail"}
+{"q":"Yuz bilan kirganlar","intent":"tabel.marks"}
+{"q":"Filiallar ishi qanday","intent":"branch.stats"}
+{"q":"Chiqim yigindisi","intent":"finance.expenses_summary"}
+{"q":"Oplata qilganlar","intent":"payments.list"}
+{"q":"Do'kon mijozlari ro'yxati","intent":"clients.list"}
+{"q":"Ichki ombor ko'chirish","intent":"stock.transfer"}
+{"q":"Tovar narxlari hammasi","intent":"price.matrix"}
+{"q":"Rejani fakt bilan solishtirish","intent":"kpi.plan"}
+{"q":"Nuqtalarga borgan agentlar","intent":"reports.visits"}
+{"q":"Qarzga berilgan tovar agentda","intent":"consignment.list"}
+{"q":"Plus yoki minus yakun","intent":"finance.pnl"}
+{"q":"Pul harakati qayerga ketgan","intent":"finance.cashflow"}
+{"q":"Sarf qilingan narsalar","intent":"finance.expenses"}
+{"q":"Ishga chiqish davomati oy","intent":"tabel.list"}
+{"q":"Omborda kam qolgan qoldiq","intent":"stock.balances"}
+{"q":"Sekin aylanayotgan mahsulot","intent":"inventory.turnover"}
+{"q":"Xaridorlar kim ko'p olgan","intent":"sales.by_client"}
+{"q":"Sotuvda yaxshi ketayotgan tovar","intent":"sales.by_product"}
+{"q":"Yangi agentni tizimga qo'sh","intent":"write.create_employee"}
+{"q":"Xodimni chetlat","intent":"write.update_employee"}
+{"q":"Mijoz raqamini yangilab qo'y","intent":"write.update_client"}
+{"q":"Mahsulot nomini yangilab tuzat","intent":"write.update_product"}
+{"q":"Zakasni otmen qil","intent":"write.order_status"}
+{"q":"Vozvrat tarkibi","intent":"returns.detail"}
+{"q":"Kimlar topshiriq olgan","intent":"tasks.list"}
+{"q":"Jamoa kimlardan iborat","intent":"staff.list"}
+{"q":"Qisqa biznes holati","intent":"dashboard.stats"}
+{"q":"ertaga yomg'ir yog'adimi","intent":"help.capabilities"}
+{"q":"kino qachon boshlanadi","intent":"help.capabilities"}
+{"q":"menga musiqa qo'yib ber","intent":"help.capabilities"}
+{"q":"sport yangiliklari nima","intent":"help.capabilities"}
+{"q":"Tovarlar omborda aylanish tezligi","intent":"inventory.turnover"}
+{"q":"Kassalardagi naqd pul miqdori","intent":"finance.cash_desks"}
+{"q":"Bizdagi mahsulotlar katalogi","intent":"products.list"}
+{"q":"Agentlarimiz ro'yxatini och","intent":"staff.list"}
+{"q":"Bozor vizit aylanmasi hisoboti","intent":"reports.visits"}
+{"q":"Bugungi asosiy biznes raqamlari","intent":"dashboard.stats"}
+{"q":"Pulimiz va moliyaviy ahvol","intent":"dashboard.finance"}
+{"q":"Andijon filiali bugun qanday ishladi","intent":"branch.stats"}
+{"q":"Keldi ketdi belgilari xodimlar","intent":"tabel.marks"}
+{"q":"Sekin sotilgan ombor yotgan tovar","intent":"inventory.turnover"}

@@ -1,0 +1,14 @@
+{
+  "name": "@salec/design-tokens",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sales Arena Design System tokens — single source for Web CSS/TS and Flutter Dart",
+  "type": "module",
+  "scripts": {
+    "build": "node ./scripts/build.mjs",
+    "check": "node ./scripts/build.mjs --check",
+    "wcag": "node ./scripts/assert-wcag.mjs",
+    "preview": "node ./scripts/preview.mjs",
+    "test": "node --test ./test/*.test.mjs"
+  }
+}

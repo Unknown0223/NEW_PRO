@@ -30,6 +30,12 @@ import { loadClientBalanceView } from "./client-balance-view";
 import { mapClientRow } from "./client-balances.mappers";
 import type { ClientBalancesReportContext } from "./client-balances.report.context";
 import { loadDebtSplitByClient, loadWorkplaceAgentByClient } from "./client-debt-by-agent";
+import {
+  loadWorkplaceAgentLabels,
+  withWorkplaceBalanceAgents
+} from "./client-balances.workplace-agent";
+import { listClientBalancesByDirection } from "./client-balances.report.directions";
+import { foldInactiveAgentsIntoUnassigned } from "./client-balances.agents.pure";
 
 export async function listClientBalancesReportMain(
   ctx: ClientBalancesReportContext
@@ -53,16 +59,20 @@ export async function listClientBalancesReportMain(
   });
   const ids = allClientsLedger.map((c) => c.id);
   perf("clients-all.ids-loaded", { ids: ids.length });
-  const ledgerMergedByClient =
+  // «По клиентам» = mijoz kartasidagi Общий (to‘lov − yetkazilgan zakaz), SD card emas.
+  const balanceMode = q.view === "clients" ? "card_net" : "ledger_merged";
+  const balanceByClient =
     ids.length > 0
-      ? await loadClientBalanceView(tenantId, ids, "ledger_merged", { asOfEnd })
+      ? await loadClientBalanceView(tenantId, ids, balanceMode, { asOfEnd })
       : new Map<number, Prisma.Decimal>();
+  const ledgerMergedByClient = balanceByClient;
   perf("clients-all.summary-sources-loaded", {
-    ledgerMerged: ledgerMergedByClient.size
+    mode: balanceMode,
+    balances: balanceByClient.size
   });
   let sumMergedTotal = new Prisma.Decimal(0);
   for (const id of ids) {
-    sumMergedTotal = sumMergedTotal.add(ledgerMergedByClient.get(id) ?? new Prisma.Decimal(0));
+    sumMergedTotal = sumMergedTotal.add(balanceByClient.get(id) ?? new Prisma.Decimal(0));
   }
   const totalBalanceStr = sumMergedTotal.toString();
 
@@ -89,6 +99,16 @@ export async function listClientBalancesReportMain(
     }))
   );
 
+  if (q.view === "directions") {
+    return listClientBalancesByDirection(
+      ctx,
+      allClientsLedger,
+      sprLabels,
+      payNormAllClients,
+      unpaidByClientMethod
+    );
+  }
+
   if (q.view === "agents") {
     const fallbackAgentByClient = new Map<number, number | null>(
       allClientsLedger.map((c) => [c.id, c.agent_id ?? null])
@@ -102,9 +122,7 @@ export async function listClientBalancesReportMain(
       ids.length > 0
         ? loadDebtSplitByClient(tenantId, ids, workplaceByClient)
         : Promise.resolve(new Map()),
-      ids.length > 0
-        ? loadClientBalanceView(tenantId, ids, "card_net")
-        : Promise.resolve(new Map())
+      ids.length > 0 ? loadClientBalanceView(tenantId, ids, "card_net") : Promise.resolve(new Map())
     ]);
     perf("agents.aggregates-loaded", {
       ids: ids.length,
@@ -182,51 +200,50 @@ export async function listClientBalancesReportMain(
      * Faqat aktiv agentlar (+ «Без агента»).
      * Guruhlash — ish o‘rnidagi joriy agent; bo‘shatilgan agent qarzi current_debt da.
      */
-    const agentRows: AgentBalanceRow[] = Array.from(byAgent.entries())
-      .map(([agent_id, v]) => {
-        const meta = agent_id != null ? metaById.get(agent_id) : undefined;
-        return {
-          agent_id,
-          agent_name: v.name ?? meta?.name ?? null,
-          agent_code: v.code ?? meta?.code ?? null,
-          clients_count: v.clients,
-          balance: v.balance.toString(),
-          legacy_debt: v.legacy_debt.toString(),
-          current_debt: v.current_debt.toString(),
-          is_active: agent_id == null ? null : (meta?.is_active ?? null),
-          payment_amounts: paymentAmountsNetMinusUnpaid(sprLabels, v.payAgg, v.unpaidAgg, v.balance)
-        };
-      })
-      .filter((r) => r.agent_id == null || r.is_active === true);
+    const agentRows: AgentBalanceRow[] = Array.from(byAgent.entries()).map(([agent_id, v]) => {
+      const meta = agent_id != null ? metaById.get(agent_id) : undefined;
+      return {
+        agent_id,
+        agent_name: v.name ?? meta?.name ?? null,
+        agent_code: v.code ?? meta?.code ?? null,
+        clients_count: v.clients,
+        balance: v.balance.toString(),
+        legacy_debt: v.legacy_debt.toString(),
+        current_debt: v.current_debt.toString(),
+        is_active: agent_id == null ? null : (meta?.is_active ?? null),
+        payment_amounts: paymentAmountsNetMinusUnpaid(sprLabels, v.payAgg, v.unpaidAgg, v.balance)
+      };
+    });
+    const visibleAgentRows = foldInactiveAgentsIntoUnassigned(agentRows);
 
     const sortBy = q.sort_by?.trim() ?? "";
     const sortDir = readSortDir(q);
     if (sortBy === "balance") {
-      agentRows.sort((a, b) =>
+      visibleAgentRows.sort((a, b) =>
         compareNumForSort(Number(a.balance), Number(b.balance), sortDir)
       );
     } else if (sortBy === "legacy_debt") {
-      agentRows.sort((a, b) =>
+      visibleAgentRows.sort((a, b) =>
         compareNumForSort(Number(a.legacy_debt), Number(b.legacy_debt), sortDir)
       );
     } else if (sortBy === "current_debt") {
-      agentRows.sort((a, b) =>
+      visibleAgentRows.sort((a, b) =>
         compareNumForSort(Number(a.current_debt), Number(b.current_debt), sortDir)
       );
     } else if (sortBy === "clients_count") {
-      agentRows.sort((a, b) => compareNumForSort(a.clients_count, b.clients_count, sortDir));
+      visibleAgentRows.sort((a, b) => compareNumForSort(a.clients_count, b.clients_count, sortDir));
     } else if (sortBy === "agent_name") {
-      agentRows.sort((a, b) => {
+      visibleAgentRows.sort((a, b) => {
         const an = (a.agent_name ?? "").localeCompare(b.agent_name ?? "", "ru");
         return an * sortDir;
       });
     } else if (sortBy === "agent_code") {
-      agentRows.sort((a, b) => {
+      visibleAgentRows.sort((a, b) => {
         const cmp = (a.agent_code ?? "").localeCompare(b.agent_code ?? "", "ru");
         return cmp * sortDir;
       });
     } else if (sortBy.startsWith("pay:")) {
-      agentRows.sort((a, b) =>
+      visibleAgentRows.sort((a, b) =>
         compareNumForSort(
           moneySortValueFromPaymentAmounts(a.payment_amounts, sortBy, sprLabels),
           moneySortValueFromPaymentAmounts(b.payment_amounts, sortBy, sprLabels),
@@ -234,14 +251,16 @@ export async function listClientBalancesReportMain(
         )
       );
     } else {
-      agentRows.sort((a, b) => new Prisma.Decimal(a.balance).cmp(new Prisma.Decimal(b.balance)));
+      visibleAgentRows.sort((a, b) =>
+        new Prisma.Decimal(a.balance).cmp(new Prisma.Decimal(b.balance))
+      );
     }
 
-    const total = agentRows.length;
-    const slice = agentRows.slice((page - 1) * limit, page * limit);
+    const total = visibleAgentRows.length;
+    const slice = visibleAgentRows.slice((page - 1) * limit, page * limit);
     let agentBalance = new Prisma.Decimal(0);
     const payByLabel = new Map<string, Prisma.Decimal>();
-    for (const r of agentRows) {
+    for (const r of visibleAgentRows) {
       agentBalance = agentBalance.add(r.balance);
       for (const p of r.payment_amounts) {
         payByLabel.set(p.label, (payByLabel.get(p.label) ?? new Prisma.Decimal(0)).add(p.amount));
@@ -266,9 +285,7 @@ export async function listClientBalancesReportMain(
   if (q.view === "clients_legacy") {
     const [debtSplitsAll, cardNetByClient] = await Promise.all([
       loadDebtSplitByClient(tenantId, ids),
-      ids.length > 0
-        ? loadClientBalanceView(tenantId, ids, "card_net")
-        : Promise.resolve(new Map())
+      ids.length > 0 ? loadClientBalanceView(tenantId, ids, "card_net") : Promise.resolve(new Map())
     ]);
     let legacyIds = ids.filter((id) => {
       const s = debtSplitsAll.get(id);
@@ -324,8 +341,13 @@ export async function listClientBalancesReportMain(
       }
     }
 
-    let cardNetSum = new Prisma.Decimal(0);
-    for (const id of legacyIds) cardNetSum = cardNetSum.add(cardNetByClient.get(id) ?? new Prisma.Decimal(0));
+    let legacyDebtSum = new Prisma.Decimal(0);
+    for (const id of legacyIds) {
+      legacyDebtSum = legacyDebtSum.add(
+        debtSplitsAll.get(id)?.legacy_debt ?? new Prisma.Decimal(0)
+      );
+    }
+    const cardNetSum = legacyDebtSum.neg();
     const summaryPaymentLegacy = buildSummaryOverpaymentsByType(
       sprLabels,
       legacyIds.map((id) => ({
@@ -356,14 +378,24 @@ export async function listClientBalancesReportMain(
             }
           });
     const clientsById = new Map(clients.map((c) => [c.id, c]));
-    const orderedClients = pageIds.map((id) => clientsById.get(id)!).filter(Boolean);
+    const orderedClients = await withWorkplaceBalanceAgents(
+      tenantId,
+      pageIds.map((id) => clientsById.get(id)!).filter(Boolean)
+    );
     const [pagePayNorm, lastPays, lastOrds, pageBalAsOf, dueByClient] = await Promise.all([
       loadPaymentNetNormByClient(tenantId, pageIds, asOfEnd, pmEntries),
       loadLastPaymentByClient(tenantId, pageIds, asOfEnd),
       loadLastDeliveryByClient(tenantId, pageIds, asOfEnd),
-      asOfEnd && pageIds.length > 0 ? loadBalancesAsOf(tenantId, pageIds, asOfEnd) : Promise.resolve(null),
+      asOfEnd && pageIds.length > 0
+        ? loadBalancesAsOf(tenantId, pageIds, asOfEnd)
+        : Promise.resolve(null),
       pageIds.length > 0
-        ? loadConsignmentDueByClient(tenantId, pageIds, q.consignment_due_from, q.consignment_due_to)
+        ? loadConsignmentDueByClient(
+            tenantId,
+            pageIds,
+            q.consignment_due_from,
+            q.consignment_due_to
+          )
         : Promise.resolve(new Map<number, Date>())
     ]);
     perf("clients-legacy-page.loaded", { pageIds: pageIds.length, total, page });
@@ -398,22 +430,29 @@ export async function listClientBalancesReportMain(
     };
   }
 
-  const cardNetByClient =
-    q.view === "clients" && ids.length > 0
-      ? await loadClientBalanceView(tenantId, ids, "card_net", { asOfEnd })
-      : null;
-  let clientsSummaryBalance = totalBalanceStr;
-  if (cardNetByClient) {
-    let sum = new Prisma.Decimal(0);
-    for (const id of ids) sum = sum.add(cardNetByClient.get(id) ?? new Prisma.Decimal(0));
-    clientsSummaryBalance = sum.toString();
-  }
+  /** «По клиентам» Общий = mijoz kartasidagi Общий (`card_net`). */
+  const clientsSummaryBalance = totalBalanceStr;
 
   const sortBy = q.sort_by?.trim() ?? "";
   const sortDir = readSortDir(q);
   let sortedIds = ids;
   const clientMetaById = new Map(allClientsLedger.map((x) => [x.id, x]));
+  const sortByAgent =
+    sortBy === "agent_name" ||
+    sortBy === "agent_code" ||
+    sortBy === "supervisor" ||
+    sortBy === "supervisor_name";
+  const workplaceLabels = sortByAgent
+    ? await loadWorkplaceAgentLabels(tenantId, allClientsLedger)
+    : null;
   const clientTextSortKey = (id: number, key: string): string => {
+    const label = workplaceLabels?.get(id);
+    if (label) {
+      if (key === "agent_name") return label.name;
+      if (key === "agent_code") return label.code;
+      if (key === "supervisor" || key === "supervisor_name") return label.supervisor;
+      return "";
+    }
     const c = clientMetaById.get(id);
     if (!c) return "";
     if (key === "agent_name") return (c.agent?.name ?? "").trim();
@@ -423,12 +462,8 @@ export async function listClientBalancesReportMain(
     }
     return "";
   };
-  const balanceForClientsView = (id: number): Prisma.Decimal => {
-    if (cardNetByClient) {
-      return cardNetByClient.get(id) ?? new Prisma.Decimal(0);
-    }
-    return ledgerMergedByClient.get(id) ?? new Prisma.Decimal(0);
-  };
+  const balanceForClientsView = (id: number): Prisma.Decimal =>
+    ledgerMergedByClient.get(id) ?? new Prisma.Decimal(0);
 
   if (q.view === "clients" && (sortBy === "balance" || sortBy.startsWith("pay:"))) {
     if (sortBy === "balance") {
@@ -493,7 +528,10 @@ export async function listClientBalancesReportMain(
         });
 
   const clientsById = new Map(clients.map((c) => [c.id, c]));
-  const orderedClients = pageIds.map((id) => clientsById.get(id)!).filter(Boolean);
+  const orderedClients = await withWorkplaceBalanceAgents(
+    tenantId,
+    pageIds.map((id) => clientsById.get(id)!).filter(Boolean)
+  );
   const [pagePayNorm, lastPays, lastOrds, debtSplits, dueByClient] = await Promise.all([
     loadPaymentNetNormByClient(tenantId, pageIds, asOfEnd, pmEntries),
     loadLastPaymentByClient(tenantId, pageIds, asOfEnd),

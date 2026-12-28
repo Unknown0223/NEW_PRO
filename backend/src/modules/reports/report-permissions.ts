@@ -37,7 +37,10 @@ export const REPORT_PAGE_PERMISSIONS: ReadonlyArray<{ path: string; section: str
   { path: "universal-discounts", section: "reports.universalnyy_skidki", export: true },
   { path: "discount-detail", section: "reports.detalnyy_skidki", export: true },
   { path: "visits-2", section: "reports.vizity", export: true },
-  { path: "visit-totals", section: "reports.itogi_vizitov", export: true }
+  { path: "visit-totals", section: "reports.itogi_vizitov", export: true },
+  { path: "tare", section: "reports.po_taram", export: true },
+  { path: "feedback", section: "reports.obratnoy_svyazi", export: true },
+  { path: "nr", section: "reports.nr", export: true }
 ];
 
 export const REPORT_GROUP_VIEW_PERMISSIONS = [

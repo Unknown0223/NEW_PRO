@@ -15,7 +15,7 @@ import { assertDocWritableById } from "../../lib/document-edit-lock.request";
 import { writeApiRateLimitRouteOpts } from "../../lib/rate-limit-config";
 import { ensureTenantContext } from "../../lib/tenant-context";
 import { actorUserIdOrNull } from "../../lib/request-actor";
-import { ADMIN_AND_OPERATOR_LIKE_ROLES } from "../../lib/tenant-user-roles";
+import { PAYMENT_WEB_ROLES } from "../../lib/tenant-user-roles";
 import { jwtAccessVerify, requireRoles } from "../auth/auth.prehandlers";
 import {
   deletePayment,
@@ -25,7 +25,7 @@ import {
 } from "./payments.service";
 import { createPaymentEditGrant } from "./payment-edit-grants.service";
 
-const catalogRoles = ADMIN_AND_OPERATOR_LIKE_ROLES;
+const catalogRoles = PAYMENT_WEB_ROLES;
 
 export function registerPaymentAdminWriteRoutes(app: FastifyInstance): void {
   app.post(

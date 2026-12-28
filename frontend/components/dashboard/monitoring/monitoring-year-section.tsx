@@ -34,14 +34,14 @@ function GrowthMetric({ label, value }: { label: string; value: number | null })
       <div className="flex items-center gap-1.5">
         <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
           <div
-            className={cn("h-full rounded-full transition-all", positive && has ? "bg-emerald-500" : "bg-slate-300")}
+            className={cn("h-full rounded-full transition-colors", positive && has ? "bg-[var(--salec-color-status-success)]" : "bg-slate-300")}
             style={{ width: `${width}%`, marginLeft: v < 0 ? "auto" : "0" }}
           />
         </div>
         <span
           className={cn(
             "w-9 shrink-0 text-right text-[11px] tabular-nums",
-            positive && has ? "text-emerald-600" : "text-slate-500"
+            positive && has ? "text-[var(--salec-color-action-primary)]" : "text-slate-500"
           )}
         >
           {positive && has ? "▲" : ""}
@@ -100,11 +100,11 @@ export function MonitoringYearSection({
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <h2 className="text-lg font-semibold text-slate-800">Сравнение по годам</h2>
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
+          <span className="rounded-lg bg-[var(--salec-color-soft-success)] px-2.5 py-1 text-xs font-medium text-[var(--salec-color-status-success)]">
             {monthBadgeLabel(prevMonth, prevYear)}
           </span>
           <span className="text-slate-400">↔</span>
-          <span className="rounded-lg bg-teal-50 px-2.5 py-1 text-xs font-medium text-teal-700">
+          <span className="rounded-lg bg-[var(--salec-color-soft-success)] px-2.5 py-1 text-xs font-medium text-[var(--salec-color-status-success)]">
             {monthBadgeLabel(curMonth, curYear)}
           </span>
         </div>

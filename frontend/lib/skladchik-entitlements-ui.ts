@@ -74,7 +74,11 @@ export const SKLADCHIK_ENTITLEMENT_GROUPS: SkladchikEntitlementGroup[] = [
     title: "Блок склада",
     items: [
       { key: "warehouse_block_list", label: "Список блоков" },
-      { key: "warehouse_block_confirm_empty", label: "Подтвердить пустой блок" }
+      { key: "warehouse_block_confirm_empty", label: "Подтвердить пустой блок" },
+      {
+        key: "warehouse_block_assign",
+        label: "Назначить доставщика / собрать груз в блок"
+      }
     ]
   }
 ];

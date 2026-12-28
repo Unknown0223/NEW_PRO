@@ -32,6 +32,8 @@ export function FlatReportTable({
   const colCount = columns.length;
   const footerLead = config.footerLeadColSpan ?? Math.max(1, colCount - config.totalsKeys.length);
   const page = Number(applied.page) || 1;
+  const formatters =
+    typeof config.formatters === "function" ? config.formatters(applied) : config.formatters;
 
   return (
     <>
@@ -74,8 +76,8 @@ export function FlatReportTable({
                             col.cellClassName
                           )}
                         >
-                          {config.formatters?.[col.key]
-                            ? config.formatters[col.key](cellVal, r)
+                          {formatters?.[col.key]
+                            ? formatters[col.key](cellVal, r)
                             : formatCell(cellVal, col.format)}
                         </td>
                       );

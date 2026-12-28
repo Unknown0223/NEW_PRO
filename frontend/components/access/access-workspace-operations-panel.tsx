@@ -143,7 +143,7 @@ export function AccessWorkspaceOperationsPanel({ ws }: { ws: UseAccessWorkspaceR
           role="status"
           className={`shrink-0 rounded-md border px-2 py-1 text-xs ${
             ws.opDimBulkFeedback.tone === "ok"
-              ? "border-emerald-600/30 bg-emerald-500/10 text-emerald-900 dark:text-emerald-100"
+              ? "border-[color-mix(in_srgb,var(--salec-color-status-success)_30%,transparent)] bg-[color-mix(in_srgb,var(--salec-color-status-success)_10%,transparent)] text-[var(--salec-color-soft-on-success)]"
               : "border-destructive/40 bg-destructive/10 text-destructive"
           }`}
         >

@@ -95,7 +95,6 @@ function DeliveredTable({ header, rows }: { header: string; rows: ExpeditorGroup
             <tr key={`${r.name}-${r.code ?? ""}`} className="border-t border-border/60 hover:bg-muted/20">
               <td className="px-3 py-2">
                 <div className="font-medium">{r.name}</div>
-                {r.code ? <div className="text-[11px] text-muted-foreground">{r.code}</div> : null}
               </td>
               <td className="px-3 py-2 text-right tabular-nums">{r.delivered_orders}</td>
               <td className="px-3 py-2 text-right tabular-nums">{money(r.delivered_sum)}</td>
@@ -139,7 +138,6 @@ function OverdueTable({ header, rows }: { header: string; rows: ExpeditorStatusR
             <tr key={`${r.name}-${r.code ?? ""}`} className="border-t border-border/60">
               <td className="px-3 py-2">
                 <div className="font-medium">{r.name}</div>
-                {r.code ? <div className="text-[11px] text-muted-foreground">{r.code}</div> : null}
               </td>
               {STATUS_COLS.map((c) => (
                 <td key={c.key} className="whitespace-nowrap px-3 py-2 text-right tabular-nums">

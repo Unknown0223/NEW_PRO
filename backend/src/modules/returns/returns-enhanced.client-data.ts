@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
+import { snapshotFlagFromOrderRow } from "./returns-snapshot-bonus.pure";
 import type { ClientReturnsData, OrderItemSummary } from "./returns-enhanced.types";
 import { adjustOrderItemsQtyAfterPriorReturns } from "./returns-enhanced.helpers";
 import {
@@ -17,6 +18,7 @@ import {
 import { buildReturnFilterMetaForClient } from "./returns-filter.stats";
 import { logReturnFilterDecision } from "./returns-filter.log";
 import type { OrderPickBalancesResult } from "./returns-order-pick.types";
+import { normalizeOrderBonusSumFromItems } from "../orders/domain/order.bonus-sum.pure";
 
 export { POLKI_SOURCE_ORDER_STATUS };
 
@@ -41,21 +43,23 @@ async function getClientReturnsDataMultipleOrders(
       number: true,
       status: true,
       total_sum: true,
-      bonus_sum: true,
-      created_at: true,
-      items: {
-        select: {
-          product_id: true,
-          qty: true,
-          price: true,
-          total: true,
-          is_bonus: true,
-          product: { select: { sku: true, name: true, unit: true, category_id: true } }
+        bonus_sum: true,
+        created_at: true,
+        applied_auto_bonus_rule_ids: true,
+        applied_bonus_rules_snapshot: true,
+        items: {
+          select: {
+            product_id: true,
+            qty: true,
+            price: true,
+            total: true,
+            is_bonus: true,
+            product: { select: { sku: true, name: true, unit: true, category_id: true } }
+          }
         }
       }
-    }
-  });
-  if (orders.length === 0) throw new Error("BAD_ORDER");
+    });
+    if (orders.length === 0) throw new Error("BAD_ORDER");
   if (orders.length !== uniqueSorted.length) throw new Error("ORDER_NOT_DELIVERED");
 
   const loadedOrderIds = orders.map((o) => o.id);
@@ -124,9 +128,11 @@ async function getClientReturnsDataMultipleOrders(
       number: o.number,
       status: o.status,
       total_sum: o.total_sum.toString(),
-      bonus_sum: o.bonus_sum.toString(),
-      created_at: o.created_at.toISOString()
+      bonus_sum: normalizeOrderBonusSumFromItems(o.bonus_sum.toString(), o.items),
+      created_at: o.created_at.toISOString(),
+      bonus_return_snapshot: snapshotFlagFromOrderRow(o)
     })),
+    bonus_return_snapshot: orders.every((o) => snapshotFlagFromOrderRow(o)),
     items: itemsAdjusted,
     order_balance: orderBalances.length === 1 ? orderBalances[0]! : null,
     order_balances: orderBalances,
@@ -185,6 +191,8 @@ export async function getClientReturnsData(
         total_sum: true,
         bonus_sum: true,
         created_at: true,
+        applied_auto_bonus_rule_ids: true,
+        applied_bonus_rules_snapshot: true,
         items: {
           select: {
             product_id: true,
@@ -261,10 +269,12 @@ export async function getClientReturnsData(
           number: order.number,
           status: order.status,
           total_sum: order.total_sum.toString(),
-          bonus_sum: order.bonus_sum.toString(),
-          created_at: order.created_at.toISOString()
+          bonus_sum: normalizeOrderBonusSumFromItems(order.bonus_sum.toString(), order.items),
+          created_at: order.created_at.toISOString(),
+          bonus_return_snapshot: snapshotFlagFromOrderRow(order)
         }
       ],
+      bonus_return_snapshot: snapshotFlagFromOrderRow(order),
       items: itemsOut,
       order_balance: orderBalance,
       order_balances: [orderBalance],
@@ -297,7 +307,8 @@ export async function listClientOrderPickBalances(
 
 export async function listClientOrderPickBalancesWithMeta(
   tenantId: number,
-  clientId: number
+  clientId: number,
+  options: { log?: boolean } = {}
 ): Promise<OrderPickBalancesResult> {
   const client = await prisma.client.findFirst({
     where: { id: clientId, tenant_id: tenantId, merged_into_client_id: null }
@@ -308,7 +319,7 @@ export async function listClientOrderPickBalancesWithMeta(
     tenantId,
     clientId
   );
-  logReturnFilterDecision(tenantId, clientId, filterMeta);
+  if (options.log !== false) logReturnFilterDecision(tenantId, clientId, filterMeta);
   if (filterWindow.empty) {
     return { balances: [], filter_meta: filterMeta };
   }

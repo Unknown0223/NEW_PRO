@@ -29,15 +29,33 @@ export function mergeClientRefSelectOpts(
   }
   for (const s of legacyStrings) {
     const t = s.trim();
-    if (t && !map.has(t)) map.set(t, t);
+    if (t && !map.has(t) && !optionLabelTaken(map, t)) map.set(t, t);
   }
   for (const x of extraFromDb) {
     const t = x?.trim();
-    if (t && !map.has(t)) map.set(t, t);
+    if (t && !map.has(t) && !optionLabelTaken(map, t)) map.set(t, t);
   }
   return [...map.entries()]
     .map(([value, label]) => ({ value, label }))
     .sort((a, b) => a.label.localeCompare(b.label, "ru"));
+}
+
+function optionLabelTaken(map: Map<string, string>, token: string): boolean {
+  for (const label of map.values()) {
+    if (label === token) return true;
+  }
+  return false;
+}
+
+export function salesChannelDisplayName(
+  raw: string | null | undefined,
+  rows: { code: string | null; name: string }[]
+): string | null {
+  const t = raw?.trim();
+  if (!t) return null;
+  const hit = rows.find((r) => r.code?.trim() === t || r.name.trim() === t);
+  if (!hit) return t;
+  return hit.name.trim() || t;
 }
 
 export function mergeSalesChannelSelectOpts(
@@ -53,11 +71,11 @@ export function mergeSalesChannelSelectOpts(
   }
   for (const s of legacyStrings) {
     const t = s.trim();
-    if (t && !map.has(t)) map.set(t, t);
+    if (t && !map.has(t) && !optionLabelTaken(map, t)) map.set(t, t);
   }
   for (const x of extraFromDb) {
     const t = x?.trim();
-    if (t && !map.has(t)) map.set(t, t);
+    if (t && !map.has(t) && !optionLabelTaken(map, t)) map.set(t, t);
   }
   return [...map.entries()]
     .map(([value, label]) => ({ value, label }))

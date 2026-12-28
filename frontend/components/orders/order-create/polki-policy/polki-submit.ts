@@ -32,7 +32,14 @@ export type PolkiSubmitCtx = {
     periodMerge: Map<number, { paid: number; bonus: number; cash: number }>;
     returnQtyByProduct: Map<number, number>;
     missingOrderId: boolean;
+    snapshotLines?: Array<{
+      product_id: number;
+      paid_qty: number;
+      bonus_qty: number;
+      return_as_product_id?: number;
+    }>;
   };
+  polkiSnapshotBonus?: boolean;
   polkiHeaderDate: string;
   polkiTradeDirection: string;
   polkiSkidkaType: string;
@@ -125,15 +132,19 @@ export async function runPolkiSubmit(ctx: PolkiSubmitCtx): Promise<{
   }
 
   const submitBonusDebt = ctx.polkiSubmitBonusDebt;
-  const lines = Array.from(periodMerge.entries())
-    .map(([product_id, v]) => ({
-      product_id,
-      paid_qty: v.paid,
-      bonus_qty: v.bonus,
-      bonus_cash: v.cash,
-      ...(ctx.polkiUsesAutoBonus ? { return_qty: returnQtyByProduct.get(product_id) } : {})
-    }))
-    .filter((l) => l.paid_qty + l.bonus_qty + l.bonus_cash > 0);
+  const snapshotLines = ctx.polkiSubmitSlice.snapshotLines ?? [];
+  const lines =
+    ctx.polkiSnapshotBonus && snapshotLines.length > 0
+      ? snapshotLines
+      : Array.from(periodMerge.entries())
+          .map(([product_id, v]) => ({
+            product_id,
+            paid_qty: v.paid,
+            bonus_qty: v.bonus,
+            bonus_cash: v.cash,
+            ...(ctx.polkiUsesAutoBonus ? { return_qty: returnQtyByProduct.get(product_id) } : {})
+          }))
+          .filter((l) => l.paid_qty + l.bonus_qty + l.bonus_cash > 0);
   if (lines.length === 0) throw new Error("nolines");
 
   const body: Record<string, unknown> = {

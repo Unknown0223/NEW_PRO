@@ -43,6 +43,7 @@ import { registerReportRoutes } from "./modules/reports/reports.route";
 import { registerSalesDirectionRoutes } from "./modules/sales-directions/sales-directions.route";
 import { registerSalesReturnRoutes } from "./modules/returns/sales-returns.route";
 import { registerStaffRoutes } from "./modules/staff/staff.route";
+import { registerStaffTransferRoutes } from "./modules/staff-transfer/staff-transfer.route";
 import { registerStockRoutes } from "./modules/stock/stock.route";
 import { registerRetailStockRoutes } from "./modules/stock/retail-stock.route";
 import { registerWarehouseBlockRoutes } from "./modules/stock/warehouse-blocks.route";
@@ -61,6 +62,7 @@ import { registerWorkSlotRoutes } from "./modules/work-slots/work-slots.route";
 import { registerPayrollRoutes } from "./modules/payroll/payroll.route";
 import { registerLocalAssistantRoutes } from "./modules/assistant/local-assistant.route";
 import { registerAiRoutes } from "./modules/ai/ai.route";
+import { registerDailyReportRoutes } from "./modules/daily-reports/daily-report.route";
 
 type RouteRegistrar = (app: FastifyInstance) => void | Promise<void>;
 
@@ -76,6 +78,7 @@ export const routeRegistrars: RouteRegistrar[] = [
   registerProductCatalogRoutes,
   registerProductRoutes,
   registerStaffRoutes,
+  registerStaffTransferRoutes,
   registerConsignmentRoutes,
   registerSalesDirectionRoutes,
   registerBonusRuleRoutes,
@@ -91,6 +94,7 @@ export const routeRegistrars: RouteRegistrar[] = [
   registerSalesReturnRoutes,
   registerReferenceRoutes,
   registerTenantSettingsRoutes,
+  registerDailyReportRoutes,
   registerDocumentEditLockRoutes,
   registerAuditEventRoutes,
   registerActivityRoutes,

@@ -63,7 +63,7 @@ export function StaffKomandaApkCell({ version }: { version?: string | null }) {
 export function StaffKomandaDeviceCell({ name }: { name?: string | null }) {
   return (
     <div className="flex items-center gap-2">
-      <Smartphone className="h-4 w-4 text-teal-600" />
+      <Smartphone className="h-4 w-4 text-[var(--salec-color-action-primary)]" />
       <div className="text-xs leading-tight">
         <p className="font-medium text-slate-900">{formatDeviceName(name)}</p>
       </div>
@@ -151,7 +151,7 @@ export function StaffKomandaAppAccessToggle({
       />
       <div
         className={cn(
-          "relative h-5 w-9 rounded-full bg-muted transition peer-checked:bg-teal-500",
+          "relative h-5 w-9 rounded-full bg-muted transition peer-checked:bg-[var(--salec-color-action-primary)]",
           disabled && "opacity-60"
         )}
       >
@@ -207,7 +207,7 @@ export function StaffKomandaTagList({
       {shown.map((p) => (
         <span
           key={p}
-          className="rounded-md bg-teal-50 px-2 py-0.5 text-[11px] font-medium text-teal-700 ring-1 ring-teal-200"
+          className="rounded-md bg-[var(--salec-color-soft-success)] px-2 py-0.5 text-[11px] font-medium text-[var(--salec-color-status-success)] ring-1 ring-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)]"
         >
           {p}
         </span>

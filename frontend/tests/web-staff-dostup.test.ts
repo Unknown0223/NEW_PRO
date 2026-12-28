@@ -88,6 +88,26 @@ describe("web staff nav — Dostup cheklovlari", () => {
     expect(item("/users/salary/formulas")).toBeTruthy();
   });
 
+  it("Зарплата nav: sxemalar va modul parametrlari bog‘langan (orphan emas)", () => {
+    const payroll = dashboardPayrollNav.groups.flatMap((g) => g.items);
+    const hrefs = payroll.map((i) => i.href);
+    expect(hrefs).toContain("/users/salary/schemes");
+    expect(hrefs).toContain("/settings/payroll");
+    expect(hrefs).toContain("/users/bonus-and-salary-settings");
+    expect(hrefs).toEqual(
+      expect.arrayContaining([
+        "/settings/payroll/adjustments",
+        "/users/salary/formulas",
+        "/users/salary/role-salaries",
+        "/users/salary",
+        "/users/advances",
+        "/finance/advances/approval",
+        "/finance/cashier-queue",
+        "/users/salary/compare"
+      ])
+    );
+  });
+
   it("Users → Складчик warehouse.sklady.view bilan ochilmasin", () => {
     const skladchikNav = dashboardUsersNav.groups
       .flatMap((g) => g.items)

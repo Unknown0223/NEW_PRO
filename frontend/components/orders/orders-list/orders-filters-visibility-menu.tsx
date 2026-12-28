@@ -102,12 +102,12 @@ export function OrdersFiltersVisibilityMenu({
                         className={cn(
                           "flex cursor-pointer items-start gap-2.5 rounded-md bg-background px-2.5 py-2 text-sm leading-snug text-foreground",
                           "transition-colors hover:bg-muted/50",
-                          filterVisibility[key] && "bg-teal-50/80 ring-1 ring-inset ring-teal-700/15 dark:bg-teal-950/25"
+                          filterVisibility[key] && "bg-[var(--salec-color-soft-success)]/80 ring-1 ring-inset ring-[color-mix(in_srgb,var(--salec-color-action-primary)_15%,transparent)] dark:bg-[var(--salec-color-soft-success)]/25"
                         )}
                       >
                         <input
                           type="checkbox"
-                          className="mt-0.5 size-4 shrink-0 rounded border-border accent-teal-700"
+                          className="mt-0.5 size-4 shrink-0 rounded border-border accent-[var(--salec-color-action-primary)]"
                           checked={filterVisibility[key]}
                           onChange={(e) =>
                             setFilterVisibility((prev) => ({ ...prev, [key]: e.target.checked }))

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { AddClientExpenseDialog } from "@/components/client-expenses/add-client-expense-dialog";
 import { AddPaymentDialog } from "@/components/payments/add-payment-dialog";
@@ -26,7 +26,12 @@ import { decodeAccessTokenUserId } from "@/lib/me-permissions";
 import { downloadXlsxSheet } from "@/lib/download-xlsx";
 import { getUserFacingError } from "@/lib/error-utils";
 import { staffPickerDisplayName, staffPickerSearchText } from "@/lib/person-display";
-import { paymentMethodSelectOptions, type ProfilePaymentMethodEntry } from "@/lib/payment-method-options";
+import {
+  paymentMethodSelectOptions,
+  resolvePaymentMethodDisplayLabel,
+  type ProfilePaymentMethodEntry
+} from "@/lib/payment-method-options";
+import { tradeDirectionVisibleName } from "@/lib/catalog-filter-options";
 import type { ClientBalanceTerritoryOptions } from "@/lib/client-balances-types";
 import type { PaymentListApiResponse, PaymentListApiRow } from "@/lib/payment-list-types";
 import type { TerritoryNode } from "@/lib/territory-tree";
@@ -170,7 +175,11 @@ function buildPaymentsQuery(
   return p.toString();
 }
 
-function downloadPaymentsExcel(rows: PaymentListApiRow[]) {
+function downloadPaymentsExcel(
+  rows: PaymentListApiRow[],
+  payMethodLabels: Record<string, string>,
+  tradeDirectionRows: { name: string; code?: string | null }[]
+) {
   const headers = [
     "ID оплаты",
     "Дата создания",
@@ -207,10 +216,10 @@ function downloadPaymentsExcel(rows: PaymentListApiRow[]) {
       r.client_code ?? "",
       r.client_balance,
       r.payment_kind,
-      r.payment_type,
+      payMethodLabels[r.payment_type] ?? resolvePaymentMethodDisplayLabel(r.payment_type),
       r.amount,
       r.agent_name ?? "",
-      r.trade_direction ?? "",
+      tradeDirectionVisibleName(r.trade_direction, tradeDirectionRows) || r.trade_direction || "",
       r.consignment ? "Да" : "Нет",
       r.agent_code ?? "",
       r.expeditor_name ?? "",
@@ -716,7 +725,11 @@ export function ClientPaymentsWorkspace({ variant = "payments" }: { variant?: Cl
           }}
           onRefresh={() => void listQ.refetch()}
           refreshing={listQ.isFetching}
-          onExportExcel={canExportPayments ? () => downloadPaymentsExcel(rows) : undefined}
+          onExportExcel={
+            canExportPayments
+              ? () => downloadPaymentsExcel(rows, payMethodLabels, tradeDirectionsCatalog.rows)
+              : undefined
+          }
           exportDisabled={!rows.length}
           onOpenFilterVisibility={() => setFilterVisDialogOpen(true)}
           showEditGrantsLink={!isExpenses}
@@ -742,7 +755,7 @@ export function ClientPaymentsWorkspace({ variant = "payments" }: { variant?: Cl
                       checked={allSelectableSelected}
                       onChange={toggleAllOnPage}
                       disabled={selectableOnPage.length === 0}
-                      className="size-4 cursor-pointer rounded border-border text-emerald-600 focus:ring-emerald-500 disabled:cursor-not-allowed disabled:opacity-40"
+                      className="size-4 cursor-pointer rounded border-border text-[var(--salec-color-action-primary)] focus:ring-[var(--salec-color-action-primary)] disabled:cursor-not-allowed disabled:opacity-40"
                       aria-label="Выбрать все на странице"
                     />
                   </th>
@@ -769,7 +782,8 @@ export function ClientPaymentsWorkspace({ variant = "payments" }: { variant?: Cl
               </thead>
               <tbody className="divide-y divide-border bg-card">
                 {rows.map((p) => {
-                  const methodLabel = payMethodLabels[p.payment_type] ?? p.payment_type;
+                  const methodLabel =
+                    payMethodLabels[p.payment_type] ?? resolvePaymentMethodDisplayLabel(p.payment_type);
                   const balanceNum = parseAmount(p.client_balance);
                   const voided = Boolean(p.deleted_at);
                   const selectable = !voided;
@@ -779,7 +793,7 @@ export function ClientPaymentsWorkspace({ variant = "payments" }: { variant?: Cl
                       key={p.id}
                       className={cn(
                         "group transition-colors hover:bg-muted/80",
-                        isSelected && "bg-emerald-50/70 hover:bg-emerald-50"
+                        isSelected && "bg-[var(--salec-color-soft-success)]/70 hover:bg-[var(--salec-color-soft-success)]"
                       )}
                     >
                       <Td className="!px-2">
@@ -788,7 +802,7 @@ export function ClientPaymentsWorkspace({ variant = "payments" }: { variant?: Cl
                             type="checkbox"
                             checked={isSelected}
                             onChange={() => toggleRowSelection(p.id)}
-                            className="size-4 cursor-pointer rounded border-border text-emerald-600 focus:ring-emerald-500"
+                            className="size-4 cursor-pointer rounded border-border text-[var(--salec-color-action-primary)] focus:ring-[var(--salec-color-action-primary)]"
                             aria-label={`Выбрать оплату ${p.id}`}
                           />
                         ) : null}
@@ -796,7 +810,7 @@ export function ClientPaymentsWorkspace({ variant = "payments" }: { variant?: Cl
                       <Td>
                         <Link
                           href={`/payments/${p.id}`}
-                          className="flex items-center gap-1 font-medium text-emerald-700 hover:underline"
+                          className="flex items-center gap-1 font-medium text-[var(--salec-color-status-success)] hover:underline"
                         >
                           {p.number?.trim() || p.id}
                           <ExternalLink className="h-3 w-3" />
@@ -807,10 +821,10 @@ export function ClientPaymentsWorkspace({ variant = "payments" }: { variant?: Cl
                       <Td>{formatPaymentDt(p.received_at)}</Td>
                       <Td>{formatPaymentDt(p.confirmed_at)}</Td>
                       <Td>
-                        <Link href={`/clients/${p.client_id}`} className="font-medium text-emerald-700 hover:underline">
+                        <Link href={`/clients/${p.client_id}`} className="font-medium text-[var(--salec-color-status-success)] hover:underline">
                           {p.client_name}
                         </Link>
-                        <ExternalLink className="ml-1 inline h-3 w-3 text-emerald-600" />
+                        <ExternalLink className="ml-1 inline h-3 w-3 text-[var(--salec-color-action-primary)]" />
                       </Td>
                       <Td>{p.client_legal_name ?? "—"}</Td>
                       <Td className="font-mono text-gray-500">{p.client_code ?? "—"}</Td>
@@ -839,7 +853,8 @@ export function ClientPaymentsWorkspace({ variant = "payments" }: { variant?: Cl
                       <Td>
                         {p.trade_direction ? (
                           <span className="rounded bg-muted px-1.5 py-0.5 text-xs font-medium">
-                            {p.trade_direction}
+                            {tradeDirectionVisibleName(p.trade_direction, tradeDirectionsCatalog.rows) ||
+                              p.trade_direction}
                           </span>
                         ) : (
                           "—"

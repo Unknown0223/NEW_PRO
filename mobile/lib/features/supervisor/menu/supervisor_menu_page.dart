@@ -6,10 +6,13 @@ import '../../../core/auth/session.dart';
 import '../../../core/prefs/app_prefs.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/theme/generated/salec_tokens.dart';
+import '../../../core/theme/salec_role_accent.dart';
 import '../../auth/auth_provider.dart';
 import '../config/supervisor_config_enforcement.dart';
 import '../shared/supervisor_ui.dart';
 import '../supervisor_providers.dart';
+import '../../ai/ai_access.dart';
 
 /// CACTUS uslubidagi profil/menyu — ishlaydigan funksiyalar ulangan.
 class SupervisorMenuPage extends ConsumerWidget {
@@ -26,7 +29,8 @@ class SupervisorMenuPage extends ConsumerWidget {
     final server = session.tenantName?.trim().isNotEmpty == true
         ? session.tenantName!
         : 'Сервер: ${session.tenantSlug ?? '—'}';
-    const accent = AppColors.supervisorAccent;
+    final accent = Theme.of(context).extension<SalecThemeExtension>()?.roleAccent ??
+        SalecTokens.roleSupervisor;
 
     String themeLabel() => switch (themeMode) {
           ThemeMode.dark => 'Вкл.',
@@ -73,17 +77,17 @@ class SupervisorMenuPage extends ConsumerWidget {
             children: [
               ListTile(
                 title: const Text('Системная'),
-                trailing: themeMode == ThemeMode.system ? const Icon(Icons.check, color: accent) : null,
+                trailing: themeMode == ThemeMode.system ? Icon(Icons.check, color: accent) : null,
                 onTap: () => Navigator.pop(ctx, ThemeMode.system),
               ),
               ListTile(
                 title: const Text('Вкл.'),
-                trailing: themeMode == ThemeMode.dark ? const Icon(Icons.check, color: accent) : null,
+                trailing: themeMode == ThemeMode.dark ? Icon(Icons.check, color: accent) : null,
                 onTap: () => Navigator.pop(ctx, ThemeMode.dark),
               ),
               ListTile(
                 title: const Text('Выкл.'),
-                trailing: themeMode == ThemeMode.light ? const Icon(Icons.check, color: accent) : null,
+                trailing: themeMode == ThemeMode.light ? Icon(Icons.check, color: accent) : null,
                 onTap: () => Navigator.pop(ctx, ThemeMode.light),
               ),
             ],
@@ -109,7 +113,7 @@ class SupervisorMenuPage extends ConsumerWidget {
                     SvLang.uz => "O'zbekcha",
                     SvLang.en => 'English',
                   }),
-                  trailing: lang == item ? const Icon(Icons.check, color: accent) : null,
+                  trailing: lang == item ? Icon(Icons.check, color: accent) : null,
                   onTap: () => Navigator.pop(ctx, item),
                 ),
             ],
@@ -150,7 +154,7 @@ class SupervisorMenuPage extends ConsumerWidget {
                 backgroundColor: accent.withValues(alpha: 0.12),
                 child: Text(
                   name.isNotEmpty ? name[0].toUpperCase() : 'S',
-                  style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: accent),
+                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: accent),
                 ),
               ),
               const SizedBox(height: 12),
@@ -202,6 +206,17 @@ class SupervisorMenuPage extends ConsumerWidget {
                       subtitle: 'Изменения координат от других SVR',
                       onTap: () => context.push('/sv-notifications'),
                     ),
+                    if (aiCanOpenChat(
+                      role: user?.role ?? 'supervisor',
+                      permissionKeys: session.permissions.keys,
+                    )) ...[
+                      const Divider(height: 1),
+                      tile(
+                        icon: Icons.smart_toy_outlined,
+                        title: 'AI Yordamchi',
+                        onTap: () => context.push('/assistant'),
+                      ),
+                    ],
                     const Divider(height: 1),
                     tile(
                       icon: Icons.task_alt_outlined,
@@ -246,6 +261,12 @@ class SupervisorMenuPage extends ConsumerWidget {
                   icon: Icons.people_outline,
                   title: l10n.agents,
                   onTap: () => context.push('/agents'),
+                ),
+                const Divider(height: 1),
+                tile(
+                  icon: Icons.swap_horiz,
+                  title: 'Замещение (cover)',
+                  onTap: () => context.push('/cover'),
                 ),
                 const Divider(height: 1),
                 tile(

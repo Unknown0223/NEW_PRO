@@ -10,6 +10,7 @@ import {
   disableProductPriceScheduleCron,
   enableProductPriceScheduleCron
 } from "./lib/product-price-schedule-cron";
+import { disableStaffTransferCron, enableStaffTransferCron } from "./lib/staff-transfer-cron";
 import {
   disablePaymentReturnFinalizeCron,
   enablePaymentReturnFinalizeCron
@@ -22,10 +23,12 @@ import { disableAuditRetentionCron, enableAuditRetentionCron } from "./lib/audit
 import { disableTabelShiftCloseCron, enableTabelShiftCloseCron } from "./lib/tabel-shift-close-cron";
 import { disableTabelRetentionCron, enableTabelRetentionCron } from "./lib/tabel-retention-cron";
 import { disablePayrollCron, enablePayrollCron } from "./lib/payroll-cron";
+import { disableResReportCron, enableResReportCron } from "./lib/res-report-cron";
 import { startPayrollOrderHook } from "./modules/payroll/payroll.auto-hooks";
 import { startMonthEndDueBackfill } from "./modules/client-balances/client-balances.consignment-due";
 import { startFinishedReturnOrderBackfill } from "./modules/returns/returns-finished-order-backfill";
 import { startTgApp, stopTgApp } from "./modules/tg-app/tg-runner";
+import { disableDailyReportCron, enableDailyReportCron } from "./lib/daily-report-cron";
 
 async function main() {
   await prisma.$connect();
@@ -46,6 +49,8 @@ async function main() {
     app.log.info("Auto-status cron enabled (Redis lock).");
     enableProductPriceScheduleCron();
     app.log.info("Product price schedule cron enabled (Redis lock).");
+    enableStaffTransferCron();
+    app.log.info("Staff transfer cron enabled (Redis lock).");
   }
   enablePaymentReturnFinalizeCron();
   app.log.info("Payment return finalize cron enabled.");
@@ -61,14 +66,21 @@ async function main() {
   const stopPayrollOrderHook = startPayrollOrderHook();
   enablePayrollCron();
   app.log.info("Payroll auto-recalc cron enabled.");
-  void startTgApp();
+  enableDailyReportCron();
+  app.log.info("Daily Telegram report cron enabled.");
+  enableResReportCron();
+  app.log.info("RES daily Telegram report cron enabled.");
+  void startTgApp(app);
 
   const shutdown = async () => {
     stopTgApp();
     stopPayrollOrderHook();
     disablePayrollCron();
+    disableResReportCron();
+    disableDailyReportCron();
     disableAutoClose();
     disableProductPriceScheduleCron();
+    disableStaffTransferCron();
     disablePaymentReturnFinalizeCron();
     disableDashboardCacheWarm();
     disableAuditRetentionCron();

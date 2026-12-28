@@ -23,6 +23,8 @@ describe("cityStoredCodeToDisplayLabel", () => {
     expect(looksLikeTerritoryStoredCode("AD_ASAKA")).toBe(true);
     expect(looksLikeTerritoryStoredCode("Asaka")).toBe(false);
     expect(looksLikeTerritoryStoredCode("Андижан")).toBe(false);
+    expect(looksLikeTerritoryStoredCode("UCHTEPA_J")).toBe(true);
+    expect(cityStoredCodeToDisplayLabel("JZ_UCHTEPA_J", "UCHTEPA_J")).toBe("Uchtepa J");
   });
 });
 

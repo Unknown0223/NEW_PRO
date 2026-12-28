@@ -12,13 +12,23 @@ describe("buildSupervisorPhotoReportTitle", () => {
     ).toBe("Фотоотчет: [Agent (seed)] 23/11/26");
   });
 
-  it("includes code when present", () => {
+  it("shows agent name when code is present", () => {
     expect(
       buildSupervisorPhotoReportTitle({
         agentName: "Дилшод",
         agentCode: "AG-01",
         date: "2026-11-23"
       })
-    ).toBe("Фотоотчет: AG-01 · [Дилшод] 23/11/26");
+    ).toBe("Фотоотчет: [Дилшод] 23/11/26");
+  });
+
+  it("falls back to code when name is empty", () => {
+    expect(
+      buildSupervisorPhotoReportTitle({
+        agentName: "  ",
+        agentCode: "AG-01",
+        date: "2026-11-23"
+      })
+    ).toBe("Фотоотчет: [AG-01] 23/11/26");
   });
 });

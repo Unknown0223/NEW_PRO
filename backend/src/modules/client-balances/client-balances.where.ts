@@ -15,8 +15,14 @@ import {
   clientWhereForZoneFilter,
   loadClientTerritoryFilterBundle
 } from "../clients/clients.territory-filter";
+import { prisma } from "../../config/database";
 import { loadBranchLabelSources } from "../tenant-settings/tenant-settings.refs";
 import { expandBranchFilterKeys } from "../tenant-settings/branch-display.pure";
+import {
+  clientBalancesBranchScope,
+  warehouseIdsForBranchFilterKeys
+} from "../tenant-settings/branch-warehouse-filter.pure";
+import { listClientIdsByWorkplaceAgents } from "./client-balances.workplace-agent";
 
 /** Balanslar ro‘yxati: `search` — tashqi kod, aniq id yoki matn. */
 export function buildClientBalanceSearchOrClause(searchRaw: string): Prisma.ClientWhereInput[] {
@@ -33,9 +39,7 @@ export function buildClientBalanceSearchOrClause(searchRaw: string): Prisma.Clie
   if (/^\d+$/.test(idDigits)) {
     const idNum = Number.parseInt(idDigits, 10);
     if (Number.isFinite(idNum) && idNum > 0) {
-      const parts: Prisma.ClientWhereInput[] = [
-        { client_code: { equals: search, mode: ins } }
-      ];
+      const parts: Prisma.ClientWhereInput[] = [{ client_code: { equals: search, mode: ins } }];
       if (idDigits === String(idNum)) {
         parts.unshift({ id: idNum });
       }
@@ -95,18 +99,14 @@ export async function buildClientWhere(
     }
   }
 
-  if (q.agent_ids?.length) {
-    andParts.push({
-      OR: q.agent_ids.flatMap((aid) => [
-        { agent_id: aid },
-        { agent_assignments: { some: { agent_id: aid } } }
-      ])
-    });
-  } else if (q.agent_id != null && q.agent_id > 0) {
-    const aid = q.agent_id;
-    andParts.push({
-      OR: [{ agent_id: aid }, { agent_assignments: { some: { agent_id: aid } } }]
-    });
+  const selectedAgents = q.agent_ids?.length
+    ? q.agent_ids
+    : q.agent_id != null && q.agent_id > 0
+      ? [q.agent_id]
+      : [];
+  if (selectedAgents.length > 0) {
+    const workplaceClientIds = await listClientIdsByWorkplaceAgents(tenantId, selectedAgents);
+    andParts.push({ id: { in: workplaceClientIds.length > 0 ? workplaceClientIds : [-1] } });
   }
 
   if (q.expeditor_user_ids?.length) {
@@ -178,12 +178,27 @@ export async function buildClientWhere(
   const singleBranch = q.agent_branch?.trim();
   const selectedBranches = brs.length > 0 ? brs : singleBranch ? [singleBranch] : [];
   if (selectedBranches.length > 0) {
-    const keys = expandBranchFilterKeys(selectedBranches, await loadBranchLabelSources(tenantId));
-    andParts.push({ agent: { branch: { in: keys } } });
+    const branchSources = await loadBranchLabelSources(tenantId);
+    const keys = expandBranchFilterKeys(selectedBranches, branchSources);
+    const warehouses = await prisma.warehouse.findMany({
+      where: { tenant_id: tenantId },
+      select: { id: true, name: true, code: true }
+    });
+    const warehouseIds = warehouseIdsForBranchFilterKeys(keys, warehouses, branchSources);
+    const scope = clientBalancesBranchScope(warehouseIds, keys);
+    if (scope.kind === "warehouse") {
+      andParts.push({ warehouse_id: { in: scope.warehouseIds } });
+    } else {
+      andParts.push({ agent: { branch: { in: scope.branchKeys } } });
+    }
   }
 
   if (q.consignment_due_from?.trim() || q.consignment_due_to?.trim()) {
-    const ids = await clientIdsWithConsignmentDue(tenantId, q.consignment_due_from, q.consignment_due_to);
+    const ids = await clientIdsWithConsignmentDue(
+      tenantId,
+      q.consignment_due_from,
+      q.consignment_due_to
+    );
     andParts.push({ id: { in: ids.length > 0 ? ids : [-1] } });
   }
 

@@ -75,7 +75,7 @@ export function staffHome(ctx: ChatCtx, id: StaffIdentity): View {
   for (let i = 0; i < items.length; i += 2) rows.push(items.slice(i, i + 2));
   rows.push([btn(t(lang, "settings"), cb("x", "set"))]);
   return {
-    text: `👔 <b>${esc(id.user.name)}</b>\n<i>${esc(id.user.role)}</i> · ${fmtDate(new Date())}`,
+    text: `👔 <b>${esc(id.user.name)}</b>\n<i>${esc(id.user.role)}</i> · ${fmtDate(new Date())}\n\n${L(lang, "Savol yozing yoki ovoz yuboring — hisobot va tahlil.", "Напишите вопрос или пришлите голос — отчёт и анализ.")}`,
     kb: kb(...rows)
   };
 }

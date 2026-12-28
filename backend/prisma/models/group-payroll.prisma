@@ -146,6 +146,8 @@ model PayrollRecord {
   user_id            Int
   year               Int
   month              Int
+  /// 0 — butun oy yoki birinchi qism; 1 — oy o'rtasidagi o'tkazishdan keyin
+  segment            Int                 @default(0)
   currency           String              @default("UZS") @db.VarChar(8)
   base_salary        Decimal             @default(0) @db.Decimal(15, 2)
   plan_days          Decimal             @default(0) @db.Decimal(6, 2)
@@ -183,7 +185,7 @@ model PayrollRecord {
   updated_at         DateTime            @updatedAt
   lines              PayrollRecordLine[]
 
-  @@unique([tenant_id, user_id, year, month])
+  @@unique([tenant_id, user_id, year, month, segment])
   @@index([tenant_id, year, month, status])
   @@index([tenant_id, dirty_at])
   @@map("payroll_records")

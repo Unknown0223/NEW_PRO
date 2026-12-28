@@ -8,3 +8,9 @@ export { parseProductSalesReportQuery as parseUniversalSalesReportQuery } from "
 export { getProductSalesReportFilterOptions as getUniversalSalesReportFilterOptions } from "./product-sales.filters";
 export { getProductSalesReport as getUniversalSalesReport } from "./product-sales.report";
 export { exportProductSalesReportXlsx as exportUniversalSalesReportXlsx } from "./product-sales.export";
+export {
+  getUniversalSalesReportDataset,
+  UNIVERSAL_SALES_PIVOT_FIELDS,
+  UNIVERSAL_SALES_DATASET_CAP,
+  universalSalesStatusLabel
+} from "./universal-sales-report.dataset";

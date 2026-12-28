@@ -1,4 +1,5 @@
 "use client";
+import { PageHeader } from "@/components/dashboard/page-header";
 
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -7,6 +8,7 @@ import { api } from "@/lib/api";
 import { usePermissions } from "@/lib/use-permissions";
 import { STALE } from "@/lib/query-stale";
 import { useAuthStore, useAuthStoreHydrated } from "@/lib/auth-store";
+import { useCityFilterOptions } from "@/lib/use-city-filter-options";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { filterSelectClassName } from "@/components/ui/filter-select";
@@ -15,14 +17,17 @@ import { useUserTablePrefs } from "@/hooks/use-user-table-prefs";
 import { monthToDateRange } from "@/components/dashboard/shared/date-ranges";
 import { cn } from "@/lib/utils";
 import type { FlatReportConfig, FlatReportSelectField } from "./types";
+import { getUserFacingError } from "@/lib/error-utils";
 import {
   appendParams,
   applyOptionsDefaults,
+  applyTerritoryCascadeToMultiItems,
   buildEmptyDraft,
   filterRowsByClientSearch,
-  mapMultiOptions,
+  mapFilterFieldMultiOptions,
   mapSelectOptions,
   money,
+  pruneTerritoryCascadeDraft,
   readReportTotal,
   resolveColumns,
   resolveReportRows,
@@ -48,6 +53,7 @@ export function FlatReportPage(config: FlatReportConfig) {
   const exportLimit = config.exportLimit ?? 5000;
   const canExport = usePermissions().has(config.exportPermission);
   const tenantSlug = useAuthStore((s) => s.tenantSlug);
+  const cityFilterOptions = useCityFilterOptions();
   const hydrated = useAuthStoreHydrated();
   const { from: from0, to: to0 } = monthToDateRange();
   const [exporting, setExporting] = useState(false);
@@ -77,9 +83,28 @@ export function FlatReportPage(config: FlatReportConfig) {
     setApplied((a) => applyOptionsDefaults(a, config.filterFields, filtersQ.data));
   }, [filtersQ.data, config.filterFields]);
 
+  const reportQ = useQuery({
+    queryKey: [`report-${config.apiPath}`, tenantSlug, applied],
+    enabled: Boolean(tenantSlug && hydrated),
+    staleTime: STALE.report,
+    queryFn: async () => {
+      const p = new URLSearchParams();
+      appendParams(p, applied);
+      const { data } = await api.get<{ data: ReportData }>(
+        `/api/${tenantSlug}/reports/${config.apiPath}?${p.toString()}`
+      );
+      return data.data;
+    }
+  });
+
   const columnsAll = useMemo(
-    () => resolveColumns(config.columns, { applied, filterOptions: filtersQ.data }),
-    [config.columns, applied, filtersQ.data]
+    () =>
+      resolveColumns(config.columns, {
+        applied,
+        filterOptions: filtersQ.data,
+        reportData: reportQ.data
+      }),
+    [config.columns, applied, filtersQ.data, reportQ.data]
   );
 
   const columnDefs: ColumnDefItem[] = useMemo(
@@ -111,29 +136,48 @@ export function FlatReportPage(config: FlatReportConfig) {
       .filter((c): c is NonNullable<typeof c> => Boolean(c));
   }, [columnsAll, columnPrefs.visibleColumnOrder]);
 
-  const reportQ = useQuery({
-    queryKey: [`report-${config.apiPath}`, tenantSlug, applied],
-    enabled: Boolean(tenantSlug && hydrated),
-    staleTime: STALE.report,
-    queryFn: async () => {
-      const p = new URLSearchParams();
-      appendParams(p, applied);
-      const { data } = await api.get<{ data: ReportData }>(
-        `/api/${tenantSlug}/reports/${config.apiPath}?${p.toString()}`
-      );
-      return data.data;
+  const invoiceCountSum = useMemo(() => {
+    const ct = reportQ.data?.column_totals;
+    if (!ct || typeof ct !== "object") return null;
+    let sum = 0;
+    let found = false;
+    for (const v of Object.values(ct as Record<string, { invoice_count?: unknown }>)) {
+      if (v && typeof v === "object" && "invoice_count" in v) {
+        found = true;
+        sum += Number(v.invoice_count) || 0;
+      }
     }
-  });
+    return found ? sum : null;
+  }, [reportQ.data]);
 
   const multiItemsByKey = useMemo(() => {
     const opts = filtersQ.data;
     const map: Record<string, MultiItem[]> = {};
     for (const field of config.filterFields) {
       if (field.kind !== "multiSelect") continue;
-      map[field.paramKey] = mapMultiOptions(opts?.[field.optionsFrom]);
+      map[field.paramKey] = mapFilterFieldMultiOptions(field.paramKey, opts?.[field.optionsFrom], cityFilterOptions);
     }
-    return map;
-  }, [config.filterFields, filtersQ.data]);
+    if (!config.territoryCascade) return map;
+    return applyTerritoryCascadeToMultiItems(draft, opts, map);
+  }, [config.filterFields, config.territoryCascade, filtersQ.data, draft, cityFilterOptions]);
+
+  const setDraftWithCascade: typeof setDraft = (updater) => {
+    setDraft((prev) => {
+      const next = typeof updater === "function" ? updater(prev) : updater;
+      if (!config.territoryCascade) return next;
+      const base: Record<string, MultiItem[]> = {};
+      for (const field of config.filterFields) {
+        if (field.kind !== "multiSelect") continue;
+        base[field.paramKey] = mapFilterFieldMultiOptions(
+          field.paramKey,
+          filtersQ.data?.[field.optionsFrom],
+          cityFilterOptions
+        );
+      }
+      const cascaded = applyTerritoryCascadeToMultiItems(next, filtersQ.data, base);
+      return pruneTerritoryCascadeDraft(next, cascaded);
+    });
+  };
 
   const dateTypeField = config.filterFields.find(
     (f): f is FlatReportSelectField => f.kind === "select" && f.paramKey === "date_type"
@@ -195,13 +239,17 @@ export function FlatReportPage(config: FlatReportConfig) {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-lg font-semibold">{config.title}</h1>
-      {config.description ? <p className="text-sm text-muted-foreground">{config.description}</p> : null}
+      <PageHeader
+        headingId="reports-flat-report-title"
+        className="border-0 pb-0"
+        title={config.title}
+        description={config.description || undefined}
+      />
 
       <FlatReportFilters
         config={config}
         draft={draft}
-        setDraft={setDraft}
+        setDraft={config.territoryCascade ? setDraftWithCascade : setDraft}
         filterOptions={filtersQ.data}
         multiItemsByKey={multiItemsByKey}
         dateTypeField={dateTypeField}
@@ -267,6 +315,11 @@ export function FlatReportPage(config: FlatReportConfig) {
                 </span>
               );
             })}
+            {invoiceCountSum != null ? (
+              <span className="text-muted-foreground">
+                <span className="text-foreground/80">Накладных:</span> {invoiceCountSum}
+              </span>
+            ) : null}
           </div>
         </div>
 
@@ -276,8 +329,20 @@ export function FlatReportPage(config: FlatReportConfig) {
           </div>
         ) : null}
 
+        {reportQ.isError ? (
+          <div className="rounded border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+            {getUserFacingError(reportQ.error, "Не удалось загрузить отчёт")}
+          </div>
+        ) : null}
+
         <FlatReportTable
-          config={config}
+          config={{
+            ...config,
+            formatters:
+              typeof config.formatters === "function"
+                ? config.formatters(applied)
+                : config.formatters
+          }}
           columns={visibleColumns}
           rows={rows}
           applied={applied}

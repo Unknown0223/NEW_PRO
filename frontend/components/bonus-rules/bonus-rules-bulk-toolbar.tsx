@@ -110,7 +110,7 @@ export function BonusRulesBulkToolbar({
     <>
       <div className="shrink-0 border-r border-border px-3 py-1.5 text-sm font-medium text-gray-700 dark:border-border dark:text-foreground">
         Выбрано:{" "}
-        <span className="text-base font-bold text-teal-700 tabular-nums dark:text-teal-400">
+        <span className="text-base font-bold text-[var(--salec-color-status-success)] tabular-nums dark:text-[var(--salec-color-action-primary)]">
           {formatGroupedInteger(count)}
         </span>
       </div>
@@ -129,7 +129,7 @@ export function BonusRulesBulkToolbar({
         <BulkToolbarDropdownPortal open={statusOpen} anchorRef={statusRef} onClose={() => setStatusOpen(false)}>
           <button
             type="button"
-            className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-emerald-700 hover:bg-muted"
+            className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-[var(--salec-color-status-success)] hover:bg-muted"
             onClick={() => applyPatch({ is_active: true })}
           >
             Активировать

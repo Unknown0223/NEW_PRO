@@ -7,6 +7,8 @@ import { attachRedisErrorLogging, buildRedisOptions, isRedisSentinelEnabled } fr
  * buildApp sync qolishi uchun — getRedisForApp() async emas.
  */
 export function createRateLimitRedis(): IORedis | undefined {
+  /** Vitest jonli Redis limitini to‘ldirmasin — lokal login 15 daqiqa 429 bo‘lmasin. */
+  if (process.env.VITEST) return undefined;
   try {
     const opts = buildRedisOptions({
       maxRetriesPerRequest: 1,

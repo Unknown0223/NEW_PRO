@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { registerClientAssetsRoutes } from "./clients.route.assets";
+import { registerClientAssignmentHistoryRoutes } from "./clients.route.assignment-history";
 import { registerClientProfilePhotoRoutes } from "./clients.route.profile-photo";
 import { registerClientBalanceRoutes } from "./clients.route.balance";
 import { registerClientDedupeRoutes } from "./clients.route.dedupe";
@@ -16,4 +17,5 @@ export async function registerClientRoutes(app: FastifyInstance) {
   await registerClientDetailRoutes(app);
   await registerClientAssetsRoutes(app);
   await registerClientBalanceRoutes(app);
+  await registerClientAssignmentHistoryRoutes(app);
 }

@@ -4,7 +4,12 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Undo2 } from "lucide-react";
 import { useUserTablePrefs } from "@/hooks/use-user-table-prefs";
+import { api as http } from "@/lib/api";
 import { useTenant } from "@/lib/api-client";
+import {
+  resolvePaymentMethodDisplayLabel,
+  type ProfilePaymentMethodEntry
+} from "@/lib/payment-method-options";
 import { usePermissions } from "@/lib/use-permissions";
 import { fmtDateTime, money, PAYOUT_KIND, payrollApi, STATUS_TONE, ymLabel, ymQuery, ymToInput, type Ym } from "@/lib/payroll/payroll-api";
 import { downloadXlsx } from "@/lib/payroll/payroll-xlsx";
@@ -59,6 +64,18 @@ export function PayrollPayoutsHistory({ ym, kind, onNotice }: { ym: Ym; kind: st
     enabled: Boolean(tenant),
     queryFn: () => api.get<Payout[]>(`/payouts?${ymQuery(ym)}${kind ? `&kind=${kind}` : ""}&limit=1000`)
   });
+  const profileQ = useQuery({
+    queryKey: ["settings-profile-payment-methods", tenant],
+    enabled: Boolean(tenant),
+    queryFn: async () => {
+      const { data } = await http.get<{
+        references?: { payment_method_entries?: ProfilePaymentMethodEntry[] };
+      }>(`/api/${tenant}/settings/profile`);
+      return data.references?.payment_method_entries ?? [];
+    }
+  });
+  const paymentLabel = (raw: string | null | undefined) =>
+    raw?.trim() ? resolvePaymentMethodDisplayLabel(raw, profileQ.data) : "наличные";
   const rows = useMemo(() => {
     const s = search.trim().toLowerCase();
     return (q.data ?? []).filter((r) => !s || `${r.fio} ${r.cash_desk_name ?? ""} ${r.paid_by ?? ""}`.toLowerCase().includes(s));
@@ -90,7 +107,7 @@ export function PayrollPayoutsHistory({ ym, kind, onNotice }: { ym: Ym; kind: st
           r.currency,
           r.amount_uzs,
           r.cash_desk_name ?? "",
-          r.payment_method_ref ?? "наличные",
+          paymentLabel(r.payment_method_ref),
           r.paid_by ?? "",
           r.expense_id ?? "",
           r.status === "reversed" ? `Сторно: ${r.reverse_reason ?? ""}` : "Выплачено"
@@ -152,7 +169,7 @@ export function PayrollPayoutsHistory({ ym, kind, onNotice }: { ym: Ym; kind: st
                   </td>
                   <td className={cn(TD, "text-xs")}>
                     {r.cash_desk_name ?? "—"}
-                    <div className="text-muted-foreground">{r.payment_method_ref ?? "наличные"}</div>
+                    <div className="text-muted-foreground">{paymentLabel(r.payment_method_ref)}</div>
                   </td>
                   <td className={cn(TD, "text-xs")}>{r.paid_by ?? "—"}</td>
                   <td className={cn(TD, "text-xs")}>

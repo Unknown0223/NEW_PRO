@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/ui/agent_ui.dart';
+import '../shared/tezyuk_expeditor_chrome.dart';
 
 /// Ekspeditor sinxronizatsiyasi — agent SyncSheet ko'rinishidagi ikki variant
 /// («Полная» / «Обычная»), oranj rang. Tanlangan turni qaytaradi:
@@ -40,7 +41,7 @@ class ExpeditorSyncSheet extends StatelessWidget {
                   alignment: Alignment.center,
                   children: [
                     Text(
-                      'Синхронизация',
+                      expeditorLabel('Синхронизация', 'Sinxronlash'),
                       style: AppTypography.headlineMedium
                           .copyWith(fontWeight: FontWeight.w800),
                     ),
@@ -67,13 +68,19 @@ class ExpeditorSyncSheet extends StatelessWidget {
               const SizedBox(height: 8),
               _SyncRow(
                 icon: Icons.cloud_download_outlined,
-                title: 'Полная синхронизация',
+                title: expeditorLabel(
+                  'Полная синхронизация',
+                  'To\'liq sinxronlash',
+                ),
                 onTap: () => Navigator.pop(context, true),
               ),
               const Divider(height: 1, color: AppColors.borderLight),
               _SyncRow(
                 icon: Icons.sync,
-                title: 'Обычная синхронизация',
+                title: expeditorLabel(
+                  'Обычная синхронизация',
+                  'Oddiy sinxronlash',
+                ),
                 onTap: () => Navigator.pop(context, false),
               ),
             ],

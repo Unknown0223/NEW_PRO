@@ -93,14 +93,15 @@ export async function getOrderCreateContextBundle(
     }
   });
 
-  const clientsPromise = scope.constrained
-    ? listClientsForTenantPaged(tenantId, {
-        page: 1,
-        limit: Math.max(400, scope.client_ids.length || 1),
-        is_active: true,
-        client_ids: scope.client_ids
-      })
-    : listClientsForTenantPaged(tenantId, { page: 1, limit: 400, is_active: true });
+  const clientsPromise =
+    scope.constrained && !scope.open_routing_masters
+      ? listClientsForTenantPaged(tenantId, {
+          page: 1,
+          limit: Math.max(400, scope.client_ids.length || 1),
+          is_active: true,
+          client_ids: scope.client_ids
+        })
+      : listClientsForTenantPaged(tenantId, { page: 1, limit: 400, is_active: true });
 
   const [clientsPaged, catalogSlice, warehouses, users, expeditors, profile] = await Promise.all([
     clientsPromise,
@@ -175,9 +176,10 @@ export async function getOrderCreateContextBundle(
     selectedClientId: scope.selected_client_id
   });
   const strictAgentScope =
-    scope.selected_client_id != null ||
-    scope.selected_warehouse_id != null ||
-    scope.selected_expeditor_user_id != null;
+    !scope.open_routing_masters &&
+    (scope.selected_client_id != null ||
+      scope.selected_warehouse_id != null ||
+      scope.selected_expeditor_user_id != null);
   const constrainedUsers = scope.constrained
     ? scopedAgentIdsForUserPicker.size > 0
       ? users.filter((u) => scopedAgentIdsForUserPicker.has(u.id))

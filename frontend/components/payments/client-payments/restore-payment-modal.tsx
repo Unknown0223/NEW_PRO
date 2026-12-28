@@ -60,7 +60,7 @@ export function RestorePaymentModal({
     <TemplateModal open={open} onClose={onClose} title="Восстановить платёж">
       <div className="space-y-5">
         <div className="flex justify-center">
-          <RotateCcw className="h-10 w-10 text-emerald-600" />
+          <RotateCcw className="h-10 w-10 text-[var(--salec-color-action-primary)]" />
         </div>
 
         <p className="text-center text-sm text-slate-700">
@@ -85,7 +85,7 @@ export function RestorePaymentModal({
             onChange={(e) => setComment(e.target.value)}
             rows={3}
             required
-            className="w-full resize-none rounded-lg border border-border px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-200"
+            className="w-full resize-none rounded-lg border border-border px-3 py-2.5 text-sm focus:border-[var(--salec-color-status-success)] focus:outline-none focus:ring-1 focus:ring-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)]"
           />
         </div>
 
@@ -104,7 +104,7 @@ export function RestorePaymentModal({
             type="button"
             onClick={() => restoreMut.mutate()}
             disabled={restoreMut.isPending || !commentOk}
-            className="flex-1 rounded-lg bg-emerald-500 py-2.5 text-sm font-medium text-white transition-colors hover:bg-emerald-600 disabled:opacity-60"
+            className="flex-1 rounded-lg bg-[var(--salec-color-status-success)] py-2.5 text-sm font-medium text-white transition-colors hover:bg-[var(--salec-color-action-primary)] disabled:opacity-60"
           >
             {restoreMut.isPending ? "Восстановление…" : "Да, восстановить"}
           </button>

@@ -28,17 +28,17 @@ export function DraftRowEditor({
       <td colSpan={colSpan} className="px-3 py-2">
         <div
           role="group"
-          aria-label={`${label} qator editori`}
+          aria-label={`Редактор строки ${label}`}
           className="animate-expand max-w-[520px] space-y-2 rounded-lg border border-brand-200 bg-white p-2.5 shadow-[inset_2px_0_0_#28735b]"
           onKeyDown={(e) => e.key === "Escape" && onCancel()}
         >
           <p className="text-[10px] font-semibold text-[#5d7264]">
-            {row.employeeName} · {row.kpiName} — formulani tahrirlash
+            {row.employeeName} · {row.kpiName} — редактирование формулы
           </p>
           {row.row?.origin === "manual" || row.row?.origin === "excluded" ? (
             <p className="rounded bg-amber-50 px-2 py-1 text-[9px] text-amber-800">
-              Bu katakda qo‘lda qiymat / chiqarish belgisi ustun turibdi; avval uni hisob-kitob
-              sahifasida olib tashlang.
+              В этой ячейке приоритет у ручного значения / исключения; сначала снимите его на
+              странице расчёта.
             </p>
           ) : null}
           <FormulaFields
@@ -50,18 +50,18 @@ export function DraftRowEditor({
               <>
                 <Button
                   variant="primary"
-                  aria-label="Qatorni saqlash"
+                  aria-label="Сохранить строку"
                   className="h-7 px-2 text-[10px]"
                   onClick={save}
                 >
-                  <Check size={12} /> Qatorni saqlash
+                  <Check size={12} /> Сохранить строку
                 </Button>
                 <Button
-                  aria-label="Tahrirni bekor qilish"
+                  aria-label="Отменить правку"
                   className="h-7 px-2 text-[10px]"
                   onClick={onCancel}
                 >
-                  <X size={12} /> Bekor
+                  <X size={12} /> Отмена
                 </Button>
               </>
             }

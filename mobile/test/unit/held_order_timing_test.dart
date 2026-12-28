@@ -120,7 +120,7 @@ void main() {
 
   group('OrderDraft TTL + round-trip', () {
     test('TTL is 1 day; fromDbRow derives expires from savedAt', () {
-      final saved = DateTime(2026, 8, 30, 10, 0);
+      final saved = DateTime.now();
       final draft = OrderDraft(
         clientId: 42,
         warehouseId: 7,
@@ -149,7 +149,7 @@ void main() {
       expect(back.quantities, {11: 2.0, 22: 0.5});
       expect(back.totalQty, 2.5);
       expect(back.totalSum, 1000);
-      expect(back.expiresAt, saved.add(OrderDraft.ttl));
+      expect(back.expiresAt, back.savedAt.add(OrderDraft.ttl));
       expect(back.hasItems, isTrue);
       expect(back.isExpired, isFalse);
     });

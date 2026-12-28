@@ -223,7 +223,7 @@ export function ConsignmentBalancesTable({
             className="sticky left-0 z-[1] whitespace-nowrap bg-card px-3 py-3.5 font-mono text-xs shadow-[1px_0_0_0_hsl(var(--border))]"
           >
             <Link
-              className="font-medium text-[#0e9180] underline-offset-2 hover:underline"
+              className="font-medium text-[var(--salec-color-action-primary)] underline-offset-2 hover:underline"
               href={`/clients/${r.client_id}/balances`}
             >
               {clientDisplayId(r)}

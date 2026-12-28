@@ -12,6 +12,7 @@ import { ASSISTANT_PERMISSION_SECTIONS } from "./permission-assistant-sections";
 import { CLIENT_PERMISSION_SECTIONS } from "./permission-client-sections";
 import { ORDER_PERMISSION_SECTIONS } from "./permission-order-sections";
 import { REPORT_PERMISSION_SECTIONS } from "./permission-report-sections";
+import { STAFF_TRANSFER_PERMISSION_SECTIONS } from "./permission-staff-transfer-sections";
 import { TABEL_GROUP_RU, TABEL_PERMISSION_SECTIONS } from "./permission-tabel-sections";
 
 export { TABEL_GROUP_RU };
@@ -177,6 +178,7 @@ export const PERMISSION_SECTIONS: PermissionSectionDef[] = [
   { module: "cash", section: "oplaty_klientov", labelRu: "Оплаты клиентов", actions: ["view", "create", "update", "approve", "export", "delete", "history"] },
   { module: "cash", section: "perechisleniya", labelRu: "Перечисления (банк)", actions: ["view", "create", "update", "import"] },
   { module: "cash", section: "rashody_klienta", labelRu: "Расходы клиента", actions: CRUD },
+  { module: "cash", section: "rashody", labelRu: "Расходы компании", actions: ["view", "create", "update", "delete", "approve", "history"] },
   { module: "cash", section: "nachalnye_balansy", labelRu: "Начальные балансы клиентов", actions: ["view", "create", "update", "void", "restore"] },
   /** Alohida: «Балансы клиентов» — `cash.otchety` (Отчёты) bilan aralashmasin. */
   { module: "cash", section: "balansy_klientov", labelRu: "Балансы клиентов (оплата и долги)", actions: ["view", "create", "update", "delete", "export"], treeSectionRu: REPORTS_TREE_RU },
@@ -190,10 +192,10 @@ export const PERMISSION_SECTIONS: PermissionSectionDef[] = [
   // ── Warehouse (Склады) ─────────────────────────────────────
   { module: "warehouse", section: "sklady", labelRu: "Склады", actions: ["view", "create", "update", "deactivate", "activate", "export", "history"] },
   { module: "warehouse", section: "bloki", labelRu: "Блок склада", actions: [...CRUD, "export"] },
-  { module: "warehouse", section: "postuplenie", labelRu: "Поступление товаров", actions: ["view", "create", "update", "delete", "import", "status", "export", "history"] },
+  { module: "warehouse", section: "postuplenie", labelRu: "Поступление товаров", actions: ["view", "create", "update", "delete", "import", "status", "restore", "export", "history"] },
   { module: "warehouse", section: "peremeshchenie", labelRu: "Перемещение товара", actions: ["view", "create", "update", "transfer", "export"] },
   { module: "warehouse", section: "peremeshchenie_filial", labelRu: "Перемещение между филиалами", actions: ["view", "create", "status", "transfer"] },
-  { module: "warehouse", section: "korrektirovka", labelRu: "Корректировка склада (инвентаризация)", actions: ["view", "create", "update", "export"] },
+  { module: "warehouse", section: "korrektirovka", labelRu: "Корректировка склада (инвентаризация)", actions: ["view", "create", "update", "export", "history"] },
   { module: "warehouse", section: "ostatki", labelRu: "Остатки товаров", actions: VIEW_COPY, treeSectionRu: REPORTS_TREE_RU },
   { module: "warehouse", section: "rekomendovannyy_zapas", labelRu: "Рекомендованный запас", actions: VIEW_EXPORT, treeSectionRu: REPORTS_TREE_RU },
   { module: "warehouse", section: "ostatki_na_datu", labelRu: "Остатки на определенную дату", actions: VIEW_COPY, treeSectionRu: REPORTS_TREE_RU },
@@ -224,6 +226,7 @@ export const PERMISSION_SECTIONS: PermissionSectionDef[] = [
   { module: "staff", section: "zadachi_spisok", labelRu: "Задачи (поручения сотрудникам)", actions: ["view", "create", "update", "delete", "export"] },
   { module: "settings", section: "tipy_zadach", labelRu: "Типы задач (справочник)", actions: DICT_CRUD, groupRu: "Пользователи" },
   { module: "staff", section: "zadachi", labelRu: "Уведомления (колокольчик)", actions: ["view", "update"] },
+  ...STAFF_TRANSFER_PERMISSION_SECTIONS,
   ...TABEL_PERMISSION_SECTIONS,
 
   // ── GPS — har bir xodim turi alohida (GPS мониторинг xaritasi) ──
@@ -273,6 +276,7 @@ export const PERMISSION_SECTIONS: PermissionSectionDef[] = [
   { module: "settings", section: "returns_filter", labelRu: "Фильтр возврата", actions: VIEW_UPDATE, treeSectionRu: SYSTEM_SETTINGS_TREE_RU },
   { module: "settings", section: "orders_consignment", labelRu: "Заказы → консигнация", actions: [...VIEW_EXPORT, "update"], treeSectionRu: SYSTEM_SETTINGS_TREE_RU },
   { module: "settings", section: "timezone", labelRu: "Часовой пояс", actions: VIEW_UPDATE, treeSectionRu: SYSTEM_SETTINGS_TREE_RU },
+  { module: "settings", section: "kunlik_hisobot", labelRu: "Ежедневные отчёты в Telegram", actions: VIEW_UPDATE, treeSectionRu: SYSTEM_SETTINGS_TREE_RU },
   { module: "settings", section: "ai_assistant", labelRu: "AI помощник (API)", actions: VIEW_UPDATE, treeSectionRu: SYSTEM_SETTINGS_TREE_RU },
   { module: "settings", section: "initial_setup", labelRu: "Начальная настройка", actions: VIEW_EXPORT, treeSectionRu: SYSTEM_SETTINGS_TREE_RU },
   // ── Audit ──────────────────────────────────────────────────

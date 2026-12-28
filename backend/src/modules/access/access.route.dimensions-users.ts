@@ -1,64 +1,16 @@
 import type { FastifyInstance } from "fastify";
-import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "../../config/database";
 import { ensureTenantContext } from "../../lib/tenant-context";
 import { sendApiError, zodValidationExtras } from "../../lib/api-error";
-import { actorUserIdOrNull } from "../../lib/request-actor";
-import { appendTenantAuditEvent } from "../../lib/tenant-audit";
-import { getAccessUser, jwtAccessVerify, requirePermission } from "../auth/auth.prehandlers";
 import {
-  buildAccessHistoryXlsxBuffer,
-  formatAccessHistoryDateRu,
-  listAccessHistory,
-  listAccessHistoryActionTypes
-} from "./history.service";
-import { getUserAccessMatrix } from "./access-matrix.service";
-import { getPermissionCatalogGrouped } from "./permission-catalog.service";
-import {
-  AccessManageRequiredError,
-  bulkMergeUserPermissionKeysForUsers,
-  bulkRemoveUserPermissionsByKeysForUsers,
-  ensurePermissionIdsForKeys,
-  ensureRoleByKey,
-  ensureTenantRolesForRoleDefaults,
-  getOperationsCountsForUsers,
   getUsersHaveAccessManage,
   getUsersAccessDelegationFlags,
-  type AccessManageRoleCatalog,
-  resolveUserPermissionKeys,
-  setRolePermissions
+  type AccessManageRoleCatalog
 } from "./rbac.service";
-import {
-  collectPermissionKeysFromBulkSlice,
-  collectTerritoryIdsFromBulkSlice,
-  tryUniformMergeBulk,
-  tryUniformRemoveBulk,
-  tryUniformWarehouseDelegateBulk,
-  type BulkAccessPatchItem
-} from "./access-bulk-detect";
-import {
-  applyAccessUserPatchBody,
-  applyAccessUserPatchBodyTx,
-  SuperviseePatchError
-} from "./access-user-patch.apply";
-import {
-  buildAccessTerritorySyncPayload,
-  buildAccessTerritoryTreeFromPayload,
-  computeAccessTerritoryCatalogDigest,
-  setTerritoryCatalogResponseCache,
-  syncTerritoriesFromPayload,
-  tryTerritoryCatalogResponseCache
-} from "./access-territories-sync";
-import { bulkSetWarehouseDelegateForUsers, replaceUserScopes } from "./scope.service";
-import {
-  loadPaymentMethodEntriesForResolve,
-  loadTenantBranchesForAccess,
-  type BranchDto
-} from "../tenant-settings/tenant-settings.service";
-import type { PaymentMethodEntryDto } from "../tenant-settings/finance-refs";
-import { paymentMethodStorageKey } from "../tenant-settings/finance-refs";
+import { loadTenantBranchesForAccess } from "../tenant-settings/tenant-settings.service";
 import { adminOrAccessManager } from "./access.route.shared";
+import { expandBranchFilterKeys } from "../tenant-settings/branch-display.pure";
 import { filterAccessWebAssignableUsers } from "./access-web-users.filter";
 import { dimensionKeyAllowed, keepUsersInsideBounds, loadActorDimensionBounds, scopedAssignableUsers } from "./access-dimension-actor";
 
@@ -147,8 +99,15 @@ export async function registerAccessDimensionsUsersRoutes(app: FastifyInstance) 
     }
 
     if (type === "branches") {
+      const refBranches = await loadTenantBranchesForAccess(tenantId);
+      const branchKeys = expandBranchFilterKeys([key], refBranches);
       const rows = await prisma.userBranchLink.findMany({
-        where: { tenant_id: tenantId, branch_code: key, user: usersWhere },
+        where: {
+          tenant_id: tenantId,
+          branch_code: { in: branchKeys.length ? branchKeys : [key] },
+          user: usersWhere
+        },
+        distinct: ["user_id"],
         select: {
           user: { select: { id: true, login: true, name: true, code: true, role: true, position: true, is_active: true } }
         },

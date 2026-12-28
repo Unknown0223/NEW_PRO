@@ -1,4 +1,5 @@
 import * as XLSX from "xlsx";
+import { sheetFromAoa } from "../../lib/excel-aoa";
 import type { ReportActor } from "./client-sales-4-report.service";
 import { EXPORT_CAP } from "./visit-totals.types";
 import { parseVisitTotalsQuery } from "./visit-totals.parse";
@@ -14,7 +15,7 @@ export async function exportVisitTotalsXlsx(
   const truncated = payload.total > EXPORT_CAP;
   const rows = truncated ? payload.rows.slice(0, EXPORT_CAP) : payload.rows;
 
-  const sheet = XLSX.utils.aoa_to_sheet([
+  const sheet = sheetFromAoa([
     [
       "№",
       "Агент",

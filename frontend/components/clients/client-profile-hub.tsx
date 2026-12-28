@@ -33,6 +33,7 @@ import { STALE } from "@/lib/query-stale";
 import { optionsToValueLabelMap } from "@/lib/ref-select-options";
 import { usePermissions } from "@/lib/use-permissions";
 import { ORDER_STATUS_FILTER_OPTIONS, ORDER_STATUS_LABELS } from "@/lib/order-status";
+import { staffPickerDisplayName } from "@/lib/person-display";
 import { cn } from "@/lib/utils";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -209,7 +210,7 @@ function displayRefValue(raw: string | null | undefined, map?: Record<string, st
 }
 
 function statusBadgeClass(status: string): string {
-  if (status === "delivered") return "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300";
+  if (status === "delivered") return "bg-[var(--salec-color-status-success)]/15 text-[var(--salec-color-soft-on-success)] dark:text-[var(--salec-color-action-primary)]";
   if (status === "returned") return "bg-red-500/15 text-red-800 dark:text-red-300";
   if (status === "cancelled") return "bg-muted text-muted-foreground";
   return "bg-blue-500/10 text-blue-900 dark:text-blue-200";
@@ -228,7 +229,7 @@ type RequisitesAsideProps = {
     salesChannel?: Record<string, string>;
   };
   lastAuditPatch:
-    | { id: number; action: string; user_login: string | null; created_at: string }
+    | { id: number; action: string; user_login: string | null; user_name?: string | null; created_at: string }
     | undefined;
   auditLoading: boolean;
 };
@@ -283,7 +284,7 @@ function ClientProfileRequisitesAside({
             className={cn(
               "shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-medium",
               c.is_active
-                ? "bg-emerald-500/12 text-emerald-800 dark:text-emerald-300"
+                ? "bg-[var(--salec-color-status-success)]/12 text-[var(--salec-color-soft-on-success)] dark:text-[var(--salec-color-action-primary)]"
                 : "bg-muted text-muted-foreground"
             )}
           >
@@ -389,7 +390,7 @@ function ClientProfileRequisitesAside({
                 "…"
               ) : lastAuditPatch ? (
                 <span className="break-words">
-                  {lastAuditPatch.user_login ?? "—"}
+                  {staffPickerDisplayName({ name: lastAuditPatch.user_name, login: lastAuditPatch.user_login })}
                   <span className="text-muted-foreground">
                     {" "}
                     ·{" "}
@@ -540,7 +541,7 @@ function ClientProfileHubInner({ tenantSlug, clientId }: Props) {
   }, [refsQ.data]);
 
   type ClientAuditMetaResponse = {
-    data: Array<{ id: number; action: string; user_login: string | null; created_at: string }>;
+    data: Array<{ id: number; action: string; user_login: string | null; user_name?: string | null; created_at: string }>;
   };
 
   const clientAuditMetaQ = useQuery({
@@ -725,7 +726,7 @@ function ClientProfileHubInner({ tenantSlug, clientId }: Props) {
             ) : null}
             <Link
               href={`/orders/new?client_id=${clientId}`}
-              className={cn(buttonVariants({ size: "sm" }), "gap-1.5 bg-teal-600 text-white hover:bg-teal-700")}
+              className={cn(buttonVariants({ size: "sm" }), "gap-1.5 bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)]")}
             >
               <PlusCircle className="h-4 w-4" />
               Новый заказ
@@ -947,7 +948,7 @@ function ClientProfileHubInner({ tenantSlug, clientId }: Props) {
                     </div>
                     <Button
                       type="button"
-                      className="h-9 shrink-0 bg-teal-600 px-5 text-white hover:bg-teal-700"
+                      className="h-9 shrink-0 bg-[var(--salec-color-action-primary)] px-5 text-white hover:bg-[var(--salec-color-action-primary-hover)]"
                       onClick={() => applyAnalyticsFilters()}
                     >
                       Применить
@@ -1239,7 +1240,7 @@ function ClientProfileHubInner({ tenantSlug, clientId }: Props) {
                           {p.sku ? <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">{p.sku}</p> : null}
                           <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-muted">
                             <div
-                              className="h-full rounded-full transition-all"
+                              className="h-full rounded-full transition-colors"
                               style={{
                                 width: `${Math.min(100, Math.max(0, p.share_percent))}%`,
                                 backgroundColor: PRODUCT_BAR_COLORS[idx % PRODUCT_BAR_COLORS.length]

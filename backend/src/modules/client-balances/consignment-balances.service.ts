@@ -1,6 +1,9 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
+import { buildClientAccessScopeWhereForActor } from "../access/access-agent-scope";
+import type { ScopedReportActor } from "../access/access-staff-scope";
 import { supervisorDisplayNameOrNull } from "../access/access-supervisor-display";
+import { tradeDirectionDisplayFromRef } from "../sales-directions/trade-direction-display.pure";
 import { ORDER_STATUSES_OUTSTANDING_RECEIVABLE } from "../orders/order-status";
 import {
   buildSummaryOverpaymentsByType,
@@ -19,6 +22,7 @@ import {
 import { tashkentDayEndUtc, tashkentDayStartUtc } from "./client-balances.date";
 import { consignmentMatchSql, effectiveDueSql } from "./client-balances.consignment-due";
 import { loadClientBalanceView } from "./client-balance-view";
+import { withWorkplaceBalanceAgents } from "./client-balances.workplace-agent";
 
 const LARGE_CLIENT_IDS_CHUNK = 10000;
 const BALANCE_PERF_LOG = process.env.BALANCE_PERF_LOG === "1";
@@ -49,7 +53,7 @@ const agentSelect = {
     trade_direction: true,
     supervisor_user_id: true,
     supervisor: { select: { name: true, role: true } },
-    trade_direction_row: { select: { name: true } }
+    trade_direction_row: { select: { name: true, code: true } }
   }
 } as const;
 
@@ -201,7 +205,8 @@ async function loadConsignmentDebtByClient(
  */
 export async function listConsignmentBalancesReport(
   tenantId: number,
-  q: ClientBalanceListQuery
+  q: ClientBalanceListQuery,
+  actor?: ScopedReportActor
 ): Promise<ConsignmentBalanceListResponse> {
   const perf = makePerfMarker(`consignment-balances t=${tenantId}`);
   const page = Math.max(1, q.page);
@@ -216,7 +221,10 @@ export async function listConsignmentBalancesReport(
     allow_large_export: q.allow_large_export
   };
 
-  const where = await buildClientWhere(tenantId, qConsign, { skipBalanceFilter: true });
+  const whereBase = await buildClientWhere(tenantId, qConsign, { skipBalanceFilter: true });
+  const accessWhere = actor ? await buildClientAccessScopeWhereForActor(tenantId, actor) : null;
+  const where: Prisma.ClientWhereInput =
+    accessWhere != null ? { AND: [whereBase, accessWhere] } : whereBase;
 
   const allClients = await prisma.client.findMany({
     where,
@@ -241,7 +249,8 @@ export async function listConsignmentBalancesReport(
   const eligible = ids.filter((id) => debtMap.has(id));
   const cardNetByClient = await loadClientBalanceView(tenantId, eligible, "card_net");
   let cardNetSum = new Prisma.Decimal(0);
-  for (const id of eligible) cardNetSum = cardNetSum.add(cardNetByClient.get(id) ?? new Prisma.Decimal(0));
+  for (const id of eligible)
+    cardNetSum = cardNetSum.add(cardNetByClient.get(id) ?? new Prisma.Decimal(0));
 
   eligible.sort((a, b) => {
     const da = debtMap.get(a)?.unpaid ?? new Prisma.Decimal(0);
@@ -310,15 +319,20 @@ export async function listConsignmentBalancesReport(
   const cashDebtStr = totalDebtNeg;
 
   const orderMap = new Map(clients.map((c) => [c.id, c]));
-  const orderedClients = sliceIds.map((id) => orderMap.get(id)!).filter(Boolean);
+  const orderedClients = await withWorkplaceBalanceAgents(
+    tenantId,
+    sliceIds.map((id) => orderMap.get(id)!).filter(Boolean)
+  );
 
   const data: ConsignmentBalanceRow[] = orderedClients.map((c) => {
     const d = debtMap.get(c.id)!;
     const ag = c.agent;
-    const td =
-      (ag?.trade_direction && String(ag.trade_direction).trim()) ||
-      ag?.trade_direction_row?.name?.trim() ||
-      null;
+    const td = tradeDirectionDisplayFromRef(
+      ag?.trade_direction_row
+        ? { name: ag.trade_direction_row.name, code: ag.trade_direction_row.code ?? null }
+        : null,
+      ag?.trade_direction ?? null
+    );
 
     const dueFromOrder = d.lastDue ?? d.firstDue;
     const dueIso = dueFromOrder?.toISOString() ?? c.license_until?.toISOString() ?? null;

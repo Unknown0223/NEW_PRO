@@ -40,8 +40,9 @@ export function normalizeSlotCode(raw: string): string {
   return raw.trim().toUpperCase();
 }
 
+/** Harf/raqam/defis/pastki chiziq — SalesDoc import kodlari (`SD-…-D6_9`) uchun `_` kerak. */
 export function isValidSlotCode(code: string): boolean {
-  return /^[A-Z0-9-]{1,32}$/.test(code);
+  return /^[A-Z0-9_-]{1,32}$/.test(code);
 }
 
 /** Smart format: `V-ANDIJON-001` — birinchi harf slot tipiga mos kelishi shart. Custom kodlar (PMXRZ002) ruxsat. */

@@ -16,6 +16,7 @@ type Props = {
   slot: WorkSlotListItem;
   tenantSlug?: string;
   resolveTerritoryLabel?: (raw: string) => string;
+  branchLookup?: Map<string, string>;
   expanded: boolean;
   selected?: boolean;
   onToggleSelect?: (checked: boolean) => void;
@@ -36,6 +37,7 @@ export function WorkSlotCard({
   slot,
   tenantSlug,
   resolveTerritoryLabel,
+  branchLookup,
   expanded,
   selected = false,
   onToggleSelect,
@@ -135,8 +137,8 @@ export function WorkSlotCard({
           </p>
         ) : null}
         <div className="flex flex-wrap gap-1.5">
-          {formatSlotBranches(slot) !== "—" ? (
-            formatSlotBranches(slot)
+          {formatSlotBranches(slot, branchLookup) !== "—" ? (
+            formatSlotBranches(slot, branchLookup)
               .split(", ")
               .map((code) => (
                 <Badge key={code} variant="outline" className="text-[10px]">

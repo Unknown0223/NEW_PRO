@@ -2,20 +2,23 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../expeditor/shared/tezyuk_expeditor_chrome.dart';
+
 /// Bosh burish yo‘nalishi (xodim nuqtai nazaridan). HR Hub bilan bir xil API nomlari.
 enum HeadDirection {
-  left('left', 'ВЛЕВО', Icons.west_rounded),
-  right('right', 'ВПРАВО', Icons.east_rounded),
-  up('up', 'ВВЕРХ', Icons.north_rounded),
-  down('down', 'ВНИЗ', Icons.south_rounded),
-  upLeft('up_left', 'ВВЕРХ-ВЛЕВО', Icons.north_west_rounded),
-  upRight('up_right', 'ВВЕРХ-ВПРАВО', Icons.north_east_rounded),
-  downLeft('down_left', 'ВНИЗ-ВЛЕВО', Icons.south_west_rounded),
-  downRight('down_right', 'ВНИЗ-ВПРАВО', Icons.south_east_rounded);
+  left('left', 'ВЛЕВО', 'CHAPGA', Icons.west_rounded),
+  right('right', 'ВПРАВО', 'O\'NGGA', Icons.east_rounded),
+  up('up', 'ВВЕРХ', 'YUQORIGA', Icons.north_rounded),
+  down('down', 'ВНИЗ', 'PASTGA', Icons.south_rounded),
+  upLeft('up_left', 'ВВЕРХ-ВЛЕВО', 'YUQORI-CHAPGA', Icons.north_west_rounded),
+  upRight('up_right', 'ВВЕРХ-ВПРАВО', 'YUQORI-O\'NGGA', Icons.north_east_rounded),
+  downLeft('down_left', 'ВНИЗ-ВЛЕВО', 'PAST-CHAPGA', Icons.south_west_rounded),
+  downRight('down_right', 'ВНИЗ-ВПРАВО', 'PAST-O\'NGGA', Icons.south_east_rounded);
 
-  const HeadDirection(this.apiName, this.labelRu, this.icon);
+  const HeadDirection(this.apiName, this.labelRu, this.labelUz, this.icon);
   final String apiName;
   final String labelRu;
+  final String labelUz;
   final IconData icon;
 
   static const cardinal = [left, right, up, down];
@@ -23,7 +26,10 @@ enum HeadDirection {
   bool get isDiagonal => !cardinal.contains(this);
   bool get isUp => this == up || this == upLeft || this == upRight;
 
-  String get promptRu => 'Поверните голову $labelRu';
+  String get label => expeditorLabel(labelRu, labelUz);
+
+  String get promptRu =>
+      expeditorLabel('Поверните голову $labelRu', 'Boshingizni $labelUz buring');
 
   /// Ekran strelkasi: old kamera oynada chap — chapda (HR Hub).
   Offset get screenVector {
@@ -41,8 +47,9 @@ enum HeadDirection {
   }
 
   static HeadDirection? tryParse(String raw) {
+    final normalized = raw.trim().toLowerCase().replaceAll('-', '_');
     for (final d in values) {
-      if (d.apiName == raw) return d;
+      if (d.apiName == normalized) return d;
     }
     return null;
   }
@@ -173,6 +180,16 @@ class LivenessChallenge {
   DateTime? get phaseStartedAt => _phaseStartedAt;
   List<String> get apiSteps => steps.map((s) => s.apiName).toList();
 
+  /// Faqat AVD: ML Kit yuzni ko‘rmasa — serverga to‘liq 4 yo‘nalish yuboriladi.
+  void forceCompleteForEmulator() {
+    steps
+      ..clear()
+      ..addAll(HeadDirection.cardinal);
+    phase = LivenessPhase.done;
+    index = steps.length;
+    failReason = null;
+  }
+
   void feed(HeadPose? pose, {required int faces, int? trackingId, DateTime? now}) {
     final t = now ?? DateTime.now();
     if (phase == LivenessPhase.done || phase == LivenessPhase.failed) return;
@@ -180,7 +197,12 @@ class LivenessChallenge {
 
     if ((phase == LivenessPhase.turn || phase == LivenessPhase.back) &&
         t.difference(_phaseStartedAt!) > stepTimeout) {
-      _fail('Время вышло — выполните движение быстрее');
+      _fail(
+        expeditorLabel(
+          'Время вышло — выполните движение быстрее',
+          'Vaqt tugadi — harakatni tezroq bajaring',
+        ),
+      );
       return;
     }
     if (faces != 1 || pose == null) {
@@ -190,7 +212,7 @@ class LivenessChallenge {
     }
     if (trackingId != null) {
       if (_trackingId != null && _trackingId != trackingId && phase != LivenessPhase.center) {
-        _fail('Лицо в кадре сменилось');
+        _fail(expeditorLabel('Лицо в кадре сменилось', 'Kadrdagi yuz almashdi'));
         return;
       }
       _trackingId = trackingId;

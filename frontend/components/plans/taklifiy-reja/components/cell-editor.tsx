@@ -6,6 +6,7 @@ import { fmt } from "@taklifiy/lib/format";
 import type { MatrixRow } from "@taklifiy/lib/grouping";
 import { acceptedPreviousPlan, hasUsableFact } from "@taklifiy/lib/source";
 import { canSelectCell, cellId, selectableCellIds } from "@taklifiy/lib/selection";
+import { issueMessageRu } from "@taklifiy/lib/ru";
 import { FormulaFields } from "./formula-fields";
 import { SelectionCheckbox, cx } from "./ui";
 
@@ -51,26 +52,26 @@ export function CellEditor({
   const applySelected = () => {
     const formula = fields.read();
     if (!formula) return;
-    c.applyCellFormulas(c.selectedCells, formula, "Tanlangan kataklar");
+    c.applyCellFormulas(c.selectedCells, formula, "Выбранные ячейки");
   };
 
   return (
     <div
       role="group"
-      aria-label={`${employeeName} KPI ${kpiId} katak editori`}
+      aria-label={`Редактор ячейки ${employeeName} KPI ${kpiId}`}
       className="animate-expand space-y-1 rounded-md border border-brand-200 bg-white p-1.5 shadow-[inset_2px_0_0_#28735b]"
       onKeyDown={(e) => e.key === "Escape" && onClose()}
     >
       {issue && (
         <p
-          title={issue.message}
+          title={issueMessageRu(issue)}
           className={cx(
             "flex items-center gap-1 rounded px-1 py-0.5 text-[9px] leading-3",
             issue.severity === "blocking" ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-700"
           )}
         >
           <AlertTriangle size={9} className="shrink-0" />
-          <span className="truncate">{issue.message}</span>
+          <span className="truncate">{issueMessageRu(issue)}</span>
         </p>
       )}
       {factMissing && (
@@ -83,17 +84,17 @@ export function CellEditor({
           <Info size={9} className="shrink-0" />
           <span className="truncate">
             {previousPlan
-              ? `Fakt yo‘q · eski reja ${fmt(previousPlan.value)} so‘m${usingPreviousPlan ? " — asos shu" : ""}`
-              : "Fakt yo‘q · eski reja ham yo‘q, qo‘lda kiriting"}
+              ? `Нет факта · старый план ${fmt(previousPlan.value)} сум${usingPreviousPlan ? " — это база" : ""}`
+              : "Нет факта · старого плана тоже нет, введите вручную"}
           </span>
           {previousPlan && !usingPreviousPlan && (
             <button
               type="button"
-              aria-label="Eski rejani asos qilib olish"
+              aria-label="Взять старый план как базу"
               className="ml-auto shrink-0 font-semibold text-brand-700 hover:underline"
               onClick={() => fields.reset({ basis: "previous_plan", mode: "percent", value: 0 })}
             >
-              Eski rejaga o‘tish
+              Перейти к старому плану
             </button>
           )}
         </p>
@@ -102,8 +103,8 @@ export function CellEditor({
         <p className="flex items-center gap-1 rounded bg-[#f3f7f4] px-1 py-0.5 text-[9px] leading-3 text-[#6d8375]">
           <span className="truncate">
             {row.origin === "manual"
-              ? "Qo‘lda qiymat formulasidan ustun."
-              : "Katak hisobdan chiqarilgan."}
+              ? "Ручное значение выше формулы."
+              : "Ячейка исключена из расчёта."}
           </span>
           <button
             className="ml-auto shrink-0 font-semibold text-brand-700 hover:underline"
@@ -112,7 +113,7 @@ export function CellEditor({
               else c.toggleExcluded(kpiId, row.key);
             }}
           >
-            {row.origin === "manual" ? "Olib tashlash" : "Qaytarish"}
+            {row.origin === "manual" ? "Снять" : "Вернуть"}
           </button>
         </p>
       )}
@@ -126,8 +127,8 @@ export function CellEditor({
           <>
             <button
               type="button"
-              aria-label="Saqlash"
-              title="Saqlash (Enter)"
+              aria-label="Сохранить"
+              title="Сохранить (Enter)"
               disabled={disabled}
               onClick={save}
               className="flex size-6 items-center justify-center rounded-md bg-brand-700 text-white hover:bg-brand-800 disabled:opacity-40"
@@ -137,8 +138,8 @@ export function CellEditor({
             {row.origin === "inline" && (
               <button
                 type="button"
-                aria-label="Reset"
-                title="Katak formulasini olib tashlash"
+                aria-label="Сбросить"
+                title="Снять формулу ячейки"
                 className="icon-btn size-6"
                 onClick={() => {
                   c.setCellFormula(kpiId, row.key, null);
@@ -150,8 +151,8 @@ export function CellEditor({
             )}
             <button
               type="button"
-              aria-label="Tafsilot"
-              title="Hisob tafsiloti va qo‘lda reja"
+              aria-label="Детали"
+              title="Детали расчёта и ручной план"
               className="icon-btn size-6"
               onClick={() => onInspect(row.key, kpiId)}
             >
@@ -159,8 +160,8 @@ export function CellEditor({
             </button>
             <button
               type="button"
-              aria-label="Editorni yopish"
-              title="Yopish (Escape)"
+              aria-label="Закрыть редактор"
+              title="Закрыть (Escape)"
               className="icon-btn size-6"
               onClick={onClose}
             >
@@ -172,7 +173,7 @@ export function CellEditor({
       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-t border-[#e6eee8] pt-1">
         <SelectionCheckbox
           className="size-3"
-          label={`${employeeName} KPI ${kpiId} katagini tanlash`}
+          label={`Выбрать ячейку ${employeeName} KPI ${kpiId}`}
           checked={c.selected.has(id)}
           disabled={!selectable}
           onChange={() => c.toggleCell(kpiId, row.key)}
@@ -181,13 +182,13 @@ export function CellEditor({
           className="text-[9px] font-semibold text-brand-700 hover:underline"
           onClick={() => c.selectIds(columnIds, true)}
         >
-          Ustunni tanlash
+          Выбрать столбец
         </button>
         <button
           className="text-[9px] font-semibold text-brand-700 hover:underline"
           onClick={() => c.selectIds(blockIds, true)}
         >
-          Blokda hammasini tanlash
+          Выбрать всё в блоке
         </button>
       </div>
       {c.selectedCells.length > 0 && (
@@ -197,7 +198,7 @@ export function CellEditor({
           onClick={applySelected}
           className="h-6 w-full rounded-md border border-brand-200 bg-brand-50 text-[9px] font-semibold text-brand-700 hover:bg-brand-100 disabled:opacity-40"
         >
-          Tanlangan {c.selectedCells.length} katakka qo‘llash
+          Применить к {c.selectedCells.length} выбранным ячейкам
         </button>
       )}
     </div>

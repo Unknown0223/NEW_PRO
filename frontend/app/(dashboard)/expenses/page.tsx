@@ -20,6 +20,7 @@ import {
   splitMultiFilterValues
 } from "@/lib/client-filter-select-value";
 import { GroupedNumberInput } from "@/components/ui/grouped-number-input";
+import { ExpenseDetailDialog, type ExpenseDetail } from "@/components/expenses/expense-detail-dialog";
 import { isPayrollExpense, PayrollExpenseSource } from "@/components/payroll/payroll-expense-source";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -94,7 +95,10 @@ export default function ExpensesPage() {
   const [newAmount, setNewAmount] = useState("");
   const [newType, setNewType] = useState("");
   const [newNote, setNewNote] = useState("");
+  const [cashDeskId, setCashDeskId] = useState("");
   const [createBusy, setCreateBusy] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
+  const [detail, setDetail] = useState<ExpenseDetail | null>(null);
   const [categorySelectKey, setCategorySelectKey] = useState(0);
 
   const profileQ = useQuery({
@@ -102,6 +106,18 @@ export default function ExpensesPage() {
     enabled: Boolean(tenant),
     staleTime: STALE.profile,
     queryFn: async () => apiFetch<SettingsProfile>(`/api/${tenant}/settings/profile`)
+  });
+
+  const cashDesksQ = useQuery({
+    queryKey: ["cash-desks", tenant, "company-expense"],
+    enabled: Boolean(tenant),
+    staleTime: STALE.reference,
+    queryFn: async () => {
+      const data = await apiFetch<{ data: Array<{ id: number; name: string; is_active: boolean }> }>(
+        `/api/${tenant}/cash-desks?is_active=true&limit=200&page=1`
+      );
+      return data.data.filter((d) => d.is_active);
+    }
   });
 
   const financeCategoryOptions = useMemo(
@@ -147,6 +163,11 @@ export default function ExpensesPage() {
     fetchAll();
   };
 
+  const openDetail = async (id: number) => {
+    const row = await apiFetch<ExpenseDetail>(`/api/${tenant}/expenses/${id}`);
+    setDetail(row);
+  };
+
   const handleRestoreExpense = async (id: number) => {
     const ok = await confirm({
       title: "Восстановить",
@@ -166,7 +187,7 @@ export default function ExpensesPage() {
       setVoidPending(true);
       setVoidError(null);
       const params = new URLSearchParams();
-      if (reason.trim()) params.set("cancel_reason_ref", reason.trim());
+      if (reason.trim()) params.set("delete_reason_ref", reason.trim());
       const qs = params.toString();
       await apiFetch(`/api/${tenant}/expenses/${voidTargetId}${qs ? `?${qs}` : ""}`, { method: "DELETE" });
       setVoidTargetId(null);
@@ -195,22 +216,26 @@ export default function ExpensesPage() {
     if (!t) return;
     try {
       setCreateBusy(true);
+      setCreateError(null);
       await apiFetch(`/api/${tenant}/expenses`, {
         method: "POST",
         body: JSON.stringify({
           expense_type: t,
           amount,
           currency: defaultCurrency,
-          note: newNote.trim() || null
+          note: newNote.trim() || null,
+          cash_desk_id: cashDeskId ? Number(cashDeskId) : null
         })
       });
       setNewAmount("");
       setNewType("");
       setNewNote("");
+      setCashDeskId("");
       setCategorySelectKey((k) => k + 1);
       await fetchAll();
     } catch (e) {
       console.error(e);
+      setCreateError("Не удалось создать расход. Проверьте сумму, кассу и тип. Зарплата и аванс при включённом модуле «Зарплата» проводятся оттуда.");
     } finally {
       setCreateBusy(false);
     }
@@ -269,10 +294,26 @@ export default function ExpensesPage() {
               onValueChange={setNewAmount}
             />
           </div>
+          <div className="grid gap-1.5">
+            <Label>Касса</Label>
+            <Select value={cashDeskId || undefined} onValueChange={setCashDeskId}>
+              <SelectTrigger>
+                <SelectValue placeholder="Не выбрана" />
+              </SelectTrigger>
+              <SelectContent>
+                {(cashDesksQ.data ?? []).map((d) => (
+                  <SelectItem key={d.id} value={String(d.id)}>
+                    {d.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           <div className="grid gap-1.5 sm:col-span-2 lg:col-span-1">
             <Label>Комментарий (необязательно)</Label>
             <Input value={newNote} onChange={(e) => setNewNote(e.target.value)} placeholder="—" />
           </div>
+          {createError ? <p className="text-sm text-destructive sm:col-span-2 lg:col-span-4">{createError}</p> : null}
           <div className="flex items-end">
             <Button type="button" disabled={createBusy || !tenant} onClick={() => void handleCreateExpense()}>
               {createBusy ? "Отправка…" : "Создать как черновик"}
@@ -362,6 +403,7 @@ export default function ExpensesPage() {
                     <TableCell>{new Date(e.expense_date).toLocaleDateString()}</TableCell>
                     <TableCell>{e.warehouse_name || "—"}</TableCell>
                     <TableCell className="text-right">
+                      <Button size="sm" variant="ghost" onClick={() => void openDetail(e.id)}>Подробнее</Button>
                       {isPayrollExpense(e.source_type) ? null : showArchive ? (
                         <Button size="sm" variant="outline" onClick={() => void handleRestoreExpense(e.id)}>
                           Восстановить
@@ -408,6 +450,13 @@ export default function ExpensesPage() {
         pending={voidPending}
         error={voidError}
         consequences={["Запись исчезнет из активного списка", "P&L пересчитается без этого расхода"]}
+      />
+      <ExpenseDetailDialog
+        open={detail != null}
+        row={detail}
+        typeLabel={expenseTypeLabel}
+        statusLabel={(status) => typeMap[status] || status}
+        onClose={() => setDetail(null)}
       />
       {confirmDialog}
     </div>

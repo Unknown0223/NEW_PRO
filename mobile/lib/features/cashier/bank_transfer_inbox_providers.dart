@@ -23,26 +23,26 @@ final btiSelectedTabProvider = StateProvider<BtiTab>((ref) => 'unmatched');
 final btiSelectedChannelProvider = StateProvider<BtiChannel>((ref) => 'bank_verified');
 
 final btiCountsProvider = FutureProvider.autoDispose<Map<String, int>>((ref) async {
-  final slug = ref.watch(sessionProvider).tenantSlug;
+  final slug = watchSessionTenantSlug(ref);
   final channel = ref.watch(btiSelectedChannelProvider);
-  if (slug == null || slug.isEmpty) return {};
+  if (slug.isEmpty) return {};
   return ref.read(bankTransferInboxApiProvider).getCounts(slug, channel: channel);
 });
 
 final btiListProvider =
     FutureProvider.autoDispose.family<({List<Map<String, dynamic>> items, int total}), BtiTab>(
   (ref, tab) async {
-    final slug = ref.watch(sessionProvider).tenantSlug;
+    final slug = watchSessionTenantSlug(ref);
     final channel = ref.watch(btiSelectedChannelProvider);
-    if (slug == null || slug.isEmpty) return (items: <Map<String, dynamic>>[], total: 0);
+    if (slug.isEmpty) return (items: <Map<String, dynamic>>[], total: 0);
     return ref.read(bankTransferInboxApiProvider).list(slug, tab: tab, channel: channel);
   },
 );
 
 final btiDetailProvider =
     FutureProvider.autoDispose.family<Map<String, dynamic>, int>((ref, id) async {
-  final slug = ref.watch(sessionProvider).tenantSlug;
-  if (slug == null || slug.isEmpty) return {};
+  final slug = watchSessionTenantSlug(ref);
+  if (slug.isEmpty) return {};
   return ref.read(bankTransferInboxApiProvider).getDetail(slug, id);
 });
 

@@ -51,7 +51,6 @@ export function AccessWorkspace({ tenantSlug }: { tenantSlug: string }) {
   };
   const selectedUserId =
     ws.tab === "users" && ws.selectedKey && Number.isFinite(Number(ws.selectedKey)) ? Number(ws.selectedKey) : null;
-
   return (
     <div className="flex min-h-0 w-full max-w-full flex-1 flex-col gap-3">
       <header className="shrink-0 space-y-2.5 rounded-xl border border-border/70 bg-card px-4 py-3">
@@ -85,7 +84,7 @@ export function AccessWorkspace({ tenantSlug }: { tenantSlug: string }) {
               aria-selected={ws.tab === x.key}
               className={cn(
                 "rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
-                ws.tab === x.key ? "bg-teal-700 text-white shadow-sm" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                ws.tab === x.key ? "salec-action-fill shadow-sm" : "text-muted-foreground hover:bg-muted hover:text-foreground"
               )}
               onClick={() =>
                 runGuarded(() => {

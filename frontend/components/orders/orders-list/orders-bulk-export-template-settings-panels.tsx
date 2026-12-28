@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  INVOICE_FIELD_LABELS,
   WAREHOUSE_600_FIELD_LABELS,
   type InvoiceTemplateFieldSettings,
   type NakladnoyTemplateSettings,
@@ -38,7 +37,7 @@ function SheetGroupFieldset<T extends SheetGroupSettings>({
           <input
             type="radio"
             name={`group-${templateId}`}
-            className="accent-teal-600"
+            className="accent-[var(--salec-color-action-primary)]"
             checked={settings.groupBy === value}
             onChange={() => onChange({ ...settings, groupBy: value })}
           />
@@ -85,7 +84,7 @@ export function NakladnoyTemplateSettingsPanel({
           <input
             type="radio"
             name={`code-${templateId}`}
-            className="accent-teal-600"
+            className="accent-[var(--salec-color-action-primary)]"
             checked={settings.codeColumn === "sku"}
             onChange={() => onChange({ ...settings, codeColumn: "sku" })}
           />
@@ -95,7 +94,7 @@ export function NakladnoyTemplateSettingsPanel({
           <input
             type="radio"
             name={`code-${templateId}`}
-            className="accent-teal-600"
+            className="accent-[var(--salec-color-action-primary)]"
             checked={settings.codeColumn === "barcode"}
             onChange={() => onChange({ ...settings, codeColumn: "barcode" })}
           />
@@ -125,7 +124,7 @@ function CheckboxList<T extends string>({
       <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
         <input
           type="checkbox"
-          className="size-4 rounded border-input accent-teal-600"
+          className="size-4 rounded border-input accent-[var(--salec-color-action-primary)]"
           checked={allOn}
           onChange={(e) => {
             const v = e.target.checked;
@@ -144,7 +143,7 @@ function CheckboxList<T extends string>({
         >
           <input
             type="checkbox"
-            className="size-4 rounded border-input accent-teal-600"
+            className="size-4 rounded border-input accent-[var(--salec-color-action-primary)]"
             checked={settings[key]}
             onChange={(e) => onChange({ ...settings, [key]: e.target.checked })}
           />
@@ -169,7 +168,7 @@ export function Warehouse112SettingsPanel({
       <label className="flex cursor-pointer items-center gap-2 text-sm">
         <input
           type="checkbox"
-          className="size-4 rounded border-input accent-teal-600"
+          className="size-4 rounded border-input accent-[var(--salec-color-action-primary)]"
           checked={settings.sortProducts}
           onChange={(e) => onChange({ ...settings, sortProducts: e.target.checked })}
         />
@@ -194,7 +193,7 @@ export function Warehouse410SettingsPanel({
       <label className="flex cursor-pointer items-center gap-2 text-sm">
         <input
           type="checkbox"
-          className="size-4 rounded border-input accent-teal-600"
+          className="size-4 rounded border-input accent-[var(--salec-color-action-primary)]"
           checked={settings.showBarcode}
           onChange={(e) => onChange({ ...settings, showBarcode: e.target.checked })}
         />
@@ -203,7 +202,7 @@ export function Warehouse410SettingsPanel({
       <label className="flex cursor-pointer items-center gap-2 text-sm">
         <input
           type="checkbox"
-          className="size-4 rounded border-input accent-teal-600"
+          className="size-4 rounded border-input accent-[var(--salec-color-action-primary)]"
           checked={settings.showSku}
           onChange={(e) => onChange({ ...settings, showSku: e.target.checked })}
         />
@@ -246,50 +245,13 @@ export function InvoiceTemplateSettingsPanel({
   onChange: (next: InvoiceTemplateFieldSettings) => void;
   templateId: string;
 }) {
-  const allKeys = INVOICE_FIELD_LABELS.map((f) => f.key);
-  const allOn = allKeys.every((k) => settings[k]);
-
-  const setField = (key: (typeof allKeys)[number], value: boolean) => {
-    onChange({ ...settings, [key]: value });
-  };
-
+  /** Maydon checkboxlari API ga ketmaydi — faqat varaq guruhlash (groupBy) ishlaydi. */
   return (
     <div className="mt-3 space-y-2 border-t border-border/80 pt-3">
-      <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
-        <input
-          type="checkbox"
-          className="size-4 rounded border-input accent-teal-600"
-          checked={allOn}
-          onChange={(e) => {
-            const v = e.target.checked;
-            onChange({
-              ...settings,
-              ...(Object.fromEntries(allKeys.map((k) => [k, v])) as Record<(typeof allKeys)[number], boolean>)
-            });
-          }}
-        />
-        Выбрать все
-      </label>
-      {INVOICE_FIELD_LABELS.map(({ key, label }) => (
-        <label
-          key={key}
-          className={cn(
-            "flex cursor-pointer items-center gap-2 text-sm",
-            !settings[key] && "text-muted-foreground"
-          )}
-        >
-          <input
-            type="checkbox"
-            className="size-4 rounded border-input accent-teal-600"
-            checked={settings[key]}
-            onChange={(e) => setField(key, e.target.checked)}
-          />
-          {label}
-        </label>
-      ))}
-      <div className="pt-1">
-        <SheetGroupFieldset templateId={templateId} settings={settings} onChange={onChange} />
-      </div>
+      <p className="text-xs text-muted-foreground">
+        Поля накладной задаются шаблоном 2.1.7. Здесь только разбиение по листам.
+      </p>
+      <SheetGroupFieldset templateId={templateId} settings={settings} onChange={onChange} />
     </div>
   );
 }

@@ -67,6 +67,15 @@ export function shouldChallengeFaceLogin(opts: {
   return shouldRequireFaceLogin(opts);
 }
 
+/** Veb va mobil APK: Face ID yoqilgan bo‘lsa paroldan keyin challenge. */
+export function shouldRunFaceLoginChallenge(opts: {
+  needsFaceLogin: boolean;
+  apkVersion?: string | null;
+}): boolean {
+  void opts.apkVersion;
+  return opts.needsFaceLogin === true;
+}
+
 export function resolveChallengeLifecycle(opts: {
   status: string;
   expiresAtMs: number;

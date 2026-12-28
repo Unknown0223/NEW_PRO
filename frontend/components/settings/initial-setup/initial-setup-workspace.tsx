@@ -62,7 +62,7 @@ type Props = {
 };
 
 function statusIcon(done: boolean, skipped: boolean, blocked: boolean) {
-  if (done && !skipped) return <CheckCircle2 className="size-5 shrink-0 text-emerald-600" />;
+  if (done && !skipped) return <CheckCircle2 className="size-5 shrink-0 text-[var(--salec-color-action-primary)]" />;
   if (skipped) return <SkipForward className="size-5 shrink-0 text-muted-foreground" />;
   if (blocked) return <AlertTriangle className="size-5 shrink-0 text-amber-600" />;
   return <Circle className="size-5 shrink-0 text-muted-foreground" />;
@@ -273,7 +273,7 @@ export function InitialSetupWorkspace({ tenantSlug }: Props) {
           expanded && "col-span-full sticky top-2 z-20 shadow-md",
           isNext && !expanded ? "border-primary/50 bg-primary/5 ring-1 ring-primary/20" : "",
           expanded && isNext ? "border-primary/50 bg-primary/5 ring-1 ring-primary/20" : "",
-          status === "done" ? "border-emerald-200/80 bg-emerald-50/30" : skipped ? "border-dashed bg-muted/20" : "border-border bg-card",
+          status === "done" ? "border-[color-mix(in_srgb,var(--salec-color-status-success)_80%,transparent)] bg-[var(--salec-color-soft-success)]/30" : skipped ? "border-dashed bg-muted/20" : "border-border bg-card",
           expanded && "bg-card"
         )}
         style={expanded ? { gridColumn: "1 / -1" } : undefined}
@@ -299,12 +299,12 @@ export function InitialSetupWorkspace({ tenantSlug }: Props) {
                 </span>
               ) : null}
               {systemDone ? (
-                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-medium text-emerald-800">
+                <span className="rounded-full bg-[var(--salec-color-soft-success)] px-2 py-0.5 text-[10px] font-medium text-[var(--salec-color-soft-on-success)]">
                   Уже в системе
                 </span>
               ) : null}
               {status === "done" ? (
-                <span className="text-[10px] font-medium text-emerald-700">Выполнено</span>
+                <span className="text-[10px] font-medium text-[var(--salec-color-status-success)]">Выполнено</span>
               ) : null}
               {!ok && !done && !systemDone && missing.length > 0 ? (
                 <span
@@ -373,7 +373,7 @@ export function InitialSetupWorkspace({ tenantSlug }: Props) {
                 disabled={!canEdit || templateBusy === step.id}
                 onClick={() => void onDownloadStepTemplate(step)}
               >
-                <FileSpreadsheet className="size-3.5 text-emerald-600" />
+                <FileSpreadsheet className="size-3.5 text-[var(--salec-color-action-primary)]" />
                 {templateBusy === step.id ? "Загрузка…" : "Шаблон"}
               </Button>
               <ExcelDropTarget
@@ -462,7 +462,7 @@ export function InitialSetupWorkspace({ tenantSlug }: Props) {
               disabled={templateBusy === "bundle"}
               onClick={() => void onDownloadBundleTemplate()}
             >
-              <FileSpreadsheet className="size-3.5 text-emerald-600" />
+              <FileSpreadsheet className="size-3.5 text-[var(--salec-color-action-primary)]" />
               {templateBusy === "bundle" ? "Подготовка…" : "Общий шаблон"}
             </Button>
             <Button
@@ -507,7 +507,7 @@ export function InitialSetupWorkspace({ tenantSlug }: Props) {
             <div className="flex flex-wrap items-center gap-3">
               <div className="h-2.5 min-w-[160px] flex-1 overflow-hidden rounded-full bg-slate-200/80">
                 <div
-                  className="h-full rounded-full bg-emerald-600 transition-all duration-500"
+                  className="h-full rounded-full bg-[var(--salec-color-action-primary)] transition-colors duration-500"
                   style={{ width: `${pct}%` }}
                 />
               </div>
@@ -536,7 +536,7 @@ export function InitialSetupWorkspace({ tenantSlug }: Props) {
             "sticky top-2 z-20 rounded-xl px-3.5 py-2.5 text-sm font-medium shadow-sm",
             isImportFailureMessage(toast)
               ? "border border-destructive/40 bg-destructive/10 text-destructive"
-              : "border border-emerald-200 bg-emerald-50 text-emerald-900"
+              : "border border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] bg-[var(--salec-color-soft-success)] text-[var(--salec-color-soft-on-success)]"
           )}
           role="alert"
         >

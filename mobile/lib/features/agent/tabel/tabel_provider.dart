@@ -11,7 +11,7 @@ final tabelMonthProvider = StateProvider<String>((ref) {
 
 /// Agentning tanlangan oy uchun табель ma'lumoti (web timesheet bilan bitta manba).
 final tabelDataProvider = FutureProvider<AgentTimesheetResult>((ref) async {
-  final slug = ref.watch(sessionProvider).tenantSlug ?? '';
+  final slug = watchSessionTenantSlug(ref);
   final month = ref.watch(tabelMonthProvider);
   if (slug.isEmpty) {
     return AgentTimesheetResult(

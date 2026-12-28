@@ -7,10 +7,7 @@ import { DateRangePopover, formatDateRangeButton } from "@/components/ui/date-ra
 import {
   CalendarDays,
   Check,
-  ChevronLeft,
-  ChevronRight,
   Eye,
-  Filter,
   RotateCcw,
   Search,
   Smartphone,
@@ -21,6 +18,7 @@ import { useAuthStore, useAuthStoreHydrated, useEffectiveRole } from "@/lib/auth
 import { isAdminOrOperatorLikeRole } from "@/lib/distribution-roles";
 import { usePermissions } from "@/lib/use-permissions";
 import { api } from "@/lib/api";
+import { returnInvoicesQuery } from "@/lib/invoices-list";
 import { useDebouncedSearchCommit } from "@/lib/use-debounced-search-commit";
 import {
   DailyReturnWaybillModal,
@@ -81,14 +79,10 @@ export default function ReturnInvoicesPage() {
   });
 
   const listQ = useQuery({
-    queryKey: ["return-invoices", tenantSlug, warehouse, status, dateFrom, dateTo],
+    queryKey: ["return-invoices", tenantSlug, warehouse, expeditor, status, dateFrom, dateTo],
     enabled: Boolean(tenantSlug) && hydrated,
     queryFn: async () => {
-      const params = new URLSearchParams();
-      if (warehouse !== "all") params.set("warehouse_id", warehouse);
-      if (status !== "all") params.set("status", status);
-      if (dateFrom) params.set("date_from", dateFrom);
-      if (dateTo) params.set("date_to", dateTo);
+      const params = returnInvoicesQuery({ warehouse, expeditor, status, dateFrom, dateTo });
       const { data } = await api.get<{ data: ReturnInvoiceRow[] }>(
         `/api/${tenantSlug}/returns/daily-waybills?${params.toString()}`
       );
@@ -96,32 +90,21 @@ export default function ReturnInvoicesPage() {
     }
   });
 
-  const selectedExpeditorFio = useMemo(() => {
-    if (expeditor === "all") return null;
-    return (expeditorsQ.data ?? []).find((e) => String(e.id) === expeditor)?.fio ?? null;
-  }, [expeditor, expeditorsQ.data]);
-
   const rows = useMemo(() => listQ.data ?? [], [listQ.data]);
+  // Ekspeditor serverda filtrlanadi (`expeditor_id`); matn qidiruvi — kunlik yig‘ma qatorlar ustida.
   const filteredRows = useMemo(() => {
-    let out = rows;
-    if (selectedExpeditorFio) {
-      const fio = selectedExpeditorFio.toLowerCase();
-      out = out.filter((r) => (r.courier_name ?? "").toLowerCase().includes(fio));
-    }
-    if (search.trim()) {
-      const needle = search.toLowerCase();
-      out = out.filter((r) =>
-        [r.courier_name ?? "", r.warehouse_name, r.date, RETURN_INVOICE_STATUS_LABELS[r.status] ?? r.status]
-          .join(" ")
-          .toLowerCase()
-          .includes(needle)
-      );
-    }
-    return out;
-  }, [rows, search, selectedExpeditorFio]);
+    if (!search.trim()) return rows;
+    const needle = search.toLowerCase();
+    return rows.filter((r) =>
+      [r.courier_name ?? "", r.warehouse_name, r.date, RETURN_INVOICE_STATUS_LABELS[r.status] ?? r.status]
+        .join(" ")
+        .toLowerCase()
+        .includes(needle)
+    );
+  }, [rows, search]);
 
   const statusBadgeClass = (v: string) => {
-    if (v === "posted") return "bg-emerald-100 text-emerald-700";
+    if (v === "posted") return "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-status-success)]";
     if (v === "pending") return "bg-amber-100 text-amber-700";
     if (v === "cancelled") return "bg-rose-100 text-rose-700";
     return "bg-muted text-foreground";
@@ -163,26 +146,20 @@ export default function ReturnInvoicesPage() {
             Сводные накладные — по каждому экспедитору за день
           </p>
         </div>
-        <div className="flex items-center gap-1 rounded-md border border-input bg-background px-1.5 py-1">
-          <button type="button" className="inline-flex h-6 w-6 items-center justify-center rounded hover:bg-muted/50">
-            <ChevronLeft className="h-3.5 w-3.5 text-muted-foreground" />
-          </button>
-          <button
-            ref={dateRangeAnchorRef}
-            type="button"
-            className={cn(
-              "inline-flex h-6 items-center gap-1 rounded px-2 text-[11px] hover:bg-muted/60",
-              dateRangeOpen && "bg-primary/10 text-primary"
-            )}
-            onClick={() => setDateRangeOpen((o) => !o)}
-          >
-            <CalendarDays className="h-3.5 w-3.5" />
-            {formatDateRangeButton(dateFrom, dateTo)}
-          </button>
-          <button type="button" className="inline-flex h-6 w-6 items-center justify-center rounded hover:bg-muted/50">
-            <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
-          </button>
-        </div>
+        <button
+          ref={dateRangeAnchorRef}
+          type="button"
+          className={cn(
+            "inline-flex h-8 items-center gap-1 rounded-md border border-input bg-background px-2 text-[11px] hover:bg-muted/60",
+            dateRangeOpen && "bg-primary/10 text-primary"
+          )}
+          aria-expanded={dateRangeOpen}
+          aria-haspopup="dialog"
+          onClick={() => setDateRangeOpen((o) => !o)}
+        >
+          <CalendarDays className="h-3.5 w-3.5" />
+          {formatDateRangeButton(dateFrom, dateTo)}
+        </button>
       </div>
 
       <Card className="border-border/70 shadow-sm">
@@ -221,12 +198,9 @@ export default function ReturnInvoicesPage() {
               </select>
             </div>
             <div className="flex items-center justify-end gap-2">
-              <Button size="sm" variant="outline" className="h-8 w-8 px-0">
-                <Filter className="h-3.5 w-3.5" />
-              </Button>
               <Button
                 size="sm"
-                className="h-8 bg-teal-700 px-3 text-xs text-white hover:bg-teal-800"
+                className="h-8 bg-[var(--salec-color-action-primary)] px-3 text-xs text-white hover:bg-[var(--salec-color-action-primary-hover)]"
                 onClick={applyFilters}
               >
                 Применить
@@ -320,7 +294,7 @@ export default function ReturnInvoicesPage() {
                       </td>
                       <td className="px-3 py-2 text-xs">
                         {r.status === "posted" ? (
-                          <span className="text-emerald-700">
+                          <span className="text-[var(--salec-color-status-success)]">
                             Да{r.accepted_at ? ` · ${new Date(r.accepted_at).toLocaleString("ru-RU")}` : ""}
                           </span>
                         ) : r.status === "pending" ? (
@@ -355,7 +329,7 @@ export default function ReturnInvoicesPage() {
                               type="button"
                               title="Подтвердить приёмку"
                               aria-label="Подтвердить"
-                              className="inline-flex h-7 items-center gap-1 rounded border border-emerald-300 px-2 text-xs text-emerald-700 hover:bg-emerald-50"
+                              className="inline-flex h-7 items-center gap-1 rounded border border-[color-mix(in_srgb,var(--salec-color-status-success)_40%,white)] px-2 text-xs text-[var(--salec-color-status-success)] hover:bg-[var(--salec-color-soft-success)]"
                               onClick={() =>
                                 setOpenWaybill({
                                   ref: {

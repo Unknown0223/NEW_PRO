@@ -1,0 +1,4 @@
+# Stage 5 legacy allowlist — teal/emerald and/or transition-all hardcodes.
+# Do not add new paths. Prefer Salec tokens / salec-action-* / StatusBadge.
+# Regenerate only with: node scripts/audit-salec-hardcode.mjs --write-allowlist
+

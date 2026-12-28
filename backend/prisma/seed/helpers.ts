@@ -18,6 +18,8 @@ export async function ensureWarehouse(tenantId: number, name: string, type: stri
   });
 }
 
+export { ensureCashDesk, ensureTest1CashDesks, TEST1_SEED_CASH_DESK_NAMES } from "./ensure-test1-cash-desks";
+
 export async function ensureCategory(tenantId: number, name: string, parentId: number | null = null) {
   const found = await prisma.productCategory.findFirst({
     where: { tenant_id: tenantId, name }

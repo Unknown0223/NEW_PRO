@@ -12,6 +12,7 @@ import {
   Loader2,
   RefreshCw
 } from "lucide-react";
+import { PageHeader } from "@/components/dashboard/page-header";
 import { PLANNING_MONTHS } from "@/components/plans/setup/planning-utils";
 import { getUserFacingError } from "@/lib/error-utils";
 import { cn } from "@/lib/utils";
@@ -158,35 +159,39 @@ export function DailyKpiWorkspace({
     <div className="space-y-4">
       <div className="space-y-3 rounded-lg border border-slate-200 bg-white px-5 py-3 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-lg font-semibold text-slate-800">
-              {section === "groups" ? "KPI по группам" : "Дневные KPI планы"}
-            </h1>
-            <p className="mt-0.5 text-xs text-slate-500">
-              {section === "groups"
-                ? "Агенты и KPI-группы за выбранный период"
-                : "Месячный обзор по агентам, филиалам и супервайзерам"}
-            </p>
-            <div className="mt-2 flex gap-2 text-xs">
-              <Link
-                href="/plans/daily"
-                className={cn(
-                  "rounded-md px-2 py-1",
-                  section === "month" ? "bg-teal-700 text-white" : "border border-slate-200 text-slate-600"
-                )}
-              >
-                Агенты
-              </Link>
-              <Link
-                href="/plans/daily/groups"
-                className={cn(
-                  "rounded-md px-2 py-1",
-                  section === "groups" ? "bg-teal-700 text-white" : "border border-slate-200 text-slate-600"
-                )}
-              >
-                KPI группы
-              </Link>
-            </div>
+          <div className="min-w-0 flex-1">
+            <PageHeader
+              headingId="plans-daily-kpi-title"
+              className="border-0 pb-0"
+              title={section === "groups" ? "KPI по группам" : "Дневные KPI планы"}
+              description={
+                section === "groups"
+                  ? "Агенты и KPI-группы за выбранный период"
+                  : "Месячный обзор по агентам, филиалам и супервайзерам"
+              }
+              meta={
+                <div className="flex gap-2 text-xs">
+                  <Link
+                    href="/plans/daily"
+                    className={cn(
+                      "rounded-md px-2 py-1",
+                      section === "month" ? "bg-[var(--salec-color-action-primary-hover)] text-white" : "border border-slate-200 text-slate-600"
+                    )}
+                  >
+                    Агенты
+                  </Link>
+                  <Link
+                    href="/plans/daily/groups"
+                    className={cn(
+                      "rounded-md px-2 py-1",
+                      section === "groups" ? "bg-[var(--salec-color-action-primary-hover)] text-white" : "border border-slate-200 text-slate-600"
+                    )}
+                  >
+                    KPI группы
+                  </Link>
+                </div>
+              }
+            />
           </div>
           {links ? (
             <div className="flex flex-wrap gap-2">
@@ -230,7 +235,7 @@ export function DailyKpiWorkspace({
               <ChevronLeft className="h-4 w-4" />
             </button>
             <label className="flex items-center gap-1.5 border-x border-slate-200 px-2">
-              <Calendar className="h-3.5 w-3.5 text-teal-600" />
+              <Calendar className="h-3.5 w-3.5 text-[var(--salec-color-action-primary)]" />
               <input
                 type="date"
                 value={day}
@@ -265,7 +270,7 @@ export function DailyKpiWorkspace({
               const id = Number(e.target.value);
               setDirectionId(Number.isFinite(id) && id > 0 ? id : null);
             }}
-            className="h-9 min-w-[160px] rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-teal-500"
+            className="h-9 min-w-[160px] rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-[var(--salec-color-action-primary)]"
           >
             {tradeDirections.map((d) => (
               <option key={d.id} value={d.id}>
@@ -278,7 +283,7 @@ export function DailyKpiWorkspace({
             type="button"
             onClick={refetchAll}
             disabled={overviewQ.isFetching || matrixQ.isFetching}
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-teal-600 hover:bg-slate-50 disabled:opacity-50"
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-[var(--salec-color-action-primary)] hover:bg-slate-50 disabled:opacity-50"
           >
             <RefreshCw
               className={cn(
@@ -425,7 +430,7 @@ function RelatedLink({ href, label }: { href: string; label: string }) {
   return (
     <Link
       href={href}
-      className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-800"
+      className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-[color-mix(in_srgb,var(--salec-color-status-success)_45%,white)] hover:bg-[var(--salec-color-soft-success)] hover:text-[var(--salec-color-soft-on-success)]"
     >
       {label}
       <ExternalLink className="h-3 w-3 opacity-60" />

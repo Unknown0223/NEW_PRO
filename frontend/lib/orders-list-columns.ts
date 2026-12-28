@@ -1,6 +1,7 @@
 import type { OrderListRow } from "@/components/orders/order-detail-view";
 import { formatOrderListDateTime } from "@/lib/format-order-list-datetime";
 import { orderListStatusLabel } from "@/lib/order-list-status-labels";
+import { cityStoredCodeToDisplayLabel } from "@/lib/city-territory-hint";
 import { formatNumberGrouped } from "@/lib/format-numbers";
 
 /** Zakazlar ro‘yxati — `useUserTablePrefs` / TableColumnSettingsDialog */
@@ -293,11 +294,11 @@ export function orderListExportCell(o: OrderListRow, colId: string): string {
     case "expeditors":
       return o.expeditor_display ?? o.expeditors ?? "";
     case "region":
-      return o.region ?? "";
+      return o.region?.trim() ? cityStoredCodeToDisplayLabel(o.region) : "";
     case "city":
-      return o.city ?? "";
+      return o.city?.trim() ? cityStoredCodeToDisplayLabel(o.city) : "";
     case "zone":
-      return o.zone ?? "";
+      return o.zone?.trim() ? cityStoredCodeToDisplayLabel(o.zone) : "";
     case "client_address":
       return o.client_address ?? "";
     case "order_location":

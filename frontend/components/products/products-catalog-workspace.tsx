@@ -647,17 +647,14 @@ function ItemsTab({ tenantSlug, isAdmin, statusTab, search }: ItemsProps) {
 
   const bulkPatchMut = useMutation({
     mutationFn: async ({ ids, patch }: { ids: number[]; patch: Record<string, unknown> }) => {
-      let ok = 0;
-      const errors: string[] = [];
-      for (const id of ids) {
-        try {
-          await api.put(`/api/${tenantSlug}/products/${id}`, patch);
-          ok += 1;
-        } catch (e) {
-          errors.push(getUserFacingError(e, `#${id}`));
-        }
-      }
-      return { ok, errors };
+      const { data } = await api.post<{
+        updated: number;
+        failed: Array<{ id: number; error: string }>;
+      }>(`/api/${tenantSlug}/products/bulk-patch`, { product_ids: ids, patch });
+      return {
+        ok: data.updated,
+        errors: data.failed.map((f) => `#${f.id}: ${f.error}`)
+      };
     },
     onSuccess: async (res) => {
       await qc.invalidateQueries({ queryKey: ["products", tenantSlug] });
@@ -1069,7 +1066,7 @@ function ItemsTab({ tenantSlug, isAdmin, statusTab, search }: ItemsProps) {
                 rows.map((r) => (
                   <tr
                     key={r.id}
-                    className={cn("border-t", selectedIds.has(r.id) && "bg-teal-50/60")}
+                    className={cn("border-t", selectedIds.has(r.id) && "bg-[var(--salec-color-soft-success)]/60")}
                   >
                     {isAdmin ? (
                       <td className="px-2 py-1.5 text-center">
@@ -1128,7 +1125,7 @@ function ItemsTab({ tenantSlug, isAdmin, statusTab, search }: ItemsProps) {
                               type="button"
                               size="icon-sm"
                               variant="outline"
-                              className="text-emerald-800 hover:bg-emerald-500/15 hover:text-emerald-900 dark:text-emerald-200 dark:hover:bg-emerald-500/20"
+                              className="text-[var(--salec-color-soft-on-success)] hover:bg-[var(--salec-color-status-success)]/15 hover:text-[var(--salec-color-soft-on-success)] dark:text-[var(--salec-color-action-primary)] dark:hover:bg-[var(--salec-color-status-success)]/20"
                               disabled={activateMut.isPending}
                               title="Восстановить"
                               aria-label="Восстановить"

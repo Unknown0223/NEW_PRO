@@ -62,7 +62,7 @@ export function toTabelDeviceDto(d: {
 
 export async function listTabelDevices(tenantId: number) {
   const rows = await prisma.attendanceDevice.findMany({
-    where: { tenant_id: tenantId },
+    where: { tenant_id: tenantId, vendor: "kiosk" },
     orderBy: [{ id: "desc" }]
   });
   return rows.map(toTabelDeviceDto);
@@ -87,7 +87,7 @@ export async function createTabelDevice(
     data: {
       tenant_id: tenantId,
       name: input.name.trim(),
-      vendor: (input.vendor ?? "hikvision").trim().toLowerCase(),
+      vendor: "kiosk",
       serial_no: input.serial_no?.trim() || null,
       branch: input.branch?.trim() || null,
       location_id: input.location_id ?? null,

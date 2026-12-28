@@ -138,9 +138,9 @@ Copy-Item $composeLocal $composeTmp -Force
 if ($LASTEXITCODE -ne 0) { throw "scp compose xato" }
 Remove-Item $composeTmp -Force -ErrorAction SilentlyContinue
 
-# 2) Build (downtime yo‘q) → rolling recreate (502 oynasi qisqa)
-# Eski usul: backend+frontend birga --force-recreate → Coolify/Traefik 502.
-Write-Host "[2/3] Docker build + rolling up..." -ForegroundColor Yellow
+# 2) Build → blue-green cutover (Traefik green → recreate primary → Traefik primary)
+# Foydalanuvchi recreate paytida green orqali xizmat oladi (deyarli 0 downtime).
+Write-Host "[2/3] Docker build + blue-green up..." -ForegroundColor Yellow
 $buildServices = @()
 if (-not $SkipBackend) { $buildServices += @("backend", "worker") }
 if (-not $SkipFrontend) { $buildServices += "frontend" }
@@ -159,47 +159,30 @@ $buildCmd = if ($buildFlag) {
 $doBackend = if (-not $SkipBackend) { "1" } else { "0" }
 $doFrontend = if (-not $SkipFrontend) { "1" } else { "0" }
 $doBot = if (-not $SkipBot) { "1" } else { "0" }
-Write-Host "  Eslatma: konteyner almashganda 10–40s 502 bo‘lishi mumkin — keyin avtomatik tiklanadi." -ForegroundColor DarkYellow
+Write-Host "  Eslatma: blue-green — Traefik green ga o‘tadi, recreate paytida sayt ochiq qoladi." -ForegroundColor DarkYellow
+# Cutover skriptini serverga yuboramiz (CRLF→LF)
+$bgLocal = Join-Path $PSScriptRoot "remote-blue-green-cutover.sh"
+$bgRemote = "/tmp/salec-blue-green-cutover.sh"
+& scp @sshBase $bgLocal "${remote}:$bgRemote"
+if ($LASTEXITCODE -ne 0) { throw "scp blue-green skript xato" }
+
 Invoke-Remote @"
 set -euo pipefail
 cd $RemoteRoot/infrastructure
 test -f $composeEnvFile
 $buildCmd
 
-wait_http() {
-  local url=`$1
-  local name=`$2
-  local n=0
-  while [ `$n -lt 36 ]; do
-    code=`$(curl -sS -o /dev/null -w '%{http_code}' --connect-timeout 3 --max-time 8 "`$url" || echo 000)
-    if [ "`$code" = "200" ] || [ "`$code" = "301" ] || [ "`$code" = "302" ]; then
-      echo "WAIT_OK_`$name HTTP `$code"
-      return 0
-    fi
-    n=`$((n+1))
-    sleep 5
-  done
-  echo "WAIT_FAIL_`$name last_http=`$code" >&2
-  return 1
-}
+sed -i 's/\r`$//' $bgRemote
+chmod +x $bgRemote
 
-if [ '$doBackend' = '1' ]; then
-  echo 'Recreate backend...'
-  docker compose -f $composeFile --env-file $composeEnvFile up -d --force-recreate --no-deps backend
-  docker network connect coolify salec-backend-1 2>/dev/null || true
-  docker compose -f $composeFile --env-file $composeEnvFile up -d --force-recreate --no-deps worker
-  wait_http 'http://127.0.0.1:4000/health' backend_local
-fi
-
-if [ '$doFrontend' = '1' ]; then
-  echo 'Recreate frontend...'
-  docker compose -f $composeFile --env-file $composeEnvFile up -d --force-recreate --no-deps frontend
-  docker network connect coolify salec-frontend-1 2>/dev/null || true
-  wait_http 'http://127.0.0.1:3000/login' frontend_local
+if [ '$doBackend' = '1' ] || [ '$doFrontend' = '1' ]; then
+  DO_BACKEND='$doBackend' DO_FRONTEND='$doFrontend' DO_WORKER='$doBackend' \
+    COMPOSE_FILE='$composeFile' ENV_FILE='$composeEnvFile' \
+    bash $bgRemote
 fi
 
 if [ '$doBot' = '1' ]; then
-  docker compose -f $composeFile --env-file $composeEnvFile up -d --force-recreate --no-deps telegram-bot
+  docker compose -f $composeFile --env-file $composeEnvFile up -d --no-deps --force-recreate telegram-bot
 fi
 
 docker compose -f $composeFile --env-file $composeEnvFile ps

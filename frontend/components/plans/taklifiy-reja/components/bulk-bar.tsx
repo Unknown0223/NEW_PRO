@@ -13,18 +13,18 @@ export function BulkBar({ c, onClear }: { c: ProposalController; onClear: () => 
   const apply = () => {
     const formula = fields.read();
     if (!formula) return;
-    c.applyCellFormulas(c.selectedCells, formula, `${agents} ta agent × ${kpis} ta KPI`);
+    c.applyCellFormulas(c.selectedCells, formula, `${agents} агент × ${kpis} KPI`);
   };
   return (
     <div className="sticky top-14 z-10 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-brand-200 bg-brand-50/95 px-2.5 py-1.5 shadow-sm backdrop-blur-sm">
       <span className="flex items-center gap-1.5 text-[10px] font-semibold whitespace-nowrap text-brand-700">
         <CheckCheck size={13} className="text-brand-600" />
-        {c.selectedCells.length} katak · {agents} agent · {kpis} KPI
+        {c.selectedCells.length} ячеек · {agents} агент · {kpis} KPI
       </span>
       <div className="min-w-[240px] max-w-[420px] flex-1">
         <FormulaFields
           state={fields}
-          labelPrefix="Ommaviy"
+          labelPrefix="Массово"
           onEnter={apply}
           trailing={
             <button
@@ -32,7 +32,7 @@ export function BulkBar({ c, onClear }: { c: ProposalController; onClear: () => 
               onClick={apply}
               className="flex h-6 items-center gap-1 rounded-md bg-brand-700 px-2 text-[9px] font-semibold text-white hover:bg-brand-800"
             >
-              <Sparkles size={10} /> Qo‘llash
+              <Sparkles size={10} /> Применить
             </button>
           }
         />
@@ -41,7 +41,7 @@ export function BulkBar({ c, onClear }: { c: ProposalController; onClear: () => 
         className="ml-auto flex items-center gap-1 text-[10px] whitespace-nowrap text-[#82958a] hover:text-brand-700"
         onClick={onClear}
       >
-        <X size={11} /> Tanlovni tozalash
+        <X size={11} /> Снять выбор
       </button>
     </div>
   );

@@ -161,7 +161,7 @@ export function SchemeOverridesPanel({
                 <option value="">— выберите —</option>
                 {rules.map((r) => (
                   <option key={r.code} value={r.code}>
-                    {r.name} ({r.code})
+                    {r.name}
                   </option>
                 ))}
               </select>

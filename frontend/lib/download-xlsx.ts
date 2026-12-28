@@ -1,3 +1,5 @@
+import { coerceExcelCell } from "@/lib/excel-cell-value.pure";
+
 export type DownloadXlsxMerge = {
   /** 0-based inclusive range */
   s: { r: number; c: number };
@@ -12,10 +14,8 @@ export type DownloadXlsxOptions = {
 };
 
 function normalizeCell(cell: string | number | boolean | null | undefined): string | number | boolean {
-  if (cell == null) return "";
   if (typeof cell === "boolean") return cell ? "1" : "0";
-  if (typeof cell === "number") return cell;
-  return String(cell).normalize("NFC");
+  return coerceExcelCell(cell);
 }
 
 /**

@@ -1,11 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
 import { appendTenantAuditEvent, AuditEntityType } from "../../lib/tenant-audit";
-import {
-  isSupervisorRole,
-  supervisorDisplayNameOrNull
-} from "../access/access-supervisor-display";
-import { buildScopedAgentDirectoryWhereForActor } from "../access/access-agent-scope";
 import { ORDER_STATUSES_CONSIGNMENT_LIMIT_EXPOSURE } from "../orders/order-status";
 import {
   parseConsignmentCloseSchedule,
@@ -18,9 +13,11 @@ import {
   reconcileTenantCurrentAndPreviousClosures
 } from "./consignment-month-closure.service";
 import { notifyConsignmentChanges, snapshotAgentConsignment } from "./consignment.notify";
-import { listAgentConsignmentMonthStatusForMonth } from "./consignment-month-status.repo";
-import { userWhereTradeDirection } from "./consignment-trade-direction";
-import { whereEverySearchToken } from "../../lib/search-tokens";
+import { listConsignmentWorkplaceRows } from "./consignment-slot-list";
+import {
+  resolveConsignmentSlotPatchTarget,
+  writeConsignmentToSlotAndOccupant
+} from "./consignment-slot-patch";
 
 export type ConsignmentOutstandingOptions = {
   ignorePreviousMonthsDebt: boolean;
@@ -143,6 +140,8 @@ export async function computeAgentConsignmentOutstanding(
 
 export type ConsignmentAgentRow = {
   id: number;
+  slot_id: number;
+  user_id: number | null;
   code: string | null;
   work_slot_code: string | null;
   name: string;
@@ -187,16 +186,6 @@ export type ListConsignmentAgentsQuery = {
   /** `true` — yopilish sanalarini sinxronlash (sekin; «Обновить» uchun) */
   sync_closures?: boolean;
 };
-
-function toFio(u: {
-  first_name: string | null;
-  last_name: string | null;
-  middle_name: string | null;
-  name: string;
-}): string {
-  const parts = [u.last_name, u.first_name, u.middle_name].filter((x) => x && x.trim().length > 0);
-  return parts.length > 0 ? parts.join(" ") : u.name;
-}
 
 function toConsignmentSettings(schedule: ConsignmentCloseSchedule): ConsignmentSettings {
   return {
@@ -301,103 +290,7 @@ export async function listConsignmentAgents(
     }
   }
 
-  const closureRows = await listAgentConsignmentMonthStatusForMonth(tenantId, year, month);
-  const closureByAgent = new Map(
-    closureRows.map((r) => [
-      r.agent_user_id,
-      { period: r.period_closed_at, cleared: r.debt_cleared_at }
-    ])
-  );
-
-  const where: Prisma.UserWhereInput = {
-    tenant_id: tenantId,
-    role: "agent",
-    is_active: true,
-    // Faqat ishchi o‘rniga biriktirilgan agentlar
-    slot_user_links: { some: { ended_at: null } }
-  };
-  const c = q.consignment ?? "all";
-  if (c === "yes") where.consignment = true;
-  else if (c === "no") where.consignment = false;
-  if (q.agents_without_supervisor === true) {
-    where.supervisor_user_id = null;
-  } else if (q.supervisor_user_id != null && q.supervisor_user_id > 0) {
-    where.supervisor_user_id = q.supervisor_user_id;
-  }
-
-  const andExtra: Prisma.UserWhereInput[] = [];
-  const scopeWhere = await buildScopedAgentDirectoryWhereForActor(tenantId, actor);
-  if (scopeWhere) andExtra.push(scopeWhere);
-  if (q.trade_direction_id != null && q.trade_direction_id > 0) {
-    andExtra.push(await userWhereTradeDirection(tenantId, q.trade_direction_id));
-  }
-  const s = q.search?.trim();
-  if (s) {
-    const found = whereEverySearchToken(s, (token) => [
-      { name: { contains: token, mode: "insensitive" as const } },
-      { code: { contains: token, mode: "insensitive" as const } },
-      { first_name: { contains: token, mode: "insensitive" as const } },
-      { last_name: { contains: token, mode: "insensitive" as const } },
-      { middle_name: { contains: token, mode: "insensitive" as const } },
-      { login: { contains: token, mode: "insensitive" as const } }
-    ]);
-    if (found) andExtra.push(found);
-  }
-  if (andExtra.length > 0) where.AND = andExtra;
-
-  const users = await prisma.user.findMany({
-    where,
-    include: { supervisor: { select: { name: true, role: true } } },
-    orderBy: [{ code: "asc" }, { id: "asc" }]
-  });
-
-  const { loadActiveWorkSlotsByUserIds } = await import("../work-slots/work-slots.query");
-  const workSlotByUser = await loadActiveWorkSlotsByUserIds(users.map((u) => u.id));
-
-  const rows: ConsignmentAgentRow[] = [];
-  for (const u of users) {
-    const slot = workSlotByUser.get(u.id);
-    if (!slot) continue;
-    // Manba: ishchi o‘rni (konsignatsiya sahifasi yozadi → slot + user)
-    const consignmentOn = slot.consignment;
-    const ignore = slot.consignment_ignore_previous_months_debt;
-    const outstanding = await computeAgentConsignmentOutstanding(prisma, tenantId, u.id, {
-      ignorePreviousMonthsDebt: ignore,
-      monthStartsAt
-    });
-    const limitAmt = slot.consignment_limit_amount;
-    let remaining: string | null = null;
-    if (limitAmt != null) {
-      const rem = limitAmt.sub(outstanding);
-      remaining = (rem.gt(0) ? rem : new Prisma.Decimal(0)).toString();
-    }
-    const closure = closureByAgent.get(u.id);
-    const closeSchedule = {
-      day: slot.consignment_close_day,
-      hour: slot.consignment_close_hour,
-      minute: slot.consignment_close_minute
-    };
-    rows.push({
-      id: u.id,
-      code: u.code,
-      work_slot_code: slot.slot_code,
-      name: toFio(u),
-      is_active: u.is_active,
-      consignment: consignmentOn,
-      consignment_limit_amount: limitAmt?.toString() ?? null,
-      consignment_ignore_previous_months_debt: ignore,
-      consignment_updated_at: u.consignment_updated_at?.toISOString() ?? null,
-      consignment_period_closed_at: closure?.period?.toISOString() ?? null,
-      consignment_debt_cleared_at: closure?.cleared?.toISOString() ?? null,
-      consignment_close_day: closeSchedule.day,
-      consignment_close_hour: closeSchedule.hour,
-      consignment_close_minute: closeSchedule.minute,
-      supervisor_user_id: isSupervisorRole(u.supervisor?.role) ? u.supervisor_user_id : null,
-      supervisor_name: supervisorDisplayNameOrNull(u.supervisor),
-      outstanding_debt: outstanding.toString(),
-      remaining_limit: remaining
-    });
-  }
+  const rows = await listConsignmentWorkplaceRows(tenantId, q, actor, monthStartsAt, year, month);
 
   return {
     data: rows,
@@ -462,7 +355,10 @@ export async function bulkPatchConsignmentAgents(
   }
   let limitAmt: Prisma.Decimal | null | undefined;
   if (input.consignment_limit_amount !== undefined) {
-    if (input.consignment_limit_amount == null || String(input.consignment_limit_amount).trim() === "") {
+    if (
+      input.consignment_limit_amount == null ||
+      String(input.consignment_limit_amount).trim() === ""
+    ) {
       data.consignment_limit_amount = null;
       data.consignment_ignore_previous_months_debt = false;
       limitAmt = null;
@@ -481,20 +377,18 @@ export async function bulkPatchConsignmentAgents(
   if (!hasField) throw new Error("EMPTY_PATCH");
 
   const before = await snapshotAgentConsignment(tenantId, ids);
+  const now = new Date();
   await prisma.$transaction(async (tx) => {
     for (const userId of ids) {
-      const res = await tx.user.updateMany({
-        where: { tenant_id: tenantId, role: "agent", is_active: true, id: userId },
-        data
-      });
-      if (res.count !== 1) throw new Error("BAD_AGENT_ROW");
-      await mirrorConsignmentPatchToActiveSlot(tx, tenantId, userId, {
+      const target = await resolveConsignmentSlotPatchTarget(tenantId, { user_id: userId });
+      await writeConsignmentToSlotAndOccupant(tx, tenantId, target, {
         consignment: input.consignment,
         consignment_limit_amount: limitAmt,
         consignment_ignore_previous_months_debt:
           input.consignment_limit_amount !== undefined && limitAmt == null
             ? false
-            : input.consignment_ignore_previous_months_debt
+            : input.consignment_ignore_previous_months_debt,
+        consignment_updated_at: now
       });
     }
   });
@@ -505,7 +399,10 @@ export async function bulkPatchConsignmentAgents(
     entityType: AuditEntityType.user,
     entityId: 0,
     action: "bulk.consignation",
-    payload: { user_ids: ids, keys: Object.keys(data).filter((k) => k !== "consignment_updated_at") }
+    payload: {
+      user_ids: ids,
+      keys: Object.keys(data).filter((k) => k !== "consignment_updated_at")
+    }
   });
   void notifyConsignmentChanges(tenantId, before, actorUserId);
 
@@ -513,7 +410,8 @@ export async function bulkPatchConsignmentAgents(
 }
 
 export type ConsignmentAgentRowPatch = {
-  user_id: number;
+  slot_id?: number;
+  user_id?: number;
   consignment: boolean;
   consignment_limit_amount: string | null;
   consignment_ignore_previous_months_debt: boolean;
@@ -528,22 +426,32 @@ export async function bulkPatchConsignmentAgentRows(
   rows: ConsignmentAgentRowPatch[],
   actorUserId: number | null
 ): Promise<{ updated: number }> {
-  const seen = new Set<number>();
+  const seen = new Set<string>();
   const cleaned: ConsignmentAgentRowPatch[] = [];
   for (const r of rows) {
-    if (!Number.isInteger(r.user_id) || r.user_id <= 0) continue;
-    if (seen.has(r.user_id)) continue;
-    seen.add(r.user_id);
+    const slotId = Number.isInteger(r.slot_id) && (r.slot_id ?? 0) > 0 ? r.slot_id! : 0;
+    const userId = Number.isInteger(r.user_id) && (r.user_id ?? 0) > 0 ? r.user_id! : 0;
+    if (slotId <= 0 && userId <= 0) continue;
+    const key = slotId > 0 ? `s:${slotId}` : `u:${userId}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
     cleaned.push(r);
   }
   if (cleaned.length === 0) throw new Error("EMPTY_ROWS");
   if (cleaned.length > 500) throw new Error("TOO_MANY_ROWS");
 
   const now = new Date();
+  const targets: Array<{ slotId: number; userId: number | null }> = [];
+  for (const row of cleaned) {
+    targets.push(await resolveConsignmentSlotPatchTarget(tenantId, row));
+  }
+  const occupantIds = targets.map((t) => t.userId).filter((id): id is number => id != null);
 
-  const before = await snapshotAgentConsignment(tenantId, cleaned.map((r) => r.user_id));
+  const before = await snapshotAgentConsignment(tenantId, occupantIds);
   await prisma.$transaction(async (tx) => {
-    for (const row of cleaned) {
+    for (let i = 0; i < cleaned.length; i++) {
+      const row = cleaned[i]!;
+      const target = targets[i]!;
       let limitAmt: Prisma.Decimal | null = null;
       if (
         row.consignment_limit_amount != null &&
@@ -556,20 +464,11 @@ export async function bulkPatchConsignmentAgentRows(
       const ignoreDebt =
         limitAmt == null || !row.consignment ? false : row.consignment_ignore_previous_months_debt;
 
-      const res = await tx.user.updateMany({
-        where: { id: row.user_id, tenant_id: tenantId, role: "agent", is_active: true },
-        data: {
-          consignment: row.consignment,
-          consignment_limit_amount: limitAmt,
-          consignment_ignore_previous_months_debt: ignoreDebt,
-          consignment_updated_at: now
-        }
-      });
-      if (res.count !== 1) throw new Error("BAD_AGENT_ROW");
-      await mirrorConsignmentPatchToActiveSlot(tx, tenantId, row.user_id, {
+      await writeConsignmentToSlotAndOccupant(tx, tenantId, target, {
         consignment: row.consignment,
         consignment_limit_amount: limitAmt,
-        consignment_ignore_previous_months_debt: ignoreDebt
+        consignment_ignore_previous_months_debt: ignoreDebt,
+        consignment_updated_at: now
       });
     }
   });
@@ -580,7 +479,11 @@ export async function bulkPatchConsignmentAgentRows(
     entityType: AuditEntityType.user,
     entityId: 0,
     action: "bulk.consignation_rows",
-    payload: { user_ids: cleaned.map((r) => r.user_id), count: cleaned.length }
+    payload: {
+      user_ids: occupantIds,
+      slot_ids: targets.map((t) => t.slotId),
+      count: cleaned.length
+    }
   });
   void notifyConsignmentChanges(tenantId, before, actorUserId);
 

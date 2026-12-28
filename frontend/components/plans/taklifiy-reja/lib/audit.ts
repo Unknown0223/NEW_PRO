@@ -1,5 +1,4 @@
 import {
-  MONTHS_UZ,
   employeeKey,
   type Formula,
   type KpiDataset,
@@ -10,7 +9,7 @@ import type { ConfigMap } from "./selection";
 import { fmt, fmtDecimal, formulaLabel } from "./format";
 
 /** Demo sessiya egasi: barcha o‘zgartirishlar shu nom bilan yoziladi. */
-export const AUDIT_ACTOR = "Planlovchi";
+export const AUDIT_ACTOR = "Планировщик";
 
 export type AuditAction =
   | "created"
@@ -49,39 +48,39 @@ export type AuditChange = Pick<
 >;
 
 export const ACTION_LABELS: Record<AuditAction, string> = {
-  created: "Draft yaratildi",
-  formula: "Formula o‘zgartirildi",
-  reset: "Formula olib tashlandi",
-  manual: "Qo‘lda qiymat",
-  excluded: "Hisobdan chiqarildi",
-  restored: "Hisobga qaytarildi",
-  settings: "Qoida/sozlama",
-  delete: "Qator o‘chirildi",
-  restore: "Qator tiklandi",
-  rename: "Nom o‘zgartirildi",
-  undo: "Bekor qilindi",
-  import: "JSON import",
-  context: "Davr/yangilash",
-  visibility: "Ustunlar"
+  created: "Черновик создан",
+  formula: "Формула изменена",
+  reset: "Формула снята",
+  manual: "Ручное значение",
+  excluded: "Исключено из расчёта",
+  restored: "Возвращено в расчёт",
+  settings: "Правило/настройка",
+  delete: "Строка удалена",
+  restore: "Строка восстановлена",
+  rename: "Имя изменено",
+  undo: "Отменено",
+  import: "Импорт JSON",
+  context: "Период/обновление",
+  visibility: "Столбцы"
 };
 
 export function describeFormula(formula: Formula | null): string {
-  return formula ? formulaLabel(formula) : "Umumiy qoida";
+  return formula ? formulaLabel(formula) : "Общее правило";
 }
 
 export function describeManual(manual: ManualTarget | null): string {
-  return manual ? `Qo‘lda ${fmt(manual.value)} so‘m · ${manual.reason}` : "Yo‘q";
+  return manual ? `Вручную ${fmt(manual.value)} сум · ${manual.reason}` : "Нет";
 }
 
 export function describeSettings(settings: ProposalSettings): string {
-  return `Yaxlitlash ${fmt(settings.roundingStep)} tiyin · ogohlantirish +${settings.growthWarningPercent}% · ${settings.sourceStatus === "official" ? "barcha maqomlar" : "faqat tasdiqlangan"}`;
+  return `Округление ${fmt(settings.roundingStep)} тийин · предупреждение +${settings.growthWarningPercent}% · ${settings.sourceStatus === "official" ? "все статусы" : "только утверждённые"}`;
 }
 
 /** Intl ning uz-UZ dateStyle chiqishi brauzerga qarab farq qiladi; barqaror format. */
 export function auditTime(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "—";
-  const day = `${date.getDate()} ${MONTHS_UZ[date.getMonth()]} ${date.getFullYear()}`;
+  const day = `${String(date.getDate()).padStart(2, "0")}.${String(date.getMonth() + 1).padStart(2, "0")}.${date.getFullYear()}`;
   const time = `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
   return `${day}, ${time}`;
 }
@@ -151,10 +150,10 @@ export function diffConfigs(
         kpiGroupId,
         cellKey: key,
         employeeName: names.get(key) ?? null,
-        field: "Katak formulasi",
+        field: "Формула ячейки",
         before: describeFormula(b),
         after: describeFormula(a),
-        summary: `${label(key, "katak formulasi")}: ${describeFormula(b)} → ${describeFormula(a)}`
+        summary: `${label(key, "формула ячейки")}: ${describeFormula(b)} → ${describeFormula(a)}`
       });
     }
 
@@ -168,10 +167,10 @@ export function diffConfigs(
         kpiGroupId,
         cellKey: key,
         employeeName: names.get(key) ?? null,
-        field: "Qo‘lda reja",
+        field: "Ручной план",
         before: describeManual(b),
         after: describeManual(a),
-        summary: `${label(key, "qo‘lda reja")}: ${describeManual(b)} → ${describeManual(a)}`
+        summary: `${label(key, "ручной план")}: ${describeManual(b)} → ${describeManual(a)}`
       });
     }
 
@@ -186,10 +185,10 @@ export function diffConfigs(
         kpiGroupId,
         cellKey: key,
         employeeName: names.get(key) ?? null,
-        field: "Hisobga kiritish",
-        before: b ? "Chiqarilgan" : "Hisobda",
-        after: a ? "Chiqarilgan" : "Hisobda",
-        summary: `${label(key, "hisobga kiritish")}: ${b ? "Chiqarilgan" : "Hisobda"} → ${a ? "Chiqarilgan" : "Hisobda"}`
+        field: "Включение в расчёт",
+        before: b ? "Исключён" : "В расчёте",
+        after: a ? "Исключён" : "В расчёте",
+        summary: `${label(key, "включение в расчёт")}: ${b ? "Исключён" : "В расчёте"} → ${a ? "Исключён" : "В расчёте"}`
       });
     }
 
@@ -199,10 +198,10 @@ export function diffConfigs(
         kpiGroupId,
         cellKey: null,
         employeeName: null,
-        field: "Umumiy formula",
+        field: "Общая формула",
         before: describeFormula(old.defaultFormula),
         after: describeFormula(next.defaultFormula),
-        summary: `KPI ${kpiGroupId} umumiy formulasi: ${describeFormula(old.defaultFormula)} → ${describeFormula(next.defaultFormula)}`
+        summary: `Общая формула KPI ${kpiGroupId}: ${describeFormula(old.defaultFormula)} → ${describeFormula(next.defaultFormula)}`
       });
     }
     if (JSON.stringify(old.rules) !== JSON.stringify(next.rules)) {
@@ -211,10 +210,10 @@ export function diffConfigs(
         kpiGroupId,
         cellKey: null,
         employeeName: null,
-        field: "Maxsus qoidalar",
-        before: `${old.rules.length} ta qoida`,
-        after: `${next.rules.length} ta qoida`,
-        summary: `KPI ${kpiGroupId} maxsus qoidalari yangilandi (${next.rules.length} ta)`
+        field: "Особые правила",
+        before: `${old.rules.length} правил`,
+        after: `${next.rules.length} правил`,
+        summary: `Особые правила KPI ${kpiGroupId} обновлены (${next.rules.length})`
       });
     }
     if (JSON.stringify(old.settings) !== JSON.stringify(next.settings)) {
@@ -223,10 +222,10 @@ export function diffConfigs(
         kpiGroupId,
         cellKey: null,
         employeeName: null,
-        field: "Sozlamalar",
+        field: "Настройки",
         before: describeSettings(old.settings),
         after: describeSettings(next.settings),
-        summary: `KPI ${kpiGroupId} sozlamalari yangilandi`
+        summary: `Настройки KPI ${kpiGroupId} обновлены`
       });
     }
   }
@@ -247,15 +246,15 @@ const csvCell = (value: string | null) => `"${(value ?? "").replace(/"/g, '""')}
 
 export function auditCsv(entries: AuditEntry[]): string {
   const header = [
-    "Sana va vaqt",
-    "Kim",
-    "Xodim",
+    "Дата и время",
+    "Кто",
+    "Сотрудник",
     "KPI",
-    "Amal",
-    "Maydon",
-    "Avval",
-    "Keyin",
-    "Izoh"
+    "Действие",
+    "Поле",
+    "Было",
+    "Стало",
+    "Комментарий"
   ];
   const lines = [...entries]
     .sort((a, b) => b.at.localeCompare(a.at))

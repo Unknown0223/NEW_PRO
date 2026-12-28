@@ -3,7 +3,9 @@
 import { type Ref } from "react";
 import { Send, ShieldCheck } from "lucide-react";
 import { AiSpark } from "@/components/assistant/brand";
-import { PROMPT_GROUPS, QUICK_PROMPTS } from "@/components/assistant/prompts";
+import { ComposerVoiceControls, ComposerVoiceError } from "@/components/assistant/composer-voice";
+import { PROMPT_GROUPS } from "@/components/assistant/prompts";
+import type { QuickPrompt } from "@/components/assistant/types";
 import { cn } from "@/lib/utils";
 
 export function AssistantComposer({
@@ -14,7 +16,13 @@ export function AssistantComposer({
   busy,
   confirmPending,
   inputRef,
-  onSend
+  onSend,
+  prompts,
+  asrSupported = false,
+  listening = false,
+  voiceError = "",
+  onMicStart,
+  onMicStop
 }: {
   input: string;
   setInput: (v: string) => void;
@@ -24,11 +32,17 @@ export function AssistantComposer({
   confirmPending: boolean;
   inputRef: Ref<HTMLTextAreaElement>;
   onSend: (text: string) => void;
+  prompts: QuickPrompt[];
+  asrSupported?: boolean;
+  listening?: boolean;
+  voiceError?: string;
+  onMicStart?: () => void;
+  onMicStop?: () => void;
 }) {
   const filtered =
-    group === "Barchasi"
-      ? QUICK_PROMPTS.slice(0, 4)
-      : QUICK_PROMPTS.filter((p) => p.group === group).slice(0, 4);
+    group === "Все"
+      ? prompts.slice(0, 4)
+      : prompts.filter((p) => p.group === group).slice(0, 4);
 
   return (
     <div className="border-t border-[var(--ai-line)] bg-[var(--ai-surface-2)]/60 px-4 pb-3 pt-2.5 sm:px-5">
@@ -63,6 +77,12 @@ export function AssistantComposer({
         ))}
       </div>
 
+      {confirmPending ? (
+        <p className="mb-2 rounded-lg border border-[#f0d59c] bg-[#fffaf0] px-3 py-2 text-[11px] text-[var(--ai-muted)] dark:border-[#6b5526] dark:bg-[#2d2718]">
+          Сначала подтвердите или отмените действие.
+        </p>
+      ) : null}
+
       <div className="rounded-2xl border border-[var(--ai-line-strong)] bg-[var(--ai-surface)] p-2 transition focus-within:border-[#8fd6c9] focus-within:ring-2 focus-within:ring-[#0f9d89]/10">
         <textarea
           ref={inputRef}
@@ -75,12 +95,21 @@ export function AssistantComposer({
             }
           }}
           rows={2}
-          disabled={busy || confirmPending}
-          placeholder="Savol bering: masalan, «Bugun savdo qancha bo‘ldi?»"
+          disabled={busy || confirmPending || listening}
+          placeholder="Задайте вопрос, например: «Сколько продаж сегодня?»"
           className="w-full resize-none bg-transparent px-2 py-1.5 text-[12.5px] leading-relaxed text-[var(--ai-text)] outline-none placeholder:text-[var(--ai-faint)] disabled:opacity-60"
         />
-        <div className="flex items-center gap-1.5 border-t border-[var(--ai-line)] pt-2">
-          <span className="hidden text-[9.5px] text-[var(--ai-faint)] sm:inline">Enter — yuborish</span>
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--ai-line)] pt-2">
+          <ComposerVoiceControls
+            supported={asrSupported}
+            listening={listening}
+            disabled={busy || confirmPending}
+            onStart={() => onMicStart?.()}
+            onStop={() => onMicStop?.()}
+          />
+          <span className="hidden text-[9.5px] text-[var(--ai-faint)] sm:inline">
+            Enter — отправить
+          </span>
           <span className="ml-auto text-[9.5px] text-[var(--ai-faint)]">{input.length}/500</span>
           <button
             type="button"
@@ -88,14 +117,15 @@ export function AssistantComposer({
             disabled={!input.trim() || busy || confirmPending}
             className="ai-send-btn flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[11px] font-bold text-white transition"
           >
-            <Send size={13} /> Yuborish
+            <Send size={13} /> Отправить
           </button>
         </div>
+        <ComposerVoiceError error={voiceError} />
       </div>
       <p className="mt-2 flex flex-wrap items-center justify-center gap-1.5 text-center text-[9px] text-[var(--ai-faint)]">
         <ShieldCheck size={10} className="text-[var(--ai-teal)]" />
-        O‘qish amallari avtomatik · yozish amallari tasdiq va audit talab qiladi · ma&apos;lumot
-        dilerdan tashqariga chiqmaydi
+        Чтение выполняется автоматически · запись требует подтверждения и аудита · данные
+        не покидают контур дилера
       </p>
     </div>
   );

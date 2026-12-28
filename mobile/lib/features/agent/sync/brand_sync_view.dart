@@ -24,6 +24,7 @@ class BrandSyncView extends StatelessWidget {
   Widget build(BuildContext context) {
     final variant = brandSyncVariantFromFull(state.full);
     final meta = brandSyncMeta(variant);
+    final steps = brandSyncVisibleSteps(state);
     final accent = roleWelcomeAccent(role);
     final success = state.status == ManualSyncStatus.success;
     final step = brandSyncVisualStep(
@@ -101,7 +102,7 @@ class BrandSyncView extends StatelessWidget {
                             const AuthBrandWordmark(size: 13),
                             const SizedBox(height: 2),
                             Text(
-                              'sinxronlash · ${brandSyncRoleWord(role)}',
+                              'синхронизация · ${brandSyncRoleWord(role)}',
                               style: const TextStyle(
                                 fontSize: 9,
                                 letterSpacing: 1.2,
@@ -171,7 +172,7 @@ class BrandSyncView extends StatelessWidget {
                                     ),
                                     const SizedBox(width: 5),
                                     Text(
-                                      done ? 'TAYYOR' : '$pct%',
+                                      done ? brandSyncReadyLabel() : '$pct%',
                                       style: const TextStyle(
                                         fontSize: 10,
                                         fontWeight: FontWeight.w800,
@@ -193,7 +194,7 @@ class BrandSyncView extends StatelessWidget {
                   child: Column(
                     children: [
                       Text(
-                        done ? 'Sinxronlash yakunlandi' : meta.title,
+                        done ? brandSyncDoneTitle() : meta.title,
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           fontSize: 16,
@@ -204,7 +205,7 @@ class BrandSyncView extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         done
-                            ? '${meta.steps.length} bosqich · ${variant == BrandSyncVariant.full ? '18.4 MB' : '1.6 MB'} · 0 xato'
+                            ? '${steps.length} шагов · ${state.recordCount} записей'
                             : meta.hint,
                         textAlign: TextAlign.center,
                         style: const TextStyle(
@@ -229,8 +230,8 @@ class BrandSyncView extends StatelessWidget {
                           const SizedBox(width: 4),
                           Text(
                             variant == BrandSyncVariant.full
-                                ? 'lokal kesh'
-                                : 'diff rejimi',
+                                ? 'локальный кэш'
+                                : 'изменения',
                             style: const TextStyle(
                               fontSize: 10,
                               color: Color(0xFF7A8697),
@@ -267,10 +268,10 @@ class BrandSyncView extends StatelessWidget {
                 Expanded(
                   child: ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                    itemCount: meta.steps.length,
+                    itemCount: steps.length,
                     separatorBuilder: (_, __) => const SizedBox(height: 6),
                     itemBuilder: (context, i) {
-                      final s = meta.steps[i];
+                      final s = steps[i];
                       return BrandSyncStepRow(
                         label: s.label,
                         kb: i < step ? s.kb : '···',
@@ -307,7 +308,7 @@ class BrandSyncView extends StatelessWidget {
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                      child: Text(done ? 'Davom etish' : 'Sinxronlanmoqda…'),
+                      child: Text(brandSyncContinueLabel(done: done)),
                     ),
                   ),
                 ),

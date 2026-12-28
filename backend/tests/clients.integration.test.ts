@@ -190,7 +190,7 @@ describe.skipIf(!dbReady)("clients API (database)", () => {
     expect(String(res.headers["content-type"] ?? "")).toMatch(/text\/csv/);
     expect(res.headers["x-clients-export-total"]).toBeDefined();
     expect(res.text).toContain("ID");
-    expect(res.text).toContain("Nomi");
+    expect(res.text).toContain("Наименование");
   });
 
   it("PATCH clients/bulk-active toggles is_active", async () => {

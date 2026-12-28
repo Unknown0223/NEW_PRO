@@ -14,6 +14,7 @@ describe("OrderCreateAgentLockHint", () => {
             agent_code: "A01",
             lock_type: "contract",
             work_slot_code: "WS-1",
+            work_slot_label: "Andijon-1",
             visit_date: null,
             expeditor_phone: null,
             visit_weekdays: [],
@@ -26,6 +27,8 @@ describe("OrderCreateAgentLockHint", () => {
     );
     expect(screen.getByText(/Блокировка по договору/i)).toBeTruthy();
     expect(screen.getByText(/не совпадает/i)).toBeTruthy();
+    expect(screen.getByText(/Место: Andijon-1/)).toBeTruthy();
+    expect(screen.queryByText(/WS-1/)).toBeNull();
   });
 
   it("returns null when no slot-1 assignment", () => {

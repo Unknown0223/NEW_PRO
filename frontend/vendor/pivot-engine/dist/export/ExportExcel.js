@@ -3,13 +3,14 @@ import { countPivotExportRows, EXPORT_CHUNK_SIZE, yieldToMain } from "./exportUt
 const DEFAULT_SHEET = "Pivot";
 const DEFAULT_FILENAME = "pivot-export.xlsx";
 function cellDisplayValue(cell, useFormatted) {
-    if (useFormatted) {
-        return cell.formatted || (cell.value == null ? "" : String(cell.value));
-    }
+    // Excelda formatlangan "1 234" text bo‘lib qolmasin — avvalo xom son.
     if (cell.rawValue != null && Number.isFinite(cell.rawValue))
         return cell.rawValue;
     if (typeof cell.value === "number" && Number.isFinite(cell.value))
         return cell.value;
+    if (useFormatted) {
+        return cell.formatted || (cell.value == null ? "" : String(cell.value));
+    }
     return cell.formatted || (cell.value == null ? "" : String(cell.value));
 }
 function hasRowLabel(data) {

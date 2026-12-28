@@ -1,63 +1,16 @@
 import type { FastifyInstance } from "fastify";
-import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "../../config/database";
 import { ensureTenantContext } from "../../lib/tenant-context";
 import { sendApiError, zodValidationExtras } from "../../lib/api-error";
-import { actorUserIdOrNull } from "../../lib/request-actor";
-import { appendTenantAuditEvent } from "../../lib/tenant-audit";
-import { getAccessUser, jwtAccessVerify, requirePermission } from "../auth/auth.prehandlers";
-import {
-  buildAccessHistoryXlsxBuffer,
-  formatAccessHistoryDateRu,
-  listAccessHistory,
-  listAccessHistoryActionTypes
-} from "./history.service";
-import { getUserAccessMatrix } from "./access-matrix.service";
-import { getPermissionCatalogGrouped } from "./permission-catalog.service";
 import { permissionDisplayDescription } from "./permission-model";
 import { structuredCatalogByKey } from "./access-operations-tree";
-import {
-  AccessManageRequiredError,
-  bulkMergeUserPermissionKeysForUsers,
-  bulkRemoveUserPermissionsByKeysForUsers,
-  ensurePermissionIdsForKeys,
-  ensureRoleByKey,
-  ensureTenantRolesForRoleDefaults,
-  getOperationsCountsForUsers,
-  getUsersHaveAccessManage,
-  type AccessManageRoleCatalog,
-  resolveUserPermissionKeys,
-  setRolePermissions
-} from "./rbac.service";
-import {
-  collectPermissionKeysFromBulkSlice,
-  collectTerritoryIdsFromBulkSlice,
-  tryUniformMergeBulk,
-  tryUniformRemoveBulk,
-  tryUniformWarehouseDelegateBulk,
-  type BulkAccessPatchItem
-} from "./access-bulk-detect";
-import {
-  applyAccessUserPatchBody,
-  applyAccessUserPatchBodyTx,
-  SuperviseePatchError
-} from "./access-user-patch.apply";
-import {
-  buildAccessTerritorySyncPayload,
-  buildAccessTerritoryTreeFromPayload,
-  computeAccessTerritoryCatalogDigest,
-  setTerritoryCatalogResponseCache,
-  syncTerritoriesFromPayload,
-  tryTerritoryCatalogResponseCache
-} from "./access-territories-sync";
-import { bulkSetWarehouseDelegateForUsers, replaceUserScopes } from "./scope.service";
 import {
   loadPaymentMethodEntriesForResolve,
   loadTenantBranchesForAccess
 } from "../tenant-settings/tenant-settings.service";
-import type { PaymentMethodEntryDto } from "../tenant-settings/finance-refs";
-import { paymentMethodStorageKey } from "../tenant-settings/finance-refs";
+import { paymentMethodStorageKey, resolvePaymentMethodRefToLabel } from "../tenant-settings/finance-refs";
+import { branchLabelLookup, branchVisibleName } from "../tenant-settings/branch-display.pure";
 import {
   adminOrAccessManager,
   branchAliasKeys,
@@ -67,6 +20,11 @@ import {
   sumPaymentLinkCounts
 } from "./access.route.shared";
 import { dimensionKeyAllowed, loadActorDimensionBounds, scopedAssignableUsers } from "./access-dimension-actor";
+import {
+  accessDimensionBranchLabel,
+  accessDimensionBranchSeenKey,
+  accessDimensionTradeDirectionLabel
+} from "./access-dimension-labels.pure";
 
 export async function registerAccessDimensionsRoutes(app: FastifyInstance) {
   app.get("/api/:slug/access/dimensions", { preHandler: [...adminOrAccessManager] }, async (request, reply) => {
@@ -152,6 +110,7 @@ export async function registerAccessDimensionsRoutes(app: FastifyInstance) {
       for (const b of refBranches) {
         for (const k of branchAliasKeys(b)) claimed.add(k);
       }
+      const branchLookup = branchLabelLookup(refBranches);
       // Bir xil nom (Qoqon/Qoqon): faol + ko‘proq userli qatorni ustun qo‘yamiz.
       const sortedRefs = [...refBranches].sort((a, b) => {
         const ca = sumBranchLinkCounts(a, countBy);
@@ -168,20 +127,16 @@ export async function registerAccessDimensionsRoutes(app: FastifyInstance) {
       for (const b of sortedRefs) {
         const key = pickBranchDimensionKey(b, countBy);
         if (!key || seenRowKeys.has(key)) continue;
-        const nameNorm = (b.name.trim() || key).toLocaleLowerCase("uz");
+        const nameNorm = accessDimensionBranchSeenKey(b.name.trim() || key);
         if (nameNorm && seenNames.has(nameNorm)) {
           seenRowKeys.add(key);
           continue;
         }
         seenRowKeys.add(key);
         if (nameNorm) seenNames.add(nameNorm);
-        const code = b.code?.trim();
-        const baseLabel = b.name.trim() || key;
         data.push({
           key,
-          label: code && code.toLocaleUpperCase("en-US") !== baseLabel.toLocaleUpperCase("en-US")
-            ? `${baseLabel} (${code})`
-            : baseLabel,
+          label: accessDimensionBranchLabel(b.name, key),
           attached_users_count: sumBranchLinkCounts(b, countBy),
           is_active: b.active !== false
         });
@@ -191,13 +146,14 @@ export async function registerAccessDimensionsRoutes(app: FastifyInstance) {
         const kn = k.trim().toLocaleUpperCase("en-US");
         if (claimed.has(k) || claimed.has(kn) || seenRowKeys.has(k) || seenRowKeys.has(kn)) continue;
         // Nom dublikati: katalogda shu label bo‘lsa orphan qo‘shilmasin.
-        const orphanNorm = k.trim().toLocaleLowerCase("uz");
+        const orphanLabel = branchVisibleName(k, branchLookup) || k;
+        const orphanNorm = accessDimensionBranchSeenKey(orphanLabel);
         if (orphanNorm && seenNames.has(orphanNorm)) continue;
         seenRowKeys.add(k);
         if (orphanNorm) seenNames.add(orphanNorm);
         data.push({
           key: k,
-          label: k,
+          label: orphanLabel,
           attached_users_count: r._count._all,
           is_active: true
         });
@@ -225,7 +181,13 @@ export async function registerAccessDimensionsRoutes(app: FastifyInstance) {
       }
       const claimed = new Set<string>();
       for (const e of entries) {
-        for (const k of [pickPaymentDimensionKey(e, countBy), paymentMethodStorageKey(e), e.id.trim()].filter(Boolean)) {
+        for (const k of [
+          pickPaymentDimensionKey(e, countBy),
+          paymentMethodStorageKey(e),
+          e.id.trim(),
+          e.name.trim(),
+          e.code?.trim() ?? ""
+        ].filter(Boolean)) {
           claimed.add(k);
         }
       }
@@ -248,7 +210,7 @@ export async function registerAccessDimensionsRoutes(app: FastifyInstance) {
         seenRowKeys.add(k);
         data.push({
           key: k,
-          label: k,
+          label: resolvePaymentMethodRefToLabel(k, entries) || k,
           attached_users_count: r._count._all,
           is_active: true
         });
@@ -278,7 +240,7 @@ export async function registerAccessDimensionsRoutes(app: FastifyInstance) {
       return reply.send({
         data: visible.map((r) => ({
           key: String(r.id),
-          label: r.code?.trim() ? `${r.name} (${r.code.trim()})` : r.name,
+          label: accessDimensionTradeDirectionLabel(r.name, r.code),
           attached_users_count: countBy.get(r.id) ?? 0,
           is_active: r.is_active
         }))

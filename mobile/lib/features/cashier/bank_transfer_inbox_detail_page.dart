@@ -5,6 +5,7 @@ import '../../../core/api/api_exceptions.dart';
 import '../../../core/api/bank_transfer_inbox_api.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/format/money_display.dart';
+import '../../../core/navigation/pop_or_go_home.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import 'bank_transfer_inbox_providers.dart';
@@ -344,6 +345,7 @@ class _BankTransferInboxDetailPageState
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        leading: appBarBackLeading(context),
         title: Text('Перевод #${widget.inboxId}'),
         backgroundColor: AppColors.surface,
         foregroundColor: AppColors.textTitle,
@@ -493,7 +495,9 @@ class _BankTransferInboxDetailPageState
                     title: Text(c['name']?.toString() ?? '—'),
                     subtitle: Text(
                       [
-                        if (c['client_code'] != null) 'код ${c['client_code']}',
+                        if ((c['name']?.toString() ?? '').trim().isEmpty &&
+                            c['client_code'] != null)
+                          'код ${c['client_code']}',
                         if (c['inn'] != null) 'ИНН ${c['inn']}',
                       ].join(' · '),
                     ),
@@ -555,7 +559,8 @@ class _BankTransferInboxDetailPageState
                       title: Text(label),
                       subtitle: Text(
                         [
-                          if (c['client_code'] != null) '${c['client_code']}',
+                          if (label.trim().isEmpty && c['client_code'] != null)
+                            '${c['client_code']}',
                           if (c['inn'] != null) 'ИНН ${c['inn']}',
                         ].join(' · '),
                       ),

@@ -13,7 +13,7 @@ import { currentYm, fmtDateTime, money, payrollApi, STATUS_TONE, ymLabel, ymQuer
 import { cellNumber, cellText, downloadXlsx, readXlsxRows } from "@/lib/payroll/payroll-xlsx";
 import { cn } from "@/lib/utils";
 import { TonePill, useNotice } from "@/components/payroll/payroll-ui";
-import { PayrollFilterCard, PayrollRelatedBar, PayrollSegmentedTabs } from "@/components/payroll/kit/payroll-kit-layout";
+import { PayrollFilterCard, PayrollSegmentedTabs } from "@/components/payroll/kit/payroll-kit-layout";
 import {
   PAYROLL_TABLE,
   PAYROLL_TD as TD,
@@ -136,7 +136,7 @@ export function PayrollCompareWorkspace() {
 
   const signAction = r?.batch ? (
     r.batch.signed_off_at ? (
-      <span className="flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+      <span className="flex items-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] bg-[var(--salec-color-soft-success)] px-3 py-2 text-sm text-[var(--salec-color-soft-on-success)]">
         <CheckCircle2 className="size-4" /> Подписано {fmtDateTime(r.batch.signed_off_at)}
         {r.batch.sign_off_note ? ` — ${r.batch.sign_off_note}` : ""}
       </span>
@@ -154,7 +154,6 @@ export function PayrollCompareWorkspace() {
 
   return (
     <PageShell className="payroll-template">
-      <PayrollRelatedBar current="compare" />
       <PayrollFilterCard
         title="Сверка с Excel"
         description="Пробный месяц: загрузите ведомость, посчитанную по-старому. Система покажет расхождения по каждой колонке и причину: табель, формула, факт/возвраты, план, корректировки, ручные суммы."
@@ -214,7 +213,7 @@ export function PayrollCompareWorkspace() {
                       <td className={cn(TD, "text-muted-foreground")}>{row.code}</td>
                       <td className={cn(TD, "font-medium text-foreground")}>{row.fio ?? "—"}</td>
                       <td className={cn(TD, "text-right tabular-nums")}>{diffCells}</td>
-                      <td className={cn(TD, "text-right font-semibold tabular-nums", row.diff_total >= 0.01 ? "text-amber-700" : "text-emerald-700")}>{money(row.diff_total, 2)}</td>
+                      <td className={cn(TD, "text-right font-semibold tabular-nums", row.diff_total >= 0.01 ? "text-amber-700" : "text-[var(--salec-color-status-success)]")}>{money(row.diff_total, 2)}</td>
                       <td className={TD}>
                         <TonePill cls={state.cls} dot={state.dot}>{state.label}</TonePill>
                       </td>

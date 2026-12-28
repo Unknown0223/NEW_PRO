@@ -38,7 +38,7 @@ function DetailBlock({ detail, action }: { detail: unknown; action?: string | nu
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="text-[11px] font-medium text-teal-700 underline-offset-2 hover:underline dark:text-teal-400"
+        className="text-[11px] font-medium text-[var(--salec-color-status-success)] underline-offset-2 hover:underline dark:text-[var(--salec-color-action-primary)]"
       >
         {open ? "Скрыть детали" : "Показать детали"}
       </button>
@@ -128,7 +128,9 @@ export function HistoryTimeline({
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <User className="size-3" aria-hidden />
-                  {item.actor_login ?? (item.actor_user_id ? `#${item.actor_user_id}` : "Система")}
+                  {item.actor_name?.trim() ||
+                    item.actor_login ||
+                    (item.actor_user_id ? `#${item.actor_user_id}` : "Система")}
                 </span>
               </div>
               <DetailBlock detail={item.detail} action={actionCode} />

@@ -15,7 +15,7 @@ export async function getExpense(
   });
   if (!row) throw new Error("NOT_FOUND");
 
-  const { userMap, whMap } = await resolveNames([{
+  const { userMap, whMap } = await resolveNames(tenantId, [{
     id: row.id,
     agent_id: row.agent_id,
     warehouse_id: row.warehouse_id,

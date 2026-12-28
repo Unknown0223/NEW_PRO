@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
+import { CASH_HANDOVER_EXPENSE_TYPE, parseHandoverAmount } from "./cash-desk-handover.pure";
 
 export async function listShiftsForDesk(tenantId: number, cashDeskId: number, limit: number) {
   const desk = await prisma.cashDesk.findFirst({
@@ -100,7 +101,12 @@ export async function closeShift(
   cashDeskId: number,
   shiftId: number,
   userId: number,
-  body: { closing_float?: number | null; notes?: string | null }
+  body: {
+    closing_float?: number | null;
+    notes?: string | null;
+    handover_amount?: number | null;
+    handover_note?: string | null;
+  }
 ) {
   const shift = await prisma.cashDeskShift.findFirst({
     where: { id: shiftId, tenant_id: tenantId, cash_desk_id: cashDeskId }
@@ -112,7 +118,9 @@ export async function closeShift(
     select: { id: true }
   });
   if (!user) throw new Error("UserNotFound");
-  const updated = await prisma.cashDeskShift.update({
+  const handover = parseHandoverAmount(body.handover_amount);
+  const updated = await prisma.$transaction(async (tx) => {
+    const row = await tx.cashDeskShift.update({
     where: { id: shiftId },
     data: {
       closed_at: new Date(),
@@ -127,10 +135,30 @@ export async function closeShift(
       opened_by: { select: { id: true, name: true, login: true } },
       closed_by: { select: { id: true, name: true, login: true } }
     }
-  });
-  await prisma.cashDesk.update({
-    where: { id: cashDeskId },
-    data: { is_closed: true }
+    });
+    await tx.cashDesk.update({
+      where: { id: cashDeskId },
+      data: { is_closed: true }
+    });
+    if (handover != null) {
+      const note = body.handover_note?.trim() || body.notes?.trim() || null;
+      await tx.expense.create({
+        data: {
+          tenant_id: tenantId,
+          expense_type: CASH_HANDOVER_EXPENSE_TYPE,
+          amount: new Prisma.Decimal(handover),
+          currency: "UZS",
+          status: "approved",
+          note,
+          expense_date: new Date(),
+          created_by_user_id: userId,
+          approved_by_user_id: userId,
+          cash_desk_id: cashDeskId,
+          source_type: "cash_handover"
+        }
+      });
+    }
+    return row;
   });
   return serializeShift(updated);
 }

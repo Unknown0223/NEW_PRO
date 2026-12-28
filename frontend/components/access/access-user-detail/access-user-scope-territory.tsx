@@ -132,7 +132,7 @@ export function TerritoryScopeTree({ vm, readOnly, hint }: { vm: AccessUserDetai
           <Input className="h-8 pl-8 text-xs" placeholder="Поиск" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Поиск территории" />
         </div>
         <label className="flex items-center gap-2 text-xs">
-          <input type="checkbox" className="h-4 w-4 accent-teal-700" checked={onlySelected} onChange={(e) => setOnlySelected(e.target.checked)} />
+          <input type="checkbox" className="h-4 w-4 accent-[var(--salec-color-action-primary)]" checked={onlySelected} onChange={(e) => setOnlySelected(e.target.checked)} />
           Только прикреплённые
         </label>
       </div>

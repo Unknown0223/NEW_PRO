@@ -4,6 +4,7 @@ import {
   type MultiProposalResult
 } from "@salec/plans-proposal";
 import { moneyDecimal } from "./format";
+import { issueMessageRu, ruleNameRu } from "./ru";
 
 function cell(value: unknown): string {
   let text = String(value ?? "");
@@ -18,31 +19,31 @@ export function proposalCsv(
   groups: Array<{ id: number; name: string }>
 ): string {
   const header = [
-    "Maqsad oyi",
-    "Manba oyi",
-    "Yo‘nalish ID",
+    "Целевой месяц",
+    "Исходный месяц",
+    "ID направления",
     "KPI ID",
-    "KPI nomi",
-    "Xodim ID",
-    "Ish o‘rni ID",
-    "Xodim",
-    "Kod",
-    "Filial",
-    "Supervayzer",
-    "Sof fakt (so‘m)",
-    "Eski reja (so‘m)",
-    "Eski reja maqomi",
-    "Asos",
-    "Usul",
-    "Qiymat",
-    "Hisob asosi (so‘m)",
-    "Taklif (so‘m)",
-    "Farq (so‘m)",
-    "O‘sish %",
-    "Qoida",
-    "Tayyor",
-    "Sabab",
-    "Ogohlantirishlar"
+    "Название KPI",
+    "ID сотрудника",
+    "ID рабочего места",
+    "Сотрудник",
+    "Код",
+    "Филиал",
+    "Супервайзер",
+    "Чистый факт (сум)",
+    "Старый план (сум)",
+    "Статус старого плана",
+    "База",
+    "Способ",
+    "Значение",
+    "База расчёта (сум)",
+    "Предложение (сум)",
+    "Разница (сум)",
+    "Рост %",
+    "Правило",
+    "Готово",
+    "Причина",
+    "Предупреждения"
   ];
   const lines = result.kpis
     .filter((k) => visibleKpiIds.includes(k.kpiGroupId))
@@ -72,10 +73,10 @@ export function proposalCsv(
           r.value ? moneyDecimal(r.value) : "",
           r.adjustment ? moneyDecimal(r.adjustment) : "",
           r.growthPercent ?? "",
-          r.ruleName,
-          r.ready ? "ha" : "yo‘q",
+          ruleNameRu(r.ruleName),
+          r.ready ? "да" : "нет",
           config.overrides[r.key]?.reason ?? "",
-          r.issues.map((i) => `${i.code}: ${i.message}`).join(" | ")
+          r.issues.map((i) => `${i.code}: ${issueMessageRu(i)}`).join(" | ")
         ]
           .map(cell)
           .join(",")

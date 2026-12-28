@@ -1,15 +1,17 @@
 import { uniquePositiveIds } from "./access-staff-scope";
 
-/** Slot + Dostup filial kodlarini birlashtirish. */
+/**
+ * Dostup filial linklari asosiy chegara (kassa/ombor bilan bir xil).
+ * — linklar bor → faqat ular (slot begona filialni ochmasin / Dostupni siqmasin)
+ * — linklar yo‘q → slot
+ */
 export function mergeBranchCodesForScope(
   fromLinks: string[],
   fromSlot: { branch_code?: string | null; branch_codes?: string[] | null } | null | undefined
 ): string[] {
+  const linkCodes = [...new Set(fromLinks.map((c) => c.trim()).filter(Boolean))];
+  if (linkCodes.length > 0) return linkCodes;
   const out = new Set<string>();
-  for (const c of fromLinks) {
-    const t = c.trim();
-    if (t) out.add(t);
-  }
   if (fromSlot) {
     const primary = fromSlot.branch_code?.trim();
     if (primary) out.add(primary);
@@ -115,26 +117,23 @@ export function mergeTerritoryTermsForScope(
 
 /**
  * Dostup linklari asosiy chegara.
- * Slot kengaytirishi mumkin, lekin linklar bo‘lsa — faqat kesishma (butun katalogni slotga
- * yozib qo‘yish Navoiy hodimiga Namangan kassa/skladini ochib yubormasin).
+ * — linklar bor → faqat ular (slot kengaytirmasin va Dostupni «joriy ish o‘rni» bilan siqmasin)
+ * — linklar yo‘q → slot (ish o‘rni)
+ * Aks holda operator slotida bitta kassa bo‘lsa Dostupdagi qolgan kassalar yo‘qolardi
+ * (Nomonjon: Xorazm+Qoqon+Sidka → faqat Xorazm).
  */
 export function mergeWarehouseIdsForScope(
   fromLinks: number[],
   fromSlot: { warehouse_id?: number | null; warehouse_ids?: number[] | null } | null | undefined
 ): number[] {
   const linkIds = uniquePositiveIds(fromLinks);
+  if (linkIds.length > 0) return linkIds;
   const slotIds: number[] = [];
   if (fromSlot) {
     if (fromSlot.warehouse_id != null) slotIds.push(fromSlot.warehouse_id);
     for (const id of fromSlot.warehouse_ids ?? []) slotIds.push(id);
   }
-  const slot = uniquePositiveIds(slotIds);
-  if (linkIds.length > 0 && slot.length > 0) {
-    const allow = new Set(linkIds);
-    return slot.filter((id) => allow.has(id));
-  }
-  if (linkIds.length > 0) return linkIds;
-  return slot;
+  return uniquePositiveIds(slotIds);
 }
 
 export function mergeCashDeskIdsForScope(
@@ -142,21 +141,72 @@ export function mergeCashDeskIdsForScope(
   fromSlot: { cash_desk_id?: number | null; cash_desk_ids?: number[] | null } | null | undefined
 ): number[] {
   const linkIds = uniquePositiveIds(fromLinks);
+  if (linkIds.length > 0) return linkIds;
   const slotIds: number[] = [];
   if (fromSlot) {
     if (fromSlot.cash_desk_id != null) slotIds.push(fromSlot.cash_desk_id);
     for (const id of fromSlot.cash_desk_ids ?? []) slotIds.push(id);
   }
-  const slot = uniquePositiveIds(slotIds);
-  if (linkIds.length > 0 && slot.length > 0) {
-    const allow = new Set(linkIds);
-    return slot.filter((id) => allow.has(id));
-  }
-  if (linkIds.length > 0) return linkIds;
-  return slot;
+  return uniquePositiveIds(slotIds);
 }
 
 /** Geo manbalar (hudud + filial) — birlashma; hodim kesishmasi alohida. */
 export function mergeGeoStaffIds(...groups: number[][]): number[] {
   return uniquePositiveIds(groups.flat());
+}
+
+/**
+ * Filial kodlari ∪ ombor biriktirishlari — bitta geo o‘lcham (OR).
+ * Aks holda ombor bog‘langan bo‘lsa ham faqat `branch_code` (masalan «004»)
+ * kesishmada qolib, ombordagi biriktirilgan agentlar ko‘rinmaydi.
+ */
+export function composeBranchWarehouseStaffDimension(input: {
+  branchCodes: string[];
+  branchStaffIds: number[];
+  warehouseIds: number[];
+  warehouseStaffIds: number[];
+}): { bound: boolean; staffIds: number[] } {
+  const codes = input.branchCodes.map((c) => c.trim()).filter(Boolean);
+  const warehouses = uniquePositiveIds(input.warehouseIds);
+  return {
+    bound: codes.length > 0 || warehouses.length > 0,
+    staffIds: mergeGeoStaffIds(input.branchStaffIds, input.warehouseStaffIds)
+  };
+}
+
+const OBLAST_MARKERS = new Set(["viloyati", "viloyat", "область", "oblast"]);
+
+/**
+ * «NAMANGAN VILOYATI» → filial kaliti `namangan`.
+ * Tuman («CHORTOQ», «NAMANGAN SHAHAR») filialni ochmaydi.
+ * Hudud matni bo‘sh supervisor shu filialda qoladi.
+ */
+export function oblastBranchKeysFromTerritoryNames(names: string[]): string[] {
+  const keys = new Set<string>();
+  for (const raw of names) {
+    const parts = raw
+      .trim()
+      .split(/\s+/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+    if (parts.length < 2) continue;
+    const marker = parts.some((p) => OBLAST_MARKERS.has(p.toLowerCase()));
+    if (!marker) continue;
+    const head = parts.find((p) => !OBLAST_MARKERS.has(p.toLowerCase()));
+    if (!head || head.length < 4) continue;
+    const key = normalizeBranchKey(head);
+    if (key.length >= 4) keys.add(key);
+  }
+  return [...keys].sort();
+}
+
+/** Ombor code/name filial kalitlariga mos keladimi («001», «Xorazm», «f5-WH»). */
+export function warehouseMatchesBranchKeys(
+  wh: { code?: string | null; name?: string | null },
+  keys: ReadonlySet<string>
+): boolean {
+  if (keys.size === 0) return false;
+  const code = normalizeBranchKey(wh.code);
+  const name = normalizeBranchKey(wh.name);
+  return (code.length > 0 && keys.has(code)) || (name.length > 0 && keys.has(name));
 }

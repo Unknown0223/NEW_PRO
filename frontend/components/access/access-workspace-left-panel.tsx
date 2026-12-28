@@ -32,16 +32,16 @@ function CompactSideRow({
       className={cn(
         "flex w-full items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-colors",
         active
-          ? "border-emerald-400/80 bg-emerald-50 dark:border-emerald-600/50 dark:bg-emerald-950/35"
+          ? "border-[color-mix(in_srgb,var(--salec-color-action-primary)_80%,transparent)] bg-[var(--salec-color-soft-success)] dark:border-[color-mix(in_srgb,var(--salec-color-action-primary)_50%,transparent)] dark:bg-[var(--salec-color-soft-success)]/35"
           : checked
-            ? "border-emerald-300 bg-emerald-50/80 dark:bg-emerald-950/25"
+            ? "border-[color-mix(in_srgb,var(--salec-color-status-success)_40%,white)] bg-[var(--salec-color-soft-success)]/80 dark:bg-[var(--salec-color-soft-success)]/25"
             : "border-border/80 bg-card hover:bg-muted/30",
         !row.is_active && "opacity-60",
         nested && "ml-1"
       )}
     >
       {selectMode ? (
-        <input type="checkbox" readOnly tabIndex={-1} checked={checked} className="mt-0.5 h-4 w-4 shrink-0 accent-emerald-700" aria-hidden />
+        <input type="checkbox" readOnly tabIndex={-1} checked={checked} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--salec-color-action-primary)]" aria-hidden />
       ) : null}
       <span className="min-w-0 flex-1">
         <span className="block text-[13px] font-medium leading-snug text-foreground">{row.title}</span>
@@ -89,7 +89,7 @@ export function AccessWorkspaceLeftPanel({ ws }: { ws: UseAccessWorkspaceReturn 
                       aria-pressed={ws.status === s}
                       className={cn(
                         "rounded-md px-2 py-1.5 text-xs font-medium transition-colors",
-                        ws.status === s ? "bg-teal-700 text-white shadow-sm" : "text-muted-foreground hover:text-foreground"
+                        ws.status === s ? "bg-[var(--salec-color-action-primary-hover)] text-white shadow-sm" : "text-muted-foreground hover:text-foreground"
                       )}
                       onClick={() => ws.setStatus(s)}
                     >
@@ -118,7 +118,7 @@ export function AccessWorkspaceLeftPanel({ ws }: { ws: UseAccessWorkspaceReturn 
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  className="inline-flex items-center gap-1 text-[10px] font-medium text-teal-700 hover:underline dark:text-teal-300"
+                  className="inline-flex items-center gap-1 text-[10px] font-medium text-[var(--salec-color-status-success)] hover:underline dark:text-[var(--salec-color-action-primary)]"
                   onClick={() => (selectMode ? exitSelect() : setSelectMode(true))}
                 >
                   <ListChecks className="h-3 w-3" aria-hidden />
@@ -144,7 +144,7 @@ export function AccessWorkspaceLeftPanel({ ws }: { ws: UseAccessWorkspaceReturn 
               <div className="flex items-center justify-between border-b border-border/60 px-2 py-1 text-[10px]">
                 <button
                   type="button"
-                  className="font-medium text-teal-700 hover:underline dark:text-teal-300"
+                  className="font-medium text-[var(--salec-color-status-success)] hover:underline dark:text-[var(--salec-color-action-primary)]"
                   onClick={() => setPicked(allPicked ? new Set() : new Set(visibleKeys))}
                 >
                   {allPicked ? "Снять все" : "Выбрать все"}
@@ -179,7 +179,7 @@ export function AccessWorkspaceLeftPanel({ ws }: { ws: UseAccessWorkspaceReturn 
                         <span className="text-[10px] text-muted-foreground tabular-nums">{g.items.length}</span>
                       </button>
                       <div
-                        className={`border-t border-border/50 transition-all duration-200 ease-out ${
+                        className={`border-t border-border/50 transition-colors duration-200 ease-out ${
                           expanded ? "p-1.5 opacity-100" : "hidden p-0 opacity-0"
                         }`}
                       >
@@ -247,7 +247,7 @@ export function AccessWorkspaceLeftPanel({ ws }: { ws: UseAccessWorkspaceReturn 
                                       type="button"
                                       size="sm"
                                       disabled={!fullUser || toggleThisPending}
-                                      className="mt-2 h-8 w-full border-0 bg-emerald-600 text-[11px] text-white hover:bg-emerald-700"
+                                      className="mt-2 h-8 w-full border-0 bg-[var(--salec-color-action-primary)] text-[11px] text-white hover:bg-[var(--salec-color-action-primary-hover)]"
                                       onClick={(e) => {
                                         e.preventDefault();
                                         e.stopPropagation();
@@ -382,11 +382,11 @@ export function AccessWorkspaceLeftPanel({ ws }: { ws: UseAccessWorkspaceReturn 
               )}
             </div>
             {selectMode && picked.size > 0 ? (
-              <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border/60 bg-teal-50 px-2 py-1.5 text-[11px] dark:bg-teal-950/40">
+              <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border/60 bg-[var(--salec-color-soft-success)] px-2 py-1.5 text-[11px] dark:bg-[var(--salec-color-soft-success)]/40">
                 <span>
                   Выбрано: <b className="tabular-nums">{picked.size}</b>
                 </span>
-                <Button type="button" size="sm" className="h-7 bg-teal-700 px-2 text-[11px] text-white hover:bg-teal-800" onClick={openUsersForPicked}>
+                <Button type="button" size="sm" className="h-7 bg-[var(--salec-color-action-primary)] px-2 text-[11px] text-white hover:bg-[var(--salec-color-action-primary-hover)]" onClick={openUsersForPicked}>
                   Пользователи…
                 </Button>
               </div>

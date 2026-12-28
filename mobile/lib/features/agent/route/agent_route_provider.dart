@@ -172,11 +172,10 @@ Future<Map<String, dynamic>> resolveTodayRoute(
 
 /// Haqiqiy bugungi kun marshruti (kalendar tabidan mustaqil — KPI uchun).
 final realTodayRouteProvider = FutureProvider<Map<String, dynamic>?>((ref) async {
-  final session = ref.watch(sessionProvider);
   final routeDate = serverTodayKey();
   final weekday = serverTodayWeekday();
-  final slug = session.tenantSlug ?? '';
-  final agentId = session.user?.id;
+  final slug = watchSessionTenantSlug(ref);
+  final agentId = ref.watch(sessionProvider.select((s) => s.user?.id));
   if (slug.isEmpty || agentId == null) {
     return plannedRouteFallback(routeDate: routeDate, weekday: weekday);
   }
@@ -203,11 +202,10 @@ final realTodayRouteProvider = FutureProvider<Map<String, dynamic>?>((ref) async
 });
 
 final todayRouteProvider = FutureProvider<Map<String, dynamic>?>((ref) async {
-  final session = ref.watch(sessionProvider);
   final weekdayTab = ref.watch(effectiveWeekdayTabProvider);
   final routeDate = routeDateIsoForWeekdayTab(weekdayTab);
-  final slug = session.tenantSlug ?? '';
-  final agentId = session.user?.id;
+  final slug = watchSessionTenantSlug(ref);
+  final agentId = ref.watch(sessionProvider.select((s) => s.user?.id));
   final wd = weekdayTab > 0 ? weekdayTab : DateTime.parse(routeDate).weekday;
   if (slug.isEmpty || agentId == null) {
     return plannedRouteFallback(routeDate: routeDate, weekday: wd);

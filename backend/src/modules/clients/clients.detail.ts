@@ -148,7 +148,7 @@ export async function getClientDetail(tenantId: number, id: number): Promise<Cli
         include: { user: { select: { login: true, name: true } } }
       })
     ]),
-    loadClientBalanceView(tenantId, [id], "ledger_merged"),
+    loadClientBalanceView(tenantId, [id], "card_net"),
     loadDeliveryDebtByClient(tenantId, [id]),
     splitClientDeliveryDebt(tenantId, id)
   ]);
@@ -261,6 +261,7 @@ export type ClientBalanceMovementRow = {
   delta: string;
   note: string | null;
   user_login: string | null;
+  user_name: string | null;
   created_at: string;
 };
 
@@ -288,7 +289,7 @@ export async function listClientBalanceMovements(
     where: { tenant_id_client_id: { tenant_id: tenantId, client_id: clientId } },
     select: { id: true }
   });
-  const accountBalancePromise = loadClientBalanceView(tenantId, [clientId], "ledger_merged");
+  const accountBalancePromise = loadClientBalanceView(tenantId, [clientId], "card_net");
 
   if (!bal) {
     const balanceByClient = await accountBalancePromise;
@@ -316,7 +317,7 @@ export async function listClientBalanceMovements(
       orderBy: { created_at: "desc" },
       skip: (page - 1) * limit,
       take: limit,
-      include: { user: { select: { login: true } } }
+      include: { user: { select: { login: true, name: true } } }
     }),
     accountBalancePromise
   ]);
@@ -327,6 +328,7 @@ export async function listClientBalanceMovements(
       delta: r.delta.toString(),
       note: r.note,
       user_login: r.user?.login ?? null,
+      user_name: r.user?.name?.trim() || null,
       created_at: r.created_at.toISOString()
     })),
     total,

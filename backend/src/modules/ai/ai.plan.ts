@@ -3,15 +3,15 @@
  *
  * Plan faqat registrdagi tool’lardan iborat bo‘ladi (allow-list).
  */
-import { addDays, monthEnd, tashkentToday } from "./ai.dates";
-import { detectIntent, extractSlots, isKnownIntent, isWriteIntent } from "./ai.intent";
+import { addDays, monthEnd, monthStart, tashkentToday } from "./ai.dates";
+import { extractSlots, isKnownIntent, isWriteIntent } from "./ai.intent";
+import { understand } from "./ai.understand";
 import { pNum, pStr } from "./ai.tool";
 import type { AiParams, AiPlan, AiSlots, AiToolCall } from "./ai.types";
 
 export type AiPlanResult = AiPlan & {
   /** Foydalanuvchidan so‘ralishi kerak bo‘lgan maydonlar. */
   missing: string[];
-  /** Write tool uchun obyektni topish kerak: product | client | staff. */
   resolve?: { kind: "product" | "client" | "staff" | "order"; query: string };
 };
 
@@ -69,10 +69,13 @@ function buildReadCalls(intent: string, slots: AiSlots): AiToolCall[] {
     case "consignment.list":
       return [readCall("consignment.list", { from: period.from, to: period.to, limit })];
     case "branch.stats":
-      return [readCall("branch.stats", { branch_id: slots.branch_id, limit })];
+      return [readCall("branch.stats", { date: slots.to ?? slots.from ?? tashkentToday(), branch_id: slots.branch_id })];
     case "tabel.list": {
       const base = slots.to ?? tashkentToday();
-      return [readCall("tabel.list", { year: slots.year ?? Number(base.slice(0, 4)), month: slots.month ?? Number(base.slice(5, 7)), search })];
+      const year = slots.year ?? Number(base.slice(0, 4));
+      const monthNum = slots.month ?? Number(base.slice(5, 7));
+      const month = `${year}-${String(monthNum).padStart(2, "0")}`;
+      return [readCall("tabel.list", { month, search })];
     }
     case "kpi.plan":
       return [readCall("kpi.plan", { from: period.from, to: period.to, limit })];
@@ -81,11 +84,17 @@ function buildReadCalls(intent: string, slots: AiSlots): AiToolCall[] {
     case "price.as-of":
       return [readCall("price.as-of", { search, as_of: slots.from, limit })];
     case "inventory.turnover":
-      return [readCall("inventory.turnover", { from: period.from, to: period.to, limit })];
+      return [readCall("inventory.turnover", { date_from: period.from, date_to: period.to, limit })];
     case "reports.visits":
       return [readCall("reports.visits", { from: period.from, to: period.to, limit })];
-    case "tabel.marks":
-      return [readCall("tabel.marks", { year: slots.year ?? Number(tashkentToday().slice(0, 4)), month: slots.month ?? Number(tashkentToday().slice(5, 7)), search })];
+    case "tabel.marks": {
+      const today = tashkentToday();
+      const year = slots.year ?? Number((slots.to ?? today).slice(0, 4));
+      const monthNum = slots.month ?? Number((slots.to ?? today).slice(5, 7));
+      const from = slots.from ?? `${year}-${String(monthNum).padStart(2, "0")}-01`;
+      const to = slots.to ?? monthEnd(from);
+      return [readCall("tabel.marks", { from, to, search })];
+    }
     case "stock.transfer":
       return [readCall("stock.transfer", { from: period.from, to: period.to, limit })];
     case "finance.receivables":
@@ -148,7 +157,7 @@ function buildWriteDraft(intent: string, slots: AiSlots, question: string): Writ
       if (price === undefined) missing.push("yangi narx");
       return {
         tool: "write.set_price",
-        params: { price_type: slots.priceType ?? "retail", price },
+        params: { price_type: slots.priceType ?? "retail", price, search: slots.search },
         missing,
         resolve: slots.search ? { kind: "product", query: slots.search } : undefined
       };
@@ -158,11 +167,18 @@ function buildWriteDraft(intent: string, slots: AiSlots, question: string): Writ
       if (!slots.name) missing.push("xodim ismi");
       if (!slots.login) missing.push("login");
       if (!slots.password) missing.push("parol (kamida 8 belgi)");
+      const nameParts = String(slots.name ?? "")
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+      const first_name = nameParts[0];
+      const last_name = nameParts.length > 1 ? nameParts.slice(1).join(" ") : undefined;
       return {
         tool: "write.create_employee",
         params: {
           staffKind: slots.staffKind ?? "agent",
-          first_name: slots.name,
+          first_name,
+          ...(last_name ? { last_name } : {}),
           login: slots.login,
           password: slots.password,
           phone: slots.phone
@@ -309,7 +325,7 @@ function buildBuiltPlan(
   intent: string,
   slots: AiSlots,
   question: string,
-  source: "rules" | "llm"
+  source: "rules" | "llm" | "local"
 ): BuiltPlan {
   const write = isWriteIntent(intent);
   if (write) {
@@ -345,9 +361,8 @@ function buildBuiltPlan(
 
 /** Savol → intent + slot + plan. */
 export function planFromQuestion(question: string, today: string = tashkentToday()): BuiltPlan {
-  const match = detectIntent(question);
-  const slots = extractSlots(question, today);
-  return buildBuiltPlan(match.intent, slots, question, "rules");
+  const understood = understand(question, { today });
+  return buildBuiltPlan(understood.intent, understood.slots, question, understood.source);
 }
 
 /** LLM taklifini rules builder orqali tekshirilgan planga aylantiradi. */
@@ -364,14 +379,20 @@ export function planFromLlmProposal(
 /** Plan parametrlarini tekshirish (write uchun qo‘shimcha). */
 export function planPeriod(plan: AiPlanResult): { from?: string; to?: string } {
   for (const call of plan.calls) {
-    const from = pStr(call.params, "from");
-    const to = pStr(call.params, "to");
+    const from = pStr(call.params, "from") ?? pStr(call.params, "date_from") ?? pStr(call.params, "date");
+    const to = pStr(call.params, "to") ?? pStr(call.params, "date_to") ?? pStr(call.params, "date");
     if (from || to) return { from, to };
   }
-  const year = pNum(plan.calls[0]?.params ?? {}, "year");
-  const month = pNum(plan.calls[0]?.params ?? {}, "month");
-  if (year && month) {
-    const from = `${year}-${String(month).padStart(2, "0")}-01`;
+  const params = plan.calls[0]?.params ?? {};
+  const year = pNum(params, "year");
+  const monthNum = pNum(params, "month");
+  if (year && monthNum) {
+    const from = `${year}-${String(monthNum).padStart(2, "0")}-01`;
+    return { from, to: monthEnd(from) };
+  }
+  const month = pStr(params, "month");
+  if (month && /^\d{4}-\d{2}$/.test(month)) {
+    const from = monthStart(`${month}-01`);
     return { from, to: monthEnd(from) };
   }
   return {};

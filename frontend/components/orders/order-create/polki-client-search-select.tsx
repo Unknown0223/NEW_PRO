@@ -10,6 +10,7 @@ import { api } from "@/lib/api";
 import { STALE } from "@/lib/query-stale";
 import type { ClientRow } from "@/lib/client-types";
 import { orderClientPickerDisplayName } from "@/lib/order-picker-labels";
+import { shouldApplyEligibleClientIdsScope } from "@/lib/polki-client-picker-scope";
 import { fieldClass } from "./constants";
 
 type PolkiClientSearchSelectProps = {
@@ -94,8 +95,10 @@ export function PolkiClientSearchSelect({
       });
       const q = debouncedSearch.trim();
       if (q) sp.set("search", q);
-      if (eligibleClientIds != null && eligibleClientIds.length > 0) {
-        sp.set("client_ids", eligibleClientIds.slice(0, 500).join(","));
+      // Create-context 400 ID — to‘liq doira emas; qidiruvda AND qilib nomlarni yutib yubormasin.
+      const scopeIds = eligibleClientIds;
+      if (shouldApplyEligibleClientIdsScope(scopeIds, q) && scopeIds != null) {
+        sp.set("client_ids", scopeIds.slice(0, 500).join(","));
       }
       const { data } = await api.get<{ data: ClientRow[]; total: number; page: number; limit: number }>(
         `/api/${tenantSlug}/clients?${sp.toString()}`

@@ -1,26 +1,24 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-import '../../../core/api/api_exceptions.dart';
 import '../../../core/api/mobile_api.dart';
 import '../../../core/auth/app_lock.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/camera/photo_service.dart'
-    show
-        PhotoCaptureException,
-        PhotoResult,
-        encodeClientPhotoBase64,
-        photoServiceProvider;
+    show PhotoCaptureException, PhotoResult, photoServiceProvider;
 import '../../../core/config/tenant_refs_provider.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/l10n/app_strings_ru.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/errors/error_reporter.dart';
-import '../../../core/errors/user_facing_error.dart';
+import '../../../core/sync/photo_report_local_first.dart';
 import '../../../core/sync/photo_report_queue.dart';
 import '../../../core/time/work_region_time.dart';
 import '../../../core/ui/agent_ui.dart';
+import '../../agent/home/sync_count_provider.dart';
 
 /// Standart foto sabablari (veb spravochnik bo‘sh bo‘lsa).
 /// Asosiy ro‘yxat: Sozlamalar → Причины и категории → Причины фотоотчёта.
@@ -113,12 +111,17 @@ class MandatoryPhotoBanner extends StatelessWidget {
               const Expanded(
                 child: Text(
                   'Необходимо добавить фотоотчет',
-                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 14),
+                  style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14),
                 ),
               ),
               TextButton(
                 onPressed: onAdd,
-                child: const Text('Добавить', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                child: const Text('Добавить',
+                    style: TextStyle(
+                        color: Colors.white, fontWeight: FontWeight.w700)),
               ),
             ],
           ),
@@ -141,7 +144,9 @@ bool hasPhotoReportToday(List<ClientPhotoReport> photos) {
 
 List<ClientPhotoReport> photoReportsForToday(List<ClientPhotoReport> photos) {
   // Oflayn navbatdagi (manfiy id) fotolar bugungi filtrga tushmasa ham ko‘rinsin.
-  return photos.where((p) => isPendingLocalPhotoReport(p.id) || _isPhotoToday(p)).toList();
+  return photos
+      .where((p) => isPendingLocalPhotoReport(p.id) || _isPhotoToday(p))
+      .toList();
 }
 
 /// Oflayn navbat qatori — UI da manfiy id bilan (server id bilan aralashmasin).
@@ -154,7 +159,8 @@ ClientPhotoReport? clientPhotoReportFromPendingRow(Map<String, dynamic> row) {
   final path = row['image_path']?.toString().trim() ?? '';
   if (id == null || id <= 0 || path.isEmpty) return null;
   final orderRaw = row['order_id'];
-  final orderId = orderRaw is num ? orderRaw.toInt() : int.tryParse('$orderRaw');
+  final orderId =
+      orderRaw is num ? orderRaw.toInt() : int.tryParse('$orderRaw');
   return ClientPhotoReport(
     id: -id,
     imageUrl: path,
@@ -217,7 +223,8 @@ ClientPhotoReport? latestPhotoReportToday(List<ClientPhotoReport> photos) {
   return best;
 }
 
-ClientPhotoReport? latestUnlinkedPhotoReportToday(List<ClientPhotoReport> photos) {
+ClientPhotoReport? latestUnlinkedPhotoReportToday(
+    List<ClientPhotoReport> photos) {
   ClientPhotoReport? best;
   DateTime? bestDt;
   for (final p in photos) {
@@ -233,8 +240,13 @@ ClientPhotoReport? latestUnlinkedPhotoReportToday(List<ClientPhotoReport> photos
   return best;
 }
 
-Future<String?> pickPhotoReportCategory(BuildContext context, WidgetRef ref) async {
-  final fromRefs = ref.read(photoCategoryEntriesProvider).map((e) => e.name).where((s) => s.isNotEmpty).toList();
+Future<String?> pickPhotoReportCategory(
+    BuildContext context, WidgetRef ref) async {
+  final fromRefs = ref
+      .read(photoCategoryEntriesProvider)
+      .map((e) => e.name)
+      .where((s) => s.isNotEmpty)
+      .toList();
   final options = fromRefs.isNotEmpty ? fromRefs : defaultPhotoReportCategories;
   return showModalBottomSheet<String>(
     context: context,
@@ -263,10 +275,13 @@ Future<String?> pickPhotoReportCategory(BuildContext context, WidgetRef ref) asy
                       const Expanded(
                         child: Text(
                           S.selectPhotoReason,
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                          style: TextStyle(
+                              fontSize: 18, fontWeight: FontWeight.w800),
                         ),
                       ),
-                      IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx)),
+                      IconButton(
+                          icon: const Icon(Icons.close),
+                          onPressed: () => Navigator.pop(ctx)),
                     ],
                   ),
                 ),
@@ -277,7 +292,9 @@ Future<String?> pickPhotoReportCategory(BuildContext context, WidgetRef ref) asy
                     itemBuilder: (_, i) {
                       final label = options[i];
                       return ListTile(
-                        title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+                        title: Text(label,
+                            style:
+                                const TextStyle(fontWeight: FontWeight.w600)),
                         onTap: () => Navigator.pop(ctx, label),
                       );
                     },
@@ -299,11 +316,12 @@ Future<ClientPhotoReport?> captureAndUploadPhotoReport({
   required int clientId,
   int? orderId,
   String? category,
+  VoidCallback? onFlushDone,
 }) async {
   if (await PhotoReportQueue.isCaptureBlockedForClient(
-        clientId,
-        sync: ref.read(sessionProvider).mobileConfig?.sync,
-      )) {
+    clientId,
+    sync: ref.read(sessionProvider).mobileConfig?.sync,
+  )) {
     if (context.mounted) {
       showAgentToast(
         context,
@@ -338,107 +356,48 @@ Future<ClientPhotoReport?> captureAndUploadPhotoReport({
     return null;
   }
   if (photo == null || !context.mounted) return null;
+  final imagePath = photo.filePath;
 
-  var loadingShown = false;
-  void hideLoading() {
-    if (!loadingShown || !context.mounted) return;
-    loadingShown = false;
-    Navigator.of(context, rootNavigator: true).pop();
-  }
-
-  if (context.mounted) {
-    loadingShown = true;
-    showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => const Center(child: CircularProgressIndicator()),
+  final queued = await savePhotoReportLocalFirst(
+    enqueue: () => PhotoReportQueue.enqueue(
+      clientId: clientId,
+      imagePath: imagePath,
+      caption: caption,
+      orderId: orderId,
+      sync: ref.read(sessionProvider).mobileConfig?.sync,
+    ),
+    startFlush: () => startPhotoReportFlushInBackground(
+      api: ref.read(mobileApiProvider),
+      slug: slug,
+      photoConfig: ref.read(sessionProvider).mobileConfig?.photo,
+      onDone: () {
+        ref.invalidate(pendingPhotoCountProvider);
+        onFlushDone?.call();
+      },
+    ),
+  );
+  if (queued == null) {
+    ErrorReporter.instance?.reportModuleIssue(
+      module: ErrorModules.photos,
+      code: 'PhotoQueueFailed',
+      message: 'Фотоотчёт: не удалось сохранить в офлайн очередь',
+      path: '/mobile/clients/photo-reports',
+      payload: {'client_id': clientId, 'order_id': orderId, 'queued': false},
     );
-  }
-
-  String? b64;
-  try {
-    b64 = await encodeClientPhotoBase64(
-      photo.filePath,
-      config: ref.read(sessionProvider).mobileConfig?.photo,
-    );
-  } finally {
-    hideLoading();
-  }
-
-  if (b64 == null) {
     if (context.mounted) {
-      showAgentToast(context, 'Не удалось сжать фото — сделайте снимок ещё раз');
+      showAgentToast(
+        context,
+        'Окно съёмки закрыто или фото сақланмади',
+        accentColor: AppColors.error,
+      );
     }
     return null;
   }
-
-  try {
-    return await ref.read(mobileApiProvider).postClientPhotoReport(
-          slug,
-          clientId,
-          imageBase64: b64,
-          caption: caption,
-          orderId: orderId,
-        );
-  } on NetworkException {
-    final queued = await PhotoReportQueue.enqueue(
-      clientId: clientId,
-      imagePath: photo.filePath,
-      caption: caption,
-      orderId: orderId,
-      sync: ref.read(sessionProvider).mobileConfig?.sync,
-    );
-    final ok = queued != null;
-    ErrorReporter.instance?.reportModuleIssue(
-      module: ErrorModules.photos,
-      code: ok ? 'PhotoQueuedOffline' : 'PhotoQueueFailed',
-      message: ok
-          ? 'Фотоотчёт: сеть недоступна — в офлайн очередь'
-          : 'Фотоотчёт: не удалось сохранить в офлайн очередь',
-      path: '/mobile/clients/photo-reports',
-      payload: {'client_id': clientId, 'order_id': orderId, 'queued': ok},
-    );
-    if (context.mounted) {
-      showAgentToast(
-        context,
-        ok
-            ? 'Foto oflayn saqlandi — «Синхронизация фото» orqali istalgan vaqtda yuboriladi'
-            : 'Окно съёмки закрыто или фото сақланмади',
-        accentColor: ok ? AppColors.success : AppColors.error,
-      );
-    }
-    return queued;
-  } catch (e) {
-    // Server xatosi — navbatga qo‘yib online da qayta urinish.
-    final queued = await PhotoReportQueue.enqueue(
-      clientId: clientId,
-      imagePath: photo.filePath,
-      caption: caption,
-      orderId: orderId,
-      sync: ref.read(sessionProvider).mobileConfig?.sync,
-    );
-    final ok = queued != null;
-    ErrorReporter.instance?.reportCaught(
-      e,
-      module: ErrorModules.photos,
-      code: ok ? 'PhotoUploadFailedQueued' : 'PhotoUploadFailed',
-      message: ok
-          ? 'Фотоотчёт: загрузка не удалась — в очередь'
-          : 'Фотоотчёт: загрузка не удалась',
-      path: '/mobile/clients/photo-reports',
-      payload: {'client_id': clientId, 'order_id': orderId, 'queued': ok},
-    );
-    if (context.mounted) {
-      showAgentToast(
-        context,
-        ok
-            ? 'Foto saqlandi — «Синхронизация фото» orqali istalgan vaqtda yuboriladi'
-            : UserFacingError.toast(e, action: 'Не удалось загрузить фото'),
-        accentColor: ok ? AppColors.warning : AppColors.error,
-      );
-    }
-    return queued;
+  ref.invalidate(pendingPhotoCountProvider);
+  if (context.mounted) {
+    showAgentToast(context, 'Фото сохранено', accentColor: AppColors.success);
   }
+  return queued;
 }
 
 Future<ClientPhotoReport?> replacePhotoReport({
@@ -447,11 +406,12 @@ Future<ClientPhotoReport?> replacePhotoReport({
   required String slug,
   required int clientId,
   required ClientPhotoReport existing,
+  VoidCallback? onFlushDone,
 }) async {
   if (await PhotoReportQueue.isCaptureBlockedForClient(
-        clientId,
-        sync: ref.read(sessionProvider).mobileConfig?.sync,
-      )) {
+    clientId,
+    sync: ref.read(sessionProvider).mobileConfig?.sync,
+  )) {
     if (context.mounted) {
       showAgentToast(
         context,
@@ -491,92 +451,76 @@ Future<ClientPhotoReport?> replacePhotoReport({
     return null;
   }
   if (photo == null || !context.mounted) return null;
+  final imagePath = photo.filePath;
 
-  var loadingShown = false;
-  void hideLoading() {
-    if (!loadingShown || !context.mounted) return;
-    loadingShown = false;
-    Navigator.of(context, rootNavigator: true).pop();
-  }
-
-  if (context.mounted) {
-    loadingShown = true;
-    showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => const Center(child: CircularProgressIndicator()),
-    );
-  }
-
-  String? b64;
-  try {
-    b64 = await encodeClientPhotoBase64(
-      photo.filePath,
-      config: ref.read(sessionProvider).mobileConfig?.photo,
-    );
-  } finally {
-    hideLoading();
-  }
-
-  if (b64 == null) {
-    if (context.mounted) {
-      showAgentToast(context, 'Не удалось сжать фото — сделайте снимок ещё раз');
-    }
-    return null;
-  }
-
-  try {
-    final posted = await ref.read(mobileApiProvider).postClientPhotoReport(
-          slug,
-          clientId,
-          imageBase64: b64,
-          caption: caption,
-          orderId: existing.orderId,
-        );
-    // Yangi yozuv muvaffaqiyatli — eski server/pending ni o‘chiramiz.
+  final api = ref.read(mobileApiProvider);
+  final photoConfig = ref.read(sessionProvider).mobileConfig?.photo;
+  ClientPhotoReport? saved;
+  final queued = await savePhotoReportLocalFirst(
+    enqueue: () async {
+      saved = await PhotoReportQueue.enqueue(
+        clientId: clientId,
+        imagePath: imagePath,
+        caption: caption,
+        orderId: existing.orderId,
+        sync: ref.read(sessionProvider).mobileConfig?.sync,
+      );
+      return saved;
+    },
+    startFlush: () => startPhotoReportFlushInBackground(
+      api: api,
+      slug: slug,
+      photoConfig: photoConfig,
+      onDone: () {
+        ref.invalidate(pendingPhotoCountProvider);
+        final row = saved;
+        if (row == null || isPendingLocalPhotoReport(existing.id)) {
+          onFlushDone?.call();
+          return;
+        }
+        unawaited(() async {
+          final stillQueued = await AppDatabase().pendingPhotoReportRowExists(
+            pendingPhotoQueueId(row.id),
+          );
+          if (stillQueued) return;
+          try {
+            await api.deleteClientPhotoReport(slug, clientId, existing.id);
+          } catch (_) {}
+          onFlushDone?.call();
+        }());
+      },
+    ),
+  );
+  if (queued != null && isPendingLocalPhotoReport(existing.id)) {
     try {
-      if (isPendingLocalPhotoReport(existing.id)) {
-        await AppDatabase().deletePendingPhotoReport(pendingPhotoQueueId(existing.id));
-      } else {
-        await ref.read(mobileApiProvider).deleteClientPhotoReport(slug, clientId, existing.id);
-      }
-    } catch (_) {
-      // Yangi foto allaqachon saqlangan; eski ni o‘chirish ixtiyoriy.
-    }
-    return posted;
-  } catch (e) {
-    // Server xatosi — yangi rasmni navbatga qo‘yamiz; eski pendingni faqat yangisi yozilgach o‘chiramiz.
-    final queued = await PhotoReportQueue.enqueue(
-      clientId: clientId,
-      imagePath: photo.filePath,
-      caption: caption,
-      orderId: existing.orderId,
-      sync: ref.read(sessionProvider).mobileConfig?.sync,
-    );
-    if (queued != null && isPendingLocalPhotoReport(existing.id)) {
-      try {
-        await AppDatabase().deletePendingPhotoReport(pendingPhotoQueueId(existing.id));
-      } catch (_) {}
-    }
-    ErrorReporter.instance?.reportCaught(
-      e,
+      await AppDatabase()
+          .deletePendingPhotoReport(pendingPhotoQueueId(existing.id));
+    } catch (_) {}
+  }
+  if (queued == null) {
+    ErrorReporter.instance?.reportModuleIssue(
       module: ErrorModules.photos,
-      code: queued != null ? 'PhotoReplaceFailedQueued' : 'PhotoReplaceFailed',
-      message: queued != null
-          ? 'Фотоотчёт: обновление не удалось — в очередь'
-          : 'Фотоотчёт: не удалось обновить фото',
+      code: 'PhotoReplaceFailed',
+      message: 'Фотоотчёт: не удалось обновить фото',
       path: '/mobile/clients/photo-reports',
-      payload: {'client_id': clientId, 'photo_id': existing.id, 'queued': queued != null},
+      payload: {
+        'client_id': clientId,
+        'photo_id': existing.id,
+        'queued': false
+      },
     );
     if (context.mounted) {
       showAgentToast(
         context,
-        queued != null
-            ? 'Foto saqlandi — «Синхронизация фото» orqali istalgan vaqtda yuboriladi'
-            : UserFacingError.toast(e, action: 'Не удалось обновить фото'),
-        accentColor: queued != null ? AppColors.warning : AppColors.error,
+        'Не удалось обновить фото',
+        accentColor: AppColors.error,
       );
     }
-    return queued;
+    return null;
   }
+  ref.invalidate(pendingPhotoCountProvider);
+  if (context.mounted) {
+    showAgentToast(context, 'Фото сохранено', accentColor: AppColors.success);
+  }
+  return queued;
 }

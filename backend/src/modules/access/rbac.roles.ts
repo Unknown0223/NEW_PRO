@@ -12,7 +12,7 @@ export async function ensureRoleByKey(tenantId: number, key: string, name?: stri
 }
 
 /** RU sarlavhalar — faqat yangi `Role` qatorlari uchun (`update: {}` mavjud nomni buzmaydi). */
-const ROLE_DEFAULT_RU_NAMES: Record<string, string> = {
+export const ROLE_DEFAULT_RU_NAMES: Record<string, string> = {
   [TENANT_ADMIN_ROLE]: "Администратор",
   agent: "Агент",
   supervisor: "Супервайзеры",
@@ -34,7 +34,8 @@ const ROLE_DEFAULT_RU_NAMES: Record<string, string> = {
   logist: "Логист",
   merchandiser: "Мерчендайзер",
   driver: "Водитель",
-  dispatcher: "Диспетчер"
+  dispatcher: "Диспетчер",
+  hr: "HR (кадры)"
 };
 
 /**

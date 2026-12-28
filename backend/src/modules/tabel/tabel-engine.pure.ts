@@ -131,6 +131,11 @@ export function roleForDayMark(index: number, total: number, lastOutOfficial: bo
   return "estimated_out";
 }
 
+/** Mobil hub: birinchi valid punch = IN, keyingilari = OUT (kun davomida cheksiz). */
+export function nextPunchDirection(validPunchCount: number): "IN" | "OUT" {
+  return validPunchCount <= 0 ? "IN" : "OUT";
+}
+
 export type LatenessRules = {
   excusedEnabled: boolean;
   excusedPerMonth: number;

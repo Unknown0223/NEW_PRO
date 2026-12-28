@@ -26,12 +26,12 @@ export function VerdictBadge({
   short?: boolean;
 }) {
   const text = short
-    ? { justified: "Oqladi", over: "Yuqori", under: "Past", no_data: "—" }[verdict]
+    ? { justified: "Оправдалось", over: "Выше", under: "Ниже", no_data: "—" }[verdict]
     : {
-        justified: "O‘zini oqladi",
-        over: "Oqlanmadi · yuqori",
-        under: "Oqlanmadi · past",
-        no_data: "Ma’lumot yo‘q"
+        justified: "Оправдалось",
+        over: "Не оправдалось · выше",
+        under: "Не оправдалось · ниже",
+        no_data: "Нет данных"
       }[verdict];
   return <Badge tone={TONES[verdict]}>{text}</Badge>;
 }
@@ -58,8 +58,8 @@ export function OutcomeCompactCell({ row, id, employeeName, onExpand }: CellProp
     <td key={id} className="px-2 py-1.5 align-top">
       <button
         type="button"
-        aria-label={`${employeeName} KPI ${id} natijasi`}
-        title="KPI ustunini kengaytirib usullar tafsilotini ko‘rish"
+        aria-label={`Результат ${employeeName} KPI ${id}`}
+        title="Раскрыть столбец KPI и посмотреть детали методов"
         onClick={() => onExpand(id)}
         className="w-full rounded-md border border-transparent px-2 py-1 text-left transition hover:border-brand-200 hover:bg-brand-50/50"
       >
@@ -84,12 +84,12 @@ export function OutcomeCompactCell({ row, id, employeeName, onExpand }: CellProp
                     : "bg-[#c5d1c8]"
             )}
           />
-          Haqiqiy fakt · draft {verdict === "justified" ? "oqladi" : "oqlanmadi"}
+          Фактический факт · черновик {verdict === "justified" ? "оправдался" : "не оправдался"}
           <ChevronRight size={9} className="ml-auto" />
         </span>
       </button>
       <p className="mt-1 text-right text-[9px] text-[#a0aba4]">
-        {draftJustified(row) ? "1 / 1 oqladi" : "0 / 1 oqladi"}
+        {draftJustified(row) ? "1 / 1 оправдалось" : "0 / 1 оправдалось"}
       </p>
     </td>
   );
@@ -129,10 +129,10 @@ export function OutcomeDetailCells({ row }: Omit<CellProps, "onExpand">) {
         {closest ? (
           <>
             <span className="block font-semibold text-brand-700">{METHOD_SHORT[closest.id]}</span>
-            <span className="text-[#8b9a90]">{formatPercent(closest.deviation)} og‘ish</span>
+            <span className="text-[#8b9a90]">{formatPercent(closest.deviation)} отклонение</span>
           </>
         ) : (
-          <span className="text-[#b0bbb3]">Ma’lumot yo‘q</span>
+          <span className="text-[#b0bbb3]">Нет данных</span>
         )}
       </td>
     </>

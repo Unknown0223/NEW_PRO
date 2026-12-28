@@ -4,7 +4,7 @@ import { Clock3, History, LockKeyhole, MessageSquare, Plus, Search, Trash2, X } 
 import type { Conversation, ConversationGroup } from "@/components/assistant/types";
 import { cn } from "@/lib/utils";
 
-const GROUPS: ConversationGroup[] = ["Bugun", "Kecha", "Oldingi"];
+const GROUPS: ConversationGroup[] = ["Сегодня", "Вчера", "Ранее"];
 
 export function ConversationList({
   conversations,
@@ -25,13 +25,13 @@ export function ConversationList({
   onNew: () => void;
   onClear: () => void;
 }) {
-  const q = search.toLocaleLowerCase("uz");
+  const q = search.toLocaleLowerCase("ru");
   const filtered = conversations.filter((c) => {
     if (!q) return true;
     return (
-      c.title.toLocaleLowerCase("uz").includes(q) ||
+      c.title.toLocaleLowerCase("ru").includes(q) ||
       c.messages.some((m) =>
-        (m.text || m.answer?.title || "").toLocaleLowerCase("uz").includes(q)
+        (m.text || m.answer?.title || "").toLocaleLowerCase("ru").includes(q)
       )
     );
   });
@@ -43,13 +43,13 @@ export function ConversationList({
           <History size={15} />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="text-[12.5px] font-bold text-[var(--ai-text)]">Suhbatlar</h2>
-          <p className="text-[9.5px] text-[var(--ai-faint)]">{conversations.length} ta yozishma</p>
+          <h2 className="text-[12.5px] font-bold text-[var(--ai-text)]">Диалоги</h2>
+          <p className="text-[9.5px] text-[var(--ai-faint)]">{conversations.length} диалогов</p>
         </div>
         <button
           type="button"
           onClick={onNew}
-          title="Yangi suhbat"
+          title="Новый диалог"
           className="flex size-8 items-center justify-center rounded-xl bg-[#16233f] text-white transition hover:bg-[#1e63c9]"
         >
           <Plus size={15} />
@@ -65,7 +65,7 @@ export function ConversationList({
           <input
             value={search}
             onChange={(e) => onSearch(e.target.value)}
-            placeholder="Suhbatlardan qidirish…"
+            placeholder="Поиск по диалогам…"
             className="h-8 w-full rounded-lg border border-[var(--ai-line)] bg-[var(--ai-surface-2)] pl-8 pr-7 text-[10.5px] text-[var(--ai-text)] outline-none transition focus:border-[#8fd6c9]"
           />
           {search ? (
@@ -84,8 +84,8 @@ export function ConversationList({
         {filtered.length === 0 ? (
           <div className="flex flex-col items-center px-3 py-8 text-center">
             <Search size={20} className="text-[var(--ai-faint)]" />
-            <p className="mt-2 text-[11px] font-semibold text-[var(--ai-text)]">Suhbat topilmadi</p>
-            <p className="mt-0.5 text-[9.5px] text-[var(--ai-faint)]">Boshqa so‘z bilan qidirib ko‘ring</p>
+            <p className="mt-2 text-[11px] font-semibold text-[var(--ai-text)]">Диалог не найден</p>
+            <p className="mt-0.5 text-[9.5px] text-[var(--ai-faint)]">Попробуйте другое слово</p>
           </div>
         ) : null}
 
@@ -110,7 +110,7 @@ export function ConversationList({
                     ? last.role === "assistant"
                       ? last.answer?.title || last.text
                       : last.text
-                    : "Yangi suhbat — savolingizni yozing";
+                    : "Новый диалог — напишите свой вопрос";
                   return (
                     <div
                       key={c.id}
@@ -146,14 +146,14 @@ export function ConversationList({
                           <span className="mt-1 flex items-center gap-1.5 text-[8.5px] text-[var(--ai-faint)]">
                             <Clock3 size={9} /> {c.time}
                             <span className="text-[var(--ai-line-strong)]">•</span>
-                            {c.messages.filter((m) => m.role === "user").length} savol
+                            {c.messages.filter((m) => m.role === "user").length} вопр.
                           </span>
                         </span>
                       </button>
                       <button
                         type="button"
                         onClick={() => onDelete(c.id)}
-                        title="Suhbatni o‘chirish"
+                        title="Удалить диалог"
                         className="absolute right-1.5 top-1.5 hidden size-6 items-center justify-center rounded-lg bg-[var(--ai-surface)] text-[var(--ai-faint)] transition hover:text-[#cf6242] group-hover:flex"
                       >
                         <Trash2 size={11} />
@@ -173,18 +173,18 @@ export function ConversationList({
           onClick={onNew}
           className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[var(--ai-teal-soft)] py-2 text-[10.5px] font-bold text-[var(--ai-teal)] transition hover:bg-[#d2f0e9] dark:hover:bg-[#1c5a50]"
         >
-          <Plus size={13} /> Yangi suhbat boshlash
+          <Plus size={13} /> Начать новый диалог
         </button>
         <div className="mt-2 flex items-center justify-between px-0.5">
           <span className="inline-flex items-center gap-1 text-[8.5px] text-[var(--ai-faint)]">
-            <LockKeyhole size={9} /> Tarix brauzerda
+            <LockKeyhole size={9} /> История в браузере
           </span>
           <button
             type="button"
             onClick={onClear}
             className="inline-flex items-center gap-1 rounded px-1 py-0.5 text-[8.5px] font-medium text-[var(--ai-faint)] transition hover:text-[#cf6242]"
           >
-            <Trash2 size={9} /> Tozalash
+            <Trash2 size={9} /> Очистить
           </button>
         </div>
       </div>

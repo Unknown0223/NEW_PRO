@@ -278,7 +278,7 @@ export function OrderPaymentWorkspace({ tenantSlug }: Props) {
             Заказы не указаны. Откройте страницу из списка заявок с выбранными{" "}
             <span className="font-medium text-foreground">«Доставлен»</span> заказами.
           </p>
-          <Link href="/orders" className="mt-3 inline-block text-teal-700 hover:underline dark:text-teal-400">
+          <Link href="/orders" className="mt-3 inline-block text-[var(--salec-color-status-success)] hover:underline dark:text-[var(--salec-color-action-primary)]">
             Перейти к заявкам
           </Link>
         </div>
@@ -292,7 +292,7 @@ export function OrderPaymentWorkspace({ tenantSlug }: Props) {
         <div className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">
           <p>
             Нет активных способов оплаты. Настройте их в{" "}
-            <Link href="/settings" className="text-teal-700 hover:underline dark:text-teal-400">
+            <Link href="/settings" className="text-[var(--salec-color-status-success)] hover:underline dark:text-[var(--salec-color-action-primary)]">
               Настройки → Финансы
             </Link>
             .
@@ -304,7 +304,7 @@ export function OrderPaymentWorkspace({ tenantSlug }: Props) {
             По выбранным заказам ничего не найдено. Вернитесь к заявкам и отметьте
             «Доставлен» заказы снова.
           </p>
-          <Link href="/orders" className="mt-3 inline-block text-teal-700 hover:underline dark:text-teal-400">
+          <Link href="/orders" className="mt-3 inline-block text-[var(--salec-color-status-success)] hover:underline dark:text-[var(--salec-color-action-primary)]">
             Перейти к заявкам
           </Link>
         </div>

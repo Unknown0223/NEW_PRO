@@ -89,7 +89,7 @@ export function SavedPivotReportItem({
             className={cn(
               "inline-flex items-center justify-center outline-none disabled:opacity-40",
               dirty
-                ? "bg-emerald-600 text-white hover:bg-emerald-700"
+                ? "bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)]"
                 : "text-muted-foreground hover:bg-muted hover:text-foreground",
               dense ? "h-7 w-7" : "h-9 w-9"
             )}

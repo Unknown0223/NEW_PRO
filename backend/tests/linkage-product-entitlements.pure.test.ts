@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   collectAllTrueCategoryIds,
+  finalizeAgentProductScope,
   parseEntitledProductIds,
   parseProductEntitlementRules
 } from "../src/modules/linkage/linkage.shared";
@@ -48,6 +49,26 @@ describe("parseEntitledProductIds", () => {
     const parsed = parseEntitledProductIds(mixedEntitlements);
     expect(parsed.restricted).toBe(true);
     expect(parsed.ids.sort((a, b) => a - b)).toEqual([201, 202]);
+  });
+});
+
+describe("finalizeAgentProductScope", () => {
+  it("keeps restriction when rules or product ids exist", () => {
+    expect(finalizeAgentProductScope({ rulesRestricted: true, productIds: [] })).toEqual({
+      product_ids: [],
+      product_restricted: true
+    });
+    expect(finalizeAgentProductScope({ rulesRestricted: false, productIds: [5, 9] })).toEqual({
+      product_ids: [5, 9],
+      product_restricted: true
+    });
+  });
+
+  it("opens full catalog when no rules and no active product ids", () => {
+    expect(finalizeAgentProductScope({ rulesRestricted: false, productIds: [] })).toEqual({
+      product_ids: [],
+      product_restricted: false
+    });
   });
 });
 

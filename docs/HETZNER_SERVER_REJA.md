@@ -96,7 +96,7 @@ Eski APK ham xom 3–8 MB yuborsa, **backend qayta siqadi**.
 
 Hajm (100 agent × 40 rasm, 60 kun): xom ~840 GB → siqilgan **~34 GB**.
 
-### 3.3 Hozirgi production (hali Railway)
+### 3.3 Eski production (Railway, cutoverdan oldin)
 
 | Nima | URL |
 |------|-----|

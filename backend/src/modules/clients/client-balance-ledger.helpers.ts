@@ -11,6 +11,7 @@ import { ORDER_STATUSES_OUTSTANDING_RECEIVABLE } from "../orders/order-status";
 
 import type { ClientBalancePaymentTypeSummary, ClientLedgerQuery, ClientLedgerRow } from "./client-balance-ledger.types";
 import type { UnionRaw } from "./client-balance-ledger.types";
+import { resolveLedgerPaymentDocNumber } from "./client-balance-ledger.doc-number.pure";
 
 export function resolveLedgerAgentFilter(q: ClientLedgerQuery): { agentIds: number[]; includeNoAgent: boolean } {
   const fromArr = (q.filter_agent_ids ?? []).filter((x) => Number.isFinite(x) && x > 0);
@@ -133,6 +134,7 @@ function isReturnRefundNote(note: string | null | undefined): boolean {
   const n = (note ?? "").trim();
   return (
     n === "Возврат" ||
+    n === "Возврат с полки" ||
     n.startsWith("Возврат ·") ||
     n.startsWith("Vazvrat:")
   );
@@ -149,7 +151,7 @@ export function mapUnionToLedgerRow(r: UnionRaw): ClientLedgerRow {
   if (rk === "order") {
     type_label = "Заказ";
   } else if (returnRefundPayment) {
-    type_label = "Возврат";
+    type_label = (r.note ?? "").trim() === "Возврат с полки" ? "Возврат с полки" : "Возврат";
   } else if (bonusDebtPayment) {
     type_label = "Долг бонус";
   } else if (discountDebtPayment) {
@@ -189,12 +191,22 @@ export function mapUnionToLedgerRow(r: UnionRaw): ClientLedgerRow {
 
   const created_by_display = r.created_by_login?.trim() || null;
 
+  const order_number =
+    rk === "payment"
+      ? resolveLedgerPaymentDocNumber({
+          paymentNumber: r.order_number,
+          linkedOrderNumber: r.linked_order_number,
+          note: r.note,
+          entryKind: r.entry_kind
+        })
+      : r.order_number;
+
   return {
     row_kind: rk,
     sort_at: r.sort_at.toISOString(),
     order_id: r.order_id,
     payment_id: r.payment_id,
-    order_number: r.order_number,
+    order_number,
     type_label,
     debt_amount: r.debt_amount != null ? r.debt_amount.toString() : null,
     payment_amount: r.payment_amount != null ? r.payment_amount.toString() : null,

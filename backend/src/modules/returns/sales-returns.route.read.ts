@@ -5,6 +5,7 @@ import { ensureTenantContext } from "../../lib/tenant-context";
 import { actorUserIdOrNull } from "../../lib/request-actor";
 import { ADMIN_AND_OPERATOR_LIKE_ROLES } from "../../lib/tenant-user-roles";
 import { jwtAccessVerify, requireRoles } from "../auth/auth.prehandlers";
+import { scopeAllowsClient, scopeClientIdsFilter } from "../linkage/linkage.scope-allow";
 import { parseSelectedMastersFromQuery, resolveConstraintScope } from "../linkage/linkage.service";
 import {
   createSalesReturn,
@@ -77,7 +78,7 @@ export async function registerSalesReturnReadRoutes(app: FastifyInstance) {
         warehouse_id: warehouse_id != null && warehouse_id > 0 ? warehouse_id : undefined,
         client_id: client_id != null && client_id > 0 ? client_id : undefined,
         warehouse_ids: scope.constrained ? scope.warehouse_ids : undefined,
-        client_ids: scope.constrained ? scope.client_ids : undefined
+        client_ids: scopeClientIdsFilter(scope)
       });
       return reply.send(result);
     }
@@ -110,7 +111,7 @@ export async function registerSalesReturnReadRoutes(app: FastifyInstance) {
         date_from: q.date_from?.trim() || undefined,
         date_to: q.date_to?.trim() || undefined,
         warehouse_ids: scope.constrained ? scope.warehouse_ids : undefined,
-        client_ids: scope.constrained ? scope.client_ids : undefined
+        client_ids: scopeClientIdsFilter(scope)
       });
       return reply.send(result);
     }
@@ -146,7 +147,7 @@ export async function registerSalesReturnReadRoutes(app: FastifyInstance) {
       }
       const selected = parseSelectedMastersFromQuery(q);
       const scope = await resolveConstraintScope(request.tenant!.id, selected);
-      if (scope.constrained && !scope.client_ids.includes(clientId)) {
+      if (!scopeAllowsClient(scope, clientId)) {
         return sendApiError(reply, request, 400, "BadClientScope");
       }
       const orderIdsRaw = q.order_ids?.trim();
@@ -208,7 +209,7 @@ export async function registerSalesReturnReadRoutes(app: FastifyInstance) {
       }
       const selected = parseSelectedMastersFromQuery(q);
       const scope = await resolveConstraintScope(request.tenant!.id, selected);
-      if (scope.constrained && !scope.client_ids.includes(clientId)) {
+      if (!scopeAllowsClient(scope, clientId)) {
         return sendApiError(reply, request, 400, "BadClientScope");
       }
       try {
@@ -238,7 +239,7 @@ export async function registerSalesReturnReadRoutes(app: FastifyInstance) {
       }
       const selected = parseSelectedMastersFromQuery(q);
       const scope = await resolveConstraintScope(request.tenant!.id, selected);
-      if (scope.constrained && !scope.client_ids.includes(clientId)) {
+      if (!scopeAllowsClient(scope, clientId)) {
         return sendApiError(reply, request, 400, "BadClientScope");
       }
       try {

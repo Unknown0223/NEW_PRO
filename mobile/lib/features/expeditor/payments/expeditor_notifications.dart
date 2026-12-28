@@ -7,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../agent/orders/order_create_models.dart' show formatMoneySpaced;
 import '../expeditor_providers.dart';
+import '../shared/tezyuk_expeditor_chrome.dart';
 import 'expeditor_payment_sheet.dart';
 
 /// AppBar uchun bildirishnoma qo'ng'irog'i (o'ng tomonda).
@@ -31,7 +32,7 @@ class ExpeditorNotificationsBell extends ConsumerWidget {
       alignment: Alignment.center,
       children: [
         IconButton(
-          tooltip: 'Уведомления',
+          tooltip: expeditorLabel('Уведомления', 'Bildirishnomalar'),
           icon: const Icon(Icons.notifications_outlined),
           onPressed: () => showExpeditorNotificationsSheet(context),
         ),
@@ -146,10 +147,10 @@ class _NotificationsSheetState extends ConsumerState<_NotificationsSheet> {
                 const Icon(Icons.notifications_outlined,
                     color: AppColors.expeditorAccent, size: 20,),
                 const SizedBox(width: 8),
-                const Expanded(
-                  child: Text('Уведомления',
-                      style:
-                          TextStyle(fontSize: 16, fontWeight: FontWeight.w800),),
+                Expanded(
+                  child: Text(expeditorLabel('Уведомления', 'Bildirishnomalar'),
+                      style: const TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.w800,),),
                 ),
                 IconButton(
                   icon: const Icon(Icons.close, color: AppColors.textMuted),
@@ -166,7 +167,11 @@ class _NotificationsSheetState extends ConsumerState<_NotificationsSheet> {
                     const Icon(Icons.notifications_off_outlined,
                         size: 40, color: AppColors.textMuted,),
                     const SizedBox(height: 8),
-                    Text('Нет новых уведомлений',
+                    Text(
+                        expeditorLabel(
+                          'Нет новых уведомлений',
+                          'Yangi bildirishnoma yo\'q',
+                        ),
                         style: AppTypography.bodyMedium
                             .copyWith(color: AppColors.textMuted),),
                   ],
@@ -215,7 +220,11 @@ class _NotificationsSheetState extends ConsumerState<_NotificationsSheet> {
                   await showExpeditorPaymentSheet(
                     context,
                     orderId: orderId,
-                    title: 'Исправить оплату',
+                    title: expeditorLabel(
+                      'Изменить оплату',
+                      'To\'lovni o\'zgartirish',
+                    ),
+                    returned: m,
                   );
                 },
           child: Padding(
@@ -230,7 +239,10 @@ class _NotificationsSheetState extends ConsumerState<_NotificationsSheet> {
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        'Нужно исправить оплату',
+                        expeditorLabel(
+                          'Нужно исправить оплату',
+                          'To\'lovni to\'g\'rilash kerak',
+                        ),
                         style: AppTypography.bodyMedium.copyWith(
                             fontWeight: FontWeight.w700,
                             color: AppColors.warning,),
@@ -275,14 +287,18 @@ class _NotificationsSheetState extends ConsumerState<_NotificationsSheet> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${formatMoneySpaced(amount)} so\'m'
+                  '${formatMoneySpaced(amount)} ${expeditorLabel('сум', 'so\'m')}'
                   '${orderNumber != null ? ' • #$orderNumber' : ''}',
                   style: AppTypography.bodySmall
                       .copyWith(color: AppColors.textSecondary),
                 ),
                 if (reason != null && reason.isNotEmpty) ...[
                   const SizedBox(height: 2),
-                  Text('Причина кассы: $reason',
+                  Text(
+                      expeditorLabel(
+                        'Причина кассы: $reason',
+                        'Kassa sababi: $reason',
+                      ),
                       style: AppTypography.bodySmall
                           .copyWith(color: AppColors.textSecondary),
                       maxLines: 2,
@@ -291,7 +307,8 @@ class _NotificationsSheetState extends ConsumerState<_NotificationsSheet> {
                 const SizedBox(height: 8),
                 Align(
                   alignment: Alignment.centerRight,
-                  child: Text('Исправить →',
+                  child: Text(
+                      expeditorLabel('Исправить →', 'Tuzatish →'),
                       style: AppTypography.labelMedium.copyWith(
                           color: AppColors.expeditorAccent,
                           fontWeight: FontWeight.w700,),),

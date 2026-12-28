@@ -36,4 +36,5 @@ export type ClientReturnDataPolki = {
     order_number?: string;
   }>;
   max_returnable_value: string;
+  bonus_return_snapshot?: boolean;
 };

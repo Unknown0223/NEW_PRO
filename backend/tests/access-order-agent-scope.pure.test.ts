@@ -60,6 +60,18 @@ describe("order agent Access scope", () => {
     expect(isOrderAgentAllowedForActor(7, actor)).toBe(false);
   });
 
+  it("skladchik ombori bor, agent yo‘q — shu ombor zakazi ochiladi", () => {
+    const actor: ScopedReportActor = {
+      userId: 8,
+      role: "skladchik",
+      bound_agent_ids: [],
+      warehouse_ids: [4]
+    };
+    expect(buildOrderAgentScopeWhere(actor)).toEqual({ warehouse_id: { in: [4] } });
+    expect(isOrderAgentAllowedForActor(10, actor, 4)).toBe(true);
+    expect(isOrderAgentAllowedForActor(10, actor, 9)).toBe(false);
+  });
+
   it("kassir — to‘liq savdo katalogi yo‘q", () => {
     const actor: ScopedReportActor = { userId: 4, role: "cashier", bound_agent_ids: [] };
     expect(resolveAllowedAgentIdsForActor(actor)).toEqual([]);

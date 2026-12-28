@@ -115,7 +115,7 @@ export function OrderEditBonusConfirmModal({
       >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Gift className="size-5 text-teal-700" aria-hidden />
+            <Gift className="size-5 text-[var(--salec-color-status-success)]" aria-hidden />
             Подтверждение бонуса
           </DialogTitle>
           <DialogDescription>
@@ -189,13 +189,13 @@ export function OrderEditBonusConfirmModal({
               return (
                 <div
                   key={rule.rule_id}
-                  className="rounded-lg border border-teal-200/80 bg-teal-50/40 px-3 py-3 dark:border-teal-900 dark:bg-teal-950/20"
+                  className="rounded-lg border border-[color-mix(in_srgb,var(--salec-color-action-primary)_80%,transparent)] bg-[var(--salec-color-soft-success)]/40 px-3 py-3 dark:border-[var(--salec-color-action-primary)] dark:bg-[var(--salec-color-soft-success)]/20"
                 >
                   <div className="mb-2">
                     <div className="text-sm font-semibold text-foreground">{rule.name}</div>
                     <div className="text-xs text-muted-foreground">
                       Максимум к выдаче:{" "}
-                      <span className="font-medium tabular-nums text-teal-800 dark:text-teal-300">
+                      <span className="font-medium tabular-nums text-[var(--salec-color-soft-on-success)] dark:text-[var(--salec-color-action-primary)]">
                         {max}
                       </span>
                     </div>
@@ -254,7 +254,7 @@ export function OrderEditBonusConfirmModal({
           <Button
             type="button"
             disabled={loading || Boolean(error) || saving}
-            className="bg-teal-600 text-white hover:bg-teal-700"
+            className="bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)]"
             onClick={handleConfirm}
           >
             {saving ? "Сохранение…" : "Подтвердить и сохранить"}

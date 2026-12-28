@@ -155,7 +155,7 @@ export default function FaceBridgePage() {
           </p>
 
           {outcome === "success" ? (
-            <p className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+            <p className="mt-3 rounded-xl border border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)] bg-[var(--salec-color-soft-success)] p-4 text-sm text-[var(--salec-color-soft-on-success)]">
               Готово — лицо совпало (проверено на сервере). Компьютер войдёт сам — можно закрыть
               страницу.
             </p>
@@ -172,7 +172,7 @@ export default function FaceBridgePage() {
               type="button"
               disabled={busy}
               onClick={onRetry}
-              className="mt-3 w-full rounded-xl bg-teal-600 px-4 py-3 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-60"
+              className="mt-3 w-full rounded-xl salec-action-fill px-4 py-3 text-sm font-semibold disabled:opacity-60"
             >
               Повторить
             </button>

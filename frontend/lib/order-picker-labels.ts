@@ -2,10 +2,10 @@
  * Zakaz / dashboard tanlovlari: ko‘rinishda faqat FIO (nom), qidiruvda id, login, kod.
  */
 
-import { formatPersonDisplayName, staffPickerDisplayName, staffPickerSearchText } from "@/lib/person-display";
+import { staffPickerDisplayName, staffPickerSearchText } from "@/lib/person-display";
 
 export function orderAgentFilterOption(u: { id: number; name: string; login: string }) {
-  const label = (u.name ?? "").trim() || (u.login ?? "").trim();
+  const label = staffPickerDisplayName({ name: u.name, login: u.login, id: u.id });
   return {
     value: String(u.id),
     label,
@@ -43,5 +43,3 @@ export function staffDashboardMultiItem(s: {
     searchText: staffPickerSearchText(s)
   };
 }
-
-export { formatPersonDisplayName };

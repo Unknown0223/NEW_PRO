@@ -106,11 +106,15 @@ function statusLabel(s: string): string {
   }
 }
 
-function canChangeReceiptStatus(current: string): boolean {
-  return current !== "cancelled";
+function canChangeReceiptStatus(current: string, canRestore: boolean): boolean {
+  if (current === "cancelled") return canRestore;
+  return true;
 }
 
-function statusOptionsForRow(current: string): Array<{ value: string; label: string }> {
+function statusOptionsForRow(
+  current: string,
+  canRestore: boolean
+): Array<{ value: string; label: string }> {
   if (current === "draft") {
     return [
       { value: "editing", label: "Редактирование" },
@@ -128,8 +132,8 @@ function statusOptionsForRow(current: string): Array<{ value: string; label: str
   if (current === "posted") {
     return [{ value: "cancelled", label: "Отменен" }];
   }
-  if (current === "cancelled") {
-    return [];
+  if (current === "cancelled" && canRestore) {
+    return [{ value: "draft", label: "Новый (восстановить)" }];
   }
   return [];
 }
@@ -184,6 +188,7 @@ export function GoodsReceiptsWorkspace({ tenantSlug }: Props) {
   const { has } = usePermissions();
   const canEdit = has("warehouse.postuplenie.create") || has("warehouse.postuplenie.update");
   const canConfirm = has("warehouse.postuplenie.status");
+  const canRestore = has("warehouse.postuplenie.restore");
   const canWrite = canEdit || canConfirm;
   const canExport = has("warehouse.postuplenie.export");
   const qc = useQueryClient();
@@ -449,7 +454,7 @@ export function GoodsReceiptsWorkspace({ tenantSlug }: Props) {
               </Button>
               <Link
                 href="/stock/receipts/new"
-                className={cn(buttonVariants({ size: "sm" }), "bg-teal-600 text-white hover:bg-teal-700")}
+                className={cn(buttonVariants({ size: "sm" }), "bg-[var(--salec-color-action-primary)] text-white hover:bg-[var(--salec-color-action-primary-hover)]")}
               >
                 Добавить
               </Link>
@@ -482,7 +487,7 @@ export function GoodsReceiptsWorkspace({ tenantSlug }: Props) {
             "mb-3 flex items-start justify-between gap-3 rounded-md border px-3 py-2 text-sm",
             notice.kind === "error"
               ? "border-destructive/40 bg-destructive/10 text-destructive"
-              : "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+              : "border-[color-mix(in_srgb,var(--salec-color-status-success)_40%,transparent)] bg-[var(--salec-color-status-success)]/10 text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]"
           )}
         >
           <span>{notice.text}</span>
@@ -573,7 +578,7 @@ export function GoodsReceiptsWorkspace({ tenantSlug }: Props) {
             <div className="flex shrink-0 items-end">
             <Button
               type="button"
-              className="h-9 min-w-[7.5rem] shrink-0 bg-teal-600 px-4 text-white hover:bg-teal-700"
+              className="h-9 min-w-[7.5rem] shrink-0 bg-[var(--salec-color-action-primary)] px-4 text-white hover:bg-[var(--salec-color-action-primary-hover)]"
               onClick={() => applyFilters()}
             >
               Применить
@@ -701,12 +706,17 @@ export function GoodsReceiptsWorkspace({ tenantSlug }: Props) {
                           key={colId}
                           className={cn("px-3 py-2", NUMERIC.has(colId) && "text-right")}
                         >
-                          {colId === "status" && canConfirm ? (
+                          {colId === "status" &&
+                          statusOptionsForRow(row.status, canRestore).length > 0 &&
+                          (row.status === "cancelled" ? canRestore : canConfirm) ? (
                             <div className="flex items-center gap-1">
                               <select
                                 className="h-8 min-w-[8rem] rounded-md border border-input bg-background px-2 text-xs"
                                 value={row.status}
-                                disabled={statusBusyId === row.id || !canChangeReceiptStatus(row.status)}
+                                disabled={
+                                  statusBusyId === row.id ||
+                                  !canChangeReceiptStatus(row.status, canRestore)
+                                }
                                 onChange={(e) => {
                                   const next = e.target.value as "draft" | "editing" | "posted" | "cancelled";
                                   if (next === row.status) return;
@@ -716,7 +726,7 @@ export function GoodsReceiptsWorkspace({ tenantSlug }: Props) {
                                 <option value={row.status} hidden>
                                   {statusLabel(row.status)}
                                 </option>
-                                {statusOptionsForRow(row.status).map((opt) => (
+                                {statusOptionsForRow(row.status, canRestore).map((opt) => (
                                   <option key={`${row.id}-${opt.value}`} value={opt.value}>
                                     {opt.label}
                                   </option>

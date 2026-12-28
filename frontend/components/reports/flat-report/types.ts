@@ -1,5 +1,7 @@
 /** ADR-010 FlatReport config — M1 kinds: dateRange | search | multiSelect | select | bands */
 
+import type { ReactNode } from "react";
+
 export type FlatReportDateRangeField = {
   kind: "dateRange";
   /** Query param for start; default `from`. */
@@ -37,7 +39,10 @@ export type FlatReportSelectField = {
   optionsFrom?: string;
   /** Hardcoded options when filter-options has no list (e.g. client_activity). */
   staticOptions?: Array<{ id: string; label: string }>;
-  defaultValue: string;
+  /** Bo‘sh = ixtiyoriy select («Все» option). */
+  defaultValue?: string;
+  /** Ixcham gridda maydon nomi (Год / Месяц) — tanlangan qiymat ustida. */
+  placeholder?: string;
 };
 
 export type FlatReportBandsField = {
@@ -74,6 +79,8 @@ export type FlatReportColumn = {
 export type FlatReportColumnsContext = {
   applied: Record<string, string | number | string[]>;
   filterOptions: Record<string, unknown> | undefined;
+  /** Latest report payload (matrix adapters may read `columns`). */
+  reportData?: Record<string, unknown> | undefined;
 };
 
 export type FlatReportClientTableSearch = {
@@ -112,8 +119,12 @@ export type FlatReportConfig = {
   showTableFooter?: boolean;
   /** Optional client-side row filter (API `search` still separate). */
   clientTableSearch?: FlatReportClientTableSearch;
-  /** Optional per-column cell override; wins over `column.format`. */
-  formatters?: Record<string, (value: unknown, row: Record<string, unknown>) => string>;
+  /** Optional per-column cell override; wins over `column.format`. May depend on applied filters. */
+  formatters?:
+    | Record<string, (value: unknown, row: Record<string, unknown>) => ReactNode>
+    | ((
+        applied: Record<string, string | number | string[]>
+      ) => Record<string, (value: unknown, row: Record<string, unknown>) => ReactNode>);
   /** Optional row class (e.g. last_days highlight). */
   rowClassName?: (
     row: Record<string, unknown>,
@@ -131,4 +142,14 @@ export type FlatReportConfig = {
    * Default true when a select field with paramKey `date_type` exists.
    */
   dateTypeAsRadio?: boolean;
+  /**
+   * Filter grid column count at `xl` breakpoint. Default 9.
+   * Use 6 when many filters must fit in exactly two equal rows.
+   */
+  filterGridCols?: 6 | 9;
+  /**
+   * Зона → Область → Город: `territory_*` multiSelect options cascade
+   * from filter-options maps (`regions_by_zone` / `cities_by_zone_region`).
+   */
+  territoryCascade?: boolean;
 };

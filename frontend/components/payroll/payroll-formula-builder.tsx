@@ -264,7 +264,7 @@ export function PayrollFormulaBuilder({
             ) : null}
             {validation ? (
               validation.ok ? (
-                <p className="mt-3 flex items-center gap-1 text-[12.5px] text-emerald-700"><CheckCircle2 className="size-4" /> Формула корректна</p>
+                <p className="mt-3 flex items-center gap-1 text-[12.5px] text-[var(--salec-color-status-success)]"><CheckCircle2 className="size-4" /> Формула корректна</p>
               ) : (
                 <p className="mt-3 flex items-center gap-1 text-[12.5px] text-rose-700">
                   <XCircle className="size-4 shrink-0" /> {validation.error}

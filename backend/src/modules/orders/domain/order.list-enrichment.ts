@@ -302,18 +302,12 @@ export async function loadAgentTradeDirectionFromSlots(
   for (const link of links) {
     if (out.has(link.user_id)) continue;
     if (link.slot.slot_type !== "agent") continue;
-    const dir =
-      link.slot.direction?.name?.trim() ||
-      link.slot.direction?.code?.trim() ||
-      null;
+    const dir = link.slot.direction?.name?.trim() || null;
     if (dir) out.set(link.user_id, dir);
   }
   for (const link of links) {
     if (out.has(link.user_id)) continue;
-    const dir =
-      link.slot.direction?.name?.trim() ||
-      link.slot.direction?.code?.trim() ||
-      null;
+    const dir = link.slot.direction?.name?.trim() || null;
     if (dir) out.set(link.user_id, dir);
   }
 

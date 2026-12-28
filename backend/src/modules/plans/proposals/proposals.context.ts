@@ -23,6 +23,7 @@ import {
 import { getDirection, personName, USER_SELECT } from "../plans.setup.shared";
 import { loadKpiGroupAgentLinks } from "../plans.setup.kpi-agents";
 import { somToTiyin } from "./proposals.money";
+import { loadPlansBranchLookup, plansBranchLabel } from "../plans.branch-display";
 import {
   daysInMonth,
   monthRangeUtc,
@@ -200,6 +201,7 @@ export async function buildProposalContext(
     loadApprovedPlans(tenantId, resolvedId, source, kpiGroupIds)
   ]);
 
+  const branchLookup = await loadPlansBranchLookup(tenantId);
   const agentIds = agents.map((a) => a.id);
   const range = monthRangeUtc(source);
   const allowedByUser = new Map<number, Set<number>>();
@@ -259,7 +261,7 @@ export async function buildProposalContext(
         code: a.code,
         role: a.role,
         branchId: 0,
-        branch: (a.branch ?? "").trim() || "—",
+        branch: plansBranchLabel(a.branch, branchLookup) || "—",
         supervisorId:
           a.supervisor && String(a.supervisor.role ?? "").toLowerCase() === "supervisor"
             ? a.supervisor_user_id

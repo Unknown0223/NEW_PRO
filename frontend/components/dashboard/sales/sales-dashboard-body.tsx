@@ -54,7 +54,7 @@ export function SalesDashboardBody({
           className={cn(
             "rounded-lg px-3 py-1.5 text-xs font-semibold transition",
             breakdownView === v.id
-              ? "bg-card text-teal-700 shadow-sm"
+              ? "bg-card text-[var(--salec-color-status-success)] shadow-sm"
               : "text-slate-500 hover:text-slate-800"
           )}
         >

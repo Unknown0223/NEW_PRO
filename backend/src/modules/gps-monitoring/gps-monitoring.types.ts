@@ -93,7 +93,7 @@ export type GpsOverviewClusterDto = {
   label: string;
 };
 
-/** Overview xarita — har bir xodimning oxirgi GPS (yoki region fallback). */
+/** Overview xarita — oxirgi GPS; hasGps=false bo‘lsa pin region fallback (jonli emas). */
 export type GpsOverviewAgentDto = {
   id: string;
   code: string;
@@ -103,6 +103,8 @@ export type GpsOverviewAgentDto = {
   region: string;
   type: GpsEmployeeType;
   online: boolean;
+  /** So‘nggi 48 soatda haqiqiy ping bor */
+  hasGps: boolean;
 };
 
 export type GpsTradingPointDto = {
@@ -124,6 +126,8 @@ export type GpsDayResponse = {
   points: GpsVisitPointDto[];
   track: GpsTrackPointDto[];
   date: string;
+  /** Kunlik ping limiti (4000) to‘ldi — trek kesilgan bo‘lishi mumkin */
+  trackTruncated?: boolean;
 };
 
 export const ONLINE_MAX_AGE_MS = 15 * 60 * 1000;

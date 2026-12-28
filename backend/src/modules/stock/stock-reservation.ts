@@ -251,3 +251,27 @@ export async function consume(tx: Prisma.TransactionClient, args: StockNeedMapAr
     }
   }
 }
+
+/** confirmed→new: откат consume — qty и reserved_qty вместе растут (FOR UPDATE). */
+export async function unconsume(tx: Prisma.TransactionClient, args: StockNeedMapArgs): Promise<void> {
+  const needEntries = positiveNeedEntries(args.needByProduct);
+  if (needEntries.length === 0) return;
+
+  await lockStockRowsForUpdate(tx, {
+    tenantId: args.tenantId,
+    warehouseId: args.warehouseId,
+    productIds: needEntries.map(([id]) => id)
+  });
+
+  for (const [productId, qty] of needEntries) {
+    await tx.$executeRaw`
+      UPDATE stock
+      SET qty = qty + ${qty}::numeric,
+          reserved_qty = reserved_qty + ${qty}::numeric,
+          updated_at = now()
+      WHERE tenant_id = ${args.tenantId}
+        AND warehouse_id = ${args.warehouseId}
+        AND product_id = ${productId}
+    `;
+  }
+}

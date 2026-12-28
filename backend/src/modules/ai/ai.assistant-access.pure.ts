@@ -48,19 +48,20 @@ export function hasAssistantChat(state: PermissionState): boolean {
 export function gateAssistantFeature(tool: AiToolSpec, state: PermissionState): ToolGate {
   if (state.unrestricted) return { allowed: true };
   if (!state.keys.has(ASSISTANT_CHAT_VIEW)) {
-    return { allowed: false, reason: "Помощник o‘chirilgan (assistant.chat.view)" };
+    return { allowed: false, reason: "Yordamchi o‘chirilgan" };
   }
+  const topic = tool.title.trim() || "Bu mavzu";
   const feature = assistantFeatureOf(tool);
   if (feature === "reports" && !state.keys.has(ASSISTANT_REPORTS_VIEW)) {
-    return { allowed: false, reason: "AI otchyotlar yopiq (assistant.reports.view)" };
+    return { allowed: false, reason: `«${topic}» mavzusini ko‘rishga ruxsat yo‘q` };
   }
   if (feature === "tasks") {
     if (tool.kind === "write") {
       if (!state.keys.has(ASSISTANT_TASKS_CREATE)) {
-        return { allowed: false, reason: "AI vazifa yaratish yopiq (assistant.tasks.create)" };
+        return { allowed: false, reason: `«${topic}» amalini bajarishga ruxsat yo‘q` };
       }
     } else if (!state.keys.has(ASSISTANT_TASKS_VIEW)) {
-      return { allowed: false, reason: "AI vazifalar yopiq (assistant.tasks.view)" };
+      return { allowed: false, reason: `«${topic}» mavzusini ko‘rishga ruxsat yo‘q` };
     }
   }
   return { allowed: true };

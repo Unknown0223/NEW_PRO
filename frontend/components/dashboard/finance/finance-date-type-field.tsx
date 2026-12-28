@@ -32,13 +32,13 @@ export function FinanceDateTypeFieldset({
             key={option.value}
             className={cn(
               "flex cursor-pointer items-center gap-2 whitespace-nowrap text-sm transition-colors",
-              selected ? "font-semibold text-teal-700" : "font-medium text-slate-600 hover:text-slate-900"
+              selected ? "font-semibold text-[var(--salec-color-status-success)]" : "font-medium text-slate-600 hover:text-slate-900"
             )}
           >
             <input
               type="radio"
               name="finance-date-type"
-              className="h-4 w-4 shrink-0 accent-teal-600"
+              className="h-4 w-4 shrink-0 accent-[var(--salec-color-action-primary)]"
               checked={selected}
               onChange={() => onChange(option.value)}
             />

@@ -25,7 +25,7 @@ export function SalecAiIcon({
       xmlns="http://www.w3.org/2000/svg"
       className={cn("shrink-0", className)}
       role="img"
-      aria-label="SALEC AI brend ikonkasi"
+      aria-label="Иконка бренда SALEC AI"
     >
       <defs>
         <linearGradient id={bg} x1="40" y1="30" x2="470" y2="490" gradientUnits="userSpaceOnUse">
@@ -151,7 +151,7 @@ export function BrandLockup({ dark = false, compact = false }: { dark?: boolean;
             dark ? "text-white/55" : "text-[var(--ai-faint)]"
           )}
         >
-          AI Yordamchi
+          AI Помощник
         </div>
       </div>
     </div>

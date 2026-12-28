@@ -71,7 +71,7 @@ export function AccessTable({
                 type="checkbox"
                 checked={isAllSelected}
                 onChange={() => onToggleAll()}
-                className="h-4 w-4 accent-teal-700"
+                className="h-4 w-4 accent-[var(--salec-color-action-primary)]"
               />
             </th>
             <th className="min-w-0 px-2 py-2 text-left text-xs font-medium text-muted-foreground">Пользователь</th>
@@ -89,7 +89,7 @@ export function AccessTable({
             return (
               <tr
                 key={virtualRow.key}
-                className={cn("border-b border-border/50 cursor-pointer", isSelected && "bg-teal-500/10")}
+                className={cn("border-b border-border/50 cursor-pointer", isSelected && "bg-[var(--salec-color-action-primary)]/10")}
                 data-index={virtualRow.index}
                 style={{ height: virtualRow.size }}
                 onClick={() => onUserClick(item.id)}
@@ -99,7 +99,7 @@ export function AccessTable({
                     type="checkbox"
                     checked={isSelected}
                     onChange={() => onToggleSelect(item.id)}
-                    className="h-4 w-4 accent-teal-700"
+                    className="h-4 w-4 accent-[var(--salec-color-action-primary)]"
                   />
                 </td>
                 <td className="min-w-0 px-2 py-1.5">
@@ -113,7 +113,7 @@ export function AccessTable({
                   <span
                     className={cn(
                       "inline-block rounded-md px-1.5 py-0.5 text-[10px] font-medium",
-                      item.is_active ? "bg-emerald-600/15 text-emerald-800" : "bg-muted text-muted-foreground"
+                      item.is_active ? "bg-[var(--salec-color-action-primary)]/15 text-[var(--salec-color-soft-on-success)]" : "bg-muted text-muted-foreground"
                     )}
                   >
                     {item.is_active ? "Активный" : "Неактивный"}

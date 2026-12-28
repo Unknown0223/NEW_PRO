@@ -71,6 +71,20 @@ describe("buildSupervisorProUiModel", () => {
     expect(model.agentVisitRows[0]?.completion).toBe(80);
   });
 
+  it("shows the payment catalog name when the snapshot still has code 001", () => {
+    const model = buildSupervisorProUiModel(
+      {
+        filters: { date: "2026-12-23" },
+        kpi: {
+          sales_by_payment_method: [{ method: "001", sum: "23737500" }]
+        }
+      },
+      [{ id: "ae09b57d-77ea-466a-b9ea-855eb836cc31", name: "Naxt", code: "001" }]
+    );
+    expect(model.methodRows).toHaveLength(1);
+    expect(model.methodRows[0]?.name).toBe("Naxt");
+  });
+
   it("null snapshot yields zeros and empty arrays (no throw)", () => {
     const model = buildSupervisorProUiModel(null);
     expect(model.planApproved).toBe(0);

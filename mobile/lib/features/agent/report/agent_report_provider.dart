@@ -6,7 +6,7 @@ import 'agent_report_mock_data.dart';
 
 /// Joriy oy savdosi (fact) — API dan kategoriya / mahsulot jadvali.
 final agentReportDataProvider = FutureProvider<AgentDailySalesReport>((ref) async {
-  final slug = ref.watch(sessionProvider).tenantSlug ?? '';
+  final slug = watchSessionTenantSlug(ref);
   if (slug.isEmpty) return AgentDailySalesReport.empty();
   return ref.read(mobileApiProvider).getAgentDailySales(slug);
 });

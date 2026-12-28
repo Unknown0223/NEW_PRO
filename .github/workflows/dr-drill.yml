@@ -22,5 +22,5 @@ jobs:
           BACKUP_DIR: ${{ github.workspace }}/backups/postgres
         run: |
           mkdir -p "$BACKUP_DIR"
-          # CI da backup bo'lmasa skript ogohlantiradi — manual workflow staging backup bilan ishlatiladi
-          bash backend/scripts/dr-drill.sh || echo "DR drill completed with warnings (no backup in CI)"
+          # Backup yo'q bo'lsa drill yiqiladi. Staging backup BACKUP_DIR ga qo'yiladi.
+          bash backend/scripts/dr-drill.sh

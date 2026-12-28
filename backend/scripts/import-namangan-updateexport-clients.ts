@@ -1,0 +1,201 @@
+/**
+ * Namangan UpdateExport → lokal mijozlar (client_code = nm_ + ИД).
+ * Mahsulot/narxga tegmaydi. Ombor f2-WH, kassa Namangan.
+ *
+ * npx tsx scripts/import-namangan-updateexport-clients.ts [xlsx] [--dry]
+ */
+import fs from "node:fs";
+import path from "node:path";
+import XLSX from "xlsx";
+import { prisma } from "../src/config/database";
+import { bareSalesDocClientCode, excelCell } from "./lib/andijon-detail-sales.pure";
+import {
+  NAMANGAN_DOC_PREFIX,
+  withBranchDocPrefix
+} from "./lib/salesdoc-branch-doc-prefix.pure";
+
+const TENANT = 1;
+const POMPI = 1;
+
+function assertLocal() {
+  const host = (process.env.DATABASE_URL ?? "").replace(/^.*@/, "").split("/")[0] ?? "";
+  if (!host.startsWith("localhost:") && !host.startsWith("127.0.0.1:")) {
+    throw new Error(`faqat lokal DB: ${host}`);
+  }
+}
+
+async function main() {
+  assertLocal();
+  const args = process.argv.slice(2).filter((a) => a !== "--");
+  const dry = args.includes("--dry");
+  const file =
+    args.find((a) => !a.startsWith("--")) ||
+    path.join(process.env.USERPROFILE || "", "Downloads", "UpdateExport 1796726411.xlsx");
+  if (!fs.existsSync(file)) throw new Error(`fayl yo‘q: ${file}`);
+
+  const wh = await prisma.warehouse.findFirst({
+    where: { tenant_id: TENANT, code: "f2-WH" },
+    select: { id: true }
+  });
+  const cash = await prisma.cashDesk.findFirst({
+    where: { tenant_id: TENANT, name: { contains: "Namangan", mode: "insensitive" } },
+    select: { id: true }
+  });
+  if (!wh || !cash) throw new Error("Namangan ombor/kassa yo‘q");
+
+  const agents = await prisma.user.findMany({
+    where: { tenant_id: TENANT, code: { startsWith: "PMNAM" } },
+    select: { id: true, code: true }
+  });
+  const agentByCode = new Map(
+    agents.filter((a) => a.code).map((a) => [a.code!.toUpperCase(), a.id])
+  );
+  const links = await prisma.slotUserLink.findMany({
+    where: { tenant_id: TENANT, ended_at: null, user: { code: { startsWith: "PMNAM" } } },
+    select: {
+      user_id: true,
+      slot_id: true,
+      slot: { select: { direction_id: true, deleted_at: true, warehouse_id: true } }
+    }
+  });
+  const slotByUser = new Map<number, number>();
+  for (const l of links) {
+    if (l.slot.deleted_at) continue;
+    if (!slotByUser.has(l.user_id)) slotByUser.set(l.user_id, l.slot_id);
+  }
+
+  const wb = XLSX.readFile(file);
+  const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets[wb.SheetNames[0]!], {
+    defval: ""
+  });
+
+  const byCode = new Map<
+    string,
+    {
+      name: string;
+      address: string;
+      city: string;
+      territory: string;
+      phone: string;
+      inn: string;
+      agentCode: string;
+    }
+  >();
+  for (const r of rows) {
+    const rawId = excelCell(r["ИД клиента"]);
+    if (!rawId) continue;
+    const bare = bareSalesDocClientCode(rawId);
+    const code = withBranchDocPrefix(bare, NAMANGAN_DOC_PREFIX).slice(0, 32);
+    if (!code) continue;
+    const name =
+      excelCell(r["Название клиента"]) ||
+      excelCell(r["Название фирмы "]) ||
+      excelCell(r["Название фирмы"]) ||
+      code;
+    const agentCode = excelCell(r["Код агента"]);
+    const prev = byCode.get(code);
+    if (!prev) {
+      byCode.set(code, {
+        name,
+        address: excelCell(r["Адрес"]),
+        city: excelCell(r["Город"]),
+        territory: excelCell(r["Территория"]),
+        phone: excelCell(r["Телефон"]),
+        inn: excelCell(r["ИНН"]),
+        agentCode
+      });
+      continue;
+    }
+    if (name && (prev.name === code || name.length > prev.name.length)) prev.name = name;
+    if (!prev.agentCode && agentCode) prev.agentCode = agentCode;
+    if (!prev.address && excelCell(r["Адрес"])) prev.address = excelCell(r["Адрес"]);
+  }
+
+  const existing = await prisma.client.findMany({
+    where: { tenant_id: TENANT, client_code: { in: [...byCode.keys()] } },
+    select: { client_code: true }
+  });
+  const have = new Set(existing.map((c) => c.client_code).filter(Boolean) as string[]);
+
+  let created = 0;
+  let skipped = 0;
+  let assignments = 0;
+  for (const [code, row] of byCode) {
+    if (have.has(code)) {
+      skipped += 1;
+      continue;
+    }
+    const agentId = row.agentCode
+      ? agentByCode.get(row.agentCode.toUpperCase()) ?? null
+      : null;
+    if (dry) {
+      created += 1;
+      continue;
+    }
+    const client = await prisma.client.create({
+      data: {
+        tenant_id: TENANT,
+        client_code: code,
+        name: row.name.slice(0, 200),
+        address: row.address || null,
+        city: row.city || null,
+        district: row.territory || null,
+        region: "Namangan",
+        phone: row.phone || null,
+        inn: row.inn || null,
+        agent_id: agentId,
+        warehouse_id: wh.id,
+        cash_desk_id: cash.id,
+        is_active: true
+      }
+    });
+    created += 1;
+    if (agentId) {
+      const slotId = slotByUser.get(agentId);
+      if (slotId) {
+        await prisma.clientAgentAssignment.upsert({
+          where: { client_id_slot: { client_id: client.id, slot: 1 } },
+          create: {
+            tenant_id: TENANT,
+            client_id: client.id,
+            slot: 1,
+            agent_id: agentId,
+            work_slot_id: slotId,
+            auto_assign_status: "assigned",
+            lock_type: "none"
+          },
+          update: {
+            agent_id: agentId,
+            work_slot_id: slotId,
+            auto_assign_status: "assigned"
+          }
+        });
+        assignments += 1;
+      }
+    }
+  }
+
+  console.log(
+    JSON.stringify(
+      {
+        dry,
+        file,
+        excelUnique: byCode.size,
+        created,
+        skippedExisting: skipped,
+        assignments,
+        prefix: NAMANGAN_DOC_PREFIX,
+        sample: [...byCode.keys()].slice(0, 5)
+      },
+      null,
+      2
+    )
+  );
+}
+
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exitCode = 1;
+  })
+  .finally(() => prisma.$disconnect());

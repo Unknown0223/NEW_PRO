@@ -287,11 +287,12 @@ export function useVisitPlannerFilterState(tenantSlug: string | null, clientsWit
       if (!stored) continue;
       if (seen.has(stored)) continue;
       const hint = pickCityTerritoryHint(cityHints, stored);
-      const optLabel =
+      const optLabel = cityStoredCodeToDisplayLabel(
+        stored,
         fromCascade.get(stored) ||
-        cityRefOpts.find((o) => o.value === stored)?.label ||
-        hint?.city_label ||
-        cityStoredCodeToDisplayLabel(stored);
+          cityRefOpts.find((o) => o.value === stored)?.label ||
+          hint?.city_label
+      );
       seen.set(stored, {
         value: stored,
         label: optLabel,
@@ -302,7 +303,8 @@ export function useVisitPlannerFilterState(tenantSlug: string | null, clientsWit
     // Katalogdagi shaharlar (hudud tanlanganda) — GPS bo‘lmasa ham tanlash mumkin
     for (const [value, label] of fromCascade) {
       if (!seen.has(value)) {
-        seen.set(value, { value, label, searchText: `${value} ${label}` });
+        const display = cityStoredCodeToDisplayLabel(value, label);
+        seen.set(value, { value, label: display, searchText: `${value} ${display}` });
       }
     }
 

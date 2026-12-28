@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../expeditor/shared/tezyuk_expeditor_chrome.dart';
+
 /// Web `timesheet-shared.ts` STATUS_META bilan to'liq mos status modeli:
 /// 0 / 0.5 / 1 / В / О / Б / К.
 ///
@@ -54,65 +56,65 @@ const Color _tripBg = Color(0xFFF3E8FF);
 TabelStatusMeta tabelStatusMeta(String backendStatus) {
   switch (backendStatus) {
     case 'worked':
-      return const TabelStatusMeta(
+      return TabelStatusMeta(
         backend: 'worked',
         short: '1',
-        label: 'Работал',
+        label: expeditorLabel('Работал', 'Ishlagan'),
         color: _workedColor,
         bg: _workedBg,
         icon: Icons.check_rounded,
       );
     case 'half_day':
-      return const TabelStatusMeta(
+      return TabelStatusMeta(
         backend: 'half_day',
         short: '0.5',
-        label: 'Полдня',
+        label: expeditorLabel('Полдня', 'Yarim kun'),
         color: _halfColor,
         bg: _halfBg,
         icon: Icons.hourglass_bottom_rounded,
       );
     case 'holiday':
-      return const TabelStatusMeta(
+      return TabelStatusMeta(
         backend: 'holiday',
-        short: 'В',
-        label: 'Выходной',
+        short: expeditorLabel('В', 'D'),
+        label: expeditorLabel('Выходной', 'Dam olish'),
         color: _holidayColor,
         bg: _holidayBg,
         icon: Icons.weekend_outlined,
       );
     case 'vacation':
-      return const TabelStatusMeta(
+      return TabelStatusMeta(
         backend: 'vacation',
-        short: 'О',
-        label: 'Отпуск',
+        short: expeditorLabel('О', 'T'),
+        label: expeditorLabel('Отпуск', 'Ta\'til'),
         color: _vacationColor,
         bg: _vacationBg,
         icon: Icons.beach_access_rounded,
       );
     case 'sick':
-      return const TabelStatusMeta(
+      return TabelStatusMeta(
         backend: 'sick',
-        short: 'Б',
-        label: 'Больничный',
+        short: expeditorLabel('Б', 'K'),
+        label: expeditorLabel('Больничный', 'Kasallik'),
         color: _sickColor,
         bg: _sickBg,
         icon: Icons.healing_rounded,
       );
     case 'trip':
-      return const TabelStatusMeta(
+      return TabelStatusMeta(
         backend: 'trip',
-        short: 'К',
-        label: 'Командировка',
+        short: expeditorLabel('К', 'X'),
+        label: expeditorLabel('Командировка', 'Xizmat safari'),
         color: _tripColor,
         bg: _tripBg,
         icon: Icons.flight_takeoff_rounded,
       );
     case 'absent':
     default:
-      return const TabelStatusMeta(
+      return TabelStatusMeta(
         backend: 'absent',
         short: '0',
-        label: 'Отсутствовал',
+        label: expeditorLabel('Отсутствовал', 'Kelmagan'),
         color: _absentColor,
         bg: _absentBg,
         icon: Icons.close_rounded,

@@ -2,8 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, Filter } from "lucide-react";
+import {
+  PivotFilterPanel,
+  PIVOT_FILTER_PANEL_CLASS
+} from "@/components/design-system";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DateRangePopover, formatDateRangeButton } from "@/components/ui/date-range-popover";
 import { SearchableMultiSelectPanel } from "@/components/ui/searchable-multi-select-panel";
 import { cn } from "@/lib/utils";
@@ -12,6 +15,7 @@ import {
   type DatasetFiltersPayload,
   type ReportBuilderDateMode
 } from "@/lib/report-builder-wdr-migrate";
+import { cityFilterDisplayLabel } from "@/lib/city-filter-picker";
 import { territoryFallbackFromProfile, type TerritoryFallback } from "@/lib/report-builder-territory";
 
 export type ReportBuilderFilterOptions = {
@@ -179,13 +183,17 @@ export function ReportBuilderDatasetFiltersPanel({
     const base = filterOptions?.territory_level_3 ?? [];
     const all = base.length > 0 ? base : territoryFallback.territory3.map((id) => ({ id, label: id }));
     const map = (filterOptions?.territory_3_by_2 ?? territoryFallback.territory3By2) as Record<string, string[]>;
-    if (filters.territoryLevel2Values.length === 0) return all.map((t) => ({ id: t.id, title: t.label }));
+    const toItem = (t: { id: string; label: string }) => ({
+      id: t.id,
+      title: cityFilterDisplayLabel(t.id, [{ value: t.id, label: t.label }])
+    });
+    if (filters.territoryLevel2Values.length === 0) return all.map(toItem);
     const allowed = new Set<string>();
     for (const oblast of filters.territoryLevel2Values) {
       for (const city of map[oblast] ?? []) allowed.add(city);
     }
     const scoped = all.filter((t) => allowed.has(t.id));
-    return (scoped.length > 0 ? scoped : all).map((t) => ({ id: t.id, title: t.label }));
+    return (scoped.length > 0 ? scoped : all).map(toItem);
   }, [
     filterOptions?.territory_level_3,
     filterOptions?.territory_3_by_2,
@@ -215,9 +223,9 @@ export function ReportBuilderDatasetFiltersPanel({
   const periodBtn = formatDateRangeButton(filters.dateFrom, filters.dateTo);
 
   return (
-    <Card>
-      <CardHeader className="flex-row items-center justify-between py-3">
-        <CardTitle className="text-sm">{title}</CardTitle>
+    <PivotFilterPanel className={PIVOT_FILTER_PANEL_CLASS}>
+      <div className="flex flex-row items-center justify-between py-1">
+        <h3 className="text-sm font-semibold leading-none tracking-tight">{title}</h3>
         {collapsible ? (
           <Button
             type="button"
@@ -229,9 +237,9 @@ export function ReportBuilderDatasetFiltersPanel({
             {collapsed ? "Развернуть фильтры" : "Свернуть фильтры"}
           </Button>
         ) : null}
-      </CardHeader>
+      </div>
       {!collapsed ? (
-        <CardContent className="space-y-3 pt-0">
+        <div className="space-y-3 pt-0">
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-end">
             <div className="min-w-0 shrink-0">
               <span className="mb-1 block text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
@@ -455,9 +463,9 @@ export function ReportBuilderDatasetFiltersPanel({
               onChange={(ids) => onFiltersChange((f) => ({ ...f, territoryLevel3Values: Array.from(ids) }))}
             />
           </div>
-        </CardContent>
+        </div>
       ) : null}
-    </Card>
+    </PivotFilterPanel>
   );
 }
 

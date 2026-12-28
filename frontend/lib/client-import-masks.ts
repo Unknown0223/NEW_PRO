@@ -87,7 +87,7 @@ export function buildUpdateApplyFieldOptions(): { key: string; label: string }[]
   return base;
 }
 
-/** Yangilash default: asosiy maydonlar; «Команда» alohida belgilanadi (tasodifan o‘chmasin). */
+/** Yangilash default: asosiy maydonlar; «Направление» alohida belgilanadi (tasodifan o‘chmasin). */
 export function defaultUpdateApplyFieldKeys(
   options: { key: string; label: string }[] = buildUpdateApplyFieldOptions()
 ): string[] {

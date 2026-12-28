@@ -101,21 +101,53 @@ async function resolveActorTerritoryFilterTerms(
   return [...terms];
 }
 
-/** Staff (agent/SVR/expeditor/…) — faqat bound. */
+/** Faol, o‘chirilmagan ish o‘rnida ochiq bog‘lanish. */
+export function activeWorkplaceUserWhere(): Prisma.UserWhereInput {
+  return {
+    slot_user_links: {
+      some: {
+        ended_at: null,
+        slot: { is_active: true, deleted_at: null }
+      }
+    }
+  };
+}
+
+function isAgentRoleName(role: string): boolean {
+  return role.trim().toLowerCase() === "agent";
+}
+
+function roleEqualsOrIn(roles: string[]): Prisma.UserWhereInput {
+  return roles.length === 1 ? { role: roles[0] } : { role: { in: roles } };
+}
+
+/** Staff (agent/SVR/expeditor/…) — faqat bound. Agent filtri: faol + faol ish o‘rni. */
 export function staffWhereForFilterOptions(
   tenantId: number,
   scope: FilterOptionsScope,
   role?: string | string[]
 ): Prisma.UserWhereInput {
+  const roles = role == null ? [] : Array.isArray(role) ? role : [role];
+  const agentRoles = roles.filter(isAgentRoleName);
+  const otherRoles = roles.filter((item) => !isAgentRoleName(item));
+  const workplace = activeWorkplaceUserWhere();
   const base: Prisma.UserWhereInput = {
     tenant_id: tenantId,
-    is_active: true,
-    ...(role
-      ? { role: Array.isArray(role) ? { in: role } : role }
-      : {})
+    is_active: true
   };
-  if (scope.unrestricted || scope.boundStaffIds === null) return base;
-  return { ...base, id: { in: scope.boundStaffIds } };
+  let roleClause: Prisma.UserWhereInput = {};
+  if (agentRoles.length > 0 && otherRoles.length === 0) {
+    roleClause = { ...roleEqualsOrIn(agentRoles), ...workplace };
+  } else if (agentRoles.length > 0) {
+    roleClause = {
+      OR: [roleEqualsOrIn(otherRoles), { ...roleEqualsOrIn(agentRoles), ...workplace }]
+    };
+  } else if (roles.length > 0) {
+    roleClause = roleEqualsOrIn(roles);
+  }
+  const merged: Prisma.UserWhereInput = { ...base, ...roleClause };
+  if (scope.unrestricted || scope.boundStaffIds === null) return merged;
+  return { ...merged, id: { in: scope.boundStaffIds } };
 }
 
 export function warehouseWhereForFilterOptions(

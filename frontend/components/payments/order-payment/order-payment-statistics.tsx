@@ -10,7 +10,7 @@ type Props = {
 export function OrderPaymentStatistics({ statistics }: Props) {
   const items: { label: string; value: number; className?: string }[] = [
     { label: "Общая сумма:", value: statistics.total, className: "font-medium" },
-    { label: "Получено:", value: statistics.received, className: "font-medium text-teal-700 dark:text-teal-400" },
+    { label: "Получено:", value: statistics.received, className: "font-medium text-[var(--salec-color-status-success)] dark:text-[var(--salec-color-action-primary)]" },
     { label: "Общий долг по заказам:", value: statistics.totalDebt, className: "font-medium" },
     {
       label: "Осталось:",

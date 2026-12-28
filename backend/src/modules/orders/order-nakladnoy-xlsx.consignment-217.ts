@@ -39,6 +39,10 @@ export function consignment217BonusTitle(number: string, isConsignment: boolean)
 export function consignment217PaymentLabel(ref: string | null | undefined): string {
   const t = String(ref ?? "").trim();
   if (!t) return "NAQD PUL";
+  // To‘lov usuli UUID — preview/Excelda xom id o‘rniga NAQD PUL.
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(t)) {
+    return "NAQD PUL";
+  }
   const low = t.toLowerCase();
   if (low === "cash" || low.includes("naqd") || low.includes("налич")) return "NAQD PUL";
   return t.toUpperCase();
@@ -46,6 +50,27 @@ export function consignment217PaymentLabel(ref: string | null | undefined): stri
 
 export function consignment217MoneyWithPay(amount: number, pay: string): string {
   return `${fmtMoneyInt(amount)} ${pay}`.trim();
+}
+
+/** Dense HTML namuna (tmp-nakladnoy-qr-dense.html). */
+export function consignment217TotalGoodsLabel(): string {
+  return "Итог товары:";
+}
+
+export function consignment217TotalBonusLabel(): string {
+  return "Итог бонус:";
+}
+
+export function consignment217TotalGrandLabel(): string {
+  return "Общий итог:";
+}
+
+export function consignment217SignReleased(): string {
+  return "Отпустил: ______";
+}
+
+export function consignment217SignAccepted(): string {
+  return "Принял: __________";
 }
 
 export function consignment217SheetName(expeditorName: string | null | undefined): string {
@@ -124,7 +149,7 @@ export function consignment217ExpeditorLine(name: string | null | undefined): st
   return t ? `Экспедитор: ${t}` : null;
 }
 
-/** 2.1.7: faqat ism; telefon keyingi qatorda. Ism bo‘lmasa null. */
+/** 2.1.7: ism + telefon bir qatorda (ixcham namuna). Ism bo‘lmasa null. */
 export function consignment217PersonBlock(
   label: string,
   name: string | null | undefined,
@@ -133,7 +158,7 @@ export function consignment217PersonBlock(
   const n = String(name ?? "").trim();
   if (!n || n === "—") return null;
   const tel = formatNakladnoyClientPhone(phone);
-  if (tel) return `${label}: ${n}\n${tel}`;
+  if (tel) return `${label}: ${n} · ${tel}`;
   return `${label}: ${n}`;
 }
 

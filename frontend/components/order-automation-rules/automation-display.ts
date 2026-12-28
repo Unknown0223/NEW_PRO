@@ -1,25 +1,25 @@
 import type { AutomationRuleRow } from "@/components/order-automation-rules/order-automation-types";
 
 export const AUTOMATION_BADGE_COLORS: Record<string, string> = {
-  Да: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  Да: "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-status-success)] border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)]",
   Нет: "bg-red-50 text-red-700 border-red-200",
   Все: "bg-gray-50 text-gray-700 border-gray-200",
   all: "bg-gray-50 text-gray-700 border-gray-200",
-  yes: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  yes: "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-status-success)] border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)]",
   no: "bg-red-50 text-red-700 border-red-200",
   UZS: "bg-green-50 text-green-700 border-green-200",
   "So'm": "bg-green-50 text-green-700 border-green-200",
   USD: "bg-blue-50 text-blue-700 border-blue-200",
   EUR: "bg-yellow-50 text-yellow-700 border-yellow-200",
   RUB: "bg-red-50 text-red-700 border-red-200",
-  instant: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  instant: "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-status-success)] border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)]",
   exact_time: "bg-blue-50 text-blue-700 border-blue-200",
-  business_days_n: "bg-teal-50 text-teal-700 border-teal-200",
+  business_days_n: "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-status-success)] border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)]",
   web: "bg-cyan-50 text-cyan-700 border-cyan-200",
   mobile: "bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200",
-  Мгновенно: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  Мгновенно: "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-status-success)] border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)]",
   "Точное время": "bg-blue-50 text-blue-700 border-blue-200",
-  "Через N рабочих дней": "bg-teal-50 text-teal-700 border-teal-200",
+  "Через N рабочих дней": "bg-[var(--salec-color-soft-success)] text-[var(--salec-color-status-success)] border-[color-mix(in_srgb,var(--salec-color-status-success)_35%,white)]",
   "Веб-сайт": "bg-cyan-50 text-cyan-700 border-cyan-200",
   "Мобильное приложение": "bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200"
 };

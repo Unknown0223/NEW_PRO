@@ -31,7 +31,7 @@ async function guardBlocked(ctx: ChatCtx): Promise<boolean> {
 export async function askStaffLogin(ctx: ChatCtx): Promise<void> {
   if (await guardBlocked(ctx)) return;
   const clientLinks = await prisma.tgClientLink.count({
-    where: { telegram_id: ctx.telegramId, status: { in: ["active", "pending"] } }
+    where: { tenant_id: ctx.tenantId, telegram_id: ctx.telegramId, status: { in: ["active", "pending"] } }
   });
   if (clientLinks > 0) {
     await show(ctx, { text: t(ctx.lang, "clientCantBeStaff"), kb: kb([btn(t(ctx.lang, "back"), cb("m", "home"))]) });

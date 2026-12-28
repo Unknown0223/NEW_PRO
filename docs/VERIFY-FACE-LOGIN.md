@@ -4,7 +4,7 @@
 
 Parol muvaffaqiyatli bo‘lgach, agar `users.require_face_login` **yoki** tenant `faceAntifraud.requireFaceLogin` yoqilgan bo‘lsa, **access/refresh token berilmaydi**. Qisqa muddatli `face_challenge.token` yaratiladi; sessiya faqat Face ID approve dan keyin ochiladi (`/auth/face-login/verify` webcam yoki `/auth/face-login/complete` QR dan keyin).
 
-> **Mobil APK:** `apk_version` yuboradigan loginlarda bu veb Face ID challenge **o‘tkazib yuboriladi** (mobil o‘z FaceGate `daily_login` ini ishlatadi). Faqat tenant-global `requireFaceLogin` yoqilgan, lekin xodimda etalon yo‘q bo‘lsa — qulflanmaydi; per-user toggle esa qat’iy (etalon shart).
+> **Mobil APK:** Face ID yoqilgan bo‘lsa, paroldan keyin xuddi veb kabi challenge chiqadi. Token faqat yuz tasdiqlangach beriladi. Challenge `web_login` kunlik FaceGate ni ham yopadi.
 
 ## Lokal URL
 

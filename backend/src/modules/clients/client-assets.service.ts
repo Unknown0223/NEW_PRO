@@ -168,7 +168,7 @@ export async function listTenantEquipmentPaged(
   q: ListEquipmentQuery
 ): Promise<{ data: EquipmentListRow[]; total: number; page: number; limit: number }> {
   const page = Number.isFinite(q.page) && q.page > 0 ? Math.floor(q.page) : 1;
-  const limit = Number.isFinite(q.limit) ? Math.max(1, Math.min(200, Math.floor(q.limit))) : 50;
+  const limit = Number.isFinite(q.limit) ? Math.max(1, Math.min(5000, Math.floor(q.limit))) : 50;
   const skip = (page - 1) * limit;
   const status = q.status ?? "active";
   const dateFrom = q.date_from ? parseYmdStart(q.date_from) : null;

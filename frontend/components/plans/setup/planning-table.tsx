@@ -76,7 +76,7 @@ export function PlanningTable({
     <div className="space-y-6">
       {sections.map((section) => (
         <section key={section.key} className="space-y-3">
-          <header className="flex flex-wrap items-baseline gap-2 border-b border-slate-200 pb-2">
+          <header className="flex flex-wrap items-baseline gap-2 rounded-md border-b border-sky-200 bg-sky-50 px-2 pb-2 pt-1">
             <h2 className="text-base font-semibold tracking-tight text-slate-900">{section.title}</h2>
             {section.subtitle ? (
               <span className="text-xs text-slate-500">{section.subtitle}</span>

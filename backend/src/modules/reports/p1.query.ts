@@ -4,6 +4,7 @@ import { buildScopedAgentExistsSql } from "../access/access-agent-scope";
 import type { ReportActor } from "./client-sales-4-report.service";
 import { P1_RETURN_ORDER_TYPES } from "./p1.pure";
 import type { P1AggCellRaw, P1ReportFilters } from "./p1.types";
+import { deliveryDateExpr, shipmentDateExpr } from "../orders/order-milestone-date";
 import { STATUS_CTE } from "./product-sales.agg";
 
 function sqlInStrings(values: string[]): Prisma.Sql {
@@ -12,8 +13,8 @@ function sqlInStrings(values: string[]): Prisma.Sql {
 }
 
 function dateExprSql(dateType: P1ReportFilters["date_type"]): Prisma.Sql {
-  if (dateType === "delivered_date") return Prisma.sql`sl.delivered_at`;
-  if (dateType === "shipped_date") return Prisma.sql`sl.shipped_at`;
+  if (dateType === "delivered_date") return deliveryDateExpr();
+  if (dateType === "shipped_date") return shipmentDateExpr();
   return Prisma.sql`o.created_at`;
 }
 
